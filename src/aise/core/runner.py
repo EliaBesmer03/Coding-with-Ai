@@ -2,8 +2,11 @@ from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
-from aise.core.errors import MaxStepsExceededError
+from pydantic import BaseModel, ValidationError
+
+from aise.core.errors import MaxStepsExceededError, StructuredOutputError
 from aise.core.prompts import PromptLibrary
+from aise.core.structured import extract_json, repair_instruction, schema_instruction
 from aise.core.tools import execute_tool_call
 from aise.core.types import (
     AgentEvent,
@@ -24,10 +27,12 @@ class AgentRunner:
         llm: LLMClient,
         events: EventSink | None = None,
         prompts: PromptLibrary | None = None,
+        repair_retries: int = 2,
     ) -> None:
         self._llm = llm
         self._events = events
         self._prompts = prompts or PromptLibrary()
+        self._repair_retries = repair_retries
 
     async def run(
         self,
@@ -36,17 +41,62 @@ class AgentRunner:
         history: list[Message] | None = None,
         **prompt_vars: str,
     ) -> AgentResult:
-        system_prompt = self._prompts.render(agent.prompt, prompt_vars)
+        messages = self._initial_messages(agent, task, history, prompt_vars)
         run_id = uuid4().hex
         emit = self._emitter(run_id, agent.name)
-        messages = [
-            Message(role="system", content=system_prompt),
+        emit("start", task=task)
+
+        output = await self._loop(agent, messages, emit)
+        emit("finish", output=output)
+        return AgentResult(run_id=run_id, output=output, messages=messages)
+
+    async def run_structured[T: BaseModel](
+        self,
+        agent: AgentSpec,
+        task: str,
+        output: type[T],
+        history: list[Message] | None = None,
+        **prompt_vars: str,
+    ) -> T:
+        """Like `run`, but the final answer must validate as `output`; invalid answers are
+        sent back to the model with the validation error up to `repair_retries` times."""
+        task_with_schema = f"{task}\n\n{schema_instruction(output)}"
+        messages = self._initial_messages(agent, task_with_schema, history, prompt_vars)
+        emit = self._emitter(uuid4().hex, agent.name)
+        emit("start", task=task)
+
+        for attempt in range(self._repair_retries + 1):
+            raw = await self._loop(agent, messages, emit)
+            try:
+                result = output.model_validate_json(extract_json(raw))
+            except ValidationError as exc:
+                if attempt == self._repair_retries:
+                    raise StructuredOutputError(agent.name, raw, str(exc)) from exc
+                messages.append(Message(role="user", content=repair_instruction(str(exc))))
+                continue
+            emit("finish", output=raw)
+            return result
+        raise AssertionError("unreachable")
+
+    def _initial_messages(
+        self,
+        agent: AgentSpec,
+        task: str,
+        history: list[Message] | None,
+        prompt_vars: dict[str, str],
+    ) -> list[Message]:
+        return [
+            Message(role="system", content=self._prompts.render(agent.prompt, prompt_vars)),
             *(history or []),
             Message(role="user", content=task),
         ]
+
+    async def _loop(
+        self, agent: AgentSpec, messages: list[Message], emit: Callable[..., None]
+    ) -> str:
+        """Model ↔ tools until a plain answer; appends every turn to `messages`."""
         tools = {tool.name: tool for tool in agent.tools}
         specs = [tool.spec() for tool in agent.tools] or None
-        emit("start", task=task)
 
         for step in range(1, agent.max_steps + 1):
             emit("model_call", role=agent.role, step=step)
@@ -64,9 +114,7 @@ class AgentRunner:
                 emit("message", content=answer.content, model=completion.model)
 
             if not answer.tool_calls:
-                output = answer.content or ""
-                emit("finish", output=output)
-                return AgentResult(run_id=run_id, output=output, messages=messages)
+                return answer.content or ""
 
             for call in answer.tool_calls:
                 emit("tool_call", id=call.id, name=call.name, arguments=call.arguments)

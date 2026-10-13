@@ -27,3 +27,11 @@ class PromptNotFoundError(AgentError):
 
 class PromptVariableError(AgentError):
     pass
+
+
+class StructuredOutputError(AgentError):
+    def __init__(self, agent: str, raw_output: str, errors: str) -> None:
+        self.agent = agent
+        self.raw_output = raw_output
+        self.errors = errors
+        super().__init__(f"agent '{agent}' did not return valid structured output: {errors}")
