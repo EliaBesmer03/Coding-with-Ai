@@ -97,11 +97,11 @@ it with `**prompt_vars` (`string.Template`) as the system message. Missing file 
 variable fails at run start, before any model call.
 
 **Acceptance criteria:**
-- [ ] `prompt="demo/echo"` loads `prompts/demo/echo.md` and substitutes `${project_name}`
-- [ ] Missing file → `PromptNotFoundError`; missing variable → `PromptVariableError`; no model call made in either case
+- [x] `prompt="demo/echo"` loads `prompts/demo/echo.md` and substitutes `${project_name}`
+- [x] Missing file → `PromptNotFoundError`; missing variable → `PromptVariableError`; no model call made in either case
 
 **Verification:**
-- [ ] `uv run pytest tests/core/test_prompts.py -q`
+- [x] `uv run pytest tests/core/test_prompts.py -q`
 
 **Dependencies:** Task 1
 

@@ -3,6 +3,7 @@ from typing import Any
 from uuid import uuid4
 
 from aise.core.errors import MaxStepsExceededError
+from aise.core.prompts import PromptLibrary
 from aise.core.tools import execute_tool_call
 from aise.core.types import (
     AgentEvent,
@@ -18,17 +19,28 @@ from aise.core.types import (
 class AgentRunner:
     """Runs an agent: system prompt + task → model → final answer, reporting each step."""
 
-    def __init__(self, llm: LLMClient, events: EventSink | None = None) -> None:
+    def __init__(
+        self,
+        llm: LLMClient,
+        events: EventSink | None = None,
+        prompts: PromptLibrary | None = None,
+    ) -> None:
         self._llm = llm
         self._events = events
+        self._prompts = prompts or PromptLibrary()
 
     async def run(
-        self, agent: AgentSpec, task: str, history: list[Message] | None = None
+        self,
+        agent: AgentSpec,
+        task: str,
+        history: list[Message] | None = None,
+        **prompt_vars: str,
     ) -> AgentResult:
+        system_prompt = self._prompts.render(agent.prompt, prompt_vars)
         run_id = uuid4().hex
         emit = self._emitter(run_id, agent.name)
         messages = [
-            Message(role="system", content=agent.prompt),
+            Message(role="system", content=system_prompt),
             *(history or []),
             Message(role="user", content=task),
         ]
