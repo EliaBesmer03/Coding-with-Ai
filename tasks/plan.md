@@ -42,8 +42,11 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
   building layers separately.
 - **Risk first.** Task 2 (real providers, tool-call format differences, Ollama) comes right
   after the scaffold, so surprises in LiteLLM show up before the runner depends on them.
-- **Fallback lives in the client, not the runner.** The runner asks for a role; the client
-  walks the chain and emits `fallback` events through the same `EventSink`.
+- **Fallback lives in the client, events in the runner.** The runner asks for a role; the
+  client walks the chain and returns the failed models as `Completion.failed_attempts`. The
+  runner turns them into `fallback` events (it owns the `run_id`; the client does not).
+- **Retry only transient errors** (rate limit, timeout, connection, 5xx). Auth / bad request /
+  not found move to the next model immediately.
 - **Dependencies added in Task 1** (covered by approving this plan): runtime `litellm`,
   `pydantic`, `python-dotenv`; dev `pytest`, `pytest-asyncio`, `pytest-cov`, `ruff`, `mypy`.
 
@@ -51,7 +54,7 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
 
 ### Phase 1: Foundation
 - [x] Task 1: Project scaffold and minimal agent run (no tools)
-- [ ] Task 2: LiteLLM client with model chain and fallback
+- [x] Task 2: LiteLLM client with model chain and fallback
 
 ### Checkpoint A: after Tasks 1–2
 - [ ] `uv run pytest`, `ruff`, `mypy` clean

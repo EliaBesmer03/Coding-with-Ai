@@ -1,0 +1,18 @@
+# Role -> ordered model chain (LiteLLM model names). The first model whose API key is set
+# and that answers is used; the rest are fallbacks. Ollama models need no key.
+# Change defaults only after asking (cost/quality, see SPEC.md boundaries).
+# Cloud entries are placeholders until the course-provided keys/providers are known.
+
+[roles.reasoning]  # requirements, design, review
+chain = ["anthropic/claude-sonnet-5-5", "openai/gpt-5", "ollama_chat/qwen3.6:27b"]
+
+[roles.coding]  # codegen, test writing, fixes
+chain = ["anthropic/claude-sonnet-5-5", "openai/gpt-5", "ollama_chat/qwen3.6:27b"]
+
+[roles.fast]  # summaries, classification
+chain = ["anthropic/claude-haiku-5-5", "openai/gpt-5-mini", "ollama_chat/qwen3.6:27b"]
+
+[limits]
+timeout_s = 120
+retries_per_model = 2
+structured_repair_retries = 2
