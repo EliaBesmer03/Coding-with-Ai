@@ -1,6 +1,6 @@
 """Provider-independent types shared by the LLM client, the runner and the test double."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal, Protocol
@@ -58,10 +58,27 @@ class LLMClient(Protocol):
     ) -> Completion: ...
 
 
+class Tool(BaseModel):
+    """An action an agent may call; args are validated against `args` before `handler` runs."""
+
+    name: str
+    description: str
+    args: type[BaseModel]
+    handler: Callable[[Any], Awaitable[str]]
+
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name=self.name,
+            description=self.description,
+            parameters=self.args.model_json_schema(),
+        )
+
+
 class AgentSpec(BaseModel):
     name: str
     prompt: str
     role: ModelRole
+    tools: list[Tool] = []
     max_steps: int = 12
 
 

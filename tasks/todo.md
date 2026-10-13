@@ -74,12 +74,12 @@ exceptions are returned to the model as error results. Exceeding `max_steps` rai
 `MaxStepsExceededError` with the partial transcript. Emits `tool_call` / `tool_result` events.
 
 **Acceptance criteria:**
-- [ ] Scripted run "call tool `add(2,3)` → answer" returns the answer, and the handler received validated args
-- [ ] Unknown tool / invalid args / raising handler → error tool result goes back to the model; run continues
-- [ ] A model that never stops calling tools raises `MaxStepsExceededError` after `max_steps`
+- [x] Scripted run "call tool `add(2,3)` → answer" returns the answer, and the handler received validated args
+- [x] Unknown tool / invalid args / raising handler → error tool result goes back to the model; run continues
+- [x] A model that never stops calling tools raises `MaxStepsExceededError` after `max_steps`
 
 **Verification:**
-- [ ] `uv run pytest tests/core/test_agent_runner.py tests/core/test_tools.py -q`
+- [x] `uv run pytest tests/core/test_agent_runner.py tests/core/test_tools.py -q`
 
 **Dependencies:** Task 1
 

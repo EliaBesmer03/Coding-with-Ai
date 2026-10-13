@@ -2,6 +2,8 @@ from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
+from aise.core.errors import MaxStepsExceededError
+from aise.core.tools import execute_tool_call
 from aise.core.types import (
     AgentEvent,
     AgentResult,
@@ -30,24 +32,43 @@ class AgentRunner:
             *(history or []),
             Message(role="user", content=task),
         ]
+        tools = {tool.name: tool for tool in agent.tools}
+        specs = [tool.spec() for tool in agent.tools] or None
         emit("start", task=task)
 
-        emit("model_call", role=agent.role, step=1)
-        completion = await self._llm.complete(agent.role, messages)
-        for failed in completion.failed_attempts:
-            emit(
-                "fallback",
-                from_model=failed.model,
-                to_model=completion.model,
-                reason=failed.reason,
-            )
-        answer = completion.message
-        messages.append(answer)
-        emit("message", content=answer.content, model=completion.model)
+        for step in range(1, agent.max_steps + 1):
+            emit("model_call", role=agent.role, step=step)
+            completion = await self._llm.complete(agent.role, messages, specs)
+            for failed in completion.failed_attempts:
+                emit(
+                    "fallback",
+                    from_model=failed.model,
+                    to_model=completion.model,
+                    reason=failed.reason,
+                )
+            answer = completion.message
+            messages.append(answer)
+            if answer.content or not answer.tool_calls:
+                emit("message", content=answer.content, model=completion.model)
 
-        output = answer.content or ""
-        emit("finish", output=output)
-        return AgentResult(run_id=run_id, output=output, messages=messages)
+            if not answer.tool_calls:
+                output = answer.content or ""
+                emit("finish", output=output)
+                return AgentResult(run_id=run_id, output=output, messages=messages)
+
+            for call in answer.tool_calls:
+                emit("tool_call", id=call.id, name=call.name, arguments=call.arguments)
+                outcome = await execute_tool_call(tools, call)
+                emit(
+                    "tool_result",
+                    id=call.id,
+                    name=call.name,
+                    ok=outcome.ok,
+                    content=outcome.content,
+                )
+                messages.append(Message(role="tool", tool_call_id=call.id, content=outcome.content))
+
+        raise MaxStepsExceededError(agent.name, agent.max_steps, messages)
 
     def _emitter(self, run_id: str, agent: str) -> Callable[..., None]:
         def emit(kind: EventKind, **payload: Any) -> None:
