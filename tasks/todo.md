@@ -120,12 +120,12 @@ and retries up to `structured_repair_retries`; after that it raises `StructuredO
 carrying the last raw output and validation errors.
 
 **Acceptance criteria:**
-- [ ] Valid JSON on the first try → typed instance returned
-- [ ] Invalid, then valid → instance returned; the repair message contained the validation error
-- [ ] Invalid on every attempt → `StructuredOutputError` after exactly `1 + structured_repair_retries` attempts
+- [x] Valid JSON on the first try → typed instance returned
+- [x] Invalid, then valid → instance returned; the repair message contained the validation error
+- [x] Invalid on every attempt → `StructuredOutputError` after exactly `1 + structured_repair_retries` attempts
 
 **Verification:**
-- [ ] `uv run pytest tests/core/test_structured.py -q`
+- [x] `uv run pytest tests/core/test_structured.py -q`
 
 **Dependencies:** Task 3
 
