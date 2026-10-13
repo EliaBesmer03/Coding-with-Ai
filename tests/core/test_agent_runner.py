@@ -4,6 +4,7 @@ from aise.core import (
     AgentEvent,
     AgentRunner,
     AgentSpec,
+    Attempt,
     Completion,
     Message,
     ModelRole,
@@ -76,6 +77,25 @@ async def test_run_emits_events_in_order_with_one_run_id() -> None:
     assert [e.kind for e in events] == ["start", "model_call", "message", "finish"]
     assert {e.run_id for e in events} == {result.run_id}
     assert all(e.agent == "echo" for e in events)
+
+
+async def test_fallbacks_reported_by_the_client_become_fallback_events() -> None:
+    events: list[AgentEvent] = []
+    answered_by_fallback = Completion(
+        message=Message(role="assistant", content="hi"),
+        model="ollama_chat/local",
+        failed_attempts=[Attempt(model="anthropic/primary", reason="RateLimitError: slow down")],
+    )
+    runner = AgentRunner(ScriptedLLM([answered_by_fallback]), events=events.append)
+
+    await runner.run(ECHO_AGENT, "hello")
+
+    assert [e.kind for e in events] == ["start", "model_call", "fallback", "message", "finish"]
+    assert events[2].payload == {
+        "from_model": "anthropic/primary",
+        "to_model": "ollama_chat/local",
+        "reason": "RateLimitError: slow down",
+    }
 
 
 async def test_each_run_gets_its_own_run_id() -> None:

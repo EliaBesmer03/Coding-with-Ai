@@ -34,6 +34,13 @@ class AgentRunner:
 
         emit("model_call", role=agent.role, step=1)
         completion = await self._llm.complete(agent.role, messages)
+        for failed in completion.failed_attempts:
+            emit(
+                "fallback",
+                from_model=failed.model,
+                to_model=completion.model,
+                reason=failed.reason,
+            )
         answer = completion.message
         messages.append(answer)
         emit("message", content=answer.content, model=completion.model)

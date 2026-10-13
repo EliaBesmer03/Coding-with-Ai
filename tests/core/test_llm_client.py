@@ -1,0 +1,260 @@
+from typing import Any
+
+import litellm
+import pytest
+from litellm.exceptions import AuthenticationError, RateLimitError, Timeout
+
+from aise.core import Message, ModelRole, ToolCall, ToolSpec
+from aise.core.config import Limits, ModelsConfig, RoleConfig
+from aise.core.errors import ModelUnavailableError
+from aise.core.llm import LiteLLMClient
+
+
+def config_with_chain(*models: str, retries: int = 2) -> ModelsConfig:
+    chain = RoleConfig(chain=list(models))
+    return ModelsConfig(
+        roles={role: chain for role in ModelRole},
+        limits=Limits(timeout_s=7, retries_per_model=retries),
+    )
+
+
+def text_response(model: str, content: str) -> litellm.ModelResponse:
+    return litellm.ModelResponse(
+        model=model,
+        choices=[{"index": 0, "message": {"role": "assistant", "content": content}}],
+        usage={"prompt_tokens": 11, "completion_tokens": 5, "total_tokens": 16},
+    )
+
+
+def rate_limited(model: str) -> RateLimitError:
+    return RateLimitError("slow down", llm_provider="test", model=model)
+
+
+class FakeCompletion:
+    """Stands in for litellm.acompletion: per-model queue of responses or exceptions."""
+
+    def __init__(self, outcomes: dict[str, list[Any]]) -> None:
+        self._outcomes = outcomes
+        self.calls: list[dict[str, Any]] = []
+
+    def calls_to(self, model: str) -> int:
+        return sum(1 for c in self.calls if c["model"] == model)
+
+    async def __call__(self, **kwargs: Any) -> litellm.ModelResponse:
+        self.calls.append(kwargs)
+        outcome = self._outcomes[kwargs["model"]].pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        assert isinstance(outcome, litellm.ModelResponse)
+        return outcome
+
+
+@pytest.fixture(autouse=True)
+def provider_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-anthropic")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai")
+
+
+HELLO = [Message(role="user", content="hi")]
+
+
+async def test_primary_model_answers() -> None:
+    fake = FakeCompletion({"anthropic/primary": [text_response("anthropic/primary", "hello")]})
+    client = LiteLLMClient(config_with_chain("anthropic/primary"), completion_fn=fake)
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.message == Message(role="assistant", content="hello")
+    assert completion.model == "anthropic/primary"
+    assert (completion.usage.prompt_tokens, completion.usage.completion_tokens) == (11, 5)
+    assert completion.failed_attempts == []
+
+
+async def test_transient_error_is_retried_on_the_same_model() -> None:
+    fake = FakeCompletion(
+        {
+            "anthropic/primary": [
+                rate_limited("anthropic/primary"),
+                text_response("anthropic/primary", "ok"),
+            ]
+        }
+    )
+    client = LiteLLMClient(config_with_chain("anthropic/primary"), completion_fn=fake, backoff_s=0)
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.model == "anthropic/primary"
+    assert fake.calls_to("anthropic/primary") == 2
+
+
+async def test_timeout_is_retried_on_the_same_model() -> None:
+    timed_out = Timeout("took too long", model="ollama_chat/local", llm_provider="ollama")
+    fake = FakeCompletion(
+        {"ollama_chat/local": [timed_out, text_response("ollama_chat/local", "ok")]}
+    )
+    client = LiteLLMClient(config_with_chain("ollama_chat/local"), completion_fn=fake, backoff_s=0)
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.model == "ollama_chat/local"
+    assert fake.calls_to("ollama_chat/local") == 2
+
+
+async def test_falls_back_after_retries_are_used_up() -> None:
+    fake = FakeCompletion(
+        {
+            "anthropic/primary": [rate_limited("anthropic/primary")] * 3,
+            "openai/secondary": [text_response("openai/secondary", "from fallback")],
+        }
+    )
+    client = LiteLLMClient(
+        config_with_chain("anthropic/primary", "openai/secondary", retries=2),
+        completion_fn=fake,
+        backoff_s=0,
+    )
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.model == "openai/secondary"
+    assert fake.calls_to("anthropic/primary") == 3
+    [failed] = completion.failed_attempts
+    assert failed.model == "anthropic/primary"
+    assert "RateLimitError" in failed.reason
+
+
+async def test_authentication_error_falls_back_without_retrying() -> None:
+    auth_error = AuthenticationError("bad key", llm_provider="anthropic", model="p")
+    fake = FakeCompletion(
+        {
+            "anthropic/primary": [auth_error],
+            "openai/secondary": [text_response("openai/secondary", "ok")],
+        }
+    )
+    client = LiteLLMClient(
+        config_with_chain("anthropic/primary", "openai/secondary"), completion_fn=fake, backoff_s=0
+    )
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.model == "openai/secondary"
+    assert fake.calls_to("anthropic/primary") == 1
+    assert "AuthenticationError" in completion.failed_attempts[0].reason
+
+
+async def test_model_without_key_is_skipped_without_calling_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    fake = FakeCompletion({"ollama_chat/local": [text_response("ollama_chat/local", "local")]})
+    client = LiteLLMClient(
+        config_with_chain("anthropic/primary", "ollama_chat/local"), completion_fn=fake
+    )
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.model == "ollama_chat/local"
+    assert fake.calls_to("anthropic/primary") == 0
+    assert completion.failed_attempts[0].reason == "missing API key"
+
+
+async def test_all_models_failing_raises_with_every_attempt_listed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY")
+    fake = FakeCompletion({"anthropic/primary": [rate_limited("anthropic/primary")]})
+    client = LiteLLMClient(
+        config_with_chain("anthropic/primary", "openai/secondary", retries=0),
+        completion_fn=fake,
+        backoff_s=0,
+    )
+
+    with pytest.raises(ModelUnavailableError) as raised:
+        await client.complete(ModelRole.REASONING, HELLO)
+
+    assert [a.model for a in raised.value.attempts] == ["anthropic/primary", "openai/secondary"]
+    assert "anthropic/primary" in str(raised.value)
+    assert "openai/secondary" in str(raised.value)
+
+
+async def test_tool_calls_in_response_become_tool_calls() -> None:
+    response = litellm.ModelResponse(
+        model="anthropic/primary",
+        choices=[
+            {
+                "index": 0,
+                "finish_reason": "tool_calls",
+                "message": {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "call_1",
+                            "type": "function",
+                            "function": {"name": "add", "arguments": '{"a": 2, "b": 3}'},
+                        }
+                    ],
+                },
+            }
+        ],
+    )
+    fake = FakeCompletion({"anthropic/primary": [response]})
+    client = LiteLLMClient(config_with_chain("anthropic/primary"), completion_fn=fake)
+
+    completion = await client.complete(ModelRole.CODING, HELLO)
+
+    assert completion.message.tool_calls == [
+        ToolCall(id="call_1", name="add", arguments='{"a": 2, "b": 3}')
+    ]
+
+
+async def test_messages_and_tools_are_sent_in_litellm_format() -> None:
+    fake = FakeCompletion({"anthropic/primary": [text_response("anthropic/primary", "5")]})
+    client = LiteLLMClient(config_with_chain("anthropic/primary"), completion_fn=fake)
+    conversation = [
+        Message(role="user", content="add 2 and 3"),
+        Message(
+            role="assistant",
+            tool_calls=[ToolCall(id="call_1", name="add", arguments='{"a": 2, "b": 3}')],
+        ),
+        Message(role="tool", tool_call_id="call_1", content="5"),
+    ]
+    add = ToolSpec(name="add", description="Add two numbers", parameters={"type": "object"})
+
+    await client.complete(ModelRole.CODING, conversation, tools=[add])
+
+    sent = fake.calls[0]
+    assert sent["messages"] == [
+        {"role": "user", "content": "add 2 and 3"},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "add", "arguments": '{"a": 2, "b": 3}'},
+                }
+            ],
+        },
+        {"role": "tool", "tool_call_id": "call_1", "content": "5"},
+    ]
+    assert sent["tools"] == [
+        {
+            "type": "function",
+            "function": {
+                "name": "add",
+                "description": "Add two numbers",
+                "parameters": {"type": "object"},
+            },
+        }
+    ]
+    assert sent["timeout"] == 7
+
+
+async def test_no_tools_argument_is_sent_when_agent_has_no_tools() -> None:
+    fake = FakeCompletion({"anthropic/primary": [text_response("anthropic/primary", "ok")]})
+    client = LiteLLMClient(config_with_chain("anthropic/primary"), completion_fn=fake)
+
+    await client.complete(ModelRole.FAST, HELLO)
+
+    assert "tools" not in fake.calls[0]

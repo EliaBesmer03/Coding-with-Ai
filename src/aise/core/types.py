@@ -38,10 +38,18 @@ class Usage(BaseModel):
     completion_tokens: int = 0
 
 
+class Attempt(BaseModel):
+    """A model in the chain that did not produce the completion, and why."""
+
+    model: str
+    reason: str
+
+
 class Completion(BaseModel):
     message: Message
     model: str
     usage: Usage = Usage()
+    failed_attempts: list[Attempt] = []
 
 
 class LLMClient(Protocol):

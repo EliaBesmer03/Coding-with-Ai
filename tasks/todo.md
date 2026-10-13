@@ -41,13 +41,13 @@ types and LiteLLM's (including tool calls), retries each model `retries_per_mode
 models whose key is missing, moves down the chain on failure and emits `fallback` events.
 
 **Acceptance criteria:**
-- [ ] Primary fails (rate limit / auth / timeout) → next model is used and a `fallback` event names both models and the reason
-- [ ] Model with missing key is skipped without an exception; all models fail → `ModelUnavailableError` listing every attempt
-- [ ] A LiteLLM response containing tool calls is converted to our `Completion` with `ToolCall`s (tested with recorded responses)
+- [x] Primary fails (rate limit / auth / timeout) → next model is used and a `fallback` event names both models and the reason
+- [x] Model with missing key is skipped without an exception; all models fail → `ModelUnavailableError` listing every attempt
+- [x] A LiteLLM response containing tool calls is converted to our `Completion` with `ToolCall`s (tested with recorded responses)
 
 **Verification:**
-- [ ] `uv run pytest tests/core/test_llm_client.py -q` (litellm monkeypatched)
-- [ ] Manual: `uv run python -c` one-liner against Ollama (`ollama/qwen3.5:4b`) returns text
+- [x] `uv run pytest tests/core/test_llm_client.py -q` (litellm monkeypatched)
+- [x] Manual: `uv run python -c` one-liner against Ollama (`ollama_chat/qwen3.6:27b`, the locally installed model) returns text
 
 **Dependencies:** Task 1
 
