@@ -1,4 +1,5 @@
 import pytest
+from pydantic import BaseModel
 
 from aise.core import (
     AgentEvent,
@@ -9,7 +10,10 @@ from aise.core import (
     Message,
     ModelRole,
     ScriptedLLM,
+    Tool,
+    ToolCall,
 )
+from aise.core.errors import MaxStepsExceededError
 
 
 def text_completion(content: str) -> Completion:
@@ -114,3 +118,142 @@ async def test_scripted_llm_fails_loudly_when_script_is_exhausted() -> None:
 
     with pytest.raises(AssertionError, match="exhausted"):
         await runner.run(ECHO_AGENT, "hello")
+
+
+class AddArgs(BaseModel):
+    a: int
+    b: int
+
+
+def tool_call_completion(*calls: ToolCall) -> Completion:
+    return Completion(
+        message=Message(role="assistant", tool_calls=list(calls)),
+        model="scripted/test",
+    )
+
+
+def calculator_agent(handler_log: list[AddArgs], max_steps: int = 12) -> AgentSpec:
+    async def add(args: AddArgs) -> str:
+        handler_log.append(args)
+        return str(args.a + args.b)
+
+    add_tool = Tool(name="add", description="Add two integers", args=AddArgs, handler=add)
+    return AgentSpec(
+        name="calculator",
+        prompt="Use the add tool.",
+        role=ModelRole.CODING,
+        tools=[add_tool],
+        max_steps=max_steps,
+    )
+
+
+async def test_tool_call_is_executed_and_result_sent_back_to_model() -> None:
+    received: list[AddArgs] = []
+    llm = ScriptedLLM(
+        [
+            tool_call_completion(ToolCall(id="c1", name="add", arguments='{"a": 2, "b": 3}')),
+            text_completion("2 + 3 = 5"),
+        ]
+    )
+    runner = AgentRunner(llm)
+
+    result = await runner.run(calculator_agent(received), "what is 2 + 3?")
+
+    assert result.output == "2 + 3 = 5"
+    assert received == [AddArgs(a=2, b=3)]
+    assert llm.calls[1].messages[-1] == Message(role="tool", tool_call_id="c1", content="5")
+
+
+async def test_agent_tools_are_offered_to_the_model_as_specs() -> None:
+    llm = ScriptedLLM([text_completion("no tool needed")])
+    runner = AgentRunner(llm)
+
+    await runner.run(calculator_agent([]), "hi")
+
+    offered = llm.calls[0].tools
+    assert offered is not None
+    assert [spec.name for spec in offered] == ["add"]
+
+
+async def test_agent_without_tools_offers_none() -> None:
+    llm = ScriptedLLM([text_completion("ok")])
+    runner = AgentRunner(llm)
+
+    await runner.run(ECHO_AGENT, "hi")
+
+    assert llm.calls[0].tools is None
+
+
+async def test_failing_tool_call_is_returned_to_model_and_run_continues() -> None:
+    llm = ScriptedLLM(
+        [
+            tool_call_completion(ToolCall(id="c1", name="multiply", arguments="{}")),
+            text_completion("sorry, I can only add"),
+        ]
+    )
+    runner = AgentRunner(llm)
+
+    result = await runner.run(calculator_agent([]), "what is 2 * 3?")
+
+    assert result.output == "sorry, I can only add"
+    tool_reply = llm.calls[1].messages[-1]
+    assert tool_reply.role == "tool"
+    assert tool_reply.content is not None
+    assert "unknown tool 'multiply'" in tool_reply.content
+
+
+async def test_several_tool_calls_in_one_step_are_all_answered_in_order() -> None:
+    received: list[AddArgs] = []
+    llm = ScriptedLLM(
+        [
+            tool_call_completion(
+                ToolCall(id="c1", name="add", arguments='{"a": 1, "b": 1}'),
+                ToolCall(id="c2", name="add", arguments='{"a": 2, "b": 2}'),
+            ),
+            text_completion("2 and 4"),
+        ]
+    )
+    runner = AgentRunner(llm)
+
+    await runner.run(calculator_agent(received), "two sums")
+
+    tool_replies = [m for m in llm.calls[1].messages if m.role == "tool"]
+    assert [(m.tool_call_id, m.content) for m in tool_replies] == [("c1", "2"), ("c2", "4")]
+
+
+async def test_tool_steps_emit_tool_call_and_tool_result_events() -> None:
+    events: list[AgentEvent] = []
+    llm = ScriptedLLM(
+        [
+            tool_call_completion(ToolCall(id="c1", name="add", arguments='{"a": 2, "b": 3}')),
+            text_completion("5"),
+        ]
+    )
+    runner = AgentRunner(llm, events=events.append)
+
+    await runner.run(calculator_agent([]), "2 + 3")
+
+    assert [e.kind for e in events] == [
+        "start",
+        "model_call",
+        "tool_call",
+        "tool_result",
+        "model_call",
+        "message",
+        "finish",
+    ]
+    assert events[3].payload == {"id": "c1", "name": "add", "ok": True, "content": "5"}
+
+
+async def test_model_that_never_stops_calling_tools_hits_max_steps() -> None:
+    endless = [
+        tool_call_completion(ToolCall(id=f"c{i}", name="add", arguments='{"a": 1, "b": 1}'))
+        for i in range(3)
+    ]
+    runner = AgentRunner(ScriptedLLM(endless))
+
+    with pytest.raises(MaxStepsExceededError) as raised:
+        await runner.run(calculator_agent([], max_steps=3), "loop forever")
+
+    assert raised.value.max_steps == 3
+    assert sum(1 for m in raised.value.transcript if m.role == "tool") == 3
