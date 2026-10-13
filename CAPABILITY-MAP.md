@@ -1,0 +1,47 @@
+# Capability Map: AI-SE-Environment
+
+Status: **approved** (2026-10-13)
+
+Multi-agent environment that accompanies a developer through requirements, design,
+design refinement, code generation, testing, deployment and maintenance (P1–P7 of
+`Project-Requirements-2026.pdf`).
+
+| Module id | Responsibility | Depends on | Spec |
+|---|---|---|---|
+| `agent-core` | LLM client (LiteLLM, provider fallback), agent loop with tool calling, tool registry, prompt loading, agent event stream | — | [SPEC-agent-core.md](SPEC-agent-core.md) |
+| `artifact-store` | Project workspace on disk, artefact model (requirements, diagrams, code, tests, deployment), git versioning, traceability IDs (REQ → diagram element → code → test) | — | _pending_ |
+| `python-adapter` | `LanguageAdapter` interface + Python implementation: structure extraction via `ast`, pytest run + result parsing, Dockerfile template | — | _pending_ |
+| `workflow` | Phase state machine P1–P7, approval gates (draft → in review → approved), routes requests to the responsible agents | agent-core, artifact-store | _pending_ |
+| `web-shell` | FastAPI backend + HTMX frontend: chat, artefact tabs, Mermaid rendering, approve buttons, live agent activity | workflow | _pending_ |
+| `requirements` | **P1** vague description → structured requirements with IDs; asks clarifying questions instead of guessing | workflow | _pending_ |
+| `design` | **P2** Mermaid UML (use case, class, sequence/activity, component/deployment); discuss diagrams ("why?", alternatives) | requirements | _pending_ |
+| `design-refinement` | **P3** change request → consistent update across all diagrams; self-review (missing classes, uncovered requirements) | design | _pending_ |
+| `codegen` | **P4** code from the approved design; classes and calls mirror the diagrams (kept lean on purpose) | design, python-adapter | _pending_ |
+| `testing` | **P5** tests derived from use cases / sequences; run, report, explain failures, propose fix, re-run | codegen | _pending_ |
+| `deployment` | **P6** Dockerfile / docker-compose / start script consistent with the component/deployment diagram; verify build + start | codegen | _pending_ |
+| `maintenance` | **P7** propagate change requests through all artefacts; detect code ↔ diagram drift (AST vs. Mermaid) and repair in either direction | testing, deployment, design-refinement | _pending_ |
+
+## Build order
+
+```
+agent-core, artifact-store, python-adapter   (parallel)
+  → workflow
+  → web-shell
+  → requirements
+  → design
+  → design-refinement
+  → codegen
+  → testing, deployment                      (parallel)
+  → maintenance
+```
+
+Stretch goal (after `testing`): MCP support: `MCPToolset` in `agent-core`, selected tools
+of `python-adapter` / `deployment` exposed as MCP servers.
+
+## Rules
+
+- Module ids are stable; never rename them.
+- Dependencies point one way. Phase modules never import `web-shell`; the UI imports them.
+- The contract between two modules lives in the **provider** module's spec.
+- Showcase projects (small / medium / larger) are not modules; they are the system-level
+  acceptance tests and live under `showcases/`.
