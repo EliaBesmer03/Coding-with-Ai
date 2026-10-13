@@ -19,3 +19,11 @@ class MaxStepsExceededError(AgentError):
         self.max_steps = max_steps
         self.transcript = transcript
         super().__init__(f"agent '{agent}' did not finish within {max_steps} steps")
+
+
+class PromptNotFoundError(AgentError):
+    pass
+
+
+class PromptVariableError(AgentError):
+    pass

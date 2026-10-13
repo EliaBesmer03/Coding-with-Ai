@@ -63,7 +63,7 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
 
 ### Phase 2: Agent capabilities
 - [x] Task 3: Tool calling loop
-- [ ] Task 4: Prompt files
+- [x] Task 4: Prompt files
 - [ ] Task 5: Structured output with repair retries
 
 ### Checkpoint B: after Tasks 3–5

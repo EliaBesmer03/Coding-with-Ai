@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import BaseModel
 
@@ -13,7 +15,10 @@ from aise.core import (
     Tool,
     ToolCall,
 )
-from aise.core.errors import MaxStepsExceededError
+from aise.core.errors import MaxStepsExceededError, PromptNotFoundError
+from aise.core.prompts import PromptLibrary
+
+TEST_PROMPTS = PromptLibrary(Path(__file__).parent / "prompts")
 
 
 def text_completion(content: str) -> Completion:
@@ -23,12 +28,12 @@ def text_completion(content: str) -> Completion:
     )
 
 
-ECHO_AGENT = AgentSpec(name="echo", prompt="You repeat what you are told.", role=ModelRole.FAST)
+ECHO_AGENT = AgentSpec(name="echo", prompt="echo", role=ModelRole.FAST)
 
 
 async def test_run_returns_final_text_answer() -> None:
     llm = ScriptedLLM([text_completion("hello back")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     result = await runner.run(ECHO_AGENT, "hello")
 
@@ -37,7 +42,7 @@ async def test_run_returns_final_text_answer() -> None:
 
 async def test_run_sends_task_as_last_user_message_with_agent_role() -> None:
     llm = ScriptedLLM([text_completion("ok")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     await runner.run(ECHO_AGENT, "do the thing")
 
@@ -49,7 +54,7 @@ async def test_run_sends_task_as_last_user_message_with_agent_role() -> None:
 
 async def test_run_places_history_between_system_prompt_and_task() -> None:
     llm = ScriptedLLM([text_completion("ok")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
     history = [
         Message(role="user", content="earlier question"),
         Message(role="assistant", content="earlier answer"),
@@ -64,7 +69,7 @@ async def test_run_places_history_between_system_prompt_and_task() -> None:
 
 async def test_result_transcript_ends_with_assistant_answer() -> None:
     llm = ScriptedLLM([text_completion("done")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     result = await runner.run(ECHO_AGENT, "go")
 
@@ -74,7 +79,7 @@ async def test_result_transcript_ends_with_assistant_answer() -> None:
 async def test_run_emits_events_in_order_with_one_run_id() -> None:
     events: list[AgentEvent] = []
     llm = ScriptedLLM([text_completion("hi")])
-    runner = AgentRunner(llm, events=events.append)
+    runner = AgentRunner(llm, events=events.append, prompts=TEST_PROMPTS)
 
     result = await runner.run(ECHO_AGENT, "hello")
 
@@ -90,7 +95,9 @@ async def test_fallbacks_reported_by_the_client_become_fallback_events() -> None
         model="ollama_chat/local",
         failed_attempts=[Attempt(model="anthropic/primary", reason="RateLimitError: slow down")],
     )
-    runner = AgentRunner(ScriptedLLM([answered_by_fallback]), events=events.append)
+    runner = AgentRunner(
+        ScriptedLLM([answered_by_fallback]), events=events.append, prompts=TEST_PROMPTS
+    )
 
     await runner.run(ECHO_AGENT, "hello")
 
@@ -104,7 +111,7 @@ async def test_fallbacks_reported_by_the_client_become_fallback_events() -> None
 
 async def test_each_run_gets_its_own_run_id() -> None:
     llm = ScriptedLLM([text_completion("a"), text_completion("b")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     first = await runner.run(ECHO_AGENT, "1")
     second = await runner.run(ECHO_AGENT, "2")
@@ -114,7 +121,7 @@ async def test_each_run_gets_its_own_run_id() -> None:
 
 async def test_scripted_llm_fails_loudly_when_script_is_exhausted() -> None:
     llm = ScriptedLLM([])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     with pytest.raises(AssertionError, match="exhausted"):
         await runner.run(ECHO_AGENT, "hello")
@@ -140,7 +147,7 @@ def calculator_agent(handler_log: list[AddArgs], max_steps: int = 12) -> AgentSp
     add_tool = Tool(name="add", description="Add two integers", args=AddArgs, handler=add)
     return AgentSpec(
         name="calculator",
-        prompt="Use the add tool.",
+        prompt="calculator",
         role=ModelRole.CODING,
         tools=[add_tool],
         max_steps=max_steps,
@@ -155,7 +162,7 @@ async def test_tool_call_is_executed_and_result_sent_back_to_model() -> None:
             text_completion("2 + 3 = 5"),
         ]
     )
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     result = await runner.run(calculator_agent(received), "what is 2 + 3?")
 
@@ -166,7 +173,7 @@ async def test_tool_call_is_executed_and_result_sent_back_to_model() -> None:
 
 async def test_agent_tools_are_offered_to_the_model_as_specs() -> None:
     llm = ScriptedLLM([text_completion("no tool needed")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     await runner.run(calculator_agent([]), "hi")
 
@@ -177,7 +184,7 @@ async def test_agent_tools_are_offered_to_the_model_as_specs() -> None:
 
 async def test_agent_without_tools_offers_none() -> None:
     llm = ScriptedLLM([text_completion("ok")])
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     await runner.run(ECHO_AGENT, "hi")
 
@@ -191,7 +198,7 @@ async def test_failing_tool_call_is_returned_to_model_and_run_continues() -> Non
             text_completion("sorry, I can only add"),
         ]
     )
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     result = await runner.run(calculator_agent([]), "what is 2 * 3?")
 
@@ -213,7 +220,7 @@ async def test_several_tool_calls_in_one_step_are_all_answered_in_order() -> Non
             text_completion("2 and 4"),
         ]
     )
-    runner = AgentRunner(llm)
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
 
     await runner.run(calculator_agent(received), "two sums")
 
@@ -229,7 +236,7 @@ async def test_tool_steps_emit_tool_call_and_tool_result_events() -> None:
             text_completion("5"),
         ]
     )
-    runner = AgentRunner(llm, events=events.append)
+    runner = AgentRunner(llm, events=events.append, prompts=TEST_PROMPTS)
 
     await runner.run(calculator_agent([]), "2 + 3")
 
@@ -250,10 +257,32 @@ async def test_model_that_never_stops_calling_tools_hits_max_steps() -> None:
         tool_call_completion(ToolCall(id=f"c{i}", name="add", arguments='{"a": 1, "b": 1}'))
         for i in range(3)
     ]
-    runner = AgentRunner(ScriptedLLM(endless))
+    runner = AgentRunner(ScriptedLLM(endless), prompts=TEST_PROMPTS)
 
     with pytest.raises(MaxStepsExceededError) as raised:
         await runner.run(calculator_agent([], max_steps=3), "loop forever")
 
     assert raised.value.max_steps == 3
     assert sum(1 for m in raised.value.transcript if m.role == "tool") == 3
+
+
+async def test_system_message_is_the_rendered_prompt_file() -> None:
+    llm = ScriptedLLM([text_completion("ok")])
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
+
+    await runner.run(ECHO_AGENT, "hello")
+
+    assert llm.calls[0].messages[0] == Message(
+        role="system", content="You repeat what you are told.\n"
+    )
+
+
+async def test_missing_prompt_file_fails_before_any_model_call() -> None:
+    llm = ScriptedLLM([text_completion("never sent")])
+    runner = AgentRunner(llm, prompts=TEST_PROMPTS)
+    agent = AgentSpec(name="ghost", prompt="does/not/exist", role=ModelRole.FAST)
+
+    with pytest.raises(PromptNotFoundError):
+        await runner.run(agent, "hello")
+
+    assert llm.calls == []
