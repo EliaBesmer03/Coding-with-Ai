@@ -15,14 +15,14 @@ task to an `LLMClient` and returns the final answer. Includes the core types (`M
 and the `EventSink` with `start` / `model_call` / `message` / `finish` events.
 
 **Acceptance criteria:**
-- [ ] `uv sync` installs; `uv run pytest` runs with zero network access and no keys
-- [ ] With `ScriptedLLM` returning one text completion, `run()` returns it as `AgentResult.output`
-- [ ] Events arrive in order `start → model_call → message → finish`, all with the same `run_id`
+- [x] `uv sync` installs; `uv run pytest` runs with zero network access and no keys
+- [x] With `ScriptedLLM` returning one text completion, `run()` returns it as `AgentResult.output`
+- [x] Events arrive in order `start → model_call → message → finish`, all with the same `run_id`
 
 **Verification:**
-- [ ] `uv run pytest tests/core -q`
-- [ ] `uv run ruff check . && uv run mypy src`
-- [ ] `.env` is in `.gitignore`
+- [x] `uv run pytest tests/core -q`
+- [x] `uv run ruff check . && uv run mypy src`
+- [x] `.env` is in `.gitignore`
 
 **Dependencies:** None
 

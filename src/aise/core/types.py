@@ -1,0 +1,79 @@
+"""Provider-independent types shared by the LLM client, the runner and the test double."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any, Literal, Protocol
+
+from pydantic import BaseModel, Field
+
+
+class ModelRole(StrEnum):
+    REASONING = "reasoning"
+    CODING = "coding"
+    FAST = "fast"
+
+
+class ToolCall(BaseModel):
+    id: str
+    name: str
+    arguments: str  # raw JSON as produced by the model; validated by the runner
+
+
+class Message(BaseModel):
+    role: Literal["system", "user", "assistant", "tool"]
+    content: str | None = None
+    tool_calls: list[ToolCall] = []
+    tool_call_id: str | None = None
+
+
+class ToolSpec(BaseModel):
+    name: str
+    description: str
+    parameters: dict[str, Any]  # JSON schema of the arguments
+
+
+class Usage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+
+class Completion(BaseModel):
+    message: Message
+    model: str
+    usage: Usage = Usage()
+
+
+class LLMClient(Protocol):
+    async def complete(
+        self, role: ModelRole, messages: list[Message], tools: list[ToolSpec] | None = None
+    ) -> Completion: ...
+
+
+class AgentSpec(BaseModel):
+    name: str
+    prompt: str
+    role: ModelRole
+    max_steps: int = 12
+
+
+class AgentResult(BaseModel):
+    run_id: str
+    output: str
+    messages: list[Message]
+
+
+EventKind = Literal[
+    "start", "model_call", "tool_call", "tool_result", "message", "fallback", "error", "finish"
+]
+
+
+class AgentEvent(BaseModel):
+    run_id: str
+    agent: str
+    kind: EventKind
+    payload: dict[str, Any] = {}
+    at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+EventSink = Callable[[AgentEvent], None]
