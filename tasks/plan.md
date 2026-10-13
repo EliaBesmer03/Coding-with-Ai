@@ -50,7 +50,7 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
 ## Task List
 
 ### Phase 1: Foundation
-- [ ] Task 1: Project scaffold and minimal agent run (no tools)
+- [x] Task 1: Project scaffold and minimal agent run (no tools)
 - [ ] Task 2: LiteLLM client with model chain and fallback
 
 ### Checkpoint A: after Tasks 1–2
