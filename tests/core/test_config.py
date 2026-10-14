@@ -55,3 +55,24 @@ def test_empty_chain_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError):
         load_models_config(path)
+
+
+def test_model_params_are_read_per_model(tmp_path: Path) -> None:
+    path = tmp_path / "models.toml"
+    path.write_text(
+        """
+        [roles.reasoning]
+        chain = ["ollama_chat/local"]
+        [roles.coding]
+        chain = ["ollama_chat/local"]
+        [roles.fast]
+        chain = ["ollama_chat/local"]
+        [model_params."ollama_chat/local"]
+        think = false
+        """
+    )
+
+    config = load_models_config(path)
+
+    assert config.params("ollama_chat/local") == {"think": False}
+    assert config.params("anthropic/other") == {}
