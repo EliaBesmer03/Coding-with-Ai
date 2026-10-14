@@ -1,6 +1,6 @@
 import tomllib
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -22,6 +22,7 @@ class Limits(BaseModel):
 class ModelsConfig(BaseModel):
     roles: dict[ModelRole, RoleConfig]
     limits: Limits = Limits()
+    model_params: dict[str, dict[str, Any]] = {}  # extra LiteLLM kwargs per model
 
     @model_validator(mode="after")
     def _every_role_has_a_chain(self) -> Self:
@@ -32,6 +33,9 @@ class ModelsConfig(BaseModel):
 
     def chain(self, role: ModelRole) -> list[str]:
         return self.roles[role].chain
+
+    def params(self, model: str) -> dict[str, Any]:
+        return self.model_params.get(model, {})
 
 
 def load_models_config(path: Path = DEFAULT_CONFIG_PATH) -> ModelsConfig:

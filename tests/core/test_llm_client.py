@@ -258,3 +258,33 @@ async def test_no_tools_argument_is_sent_when_agent_has_no_tools() -> None:
     await client.complete(ModelRole.FAST, HELLO)
 
     assert "tools" not in fake.calls[0]
+
+
+async def test_model_params_are_sent_only_to_their_model() -> None:
+    fake = FakeCompletion(
+        {
+            "anthropic/primary": [rate_limited("anthropic/primary")],
+            "ollama_chat/local": [text_response("ollama_chat/local", "ok")],
+        }
+    )
+    config = config_with_chain("anthropic/primary", "ollama_chat/local", retries=0)
+    config.model_params = {"ollama_chat/local": {"think": False}}
+    client = LiteLLMClient(config, completion_fn=fake, backoff_s=0)
+
+    await client.complete(ModelRole.FAST, HELLO)
+
+    primary_call, local_call = fake.calls
+    assert "think" not in primary_call
+    assert local_call["think"] is False
+
+
+async def test_model_params_cannot_override_core_arguments() -> None:
+    fake = FakeCompletion({"ollama_chat/local": [text_response("ollama_chat/local", "ok")]})
+    config = config_with_chain("ollama_chat/local")
+    config.model_params = {"ollama_chat/local": {"model": "other/model", "timeout": 1}}
+    client = LiteLLMClient(config, completion_fn=fake)
+
+    await client.complete(ModelRole.FAST, HELLO)
+
+    assert fake.calls[0]["model"] == "ollama_chat/local"
+    assert fake.calls[0]["timeout"] == 7

@@ -92,6 +92,9 @@ chain = ["anthropic/claude-sonnet-5-5", "ollama/qwen3.5:9b"]
 [roles.fast]
 chain = ["anthropic/claude-haiku-5-5", "ollama/qwen3.5:4b"]
 
+[model_params."ollama_chat/qwen3.5:9b"]  # extra LiteLLM kwargs, per model
+think = false                             # Qwen thinking: ~200 s vs ~8 s per answer
+
 [limits]
 timeout_s = 120
 retries_per_model = 2

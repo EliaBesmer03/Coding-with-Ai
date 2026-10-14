@@ -69,6 +69,7 @@ class LiteLLMClient:
         self, model: str, messages: list[Message], tools: list[ToolSpec] | None
     ) -> Any:
         kwargs: dict[str, Any] = {
+            **self._config.params(model),
             "model": model,
             "messages": [_to_litellm_message(m) for m in messages],
             "timeout": self._config.limits.timeout_s,
