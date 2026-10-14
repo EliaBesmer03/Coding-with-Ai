@@ -151,12 +151,12 @@ model, prompt/completion tokens and duration, filled from `Completion.usage`. Er
 `error` event before the exception propagates. Secrets never appear in events.
 
 **Acceptance criteria:**
-- [ ] A run with a tool call produces a JSONL file whose lines parse back into `AgentEvent`s, in order
-- [ ] `AgentResult.steps` lists model, tokens and duration per model call; totals add up
-- [ ] A failing run logs an `error` event; an API key in the environment never appears in the log
+- [x] A run with a tool call produces a JSONL file whose lines parse back into `AgentEvent`s, in order
+- [x] `AgentResult.steps` lists model, tokens and duration per model call; totals add up
+- [x] A failing run logs an `error` event; an API key in the environment never appears in the log
 
 **Verification:**
-- [ ] `uv run pytest tests/core/test_events.py -q`
+- [x] `uv run pytest tests/core/test_events.py -q`
 
 **Dependencies:** Task 1 (integrates with 3 if done)
 

@@ -71,7 +71,7 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
 - [ ] Review with you before continuing
 
 ### Phase 3: Observability and closing
-- [ ] Task 6: JSONL event log and per-step accounting
+- [x] Task 6: JSONL event log and per-step accounting
 - [ ] Task 7: Example script and live smoke tests
 
 ### Checkpoint C: module complete

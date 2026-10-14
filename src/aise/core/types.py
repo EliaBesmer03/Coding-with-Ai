@@ -82,10 +82,28 @@ class AgentSpec(BaseModel):
     max_steps: int = 12
 
 
+class StepUsage(BaseModel):
+    """Accounting for one model call."""
+
+    model: str
+    prompt_tokens: int
+    completion_tokens: int
+    duration_s: float
+
+
 class AgentResult(BaseModel):
     run_id: str
     output: str
     messages: list[Message]
+    steps: list[StepUsage] = []
+
+    @property
+    def prompt_tokens(self) -> int:
+        return sum(step.prompt_tokens for step in self.steps)
+
+    @property
+    def completion_tokens(self) -> int:
+        return sum(step.completion_tokens for step in self.steps)
 
 
 EventKind = Literal[
