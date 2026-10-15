@@ -16,6 +16,8 @@ from aise.store.errors import (
 )
 from aise.store.models import ArtifactKind, Author, Commit, FileChange, ProjectInfo
 from aise.store.paths import classify, resolve
+from aise.store.requirements import FILE as REQUIREMENTS_FILE
+from aise.store.requirements import RequirementsDoc, parse, render
 
 PROJECT_FILE = ".aise/project.toml"
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
@@ -91,6 +93,18 @@ class Workspace:
             raise NothingToCommitError(f"'{reason}' changes nothing")
         git.commit(self.root, author, reason)
         return self.history(limit=1)[0]
+
+    def requirements(self) -> RequirementsDoc:
+        target = resolve(self.root, REQUIREMENTS_FILE)
+        if not target.exists():
+            return RequirementsDoc(project=self.info.slug, version=0)
+        return parse(target.read_text(), REQUIREMENTS_FILE)
+
+    def save_requirements(self, doc: RequirementsDoc, author: Author, reason: str) -> Commit:
+        """Write requirements.md as one commit; the version is bumped from the file's."""
+        next_version = self.requirements().version + 1
+        content = render(doc.model_copy(update={"version": next_version}))
+        return self.save([FileChange(path=REQUIREMENTS_FILE, content=content)], author, reason)
 
     def history(self, path: str | None = None, limit: int = 50) -> list[Commit]:
         return git.log(self.root, path, limit)

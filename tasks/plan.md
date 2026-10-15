@@ -67,7 +67,7 @@ Tasks 3 and 4 can be built in parallel after Task 2.
 - [ ] Review with human before continuing
 
 ### Phase 2: Artefacts and changes
-- [ ] Task 3: requirements.md parse/render
+- [x] Task 3: requirements.md parse/render
 - [ ] Task 4: Hand edits: uncommitted changes, adopt, diff
 
 ### Checkpoint B: after Tasks 3–4
