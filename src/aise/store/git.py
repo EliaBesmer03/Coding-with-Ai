@@ -1,16 +1,18 @@
 """The only place that runs git: argument lists, no shell, hooks off, host config ignored."""
 
 import os
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from aise.store.errors import GitError
+from aise.store.errors import GitError, StoreError
 from aise.store.models import Author, Commit
 
 AUTHOR_KIND_TRAILER = "Aise-Author-Kind"
 _FIELD, _BODY_END, _RECORD = "\x1f", "\x1d", "\x1e"
 _LOG_FORMAT = f"{_RECORD}%H{_FIELD}%an{_FIELD}%ae{_FIELD}%aI{_FIELD}%B{_BODY_END}"
+_SHA = re.compile(r"^[0-9a-f]{7,40}$")
 _ISOLATED_ENV = {
     "GIT_CONFIG_GLOBAL": os.devnull,
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -72,3 +74,48 @@ def _parse_record(record: str) -> Commit:
         at=datetime.fromisoformat(date),
         files=[f for f in files.strip().splitlines() if f],
     )
+
+
+def committed_files(root: Path) -> set[str]:
+    return set(run_git(root, "ls-tree", "-r", "--name-only", "-z", "HEAD").split("\0")) - {""}
+
+
+def changed_paths(root: Path) -> list[str]:
+    """Working-tree changes vs HEAD (modified, deleted, untracked; gitignored excluded)."""
+    raw = run_git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    entries = raw.split("\0")
+    paths: set[str] = set()
+    index = 0
+    while index < len(entries):
+        entry = entries[index]
+        index += 1
+        if not entry:
+            continue
+        status, path = entry[:2], entry[3:]
+        paths.add(path)
+        if status[0] in "RC":  # renames/copies carry the original path as the next entry
+            paths.add(entries[index])
+            index += 1
+    return sorted(paths)
+
+
+def show_patch(root: Path, sha: str) -> str:
+    if not _SHA.match(sha):
+        raise StoreError(f"{sha!r} is not a commit hash")
+    return run_git(root, "show", "--format=", "--patch", "--no-color", f"{sha}^{{commit}}")
+
+
+def global_identity() -> tuple[str | None, str | None]:
+    """The developer's own git identity; the one git call that reads the host config."""
+
+    def get(key: str) -> str | None:
+        result = subprocess.run(
+            ["git", "config", "--global", "--get", key],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            check=False,
+        )
+        return result.stdout.strip() or None
+
+    return get("user.name"), get("user.email")

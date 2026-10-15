@@ -103,12 +103,12 @@ others are reported, not committed). `diff(sha)` returns the unified diff of a c
 `developer_author()` reads the global git identity, falling back to `developer`.
 
 **Acceptance criteria:**
-- [ ] Editing `src/x.py` and deleting `design/class.mmd` by hand → both listed; `adopt_changes` commits them with a developer author and the list is empty afterwards
-- [ ] A hand-created file outside the allowlist (e.g. `notes.txt`) is reported but not committed
-- [ ] `diff(sha)` of a `save` contains the changed lines
+- [x] Editing `src/x.py` and deleting `design/class.mmd` by hand → both listed; `adopt_changes` commits them with a developer author and the list is empty afterwards
+- [x] A hand-created file outside the allowlist (e.g. `notes.txt`) is reported but not committed
+- [x] `diff(sha)` of a `save` contains the changed lines
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_changes.py -q`
+- [x] `uv run pytest tests/store/test_changes.py -q`
 
 **Dependencies:** Task 2 (parallel to Task 3)
 
@@ -120,9 +120,9 @@ others are reported, not committed). `diff(sha)` returns the unified diff of a c
 ---
 
 ## Checkpoint B: after Tasks 3–4
-- [ ] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
-- [ ] All tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+- [x] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
+- [x] All tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 

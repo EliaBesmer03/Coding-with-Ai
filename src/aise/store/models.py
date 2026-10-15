@@ -43,3 +43,10 @@ class ProjectInfo(BaseModel):
     description: str
     created: datetime
     language: str = "python"
+
+
+class Adoption(BaseModel):
+    """Result of adopting hand edits: the commit (if any) and files that were not adopted."""
+
+    commit: Commit | None
+    ignored: list[str]

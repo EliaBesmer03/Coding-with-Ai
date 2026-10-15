@@ -68,10 +68,10 @@ Tasks 3 and 4 can be built in parallel after Task 2.
 
 ### Phase 2: Artefacts and changes
 - [x] Task 3: requirements.md parse/render
-- [ ] Task 4: Hand edits: uncommitted changes, adopt, diff
+- [x] Task 4: Hand edits: uncommitted changes, adopt, diff
 
 ### Checkpoint B: after Tasks 3–4
-- [ ] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
+- [x] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
 - [ ] Review with human before continuing
 
 ### Phase 3: Traceability and export
