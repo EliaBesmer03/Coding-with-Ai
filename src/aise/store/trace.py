@@ -6,6 +6,7 @@ addressable as `<diagram>:<element>`, e.g. `class:TaskService`.
 """
 
 import re
+from typing import Protocol
 
 from pydantic import BaseModel
 
@@ -16,6 +17,7 @@ TRACE_ID = re.compile(r"^(REQ|NFR|CON|UC)-[1-9][0-9]*$")
 ELEMENT_ADDRESS = re.compile(r"^[a-z][a-z0-9-]*:[A-Za-z_][\w.-]*$")
 _MERMAID_TAG = re.compile(r"^\s*%%\s*@trace\b(?P<body>.*)$")
 _TAG_BODY = re.compile(r"^\s*(?P<element>\S+?)\s*->\s*(?P<ids>.*?)\s*$")
+_FILE_TAG = re.compile(r"@trace\b(?P<body>.*)$")
 _REQUIREMENT_HEADING = re.compile(r"^##\s+(?P<id>(REQ|NFR|CON)-[1-9][0-9]*)\b")
 _KIND_ORDER = [
     ArtifactKind.REQUIREMENTS,
@@ -33,6 +35,25 @@ class TraceRef(BaseModel):
     element: str | None  # e.g. "class:TaskService"; None for a file-level tag
     line: int
     ids: list[str]  # trace IDs or element addresses this element realises
+
+
+# (element, line, ids): plain tuples so extractors (python-adapter) need not import the store
+ExtractedTag = tuple[str | None, int, list[str]]
+
+
+class TraceExtractor(Protocol):
+    def extract(self, path: str, text: str) -> list[tuple[str | None, int, list[str]]]: ...
+
+
+class Coverage(BaseModel):
+    id: str
+    design: bool
+    code: bool
+    test: bool
+
+    @property
+    def missing(self) -> list[str]:
+        return [name for name in ("design", "code", "test") if not getattr(self, name)]
 
 
 class TraceIssue(BaseModel):
@@ -55,6 +76,39 @@ class TraceIndex(BaseModel):
             matching = [r for r in self.refs if r.path == path and r.element == element]
             return list(dict.fromkeys(i for r in matching for i in r.ids))
         return sorted({i for r in self.refs if r.path == path for i in r.ids})
+
+    def realisations(self, trace_id: str) -> list[TraceRef]:
+        """Direct and indirect realisers: REQ-2 ← class:TaskService ← code tagged with it."""
+        found: list[TraceRef] = []
+        frontier = [trace_id]
+        seen = {trace_id}
+        while frontier:
+            target = frontier.pop()
+            for ref in self.refs:
+                if target in ref.ids and ref not in found:
+                    found.append(ref)
+                    for name in (ref.element, _defined_id(ref)):
+                        if name and name not in seen:
+                            seen.add(name)
+                            frontier.append(name)
+        return sorted(found, key=_flow_order)
+
+    def uncovered(self) -> list[Coverage]:
+        """Requirements that lack a design element, code or a test (directly or indirectly)."""
+        gaps = []
+        for trace_id, definition in self.definitions.items():
+            if definition.kind is not ArtifactKind.REQUIREMENTS:
+                continue
+            kinds = {ref.kind for ref in self.realisations(trace_id)}
+            coverage = Coverage(
+                id=trace_id,
+                design=ArtifactKind.DIAGRAM in kinds,
+                code=ArtifactKind.CODE in kinds,
+                test=ArtifactKind.TEST in kinds,
+            )
+            if coverage.missing:
+                gaps.append(coverage)
+        return sorted(gaps, key=lambda c: c.id)
 
     def definition(self, trace_id: str) -> TraceRef | None:
         return self.definitions.get(trace_id)
@@ -100,13 +154,55 @@ def parse_tag_body(body: str) -> tuple[str, list[str]] | str:
     match = _TAG_BODY.match(body)
     if not match:
         return f"malformed @trace tag, expected '@trace <element> -> ID, ...': {body.strip()!r}"
-    ids = [i.strip() for i in match["ids"].split(",") if i.strip()]
+    ids = validate_ids([i.strip() for i in match["ids"].split(",")])
+    return (match["element"], ids) if isinstance(ids, list) else ids
+
+
+def validate_ids(ids: list[str]) -> list[str] | str:
+    ids = [i for i in ids if i]
     if not ids:
-        return f"@trace tag for {match['element']!r} lists no ids"
+        return "@trace tag lists no ids"
     invalid = [i for i in ids if not (TRACE_ID.match(i) or ELEMENT_ADDRESS.match(i))]
     if invalid:
         return f"@trace tag has invalid ids {invalid} (expected REQ-n, UC-n or diagram:Element)"
-    return match["element"], ids
+    return ids
+
+
+def file_level_refs(
+    path: str, kind: ArtifactKind, text: str
+) -> tuple[list[TraceRef], list[TraceIssue]]:
+    """Fallback when no extractor knows the language: `@trace -> IDs` anywhere in a line."""
+    refs: list[TraceRef] = []
+    issues: list[TraceIssue] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        tag = _FILE_TAG.search(line)
+        if not tag:
+            continue
+        before, arrow, after = tag["body"].partition("->")
+        if not arrow or before.strip():
+            message = f"malformed @trace tag, expected '@trace -> ID, ...': {line.strip()!r}"
+            issues.append(TraceIssue(path=path, line=number, message=message))
+            continue
+        ids = validate_ids([i.strip() for i in after.split(",")])
+        if isinstance(ids, str):
+            issues.append(TraceIssue(path=path, line=number, message=ids))
+            continue
+        refs.append(TraceRef(path=path, kind=kind, element=None, line=number, ids=ids))
+    return refs, issues
+
+
+def extracted_refs(
+    path: str, kind: ArtifactKind, tags: list[tuple[str | None, int, list[str]]]
+) -> tuple[list[TraceRef], list[TraceIssue]]:
+    refs: list[TraceRef] = []
+    issues: list[TraceIssue] = []
+    for element, line, raw_ids in tags:
+        ids = validate_ids(raw_ids)
+        if isinstance(ids, str):
+            issues.append(TraceIssue(path=path, line=line, message=ids))
+            continue
+        refs.append(TraceRef(path=path, kind=kind, element=element, line=line, ids=ids))
+    return refs, issues
 
 
 def requirement_definitions(path: str, text: str) -> dict[str, TraceRef]:
@@ -131,6 +227,12 @@ def use_case_definitions(refs: list[TraceRef]) -> dict[str, TraceRef]:
         if ref.path == USE_CASE_DIAGRAM and name.startswith("UC-") and TRACE_ID.match(name):
             definitions[name] = ref
     return definitions
+
+
+def _defined_id(ref: TraceRef) -> str | None:
+    """The UC id a use-case element defines, so realisations can follow UC-1 → REQ-1."""
+    name = (ref.element or "").removeprefix("use-case:")
+    return name if ref.path == USE_CASE_DIAGRAM and TRACE_ID.match(name) else None
 
 
 def _flow_order(ref: TraceRef) -> tuple[int, int, str, int]:

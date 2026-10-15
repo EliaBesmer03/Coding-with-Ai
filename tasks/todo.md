@@ -160,12 +160,12 @@ design/code/test is missing. The index is cached in `.aise/trace.json` with a fi
 (HEAD + working-tree status) and rebuilt when it changes.
 
 **Acceptance criteria:**
-- [ ] With a fake extractor, `where("REQ-2")` includes code and test refs; without one, the fallback finds file-level tags
-- [ ] `uncovered()` lists REQ-3 as missing tests when only design and code reference it
-- [ ] A hand edit adding a tag is visible in the next `trace_index()` call; an unchanged workspace is served from the cache (extractor not called again)
+- [x] With a fake extractor, `where("REQ-2")` includes code and test refs; without one, the fallback finds file-level tags
+- [x] `uncovered()` lists REQ-3 as missing tests when only design and code reference it
+- [x] A hand edit adding a tag is visible in the next `trace_index()` call; an unchanged workspace is served from the cache (extractor not called again)
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_trace.py -q`
+- [x] `uv run pytest tests/store/test_trace.py -q`
 
 **Dependencies:** Task 5
 

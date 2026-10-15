@@ -161,11 +161,13 @@ class Workspace:
 class TraceIndex:
     def where(self, trace_id: str) -> list[TraceRef]: ...   # REQ-2 → diagrams, code, tests
     def ids_of(self, path: str, element: str | None = None) -> list[str]: ...
+    def realisations(self, trace_id: str) -> list[TraceRef]: ...  # transitive: REQ ← UC/element ← code/test
     def uncovered(self) -> list[Coverage]: ...              # requirement lacking design/code/test
     def dangling(self) -> list[TraceRef]: ...               # tags pointing at unknown IDs
 
 class TraceExtractor(Protocol):                             # implemented by python-adapter
-    def extract(self, path: str, text: str) -> list[TraceRef]: ...
+    def extract(self, path: str, text: str) -> list[tuple[str | None, int, list[str]]]: ...
+    # (element, line, ids) as plain tuples, so python-adapter never imports aise.store
 ```
 
 `Workspace` takes `extractors: dict[ArtifactKind, TraceExtractor]` for code/test. Without
