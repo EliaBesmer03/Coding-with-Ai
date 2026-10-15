@@ -1,0 +1,27 @@
+<div class="trace-card card">
+  <header><strong>{{ trace_id }}</strong>
+    <button class="secondary small" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-target="#tab-content">requirements</button></header>
+  {% if definition %}
+  <p class="small">defined in <code>{{ definition.path }}:{{ definition.line }}</code></p>
+  {% endif %}
+  {% if refs %}
+  <ol class="trace-refs">
+    {% for ref in refs %}
+    <li class="ref ref-{{ ref.kind }}">
+      <span class="kind">{{ ref.kind }}</span>
+      <a href="#" hx-get="/p/{{ project.slug }}/edit/{{ ref.path }}" hx-target="#tab-content">{{ ref.path }}:{{ ref.line }}</a>
+      {% if ref.element %}<code>{{ ref.element }}</code>{% endif %}
+      {% if (ref.path, ref.line) not in direct %}<span class="small muted">(via {{ ref.ids | join(", ") }})</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif not definition %}
+  <p class="muted">Nothing references {{ trace_id }} yet.</p>
+  {% else %}
+  <p class="muted">Nothing realises {{ trace_id }} yet.</p>
+  {% endif %}
+  {% if is_requirement and definition %}
+    {% if coverage %}<p class="small warn">missing: {{ coverage.missing | join(", ") }}</p>
+    {% else %}<p class="small ok">fully covered by design, code and tests</p>{% endif %}
+  {% endif %}
+</div>

@@ -177,9 +177,9 @@ links that open the right tab/file), `uncovered()` gaps; IDs in cards, diagrams 
 are links to it.
 
 **Acceptance criteria:**
-- [ ] AC 8: `REQ-1` lists definition, diagram element, code and test with file and line, in flow order
-- [ ] Unknown id → "nothing references X"; invalid id format → `400`
-- [ ] Code view links trace tags back to the panel
+- [x] AC 8: `REQ-1` lists definition, diagram element, code and test with file and line, in flow order
+- [x] Unknown id → "nothing references X"; invalid id format → `400`
+- [x] Code view links trace tags back to the panel
 
 **Verification:** `uv run pytest tests/web/test_trace.py -q`
 
@@ -189,8 +189,9 @@ are links to it.
 ---
 
 ## Checkpoint B: after Tasks 7–9
-- [ ] AC 5–8 and 14 covered; manual: edit a diagram with live preview, edit code with highlighting, open trace for REQ-1
-- [ ] Review with human before proceeding
+- [x] AC 5–8 and 14 covered by tests
+- [ ] Manual (browser checklist): edit a diagram with live preview, edit code with highlighting, open trace for REQ-1
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 

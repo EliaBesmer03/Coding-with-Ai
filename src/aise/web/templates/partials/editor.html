@@ -10,4 +10,12 @@
     {% if is_diagram %}<div class="diagram-preview" aria-label="live preview"></div>{% endif %}
   </div>
   <div class="editor-status small muted" role="status"></div>
+  {% if tags %}
+  <div class="file-tags small"><span class="muted">trace tags in this file:</span>
+    {% for ref in tags %}
+      <span class="tag">{{ ref.element or "(file)" }} →
+      {% for id in ref.ids %}<a href="#" hx-get="/p/{{ project.slug }}/trace/{{ id }}" hx-target="#trace-panel">{{ id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
 </div>
