@@ -70,7 +70,7 @@ parallel.
 
 ### Phase 2: Workflow
 - [x] Task 4: Workflow core
-- [ ] Task 5: Stale marking and hand edits
+- [x] Task 5: Stale marking and hand edits
 - [ ] Task 6: Orchestrator agent and chat
 
 ### Checkpoint B: after Tasks 4–6

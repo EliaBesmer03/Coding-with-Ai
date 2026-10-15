@@ -116,12 +116,12 @@ itself), emit `stale` events, persist. `sync_hand_edits()`: `adopt_changes` as t
 then `after_change(by_hand=True)`.
 
 **Acceptance criteria:**
-- [ ] AC 5: revising requirements after design and code were approved marks design and code stale with sha and file; re-approving requirements keeps it approved
-- [ ] AC 6: a hand edit in `src/` + `sync_hand_edits` → developer commit, tests/deployment stale, design `drift_suspected`
-- [ ] Nothing to adopt → `None`, state unchanged, no commit
+- [x] AC 5: revising requirements after design and code were approved marks design and code stale with sha and file; re-approving requirements keeps it approved
+- [x] AC 6: a hand edit in `src/` + `sync_hand_edits` → developer commit, tests/deployment stale, design `drift_suspected`
+- [x] Nothing to adopt → `None`, state unchanged, no commit
 
 **Verification:**
-- [ ] `uv run pytest tests/workflow/test_stale.py -q`
+- [x] `uv run pytest tests/workflow/test_stale.py -q`
 
 **Dependencies:** Task 4
 
