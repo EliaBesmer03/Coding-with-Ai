@@ -92,12 +92,12 @@ conversation lines through `save_system` in one commit.
 status with `last_error` and an `error` event; outcomes with questions → `needs_input`.
 
 **Acceptance criteria:**
-- [ ] AC 1–3: create/open restore state; gates enforced with `GateError`; start → working → in_review with events in order; approve commits as the developer with `approved_sha/by/at`
-- [ ] AC 8–10: agent failure leaves previous status + `last_error` + `error` event and the next call works; parallel call raises `WorkflowBusyError`; conversation history reaches `ctx.conversation`
-- [ ] A draft with questions → `needs_input`; `revise` of an approved phase → `in_review` again
+- [x] AC 1–3: create/open restore state; gates enforced with `GateError`; start → working → in_review with events in order; approve commits as the developer with `approved_sha/by/at`
+- [x] AC 8–10: agent failure leaves previous status + `last_error` + `error` event and the next call works; parallel call raises `WorkflowBusyError`; conversation history reaches `ctx.conversation`
+- [x] A draft with questions → `needs_input`; `revise` of an approved phase → `in_review` again
 
 **Verification:**
-- [ ] `uv run pytest tests/workflow/test_workflow.py -q`
+- [x] `uv run pytest tests/workflow/test_workflow.py -q`
 
 **Dependencies:** Task 3
 
