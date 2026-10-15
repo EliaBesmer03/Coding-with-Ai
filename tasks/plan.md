@@ -74,7 +74,7 @@ them. Task 1 is independent of everything.
 
 ### Phase 2: Sandbox and tests
 - [x] Task 6: Sandbox wrapper
-- [ ] Task 7: Result parsing and node-id validation
+- [x] Task 7: Result parsing and node-id validation
 - [ ] Task 8: run_tests
 
 ### Checkpoint B: after Tasks 6–8
