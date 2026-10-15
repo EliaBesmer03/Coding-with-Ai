@@ -17,13 +17,13 @@ author, reason, time and files. Includes the models (`Author`, `FileChange`, `Co
 errors and the git wrapper.
 
 **Acceptance criteria:**
-- [ ] `create` produces the layout, `project.toml` and one initial commit; `open` on a plain directory raises `WorkspaceNotFoundError`
-- [ ] `save` with 3 files → exactly one new commit; `history()[0]` has the same author (kind + name), reason and file list
-- [ ] `history(path)` returns only commits touching that path; results do not depend on the host's git config
+- [x] `create` produces the layout, `project.toml` and one initial commit; `open` on a plain directory raises `WorkspaceNotFoundError`
+- [x] `save` with 3 files → exactly one new commit; `history()[0]` has the same author (kind + name), reason and file list
+- [x] `history(path)` returns only commits touching that path; results do not depend on the host's git config
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_workspace.py -q`
-- [ ] `uv run ruff check . && uv run mypy src tests`
+- [x] `uv run pytest tests/store/test_workspace.py -q`
+- [x] `uv run ruff check . && uv run mypy src tests`
 
 **Dependencies:** None (agent-core not needed)
 

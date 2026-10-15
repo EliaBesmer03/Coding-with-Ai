@@ -58,7 +58,7 @@ Tasks 3 and 4 can be built in parallel after Task 2.
 ## Task List
 
 ### Phase 1: Foundation
-- [ ] Task 1: Workspace create/open and one commit per save
+- [x] Task 1: Workspace create/open and one commit per save
 - [ ] Task 2: Path allowlist and write safety
 
 ### Checkpoint A: after Tasks 1–2
