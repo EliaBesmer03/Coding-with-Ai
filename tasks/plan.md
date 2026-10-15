@@ -62,10 +62,10 @@ parallel.
 ### Phase 1: Foundations
 - [x] Task 1: `Workspace.save_system`
 - [x] Task 2: Phase rules
-- [ ] Task 3: State and conversation persistence
+- [x] Task 3: State and conversation persistence
 
 ### Checkpoint A: after Tasks 1–3
-- [ ] Acceptance criterion 12 and the pure rules for AC 2, 5, 6 covered; `ruff`, `mypy` clean
+- [x] Acceptance criterion 12 and the pure rules for AC 2, 5, 6 covered; `ruff`, `mypy` clean
 - [ ] Review with human before continuing
 
 ### Phase 2: Workflow

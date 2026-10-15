@@ -62,12 +62,12 @@ agent-core `Message`s. `persist(workspace, state, author, reason)` writes state 
 conversation lines through `save_system` in one commit.
 
 **Acceptance criteria:**
-- [ ] State round-trips through `.aise/workflow.json`; a missing file yields the initial state (all `not_started`)
-- [ ] Appended messages are committed together with the next state commit; reading returns them in order as `Message`s
-- [ ] A corrupted `workflow.json` raises a `WorkflowError` naming the file (no silent reset)
+- [x] State round-trips through `.aise/workflow.json`; a missing file yields the initial state (all `not_started`)
+- [x] Appended messages are committed together with the next state commit; reading returns them in order as `Message`s
+- [x] A corrupted `workflow.json` raises a `WorkflowError` naming the file (no silent reset)
 
 **Verification:**
-- [ ] `uv run pytest tests/workflow/test_state.py -q`
+- [x] `uv run pytest tests/workflow/test_state.py -q`
 
 **Dependencies:** Tasks 1, 2
 
@@ -78,8 +78,8 @@ conversation lines through `save_system` in one commit.
 ---
 
 ## Checkpoint A: after Tasks 1–3
-- [ ] AC 12 and the pure rules for AC 2, 5, 6 covered; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+- [x] AC 12 and the pure rules for AC 2, 5, 6 covered; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 
