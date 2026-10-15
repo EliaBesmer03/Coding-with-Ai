@@ -28,6 +28,9 @@
       {% elif view.blocked_by %}
       <p class="small muted">{{ view.blocked_by }}</p>
       {% endif %}
+      {% if view.state.status in ("in_review", "stale", "needs_input") %}
+      <button class="secondary" hx-get="/p/{{ project.slug }}/phases/{{ view.phase }}/review" hx-target="#tab-content">Review changes</button>
+      {% endif %}
       {% if view.can_approve %}
       <button class="approve" hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/approve" hx-target="#rail">Approve</button>
       {% endif %}

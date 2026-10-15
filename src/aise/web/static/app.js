@@ -52,6 +52,21 @@ async function mountEditors(root) {
   }
 }
 
+async function textOf(url) {
+  if (!url) return "";
+  const response = await fetch(url);
+  return response.ok ? response.text() : "";
+}
+
+async function mountDiffs(root) {
+  if (!window.aiseEditor) return;
+  for (const host of (root || document).querySelectorAll(".diff:not([data-ready])")) {
+    host.dataset.ready = "1";
+    const [before, after] = await Promise.all([textOf(host.dataset.before), textOf(host.dataset.after)]);
+    window.aiseEditor.mergeView(host, host.dataset.path, before, after);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   if (window.mermaid) {
     // Diagrams are LLM-written: strict mode (no click handlers, no HTML labels).
@@ -59,11 +74,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   renderDiagrams(document);
   mountEditors(document);
+  mountDiffs(document);
 });
 
 document.addEventListener("htmx:afterSwap", (event) => {
   renderDiagrams(event.target);
   mountEditors(event.target);
+  mountDiffs(event.target);
 });
 
 // Adopt edits made in another editor (e.g. VS Code) when the developer comes back.

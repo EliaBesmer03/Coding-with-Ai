@@ -1,0 +1,7 @@
+<h3>Review {{ phase }} changes</h3>
+<p class="small muted">
+{% if approved_sha %}left: as approved (<code>{{ approved_sha[:7] }}</code>) · right: now
+{% else %}never approved: everything on the right is new{% endif %}
+</p>
+{% if diffs | selectattr("changed") | list %}<p class="small warn">changed since approval: {{ diffs | selectattr("changed") | map(attribute="path") | join(", ") }}</p>{% endif %}
+{% include "partials/diffs.html" %}

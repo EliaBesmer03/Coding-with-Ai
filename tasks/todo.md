@@ -203,9 +203,9 @@ changed files, each shown in `aiseEditor.mergeView` with before (`/raw?at=<paren
 `approved_sha` vs now (empty before if never approved); "Review changes" button on the rail.
 
 **Acceptance criteria:**
-- [ ] AC 9: history lists commits; a commit view lists each changed file with before/after URLs; initial commit has no parent
-- [ ] AC 10: review for a stale design after a requirement change lists `design/*.mmd` files with approved vs current content; never-approved phase → empty before
-- [ ] Bad sha → `400`; unknown phase → `404`
+- [x] AC 9: history lists commits; a commit view lists each changed file with before/after URLs; initial commit has no parent
+- [x] AC 10: review for a stale design after a requirement change lists `design/*.mmd` files with approved vs current content; never-approved phase → empty before
+- [x] Bad sha → `400`; unknown phase → `404`
 
 **Verification:** `uv run pytest tests/web/test_history.py -q`
 
