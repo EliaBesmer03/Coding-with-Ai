@@ -16,9 +16,9 @@ with unit or a comparison), `missing-acceptance`, `untestable-acceptance`, `unkn
 (whitespace/case-insensitive substring of description + answers), `duplicate`.
 
 **Acceptance criteria:**
-- [ ] Each rule flags a crafted English and a crafted German example and passes a clean one
-- [ ] "responds in under 200 ms" / "in weniger als 2 Sekunden" are not vague; "fast" / "schnell" alone are
-- [ ] Findings carry rule, requirement id, message and severity
+- [x] Each rule flags a crafted English and a crafted German example and passes a clean one
+- [x] "responds in under 200 ms" / "in weniger als 2 Sekunden" are not vague; "fast" / "schnell" alone are
+- [x] Findings carry rule, requirement id, message and severity
 
 **Verification:** `uv run pytest tests/phases/requirements/test_checks.py -q`
 
