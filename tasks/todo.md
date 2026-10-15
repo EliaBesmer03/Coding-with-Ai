@@ -1,210 +1,261 @@
-# Tasks: artifact-store
+# Tasks: python-adapter
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-artifact-store.md](../SPEC-artifact-store.md)
-Every task also has to clear the project-wide bar: tests pass, `ruff` and `mypy --strict` clean,
-no unrelated changes. Tests use real git in `tmp_path`; no LLM, no network.
+Plan: [plan.md](plan.md) · Spec: [SPEC-python-adapter.md](../SPEC-python-adapter.md)
+Every task also has to clear the project-wide bar: tests pass, `ruff` and `mypy --strict` clean
+(run gate commands without pipes), no unrelated changes. Analysed code is never imported or
+executed on the host.
 
 ---
 
-## Task 1: Workspace create/open and one commit per save
+## Task 1: Allow `pyproject.toml` in workspaces
 
-**Description:** The thinnest end-to-end path. `Workspace.create(root, name, description)`
-runs `git init -b main`, writes the layout skeleton (`.aise/project.toml`, `.gitignore`,
-empty `design/`, `src/`, `tests/`, `deploy/` kept with `.gitkeep`) and makes the initial
-commit. `Workspace.open` validates the workspace. `save(changes, author, reason)` writes the
-files and makes exactly one commit; `history(path=None, limit)` returns `Commit`s with
-author, reason, time and files. Includes the models (`Author`, `FileChange`, `Commit`), the
-errors and the git wrapper.
+**Description:** Extend the `artifact-store` allowlist with the root file `pyproject.toml`,
+classified as `ArtifactKind.DEPLOYMENT`. Update `SPEC-artifact-store.md` (layout, allowlist)
+accordingly.
 
 **Acceptance criteria:**
-- [x] `create` produces the layout, `project.toml` and one initial commit; `open` on a plain directory raises `WorkspaceNotFoundError`
-- [x] `save` with 3 files → exactly one new commit; `history()[0]` has the same author (kind + name), reason and file list
-- [x] `history(path)` returns only commits touching that path; results do not depend on the host's git config
+- [ ] `Workspace.save` accepts `pyproject.toml`; `kind_of("pyproject.toml") is DEPLOYMENT`
+- [ ] `src/pyproject.toml` stays CODE; `x/pyproject.toml` and `.aise/pyproject.toml` stay rejected
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_workspace.py -q`
-- [x] `uv run ruff check . && uv run mypy src tests`
+- [ ] `uv run pytest tests/store/test_paths.py -q`
 
-**Dependencies:** None (agent-core not needed)
+**Dependencies:** None
 
-**Files likely touched:** `src/aise/store/{__init__,models,git,workspace}.py`,
-`tests/store/test_workspace.py`
+**Files likely touched:** `src/aise/store/paths.py`, `tests/store/test_paths.py`,
+`SPEC-artifact-store.md`
+
+**Estimated scope:** XS
+
+---
+
+## Task 2: CodeModel and per-module structure
+
+**Description:** Language-neutral models in `adapters/codemodel.py` (`CodeModel`,
+`ModuleModel`, `ClassModel`, `Function`, `Attribute`, `Param`, `Import`, `Call`, `Relation`,
+`ParseIssue`) and `adapters/python/structure.py` building them with `ast` from
+`{path: text}` for files under `src/`: module name from path, imports (internal vs external),
+module functions, classes (bases as written, dataclass/abstract/enum flags), class and
+instance attributes (`self.x = …` / `self.x: T = …` in methods), methods (kind, params,
+returns, decorators, async, visibility) and lines. Syntax errors → `ParseIssue`. Creates the
+fixture project `tests/adapters/fixtures/todo/` (pyproject, `src/todo/…`, `tests/…`).
+
+**Acceptance criteria:**
+- [ ] On the fixture, every class, attribute, method and function is present with the right kind, annotations, visibility and line
+- [ ] Imports are marked internal when they resolve to a module under `src/` (absolute and relative imports)
+- [ ] A syntax error yields a `ParseIssue` with its line and the other files are modelled; a fixture module with a top-level side effect (writes a file) leaves no trace on the host
+
+**Verification:**
+- [ ] `uv run pytest tests/adapters/test_structure.py -q`
+
+**Dependencies:** None
+
+**Files likely touched:** `src/aise/adapters/{__init__,codemodel}.py`,
+`src/aise/adapters/python/{__init__,structure}.py`, `tests/adapters/test_structure.py`,
+`tests/adapters/fixtures/todo/**`
 
 **Estimated scope:** M
 
 ---
 
-## Task 2: Path allowlist and write safety
+## Task 3: Relations between project classes
 
-**Description:** One function validates every workspace path before any filesystem access:
-relative POSIX path, no `..` after normalisation, resolved path (symlinks followed) inside the
-resolved root, and matching the allowlist (`requirements.md`, `README.md`, `design/*.mmd`,
-`src/**`, `tests/**`, `deploy/**`). `kind_of(path)` maps allowed paths to `ArtifactKind`.
-`save` additionally enforces: deletes only for git-tracked files, ≤ 1 MB per file, ≤ 200
-files per call, and no content containing the value of a `*_API_KEY`/`*_TOKEN`/`*_SECRET`
-environment variable. A rejected `save` changes nothing (validate all changes first).
+**Description:** Cross-module resolver: map base names and annotation names to project class
+qualnames via each module's imports; derive `inheritance`, `association` (attribute
+annotations; `list/set/tuple/Sequence[T]` → `*`, `T | None`/`Optional[T]` → `0..1`, else `1`;
+string annotations included) and `dependency` (params, returns, local `T(...)` constructions
+not already an association). Only project classes count; `bases` become qualnames.
 
 **Acceptance criteria:**
-- [x] Rejected with `UnsafePathError`: `.git/hooks/pre-commit`, `.aise/project.toml`, `.gitignore`, `/etc/passwd`, `src/../.git/config`, `design/x.txt`, a symlink in `src/` pointing outside; workspace and `.git/` unchanged afterwards
-- [x] Deleting an untracked file, a >1 MB file, 201 files or content with an env secret are rejected; nothing from that `save` is written or committed
-- [x] `kind_of` returns the right `ArtifactKind` for every allowed path pattern
+- [ ] Fixture yields the expected inheritance, association (with multiplicity) and dependency relations, each with `via`
+- [ ] External types (`datetime`, `pydantic.BaseModel`) produce no relation; duplicate relations are merged
+- [ ] Forward references (`"Task"`) and `from __future__ import annotations` resolve
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_paths.py -q`
-
-**Dependencies:** Task 1
-
-**Files likely touched:** `src/aise/store/paths.py`, `src/aise/store/workspace.py`,
-`src/aise/store/errors.py`, `tests/store/test_paths.py`
-
-**Estimated scope:** M
-
----
-
-## Checkpoint A: after Tasks 1–2
-- [x] All tests pass, `ruff` + `mypy` clean
-- [x] Every path in the spec's Security section is rejected
-- [ ] Review with human before proceeding (collected for the end of /build auto)
-
----
-
-## Task 3: requirements.md parse/render
-
-**Description:** `RequirementsDoc` (front-matter: project, version; requirements; open
-questions) and `Requirement` (id, title, type, priority, source, description, acceptance) as
-Pydantic models. `parse(text)` reads the format from the spec, tolerant of whitespace and
-`-`/`*` list markers, strict on IDs, enums and duplicates; errors name the line.
-`render(doc)` writes the canonical format. `Workspace.requirements()` /
-`save_requirements(doc, author, reason)` use them (save bumps `version`).
-
-**Acceptance criteria:**
-- [x] `parse(render(doc)) == doc` for a doc with all fields; `render(parse(text)) == text` for canonical text
-- [x] Malformed input (unknown priority, missing title, duplicate `REQ-2`, bad ID) raises `ArtifactFormatError` with the line number
-- [x] `save_requirements` writes `requirements.md` in one commit and bumps `version`
-
-**Verification:**
-- [x] `uv run pytest tests/store/test_requirements.py -q`
+- [ ] `uv run pytest tests/adapters/test_relations.py -q`
 
 **Dependencies:** Task 2
 
-**Files likely touched:** `src/aise/store/requirements.py`, `src/aise/store/workspace.py`,
-`tests/store/test_requirements.py`
+**Files likely touched:** `src/aise/adapters/python/structure.py` (or `resolve.py`),
+`tests/adapters/test_relations.py`, fixture files
 
 **Estimated scope:** M
 
 ---
 
-## Task 4: Hand edits: uncommitted changes, adopt, diff
+## Task 4: Call resolution
 
-**Description:** `uncommitted_changes()` lists workspace files changed, added or deleted
-outside aise (from `git status --porcelain`, excluding gitignored files).
-`adopt_changes(author, reason)` commits exactly those files as one commit (only allowed paths;
-others are reported, not committed). `diff(sha)` returns the unified diff of a commit.
-`developer_author()` reads the global git identity, falling back to `developer`.
+**Description:** Collect `ast.Call`s per function/method with source text and line, and
+resolve targets: `self.attr.m()` via annotated attributes or annotated `__init__` params
+assigned to `self.attr`; `Cls(...)` → `Cls.__init__`; `Cls.m()`; `module.func()` via
+`import module`; imported functions; local module functions. Unresolvable → `target=None`.
 
 **Acceptance criteria:**
-- [x] Editing `src/x.py` and deleting `design/class.mmd` by hand → both listed; `adopt_changes` commits them with a developer author and the list is empty afterwards
-- [x] A hand-created file outside the allowlist (e.g. `notes.txt`) is reported but not committed
-- [x] `diff(sha)` of a `save` contains the changed lines
+- [ ] `self.repo.save(task)`, `Task(title)`, `util.slug(x)`, an imported function and a same-module helper resolve to project qualnames
+- [ ] `print()`, `getattr(obj, name)()`, calls on untyped locals keep `target=None` with their source text
+- [ ] The fixture's `TaskService.complete` call list matches the sequence it is meant to illustrate
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_changes.py -q`
+- [ ] `uv run pytest tests/adapters/test_calls.py -q`
 
-**Dependencies:** Task 2 (parallel to Task 3)
+**Dependencies:** Task 3
 
-**Files likely touched:** `src/aise/store/workspace.py`, `src/aise/store/git.py`,
-`tests/store/test_changes.py`
+**Files likely touched:** `src/aise/adapters/python/structure.py`, `tests/adapters/test_calls.py`
+
+**Estimated scope:** M
+
+---
+
+## Task 5: Trace extraction
+
+**Description:** `adapters/python/traces.py`: find `@trace -> IDs` in comments via
+`tokenize`, attach each to the next `class`/`def` (skipping decorators and blank/comment
+lines) or to the definition on the same line (trailing comment); qualnames within the file
+(`TaskService.delete`); module-level tags → `None`. `PythonAdapter.extract` returns
+`(element, line, ids)`. Integration test plugs it into `Workspace`.
+
+**Acceptance criteria:**
+- [ ] Tags above a class, a decorated method and as a trailing comment get the right qualname; `"@trace -> REQ-1"` inside a string is ignored
+- [ ] A tag at the top of a module returns element `None`; a file that does not tokenize returns no tags instead of raising
+- [ ] `Workspace(extractors={CODE: adapter, TEST: adapter})`: `where("REQ-n")` lists code and test qualnames, `uncovered()` reflects them
+
+**Verification:**
+- [ ] `uv run pytest tests/adapters/test_traces.py -q`
+
+**Dependencies:** Task 2 (and artifact-store)
+
+**Files likely touched:** `src/aise/adapters/python/{traces,__init__}.py`,
+`tests/adapters/test_traces.py`
 
 **Estimated scope:** S
 
 ---
 
-## Checkpoint B: after Tasks 3–4
-- [x] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
-- [x] All tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding (collected for the end of /build auto)
+## Checkpoint A: after Tasks 1–5
+- [ ] Acceptance criteria 1–5 and 11 covered by tests
+- [ ] All tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding
 
 ---
 
-## Task 5: Trace index from Mermaid tags
+## Task 6: Sandbox wrapper
 
-**Description:** `TraceRef` (path, kind, element, line, ids) and `TraceIndex`. Extract
-`%% @trace <element> -> ID, ID` from every `design/*.mmd` (element addressed as
-`<diagram>:<element>`, diagram = file stem) and the defined IDs from `requirements.md`
-(REQ/NFR/CON) and from `UC-n` declarations in the use-case diagram. `where(id)`,
-`ids_of(path, element)` and `dangling()` (tags referencing undefined IDs).
+**Description:** `adapters/sandbox.py`: `Sandbox` around the `docker` CLI via
+`asyncio.create_subprocess_exec`. `ensure_available()` (`docker info`) →
+`SandboxUnavailableError` telling the developer to start Docker Desktop. `build(context,
+dockerfile, tag)` and `run(image, command, mounts, limits, network=False)` with `Limits`
+(memory, cpus, pids, timeout) and `Mount` (host path, container path, read_only) producing
+`--rm --network none --memory … --cpus … --pids-limit … --cap-drop ALL --security-opt
+no-new-privileges --user 1000:1000 --read-only --tmpfs /tmp` and a container name; on timeout
+the container is killed (`docker kill <name>`). Output tails capped. Register marker `docker`;
+`addopts = -m 'not live and not docker'`.
 
 **Acceptance criteria:**
-- [x] A class diagram tagging `TaskService -> REQ-2, UC-1` makes `where("REQ-2")` return `class:TaskService` with its line
-- [x] `ids_of("design/class.mmd", "TaskService") == ["REQ-2", "UC-1"]`
-- [x] A tag referencing `REQ-99` (not in requirements) appears in `dangling()`; malformed tags are reported, not silently ignored
+- [ ] The exact argument list for a run with limits and two mounts is asserted in a unit test (no Docker needed)
+- [ ] Missing daemon / missing `docker` binary → `SandboxUnavailableError` with "Docker Desktop" in the message (tested with a fake binary)
+- [ ] `-m docker`: a container that sleeps past the timeout is killed and reported, none left running; network is blocked by default
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_trace.py -q`
+- [ ] `uv run pytest tests/adapters/test_sandbox.py -q`
+- [ ] With Docker running: `uv run pytest -m docker tests/adapters/test_sandbox.py -q`
 
-**Dependencies:** Task 3
+**Dependencies:** None
 
-**Files likely touched:** `src/aise/store/trace.py`, `src/aise/store/workspace.py`,
-`tests/store/test_trace.py`
+**Files likely touched:** `src/aise/adapters/sandbox.py`, `tests/adapters/test_sandbox.py`,
+`pyproject.toml`
 
 **Estimated scope:** M
 
 ---
 
-## Task 6: Code/test extractors, coverage report, cached index
+## Task 7: Result parsing and node-id validation
 
-**Description:** `TraceExtractor` protocol; `Workspace(…, extractors={CODE: …, TEST: …})`
-uses them for `src/**` and `tests/**`, else a file-level fallback that reads `@trace -> IDs`
-from any comment line (element = None). `uncovered()` returns per requirement which of
-design/code/test is missing. The index is cached in `.aise/trace.json` with a fingerprint
-(HEAD + working-tree status) and rebuilt when it changes.
+**Description:** Pure functions in `adapters/python/testing.py`: parse JUnit XML (xunit1:
+`file`, `line`, `classname`, `name`, `time`, failure/error/skipped with message and text)
+into `TestCase`s with nodeids; parse coverage JSON into `{workspace path: ratio}`; truncate
+message/details; reject files > 5 MB or containing a DOCTYPE; drop paths outside the
+workspace. `validate_nodeids(select)`.
 
 **Acceptance criteria:**
-- [x] With a fake extractor, `where("REQ-2")` includes code and test refs; without one, the fallback finds file-level tags
-- [x] `uncovered()` lists REQ-3 as missing tests when only design and code reference it
-- [x] A hand edit adding a tag is visible in the next `trace_index()` call; an unchanged workspace is served from the cache (extractor not called again)
+- [ ] Recorded JUnit + coverage files from a real pytest run parse into the expected `TestCase`s and coverage
+- [ ] Oversized file, DOCTYPE/entity file and absolute or `..` paths are rejected or dropped without crashing
+- [ ] `validate_nodeids` accepts `tests/test_x.py::test_y[param-1]` and rejects `--co`, `../x.py`, `tests/x.py; rm -rf`
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_trace.py -q`
+- [ ] `uv run pytest tests/adapters/test_report_parsing.py -q`
 
-**Dependencies:** Task 5
+**Dependencies:** None (types from Task 2's package)
 
-**Files likely touched:** `src/aise/store/trace.py`, `src/aise/store/workspace.py`,
-`tests/store/test_trace.py`
+**Files likely touched:** `src/aise/adapters/{base}.py`, `src/aise/adapters/python/testing.py`,
+`tests/adapters/test_report_parsing.py`, `tests/adapters/fixtures/reports/**`
 
 **Estimated scope:** M
 
 ---
 
-## Task 7: Export and demo script
+## Task 8: run_tests
 
-**Description:** `export(target)` copies all tracked files (no `.git/`, no `.aise/logs/`) to
-`target` and writes `target/history.bundle` via `git bundle create … --all`.
-`examples/store_demo.py` creates a todo workspace in a temp dir, saves requirements and a
-tagged class diagram in two commits, prints `where("REQ-1")`, `uncovered()` and the history.
+**Description:** `PythonAdapter.run_tests(root, select, timeout_s)`: read dependencies from
+`pyproject.toml`, build/reuse `aise-test/<slug>:<hash>` (python:3.12-slim + deps + pytest +
+pytest-cov), run pytest in the sandbox with `/work` read-only and `/out` writable
+(`--junitxml=/out/junit.xml -o junit_family=xunit1 --cov=/work/src --cov-report=json:/out/coverage.json -p no:cacheprovider`),
+parse results with Task 7, map exit codes (0 passed, 1 failed, 2–5 error) and timeout to
+`status`, keep the last 8 KB of output.
 
 **Acceptance criteria:**
-- [x] Exported directory contains the artefacts and `history.bundle`; `git clone history.bundle` reproduces all commits
-- [x] Export into a non-empty target refuses unless it is a previous export of the same project
-- [x] Demo script runs and prints the trace and the history
+- [ ] Docker-free unit test: the build and run commands for the fixture are as specified (fake sandbox)
+- [ ] `-m docker`: fixture passes; with an injected bug the relevant test is `failed` with the assertion in `message`; `select` re-runs only that test
+- [ ] `-m docker`: a test writing to `/work` fails and the workspace is unchanged; a test opening a socket fails
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_export.py -q`
-- [x] Manual: `uv run python examples/store_demo.py`
-- [x] `uv run pytest --cov=aise.store --cov-report=term-missing` ≥ 90 % (96 %)
+- [ ] `uv run pytest tests/adapters/test_run_tests.py -q`
+- [ ] With Docker running: `uv run pytest -m docker -q`
 
-**Dependencies:** Tasks 1–6
+**Dependencies:** Tasks 6, 7
 
-**Files likely touched:** `src/aise/store/workspace.py`, `tests/store/test_export.py`,
-`examples/store_demo.py`
+**Files likely touched:** `src/aise/adapters/python/{testing,__init__}.py`,
+`tests/adapters/test_run_tests.py`
+
+**Estimated scope:** M
+
+---
+
+## Checkpoint B: after Tasks 6–8
+- [ ] Unit tests for commands and parsing pass without Docker
+- [ ] With Docker Desktop running: `uv run pytest -m docker` passes (AC 6–9)
+- [ ] Review with human before proceeding
+
+---
+
+## Task 9: Dockerfile template, smoke run, demo script
+
+**Description:** `dockerfile_template(ProjectSpec(entrypoint, port, python))`: slim base,
+non-root user, deps from `pyproject.toml`, `src/` copied, `CMD`/`EXPOSE` from the spec,
+comments for the deployment agent. `-m docker` smoke test builds it for the fixture and runs
+it (CLI exit 0). `examples/adapter_demo.py` prints the fixture's classes/relations and, if
+Docker is available, the test report before and after an injected bug (otherwise says so).
+
+**Acceptance criteria:**
+- [ ] Template for a CLI and for a web entrypoint contains the expected `USER`, `CMD`, `EXPOSE` lines (unit test)
+- [ ] `-m docker`: the template builds and the fixture app runs with exit code 0
+- [ ] Demo script runs with and without Docker and says which part it skipped
+
+**Verification:**
+- [ ] `uv run pytest tests/adapters/test_templates.py -q`
+- [ ] Manual: `uv run python examples/adapter_demo.py`
+- [ ] `uv run pytest --cov=aise.adapters --cov-report=term-missing` ≥ 90 %
+
+**Dependencies:** Task 8
+
+**Files likely touched:** `src/aise/adapters/python/templates.py`,
+`tests/adapters/test_templates.py`, `examples/adapter_demo.py`
 
 **Estimated scope:** S
 
 ---
 
 ## Checkpoint C: module complete
-- [x] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
-- [x] Coverage `src/aise/store/` ≥ 90 % (96 %)
-- [x] CAPABILITY-MAP updated
-- [ ] `python-adapter` spec written
-- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
+- [ ] All 11 acceptance criteria covered by passing tests (Docker ones with the daemon running)
+- [ ] Coverage `src/aise/adapters/` ≥ 90 % in the default run
+- [ ] CAPABILITY-MAP updated; `workflow` spec written
+- [ ] Human review

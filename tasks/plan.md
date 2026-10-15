@@ -1,103 +1,107 @@
-# Implementation Plan: artifact-store
+# Implementation Plan: python-adapter
 
-Module: `artifact-store` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
-[SPEC-artifact-store.md](../SPEC-artifact-store.md)). Tasks with full acceptance criteria
+Module: `python-adapter` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
+[SPEC-python-adapter.md](../SPEC-python-adapter.md)). Tasks with full acceptance criteria
 and verification steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
 
 ## Carried over
 
-- [ ] agent-core: run `uv run pytest -m live` and `examples/hello_agent.py` against a cloud
-  model once the course API keys are in `.env` ([archive](archive/agent-core/todo.md)).
+- [ ] agent-core: live tests and `examples/hello_agent.py` against a cloud model once the
+  course API keys are in `.env` ([archive](archive/agent-core/todo.md)).
+- [ ] artifact-store: human review of checkpoints A–C, esp. `paths.py`, `requirements.py`,
+  `trace.py` ([archive](archive/artifact-store/todo.md)).
 
 ## Overview
 
-Build the persistence and traceability layer: one git repository per developed project,
-one commit per change, `requirements.md` parsed into typed models, `@trace` tags collected
-into an index that answers "where is REQ-2 realised?", and an export for the submission repo.
-No LLM is involved; everything is deterministic and testable with real git in `tmp_path`.
+Build the language layer: `ast`-based `CodeModel` (structure, relations, calls), a
+`tokenize`-based trace extractor for the store, a locked-down Docker sandbox that runs the
+generated project's pytest suite and reports per-test results and coverage, and a Dockerfile
+template for deployment. Everything is deterministic; generated code is never executed on
+the host.
+
+**Docker is required for Tasks 6–8's Docker tests** (Docker Desktop is currently not
+running). Their unit tests (command construction, result parsing) run without it; the
+`-m docker` verification waits for the daemon and is listed explicitly at Checkpoint C.
 
 ## Dependency Graph
 
 ```
-Task 1  workspace create/open + save → one commit + history     (git wrapper, models)
-   │
-   └── Task 2  path allowlist, kind_of, delete rules, size + secret checks
-          │
-          ├── Task 3  requirements.md parse/render + save_requirements
-          │      │
-          │      └── Task 5  trace index from Mermaid + requirement IDs (where, dangling)
-          │             │
-          │             └── Task 6  injected code/test extractors, uncovered, cached index
-          │
-          ├── Task 4  uncommitted_changes, adopt_changes, diff          (parallel to 3)
-          │
-          └── Task 7  export + history.bundle + demo script            (needs 1–6 for demo)
+Task 1  store: allow pyproject.toml                                   (artifact-store)
+Task 2  CodeModel types + modules/imports/functions/classes/attributes/methods
+   │        (fixture project tests/adapters/fixtures/todo created here)
+   ├── Task 3  relations: inheritance, association + multiplicity, dependency
+   ├── Task 4  call resolution
+   └── Task 5  trace extraction (tokenize) + Workspace integration
+Task 6  Sandbox: docker CLI wrapper, availability, limits, timeout, build/run
+   └── Task 7  test results: JUnit + coverage parsing (hostile input), node-id validation
+          └── Task 8  run_tests: test image per dependency set, select, report
+                 └── Task 9  Dockerfile template, smoke run, demo script
 ```
 
-Tasks 3 and 4 can be built in parallel after Task 2.
+Tasks 2–5 (structure) and 6–8 (sandbox) are independent chains → the two of you can split
+them. Task 1 is independent of everything.
 
 ## Architecture Decisions
 
-- **Thin git wrapper (`store/git.py`).** One function runs `git` with an argument list,
-  `-c core.hooksPath=/dev/null`, explicit identity, `GIT_TERMINAL_PROMPT=0`, captured output,
-  and raises `GitError` with stderr. Nothing else in the module calls `subprocess`.
-- **Explicit branch and identity.** `git init -b main`, and every commit passes
-  `-c user.name/-c user.email` for its `Author`, so results do not depend on the host's git config.
-- **Commit metadata in trailers.** The reason is the commit subject; the author kind goes into
-  an `Aise-Author-Kind: agent|developer` trailer, so `history()` can rebuild `Author` exactly.
-- **Path checks before any filesystem access** (Task 2), in one function used by `save` and
-  `read`; symlinks are resolved and compared against the resolved workspace root (macOS
-  `/tmp` → `/private/tmp`).
-- **Requirements format owned by one module** (`store/requirements.py`): `parse` and
-  `render` live side by side and are tested as a round trip.
-- **Trace index is derived data.** Cached in `.aise/trace.json` with a fingerprint
-  (HEAD sha + hash of `git status --porcelain`); rebuilt when the fingerprint changes.
-- **No new dependencies.** YAML front-matter is limited to `key: value` lines, parsed by hand
-  (no PyYAML).
+- **One `ast` pass per module, a second pass across modules.** Per-module extraction builds
+  `ModuleModel`s with unresolved names; a resolver then maps names to project qualnames using
+  each module's imports (relations and calls need the whole project).
+- **Annotations kept as source text** (`ast.unparse`) and parsed again only to find project
+  classes inside them (`list[Task]`, `Task | None`, `Optional["Task"]`).
+- **`tokenize` for tags**, `ast` for the definition lines → `@trace` in strings is ignored,
+  decorators and trailing comments are handled.
+- **Docker through the CLI** (`asyncio.create_subprocess_exec`, argument lists), no Docker SDK
+  dependency. All flags in one place (`Limits`, `Mount`) so tests can assert the exact command.
+- **Two images:** a test image per dependency hash (`aise-test/<slug>:<hash>`, network only at
+  build time) and the project's own deploy image (Task 9).
+- **Result files are parsed defensively** (size caps, no DOCTYPE, path normalisation) in a
+  pure function tested with recorded and hostile files, independent of Docker.
+- **Default test run stays Docker-free:** marker `docker`, `addopts = -m 'not live and not docker'`.
 
 ## Task List
 
-### Phase 1: Foundation
-- [x] Task 1: Workspace create/open and one commit per save
-- [x] Task 2: Path allowlist and write safety
+### Phase 1: Structure (no Docker)
+- [ ] Task 1: Allow `pyproject.toml` in workspaces
+- [ ] Task 2: CodeModel and per-module structure
+- [ ] Task 3: Relations between project classes
+- [ ] Task 4: Call resolution
+- [ ] Task 5: Trace extraction
 
-### Checkpoint A: after Tasks 1–2
-- [x] Tests, `ruff`, `mypy` clean
-- [x] Every path in the spec's Security section is rejected
+### Checkpoint A: after Tasks 1–5
+- [ ] Acceptance criteria 1–5 and 11 covered by tests; `ruff`, `mypy --strict` clean
+- [ ] `Workspace` with the Python extractor: `where("REQ-n")` returns code and test elements
 - [ ] Review with human before continuing
 
-### Phase 2: Artefacts and changes
-- [x] Task 3: requirements.md parse/render
-- [x] Task 4: Hand edits: uncommitted changes, adopt, diff
+### Phase 2: Sandbox and tests
+- [ ] Task 6: Sandbox wrapper
+- [ ] Task 7: Result parsing and node-id validation
+- [ ] Task 8: run_tests
 
-### Checkpoint B: after Tasks 3–4
-- [x] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
+### Checkpoint B: after Tasks 6–8
+- [ ] Unit tests for command construction and parsing pass without Docker
+- [ ] With Docker Desktop running: `uv run pytest -m docker` (AC 6–9)
 - [ ] Review with human before continuing
 
-### Phase 3: Traceability and export
-- [x] Task 5: Trace index from Mermaid tags
-- [x] Task 6: Code/test extractors, coverage report, cached index
-- [x] Task 7: Export and demo script
+### Phase 3: Deployment and closing
+- [ ] Task 9: Dockerfile template, smoke run, demo script
 
 ### Checkpoint C: module complete
-- [x] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
-- [x] Coverage of `src/aise/store/` ≥ 90 % (96 %)
-- [x] Demo script prints `where("REQ-1")` and the history
-- [x] CAPABILITY-MAP updated
-- [ ] Next spec (`python-adapter`) written
+- [ ] All 11 acceptance criteria of SPEC-python-adapter covered by passing tests (Docker ones with the daemon running)
+- [ ] Coverage of `src/aise/adapters/` ≥ 90 % in the default (Docker-free) run
+- [ ] CAPABILITY-MAP updated; next spec (`workflow`) written
 - [ ] Human review
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Path check bypass (symlink, `..`, case, `.git` via `src/../.git`) → hook execution | High | Resolve before checking; dedicated test per bypass (Task 2); hooks disabled in every git call anyway |
-| Host git config leaks in (default branch, signing, hooks, identity) | Med | `-b main`, `-c commit.gpgsign=false`, `-c core.hooksPath=/dev/null`, explicit identity per call |
-| Hand-edited `requirements.md` in slightly different style | Med | Tolerant parser (whitespace, list markers), strict on IDs/fields; errors name the line |
-| Round trip not stable → noisy diffs | Med | Round-trip tests on rendered and hand-written samples |
-| Trace cache stale after a hand edit | Med | Fingerprint includes the working tree status, not just HEAD |
-| Large workspaces make `git status` per query slow | Low | Index cached; showcases are small; measure in Task 6 |
+| Docker Desktop not running during development | High | Docker-free unit tests for every command and parser; `-m docker` run listed as an explicit checkpoint item, not silently skipped |
+| Sandbox escape or host damage by generated tests | High | `--network none`, read-only workspace, `--cap-drop ALL`, non-root, pid/mem/cpu limits, `--rm`, host-side kill on timeout; tests for network block, read-only, timeout |
+| Hostile result files (huge XML, entity expansion, odd paths) | Med | 5 MB caps, reject DOCTYPE, normalise paths; dedicated hostile-input tests |
+| Call/relation resolution too clever or wrong | Med | Best effort with documented limits; unresolved → `target=None` instead of guessing; fixture covers each supported pattern |
+| First image pull/build slow or offline | Med | Image cached per dependency hash; clear progress/error; pre-pull step decided in spec |
+| `ast` differences across Python versions | Low | Host runs 3.13; fixtures use 3.12-compatible syntax; generated projects target 3.12 |
 
 ## Open Questions
 
-None. Decisions are recorded in [SPEC-artifact-store.md](../SPEC-artifact-store.md).
+None. Decisions are recorded in [SPEC-python-adapter.md](../SPEC-python-adapter.md).
