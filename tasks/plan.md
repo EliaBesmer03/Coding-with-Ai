@@ -1,103 +1,113 @@
-# Implementation Plan: workflow
+# Implementation Plan: web-shell
 
-Module: `workflow` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
-[SPEC-workflow.md](../SPEC-workflow.md)). Tasks with full acceptance criteria and verification
-steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
+Module: `web-shell` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
+[SPEC-web-shell.md](../SPEC-web-shell.md)). Tasks with full acceptance criteria and
+verification steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
 
 ## Carried over
 
 - [ ] agent-core: live tests and `examples/hello_agent.py` against a cloud model once the
   course API keys are in `.env` ([archive](archive/agent-core/todo.md)).
-- [ ] artifact-store: human review, esp. `paths.py`, `requirements.py`, `trace.py`
-  ([archive](archive/artifact-store/todo.md)).
-- [ ] python-adapter: human review, esp. `sandbox.py`, `python/testing.py`, `python/resolve.py`
-  ([archive](archive/python-adapter/todo.md)).
+- [ ] Human review of artifact-store, python-adapter and workflow
+  ([store](archive/artifact-store/todo.md), [adapter](archive/python-adapter/todo.md),
+  [workflow](archive/workflow/todo.md)).
 
 ## Overview
 
-Build the conductor: five gated phases with `stale`/`drift_suspected` marking, persisted and
-committed state and conversations, a `Workflow` facade for the UI (start, revise, approve,
-chat, sync hand edits, events), and the orchestrator agent whose tools delegate to phase
-agents. Phase modules do not exist yet, so everything is built and tested against fake
-`PhaseAgent`s and `ScriptedLLM`; the real phase agents plug in later through `PhaseAgent`.
+Build the developer's interface: a local FastAPI + HTMX app with a project list, a project
+page (phase rail, artefact tabs, orchestrator chat, live activity over SSE), CodeMirror 6
+editing, side-by-side diffs (history and review before approval), a trace panel and export.
+Every slice is vertical: route + template + behaviour + tests. Stand-in phase agents drive it
+until the phase modules exist; the orchestrator runs on `ScriptedLLM` in tests.
 
 ## Dependency Graph
 
 ```
-Task 1  store: Workspace.save_system for .aise/workflow.json + conversations   (artifact-store)
-Task 2  phases.py: order, statuses, transitions, stale/drift rules (pure)
+Task 1  store: Workspace.read_at                      Task 2  workflow: Workflow.save_edit
+   │                                                      │
+Task 3  app skeleton: deps, CLI `aise serve`, security middleware, vendored htmx/mermaid,
+   │    start page (list + create projects), stand-in agents, project registry
    │
-   └── Task 3  state.py + conversation.py: load/save/commit via save_system
-          │
-          └── Task 4  Workflow core: create/open/status, start/revise/approve,
-                 │        gates, events, lock, error handling (fake PhaseAgents)
-                 ├── Task 5  stale on artefact commits + sync_hand_edits (drift)
-                 └── Task 6  orchestrator agent + chat + needs_input answers
-                        └── Task 7  default wiring, event log, demo script, live test
+   ├── Task 4  project page: phase rail + actions as background operations (202/409)
+   │      └── Task 5  SSE event stream + live activity panel
+   │             └── Task 6  chat panel (orchestrator)
+   │
+   ├── Task 7  artefact tabs (view): requirements cards, diagrams (Mermaid strict),
+   │           code/tests/deploy file tree, raw text endpoint
+   │      ├── Task 8  CodeMirror bundle (build script) + editing + save + sync   (needs 2)
+   │      └── Task 9  trace panel
+   │
+   └── Task 10 history + side-by-side diff + "Review changes"                    (needs 1, 8)
+          └── Task 11 export, manual browser checklist, end-to-end stand-in run
 ```
 
-Tasks 1 and 2 are independent (parallel). Tasks 5 and 6 both need Task 4 and can run in
-parallel.
+Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow) and the chain
+7→8/9 (artefacts) can be built in parallel by the two of you.
 
 ## Architecture Decisions
 
-- **Transition rules are pure functions** (`phases.py`) over a state value; `Workflow` applies
-  them and persists. Every rule is unit-tested without git or LLMs.
-- **One lock per Workflow instance** (`asyncio.Lock`, non-blocking acquire) → a second
-  operation raises `WorkflowBusyError` instead of queueing silently; the UI disables buttons.
-- **Stale detection from commits, not from agent claims.** After each operation (and in
-  `sync_hand_edits`) the workflow looks at the files of new commits since the last recorded
-  sha, maps them to phases via `ArtifactKind`, and applies the stale/drift rules. Agents cannot
-  forget to report a change.
-- **Agent author vs developer author.** Phase agents commit as `<phase>-agent`; status commits
-  as `aise`; approvals and adopted hand edits as the developer (`developer_author()` default).
-- **Orchestrator tools are closures over the Workflow** that call the same internal methods as
-  the UI actions (minus approve), so both paths obey the same gates and locks. The orchestrator
-  runs inside the lock; its tools call the unlocked internals.
-- **Injectable wiring:** `Workflow.create/open` accept `runner`, `adapter`, `agents`; defaults
-  are `create_runner()` and `PythonAdapter()`. Tests never touch the network.
+- **App factory with injected settings** (`create_app(settings)`): workspaces dir, agent
+  factory, optional `llm` for the orchestrator. Tests build apps with `tmp_path`, stand-in
+  agents and `ScriptedLLM`; `aise serve` builds the real one.
+- **Project registry** (`projects.py`): one cached `Workflow` per slug, one background
+  `asyncio.Task` per running operation, an event fan-out per project (queues per SSE client).
+  Tests can await the running operation instead of sleeping.
+- **SSE without extra dependency**: `StreamingResponse` with `text/event-stream`, events
+  rendered as HTML fragments (HTMX SSE swaps) plus a JSON payload; heartbeat comments.
+- **Security in one middleware**: Host/Origin allowlist, security headers (CSP, nosniff,
+  referrer), error pages without tracebacks. Tested once, applies everywhere.
+- **Editor content as plain text**: `GET /raw/{path}` (`text/plain`), saves via POST form;
+  CodeMirror and the diff view fetch text, nothing is embedded into HTML/JS.
+- **CodeMirror bundle built once** (`tools/editor/` + `scripts/build-editor.sh`, pinned
+  lockfile) and committed; the build is only re-run when the editor changes.
+- **Vendored HTMX / htmx-sse / Mermaid** fetched once by the same script from npm (pinned) so
+  every third-party file comes from one reproducible place.
 
 ## Task List
 
-### Phase 1: Foundations
-- [x] Task 1: `Workspace.save_system`
-- [x] Task 2: Phase rules
-- [x] Task 3: State and conversation persistence
+### Phase 1: Foundations and live workflow
+- [ ] Task 1: `Workspace.read_at`
+- [ ] Task 2: `Workflow.save_edit`
+- [ ] Task 3: App skeleton, security, start page
+- [ ] Task 4: Project page with phase rail and actions
+- [ ] Task 5: SSE events and live activity
+- [ ] Task 6: Chat panel
 
-### Checkpoint A: after Tasks 1–3
-- [x] Acceptance criterion 12 and the pure rules for AC 2, 5, 6 covered; `ruff`, `mypy` clean
+### Checkpoint A: after Tasks 1–6
+- [ ] AC 1–4 and 12 covered by tests; `ruff`, `mypy` clean
+- [ ] Manual: `aise serve --stand-in` → create project, start/approve requirements, see live events
 - [ ] Review with human before continuing
 
-### Phase 2: Workflow
-- [x] Task 4: Workflow core
-- [x] Task 5: Stale marking and hand edits
-- [x] Task 6: Orchestrator agent and chat
+### Phase 2: Artefacts
+- [ ] Task 7: Artefact tabs (view)
+- [ ] Task 8: CodeMirror editing, save and sync
+- [ ] Task 9: Trace panel
 
-### Checkpoint B: after Tasks 4–6
-- [x] Acceptance criteria 1–10 covered by tests
+### Checkpoint B: after Tasks 7–9
+- [ ] AC 5–8 and 14 covered; manual: edit a diagram with live preview, open trace for REQ-1
 - [ ] Review with human before continuing
 
-### Phase 3: Wiring and closing
-- [x] Task 7: Default wiring, event log, demo script, live test
+### Phase 3: History, review, closing
+- [ ] Task 10: History, side-by-side diff, review changes
+- [ ] Task 11: Export, browser checklist, end-to-end run
 
 ### Checkpoint C: module complete
-- [x] All 12 acceptance criteria of SPEC-workflow covered by passing tests
-- [x] Coverage of `src/aise/workflow/` ≥ 90 % (98 %)
-- [x] CAPABILITY-MAP updated
-- [ ] Next spec (`web-shell`) written
+- [ ] All 14 acceptance criteria covered (13 by the manual checklist)
+- [ ] Coverage of `src/aise/web/` ≥ 85 %
+- [ ] CAPABILITY-MAP updated; next spec (`requirements`) written
 - [ ] Human review
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Orchestrator calls the wrong tool or loops | High | Narrow tool set, `max_steps`, tool results returned to the model on error; live test for the two main intents; chat reply lists the tools that ran |
-| Free text tries to make the orchestrator approve or write files | High | No such tools exist; test asserts the tool list; approve only via `Workflow.approve` |
-| Stale rules wrong in edge cases (revise approved phase, re-approve, hand edits) | Med | Pure-function tests per phase and per edge case before the Workflow uses them |
-| Too many/confusing system commits | Low | Accepted by decision; clear commit messages ("design → in review") |
-| Phase agents (later modules) violate the contract | Med | `PhaseAgent` protocol + fakes define the expected behaviour; errors become `last_error` |
-| Concurrency between UI requests | Med | Per-workspace lock with `WorkflowBusyError` |
+| CodeMirror 6 bundling (ESM, many packages) misbehaves | Med | Isolated in Task 8; pinned lockfile; small entry file exposing a tiny `window.aiseEditor` API; bundle size checked |
+| SSE flaky in tests / buffering | Med | Test the event generator and the streaming route separately; heartbeat; registry exposes the running task to await |
+| XSS via LLM-written artefacts or Mermaid | High | Autoescape, no `|safe`, Mermaid `strict`, raw text endpoint with nosniff, CSP; dedicated tests with `<script>` payloads |
+| Long LLM operations block requests | Med | Background tasks + `202`; workflow lock → `409`; UI disables buttons while busy |
+| Manual browser checks forgotten | Med | Written checklist in `docs/web-checklist.md`, ticked at Checkpoints A–C |
+| Demo depends on stand-in agents until phase modules exist | Low | Visible banner; same `PhaseAgent` contract, swap in `aise/web/agents.py` later |
 
 ## Open Questions
 
-None. Decisions are recorded in [SPEC-workflow.md](../SPEC-workflow.md).
+None. Decisions are recorded in [SPEC-web-shell.md](../SPEC-web-shell.md).
