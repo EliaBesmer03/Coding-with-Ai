@@ -66,7 +66,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 ## Task List
 
 ### Phase 1: Foundations and live workflow
-- [ ] Task 1: `Workspace.read_at`
+- [x] Task 1: `Workspace.read_at`
 - [ ] Task 2: `Workflow.save_edit`
 - [ ] Task 3: App skeleton, security, start page
 - [ ] Task 4: Project page with phase rail and actions

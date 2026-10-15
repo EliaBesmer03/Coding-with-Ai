@@ -14,8 +14,8 @@ workspaces in `tmp_path`, stand-in phase agents and `ScriptedLLM`; no network, n
 file did not exist at that commit. Spec updated.
 
 **Acceptance criteria:**
-- [ ] Returns the old content of a changed file and `None` for a file added later
-- [ ] Rejects non-hash shas (`HEAD`, `--output=x`) and disallowed paths (`.git/config`, `../x`)
+- [x] Returns the old content of a changed file and `None` for a file added later
+- [x] Rejects non-hash shas (`HEAD`, `--output=x`) and disallowed paths (`.git/config`, `../x`)
 
 **Verification:** `uv run pytest tests/store -q`
 

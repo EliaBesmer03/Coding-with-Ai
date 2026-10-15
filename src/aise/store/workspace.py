@@ -213,6 +213,11 @@ class Workspace:
     def diff(self, sha: str) -> str:
         return git.show_patch(self.root, sha)
 
+    def read_at(self, sha: str, path: str) -> str | None:
+        """An artefact as it was in commit `sha` (None if it did not exist then)."""
+        classify(path)  # same allowlist as read/save
+        return git.show_file(self.root, sha, path)
+
     def uncommitted_changes(self) -> list[str]:
         """Files changed outside aise since the last commit (P7 drift entry point)."""
         return git.changed_paths(self.root)
