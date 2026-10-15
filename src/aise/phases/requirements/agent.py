@@ -22,6 +22,9 @@ WRITER = AgentSpec(
 CRITIC = AgentSpec(
     name="requirements-critic", prompt="requirements/critic", role=ModelRole.REASONING
 )
+DISCUSS = AgentSpec(
+    name="requirements-agent", prompt="requirements/discuss", role=ModelRole.REASONING
+)
 
 
 class RequirementsAgent:
@@ -34,12 +37,35 @@ class RequirementsAgent:
         return await self._first_draft(ctx, new_answer=None)
 
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome:
-        if not ctx.workspace.requirements().requirements:  # still answering questions
+        previous = ctx.workspace.requirements()
+        if not previous.requirements:  # still answering the blocking questions
             return await self._first_draft(ctx, new_answer=instruction)
-        raise NotImplementedError("revising an existing document")  # Task 5
+        answers = _answers(ctx.conversation, instruction)
+        task = (
+            f"{_brief(ctx.workspace.info.description, answers[:-1])}\n\n"
+            "Current requirements (set existing_id for every requirement you keep or change):\n"
+            f"{render(previous)}\n\nChange requested by the developer:\n{instruction}"
+        )
+        doc, remaining = await self._write_reviewed(ctx, task, previous, [], answers)
+        commit = ctx.workspace.save_requirements(
+            doc, ctx.author, f"Revise requirements: {instruction[:60]}"
+        )
+        before, after = {r.id for r in previous.requirements}, {r.id for r in doc.requirements}
+        summary = (
+            f"Revised the requirements: {len(after)} in total, "
+            f"added {len(after - before)}, removed {len(before - after)}."
+        )
+        return PhaseOutcome(summary=summary + _remaining(remaining), commit=commit)
 
     async def discuss(self, ctx: PhaseContext, message: str) -> str:
-        raise NotImplementedError("discuss")  # Task 5
+        """Answer about the current requirements; never changes anything."""
+        doc = ctx.workspace.requirements()
+        task = (
+            f"{_brief(ctx.workspace.info.description, _answers(ctx.conversation, None))}\n\n"
+            f"Current requirements:\n{render(doc)}\n\nThe developer asks:\n{message}"
+        )
+        result = await ctx.runner.run(DISCUSS, task, project_name=ctx.workspace.info.name)
+        return result.output
 
     async def _first_draft(self, ctx: PhaseContext, new_answer: str | None) -> PhaseOutcome:
         answers = _answers(ctx.conversation, new_answer)

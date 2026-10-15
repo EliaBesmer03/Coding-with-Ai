@@ -101,9 +101,9 @@ and the instruction → review round → `assign_ids` against the previous docum
 saved. Model failures propagate.
 
 **Acceptance criteria:**
-- [ ] AC 7 (integration): revising keeps IDs of unchanged requirements and numbers new ones
-- [ ] AC 8: `discuss` returns the model's answer and creates no commit
-- [ ] AC 9: `ModelUnavailableError` from any of the three agents propagates; through the workflow the phase shows `last_error`
+- [x] AC 7 (integration): revising keeps IDs of unchanged requirements and numbers new ones
+- [x] AC 8: `discuss` returns the model's answer and creates no commit
+- [x] AC 9: `ModelUnavailableError` from any of the three agents propagates; through the workflow the phase shows `last_error`
 
 **Verification:** `uv run pytest tests/phases/requirements/test_agent_revise.py -q`
 
@@ -113,8 +113,8 @@ saved. Model failures propagate.
 ---
 
 ## Checkpoint B: after Tasks 3–5
-- [ ] AC 1–9 covered by tests (ScriptedLLM)
-- [ ] Review with human before proceeding
+- [x] AC 1–9 covered by tests (ScriptedLLM)
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 
