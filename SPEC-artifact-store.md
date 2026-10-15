@@ -131,6 +131,10 @@ class Commit(BaseModel):
     at: datetime
     files: list[str]
 
+class Adoption(BaseModel):              # adopt_changes: files outside the allowlist are
+    commit: Commit | None               # reported in `ignored`, never committed
+    ignored: list[str]
+
 class Workspace:
     @classmethod
     def create(cls, root: Path, name: str, description: str) -> "Workspace": ...
@@ -148,7 +152,7 @@ class Workspace:
     def history(self, path: str | None = None, limit: int = 50) -> list[Commit]: ...
     def diff(self, sha: str) -> str: ...
     def uncommitted_changes(self) -> list[str]: ...         # hand edits since last commit
-    def adopt_changes(self, author: Author, reason: str) -> Commit: ...
+    def adopt_changes(self, author: Author, reason: str) -> Adoption: ...  # commit + ignored paths
 
     def trace_index(self) -> TraceIndex: ...
     def export(self, target: Path) -> None: ...             # artefacts + history.bundle

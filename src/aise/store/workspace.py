@@ -12,9 +12,10 @@ from aise.store.errors import (
     NothingToCommitError,
     RejectedChangeError,
     StoreError,
+    UnsafePathError,
     WorkspaceNotFoundError,
 )
-from aise.store.models import ArtifactKind, Author, Commit, FileChange, ProjectInfo
+from aise.store.models import Adoption, ArtifactKind, Author, Commit, FileChange, ProjectInfo
 from aise.store.paths import classify, resolve
 from aise.store.requirements import FILE as REQUIREMENTS_FILE
 from aise.store.requirements import RequirementsDoc, parse, render
@@ -109,6 +110,33 @@ class Workspace:
     def history(self, path: str | None = None, limit: int = 50) -> list[Commit]:
         return git.log(self.root, path, limit)
 
+    def diff(self, sha: str) -> str:
+        return git.show_patch(self.root, sha)
+
+    def uncommitted_changes(self) -> list[str]:
+        """Files changed outside aise since the last commit (P7 drift entry point)."""
+        return git.changed_paths(self.root)
+
+    def adopt_changes(self, author: Author, reason: str) -> Adoption:
+        """Commit hand edits on allowed artefact paths; report everything else."""
+        changes: list[FileChange] = []
+        ignored: list[str] = []
+        for path in self.uncommitted_changes():
+            try:
+                target = resolve(self.root, path)
+            except UnsafePathError:
+                ignored.append(path)
+                continue
+            if not target.exists():
+                changes.append(FileChange(path=path, content=None))
+                continue
+            try:
+                changes.append(FileChange(path=path, content=target.read_text()))
+            except UnicodeDecodeError:
+                ignored.append(path)
+        commit = self.save(changes, author, reason) if changes else None
+        return Adoption(commit=commit, ignored=ignored)
+
     def _validate(self, changes: list[FileChange]) -> list[Path]:
         if len(changes) > MAX_FILES_PER_SAVE:
             raise RejectedChangeError(f"{len(changes)} files in one save; at most 200 allowed")
@@ -118,7 +146,7 @@ class Workspace:
             raise RejectedChangeError(f"paths changed twice in one save: {duplicates}")
 
         targets = [resolve(self.root, path) for path in paths]
-        tracked = set(git.run_git(self.root, "ls-files", "-z").split("\0"))
+        tracked = git.committed_files(self.root)
         secrets = _secrets_in_environment()
         for change in changes:
             if change.content is None:
@@ -131,6 +159,11 @@ class Workspace:
                 if value in change.content:
                     raise RejectedChangeError(f"'{change.path}' contains the value of ${name}")
         return targets
+
+
+def developer_author() -> Author:
+    name, email = git.global_identity()
+    return Author(kind="developer", name=name or "developer", email=email or "developer@aise.local")
 
 
 def _slugify(name: str) -> str:
