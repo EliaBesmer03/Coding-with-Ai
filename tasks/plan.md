@@ -1,108 +1,102 @@
-# Implementation Plan: python-adapter
+# Implementation Plan: workflow
 
-Module: `python-adapter` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
-[SPEC-python-adapter.md](../SPEC-python-adapter.md)). Tasks with full acceptance criteria
-and verification steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
+Module: `workflow` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
+[SPEC-workflow.md](../SPEC-workflow.md)). Tasks with full acceptance criteria and verification
+steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
 
 ## Carried over
 
 - [ ] agent-core: live tests and `examples/hello_agent.py` against a cloud model once the
   course API keys are in `.env` ([archive](archive/agent-core/todo.md)).
-- [ ] artifact-store: human review of checkpoints A–C, esp. `paths.py`, `requirements.py`,
-  `trace.py` ([archive](archive/artifact-store/todo.md)).
+- [ ] artifact-store: human review, esp. `paths.py`, `requirements.py`, `trace.py`
+  ([archive](archive/artifact-store/todo.md)).
+- [ ] python-adapter: human review, esp. `sandbox.py`, `python/testing.py`, `python/resolve.py`
+  ([archive](archive/python-adapter/todo.md)).
 
 ## Overview
 
-Build the language layer: `ast`-based `CodeModel` (structure, relations, calls), a
-`tokenize`-based trace extractor for the store, a locked-down Docker sandbox that runs the
-generated project's pytest suite and reports per-test results and coverage, and a Dockerfile
-template for deployment. Everything is deterministic; generated code is never executed on
-the host.
-
-**Docker is required for Tasks 6–8's Docker tests** (Docker Desktop is currently not
-running). Their unit tests (command construction, result parsing) run without it; the
-`-m docker` verification waits for the daemon and is listed explicitly at Checkpoint C.
+Build the conductor: five gated phases with `stale`/`drift_suspected` marking, persisted and
+committed state and conversations, a `Workflow` facade for the UI (start, revise, approve,
+chat, sync hand edits, events), and the orchestrator agent whose tools delegate to phase
+agents. Phase modules do not exist yet, so everything is built and tested against fake
+`PhaseAgent`s and `ScriptedLLM`; the real phase agents plug in later through `PhaseAgent`.
 
 ## Dependency Graph
 
 ```
-Task 1  store: allow pyproject.toml                                   (artifact-store)
-Task 2  CodeModel types + modules/imports/functions/classes/attributes/methods
-   │        (fixture project tests/adapters/fixtures/todo created here)
-   ├── Task 3  relations: inheritance, association + multiplicity, dependency
-   ├── Task 4  call resolution
-   └── Task 5  trace extraction (tokenize) + Workspace integration
-Task 6  Sandbox: docker CLI wrapper, availability, limits, timeout, build/run
-   └── Task 7  test results: JUnit + coverage parsing (hostile input), node-id validation
-          └── Task 8  run_tests: test image per dependency set, select, report
-                 └── Task 9  Dockerfile template, smoke run, demo script
+Task 1  store: Workspace.save_system for .aise/workflow.json + conversations   (artifact-store)
+Task 2  phases.py: order, statuses, transitions, stale/drift rules (pure)
+   │
+   └── Task 3  state.py + conversation.py: load/save/commit via save_system
+          │
+          └── Task 4  Workflow core: create/open/status, start/revise/approve,
+                 │        gates, events, lock, error handling (fake PhaseAgents)
+                 ├── Task 5  stale on artefact commits + sync_hand_edits (drift)
+                 └── Task 6  orchestrator agent + chat + needs_input answers
+                        └── Task 7  default wiring, event log, demo script, live test
 ```
 
-Tasks 2–5 (structure) and 6–8 (sandbox) are independent chains → the two of you can split
-them. Task 1 is independent of everything.
+Tasks 1 and 2 are independent (parallel). Tasks 5 and 6 both need Task 4 and can run in
+parallel.
 
 ## Architecture Decisions
 
-- **One `ast` pass per module, a second pass across modules.** Per-module extraction builds
-  `ModuleModel`s with unresolved names; a resolver then maps names to project qualnames using
-  each module's imports (relations and calls need the whole project).
-- **Annotations kept as source text** (`ast.unparse`) and parsed again only to find project
-  classes inside them (`list[Task]`, `Task | None`, `Optional["Task"]`).
-- **`tokenize` for tags**, `ast` for the definition lines → `@trace` in strings is ignored,
-  decorators and trailing comments are handled.
-- **Docker through the CLI** (`asyncio.create_subprocess_exec`, argument lists), no Docker SDK
-  dependency. All flags in one place (`Limits`, `Mount`) so tests can assert the exact command.
-- **Two images:** a test image per dependency hash (`aise-test/<slug>:<hash>`, network only at
-  build time) and the project's own deploy image (Task 9).
-- **Result files are parsed defensively** (size caps, no DOCTYPE, path normalisation) in a
-  pure function tested with recorded and hostile files, independent of Docker.
-- **Default test run stays Docker-free:** marker `docker`, `addopts = -m 'not live and not docker'`.
+- **Transition rules are pure functions** (`phases.py`) over a state value; `Workflow` applies
+  them and persists. Every rule is unit-tested without git or LLMs.
+- **One lock per Workflow instance** (`asyncio.Lock`, non-blocking acquire) → a second
+  operation raises `WorkflowBusyError` instead of queueing silently; the UI disables buttons.
+- **Stale detection from commits, not from agent claims.** After each operation (and in
+  `sync_hand_edits`) the workflow looks at the files of new commits since the last recorded
+  sha, maps them to phases via `ArtifactKind`, and applies the stale/drift rules. Agents cannot
+  forget to report a change.
+- **Agent author vs developer author.** Phase agents commit as `<phase>-agent`; status commits
+  as `aise`; approvals and adopted hand edits as the developer (`developer_author()` default).
+- **Orchestrator tools are closures over the Workflow** that call the same internal methods as
+  the UI actions (minus approve), so both paths obey the same gates and locks. The orchestrator
+  runs inside the lock; its tools call the unlocked internals.
+- **Injectable wiring:** `Workflow.create/open` accept `runner`, `adapter`, `agents`; defaults
+  are `create_runner()` and `PythonAdapter()`. Tests never touch the network.
 
 ## Task List
 
-### Phase 1: Structure (no Docker)
-- [x] Task 1: Allow `pyproject.toml` in workspaces
-- [x] Task 2: CodeModel and per-module structure
-- [x] Task 3: Relations between project classes
-- [x] Task 4: Call resolution
-- [x] Task 5: Trace extraction
+### Phase 1: Foundations
+- [ ] Task 1: `Workspace.save_system`
+- [ ] Task 2: Phase rules
+- [ ] Task 3: State and conversation persistence
 
-### Checkpoint A: after Tasks 1–5
-- [x] Acceptance criteria 1–5 and 11 covered by tests; `ruff`, `mypy --strict` clean
-- [x] `Workspace` with the Python extractor: `where("REQ-n")` returns code and test elements
+### Checkpoint A: after Tasks 1–3
+- [ ] Acceptance criterion 12 and the pure rules for AC 2, 5, 6 covered; `ruff`, `mypy` clean
 - [ ] Review with human before continuing
 
-### Phase 2: Sandbox and tests
-- [x] Task 6: Sandbox wrapper
-- [x] Task 7: Result parsing and node-id validation
-- [x] Task 8: run_tests
+### Phase 2: Workflow
+- [ ] Task 4: Workflow core
+- [ ] Task 5: Stale marking and hand edits
+- [ ] Task 6: Orchestrator agent and chat
 
-### Checkpoint B: after Tasks 6–8
-- [x] Unit tests for command construction and parsing pass without Docker
-- [x] With Docker Desktop running: `uv run pytest -m docker` (AC 6–9)
+### Checkpoint B: after Tasks 4–6
+- [ ] Acceptance criteria 1–10 covered by tests
 - [ ] Review with human before continuing
 
-### Phase 3: Deployment and closing
-- [x] Task 9: Dockerfile template, smoke run, demo script
+### Phase 3: Wiring and closing
+- [ ] Task 7: Default wiring, event log, demo script, live test
 
 ### Checkpoint C: module complete
-- [x] All 11 acceptance criteria of SPEC-python-adapter covered by passing tests (Docker ones with the daemon running)
-- [x] Coverage of `src/aise/adapters/` ≥ 90 % in the default (Docker-free) run (97 %)
-- [x] CAPABILITY-MAP updated
-- [ ] Next spec (`workflow`) written
+- [ ] All 12 acceptance criteria of SPEC-workflow covered by passing tests
+- [ ] Coverage of `src/aise/workflow/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; next spec (`web-shell`) written
 - [ ] Human review
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Docker Desktop not running during development | High | Docker-free unit tests for every command and parser; `-m docker` run listed as an explicit checkpoint item, not silently skipped |
-| Sandbox escape or host damage by generated tests | High | `--network none`, read-only workspace, `--cap-drop ALL`, non-root, pid/mem/cpu limits, `--rm`, host-side kill on timeout; tests for network block, read-only, timeout |
-| Hostile result files (huge XML, entity expansion, odd paths) | Med | 5 MB caps, reject DOCTYPE, normalise paths; dedicated hostile-input tests |
-| Call/relation resolution too clever or wrong | Med | Best effort with documented limits; unresolved → `target=None` instead of guessing; fixture covers each supported pattern |
-| First image pull/build slow or offline | Med | Image cached per dependency hash; clear progress/error; pre-pull step decided in spec |
-| `ast` differences across Python versions | Low | Host runs 3.13; fixtures use 3.12-compatible syntax; generated projects target 3.12 |
+| Orchestrator calls the wrong tool or loops | High | Narrow tool set, `max_steps`, tool results returned to the model on error; live test for the two main intents; chat reply lists the tools that ran |
+| Free text tries to make the orchestrator approve or write files | High | No such tools exist; test asserts the tool list; approve only via `Workflow.approve` |
+| Stale rules wrong in edge cases (revise approved phase, re-approve, hand edits) | Med | Pure-function tests per phase and per edge case before the Workflow uses them |
+| Too many/confusing system commits | Low | Accepted by decision; clear commit messages ("design → in review") |
+| Phase agents (later modules) violate the contract | Med | `PhaseAgent` protocol + fakes define the expected behaviour; errors become `last_error` |
+| Concurrency between UI requests | Med | Per-workspace lock with `WorkflowBusyError` |
 
 ## Open Questions
 
-None. Decisions are recorded in [SPEC-python-adapter.md](../SPEC-python-adapter.md).
+None. Decisions are recorded in [SPEC-workflow.md](../SPEC-workflow.md).
