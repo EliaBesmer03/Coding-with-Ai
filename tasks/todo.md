@@ -203,13 +203,13 @@ parse results with Task 7, map exit codes (0 passed, 1 failed, 2–5 error) and 
 `status`, keep the last 8 KB of output.
 
 **Acceptance criteria:**
-- [ ] Docker-free unit test: the build and run commands for the fixture are as specified (fake sandbox)
-- [ ] `-m docker`: fixture passes; with an injected bug the relevant test is `failed` with the assertion in `message`; `select` re-runs only that test
-- [ ] `-m docker`: a test writing to `/work` fails and the workspace is unchanged; a test opening a socket fails
+- [x] Docker-free unit test: the build and run commands for the fixture are as specified (fake sandbox)
+- [x] `-m docker`: fixture passes; with an injected bug the relevant test is `failed` with the assertion in `message`; `select` re-runs only that test
+- [x] `-m docker`: a test writing to `/work` fails and the workspace is unchanged; a test opening a socket fails
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_run_tests.py -q`
-- [ ] With Docker running: `uv run pytest -m docker -q`
+- [x] `uv run pytest tests/adapters/test_run_tests.py -q`
+- [x] With Docker running: `uv run pytest -m docker -q`
 
 **Dependencies:** Tasks 6, 7
 

@@ -1,18 +1,37 @@
 """pytest results → TestCase / coverage. The files are written by generated code inside the
 sandbox, so they are untrusted: size-capped, DOCTYPE/entities refused, paths normalised."""
 
+import hashlib
 import json
 import re
+import shutil
+import tempfile
+import tomllib
+from pathlib import Path
 from posixpath import normpath
+from typing import Literal
 from xml.etree import ElementTree
 
-from aise.adapters.base import Outcome, TestCase
-from aise.adapters.sandbox import AdapterError
+from aise.adapters.base import Outcome, TestCase, TestReport
+from aise.adapters.sandbox import AdapterError, Limits, Mount, SandboxLike
 
 MAX_REPORT_BYTES = 5 * 1024 * 1024
 MAX_MESSAGE = 4096
 MAX_DETAILS = 16_384
 CONTAINER_ROOT = "/work/"
+TEST_BASE_IMAGE = "python:3.12-slim"
+TEST_TOOLS = ["pytest>=8", "pytest-cov>=5"]
+OUTPUT_TAIL = 8192
+PYTEST_COMMAND = [
+    "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+    "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
+    "--cov=/work/src", "--cov-report=json:/out/coverage.json",
+]  # fmt: skip
+PYTEST_ENV = {
+    "PYTHONPATH": "/work/src",
+    "PYTHONDONTWRITEBYTECODE": "1",  # the workspace is mounted read-only
+    "COVERAGE_FILE": "/tmp/.coverage",
+}
 _NODEID = re.compile(r"^tests/(?:[\w.-]+/)*[\w.-]+\.py(?:::[^:\s][^:\n\r\x00]*)*$")
 
 
@@ -117,3 +136,78 @@ def _seconds(value: str | None) -> float:
 def _check_size(raw: bytes) -> None:
     if len(raw) > MAX_REPORT_BYTES:
         raise ReportError(f"report is larger than 5 MB ({len(raw)} bytes); refusing to parse")
+
+
+def project_dependencies(pyproject: str) -> list[str]:
+    """`[project] dependencies` of the developed project; refuses option/command-like ones."""
+    try:
+        dependencies = tomllib.loads(pyproject).get("project", {}).get("dependencies", [])
+    except tomllib.TOMLDecodeError as exc:
+        raise ReportError(f"pyproject.toml is not valid TOML: {exc}") from exc
+    for dependency in dependencies:
+        if (
+            not isinstance(dependency, str)
+            or dependency.strip().startswith("-")
+            or any(ch in dependency for ch in "\n\r\x00")
+        ):
+            raise ReportError(f"refusing dependency {dependency!r} (looks like an option/command)")
+    return list(dependencies)
+
+
+def runner_dockerfile(dependencies: list[str]) -> str:
+    """Test image: base + pytest tools + project deps, installed via exec form (no shell)."""
+    install = json.dumps(["pip", "install", "--no-cache-dir", *TEST_TOOLS, *dependencies])
+    return f"FROM {TEST_BASE_IMAGE}\nRUN {install}\n"
+
+
+def runner_image_tag(project: str, dependencies: list[str]) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", project.lower()).strip("-") or "project"
+    key = json.dumps([TEST_BASE_IMAGE, TEST_TOOLS, sorted(dependencies)])
+    return f"aise-test/{slug}:{hashlib.sha256(key.encode()).hexdigest()[:12]}"
+
+
+async def run_pytest(
+    sandbox: SandboxLike, root: Path, select: list[str] | None, timeout_s: float
+) -> TestReport:
+    """Run the project's tests in the sandbox: /work read-only, /out for the reports."""
+    targets = validate_nodeids(select) if select else ["tests"]
+    root = root.resolve()
+    await sandbox.ensure_available()
+    pyproject = root / "pyproject.toml"
+    dependencies = project_dependencies(pyproject.read_text()) if pyproject.is_file() else []
+    image = runner_image_tag(root.name, dependencies)
+    if not await sandbox.image_exists(image):
+        with tempfile.TemporaryDirectory() as context:
+            await sandbox.build(Path(context), runner_dockerfile(dependencies), image)
+
+    out = Path(tempfile.mkdtemp(prefix="aise-out-"))
+    try:
+        out.chmod(0o777)  # the container runs as uid 1000
+        result = await sandbox.run(
+            image=image,
+            command=[*PYTEST_COMMAND, *targets],
+            mounts=[Mount(root, "/work"), Mount(out, "/out", read_only=False)],
+            limits=Limits(timeout_s=timeout_s),
+            env=PYTEST_ENV,
+            workdir="/work",
+        )
+        junit, coverage = out / "junit.xml", out / "coverage.json"
+        tests = parse_junit(junit.read_bytes()) if junit.is_file() else []
+        covered = parse_coverage(coverage.read_bytes()) if coverage.is_file() else {}
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+    status: Literal["passed", "failed", "error", "timeout"] = "error"
+    if result.timed_out:
+        status = "timeout"
+    elif result.exit_code == 0:
+        status = "passed"
+    elif result.exit_code == 1:
+        status = "failed"
+    return TestReport(
+        status=status,
+        tests=tests,
+        coverage=covered,
+        duration_s=result.duration_s,
+        output_tail=result.output[-OUTPUT_TAIL:],
+    )
