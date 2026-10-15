@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 from aise.web.app import create_app
 from aise.web.events import sse_messages
-from aise.web.routes.events import events
 from aise.web.projects import Project, ProjectRegistry
+from aise.web.routes.events import events
 from aise.workflow import Phase, WorkflowEvent
 
 from .conftest import make_settings
