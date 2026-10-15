@@ -23,3 +23,22 @@ button:disabled { background: #b8c4d9; cursor: not-allowed; }
 table.projects { width: 100%; border-collapse: collapse; }
 table.projects td, table.projects th { text-align: left; padding: .4rem; border-bottom: 1px solid var(--line); }
 .error { background: #fdecea; color: var(--bad); border: 1px solid #f5c2c0; padding: .6rem .8rem; border-radius: 5px; }
+.layout { display: grid; grid-template-columns: 280px 1fr 340px; gap: 1rem; align-items: start; }
+.project-head h1 { margin: 0 0 .2rem; }
+.rail h2, .side h2 { font-size: 1rem; margin: 0 0 .6rem; }
+.phases { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+.phase { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line);
+  border-radius: 6px; padding: .6rem .7rem; }
+.phase-head { display: flex; justify-content: space-between; align-items: center; }
+.phase-name { font-weight: 600; }
+.badge { font-size: .75rem; padding: .1rem .45rem; border-radius: 99px; background: #eef1f5; }
+.status-approved { border-left-color: var(--ok); } .status-approved .badge { background: #e3f4ea; color: var(--ok); }
+.status-in_review, .status-needs_input { border-left-color: var(--accent); }
+.status-working { border-left-color: var(--accent); } .status-working .badge { background: #e7efff; }
+.status-stale { border-left-color: var(--warn); } .status-stale .badge { background: #fff4d6; color: var(--warn); }
+.small { font-size: .82rem; margin: .3rem 0; } .warn { color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; align-items: center; }
+.actions .approve { background: var(--ok); }
+.revise { display: flex; gap: .3rem; width: 100%; } .revise input { flex: 1; min-width: 0; }
+.questions ul { margin: .2rem 0 0 1rem; padding: 0; font-size: .85rem; }
+.activity { list-style: none; padding: 0; margin: 0; max-height: 50vh; overflow: auto; font-size: .8rem; }

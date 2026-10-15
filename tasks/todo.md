@@ -73,9 +73,9 @@ background operation and return `202` + the updated rail; `approve` is immediate
 gate closed → `409` with the reason, unknown slug/phase → `404`.
 
 **Acceptance criteria:**
-- [ ] AC 2: rail shows every phase with status and reasons; only allowed buttons enabled
-- [ ] AC 3 (HTTP part): start returns `202`, the operation completes in the background (awaitable in tests), approve commits as the developer; second start while busy → `409`
-- [ ] Agent failure during a background operation leaves a readable `last_error` in the rail
+- [x] AC 2: rail shows every phase with status and reasons; only allowed buttons enabled
+- [x] AC 3 (HTTP part): start returns `202`, the operation completes in the background (awaitable in tests), approve commits as the developer; second start while busy → `409`
+- [x] Agent failure during a background operation leaves a readable `last_error` in the rail
 
 **Verification:** `uv run pytest tests/web/test_phases.py -q`
 
