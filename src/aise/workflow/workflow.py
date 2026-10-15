@@ -1,0 +1,242 @@
+"""The conductor: gated phases, developer approvals and events (see SPEC-workflow.md)."""
+
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal, Protocol
+
+from pydantic import BaseModel, Field
+
+from aise.adapters import LanguageAdapter
+from aise.adapters.python import PythonAdapter
+from aise.core import AgentRunner, Message
+from aise.core.llm import create_runner
+from aise.store import ArtifactKind, Author, Commit, Workspace, developer_author
+from aise.workflow.conversation import Conversations
+from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
+from aise.workflow.phases import Phase, PhaseState, Status, can_approve, can_revise, can_start
+from aise.workflow.state import load_state, persist
+
+SYSTEM_AUTHOR = Author(kind="agent", name="aise")
+
+
+class PhaseFailedError(WorkflowError):
+    """A phase agent failed; the phase is back in its previous status with `last_error`."""
+
+
+@dataclass
+class PhaseContext:
+    """Everything a phase agent gets for one operation."""
+
+    workspace: Workspace
+    runner: AgentRunner
+    adapter: LanguageAdapter
+    conversation: list[Message]  # this phase's history before the current request
+    author: Author  # who the agent commits as, e.g. "design-agent"
+
+
+class PhaseOutcome(BaseModel):
+    summary: str  # shown to the developer: what was produced and why
+    commit: Commit | None = None
+    questions: list[str] = []  # non-empty → the phase waits for the developer's answers
+
+
+class PhaseAgent(Protocol):
+    phase: Phase
+
+    async def draft(self, ctx: PhaseContext) -> PhaseOutcome: ...
+    async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome: ...
+    async def discuss(self, ctx: PhaseContext, message: str) -> str: ...
+
+
+EventKind = Literal["phase", "agent", "commit", "stale", "error"]
+
+
+class WorkflowEvent(BaseModel):
+    kind: EventKind
+    phase: Phase | None = None
+    payload: dict[str, Any] = {}
+    at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class WorkflowStatus(BaseModel):
+    phases: dict[Phase, PhaseState]
+    busy: bool
+
+
+EventSink = Callable[[WorkflowEvent], None]
+
+
+class Workflow:
+    def __init__(
+        self,
+        workspace: Workspace,
+        agents: Mapping[Phase, PhaseAgent],
+        runner: AgentRunner,
+        adapter: LanguageAdapter,
+        developer: Author,
+    ) -> None:
+        self.workspace = workspace
+        self.agents = dict(agents)
+        self.runner = runner
+        self.adapter = adapter
+        self.developer = developer
+        self.state = load_state(workspace)
+        self.conversations = Conversations(workspace)
+        self._sinks: list[EventSink] = []
+        self._lock = asyncio.Lock()
+
+    @classmethod
+    def create(
+        cls,
+        root: Path,
+        name: str,
+        description: str,
+        agents: Mapping[Phase, PhaseAgent],
+        runner: AgentRunner | None = None,
+        adapter: LanguageAdapter | None = None,
+        developer: Author | None = None,
+    ) -> "Workflow":
+        adapter = adapter or PythonAdapter()
+        workspace = Workspace.create(root, name, description, extractors=_extractors(adapter))
+        workflow = cls(
+            workspace, agents, runner or create_runner(), adapter, developer or developer_author()
+        )
+        workflow.state.last_seen_sha = workspace.history(limit=1)[0].sha
+        workflow._persist(SYSTEM_AUTHOR, "Initialise workflow")
+        return workflow
+
+    @classmethod
+    def open(
+        cls,
+        root: Path,
+        agents: Mapping[Phase, PhaseAgent],
+        runner: AgentRunner | None = None,
+        adapter: LanguageAdapter | None = None,
+        developer: Author | None = None,
+    ) -> "Workflow":
+        adapter = adapter or PythonAdapter()
+        workspace = Workspace.open(root, extractors=_extractors(adapter))
+        return cls(
+            workspace, agents, runner or create_runner(), adapter, developer or developer_author()
+        )
+
+    # --- queries -------------------------------------------------------------------
+
+    def status(self) -> WorkflowStatus:
+        phases = {p: s.model_copy(deep=True) for p, s in self.state.phases.items()}
+        return WorkflowStatus(phases=phases, busy=self._lock.locked())
+
+    def subscribe(self, sink: EventSink) -> Callable[[], None]:
+        self._sinks.append(sink)
+        return lambda: self._sinks.remove(sink)
+
+    # --- UI actions ----------------------------------------------------------------
+
+    async def start(self, phase: Phase) -> PhaseOutcome:
+        async with self._operation():
+            return await self._start(phase)
+
+    async def revise(self, phase: Phase, instruction: str) -> PhaseOutcome:
+        async with self._operation():
+            return await self._revise(phase, instruction)
+
+    async def approve(self, phase: Phase, author: Author | None = None) -> Commit:
+        """Only the developer approves (UI action); never exposed to the orchestrator."""
+        async with self._operation():
+            _refuse_if(can_approve(self.state.phases, phase))
+            author = author or self.developer
+            artefacts_sha = self.workspace.history(limit=1)[0].sha
+            state = self.state.phases[phase]
+            state.status = Status.APPROVED
+            state.approved_sha = artefacts_sha
+            state.approved_by = author.name
+            state.approved_at = datetime.now(UTC)
+            state.stale_reason = None
+            state.last_error = None
+            commit = self._persist(author, f"Approve {phase} (artefacts at {artefacts_sha[:7]})")
+            assert commit is not None  # the status always changes
+            self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
+            return commit
+
+    # --- internals (unlocked; also used by the orchestrator's tools) -------------------
+
+    async def _start(self, phase: Phase) -> PhaseOutcome:
+        _refuse_if(can_start(self.state.phases, phase))
+        return await self._run(phase, None, lambda agent, ctx: agent.draft(ctx))
+
+    async def _revise(self, phase: Phase, instruction: str) -> PhaseOutcome:
+        _refuse_if(can_revise(self.state.phases, phase))
+        return await self._run(
+            phase, instruction, lambda agent, ctx: agent.revise(ctx, instruction)
+        )
+
+    async def _run(
+        self,
+        phase: Phase,
+        instruction: str | None,
+        call: Callable[[PhaseAgent, PhaseContext], Awaitable[PhaseOutcome]],
+    ) -> PhaseOutcome:
+        state = self.state.phases[phase]
+        previous = state.status
+        ctx = self._context(phase)
+        if instruction is not None:
+            self.conversations.append(phase, "user", instruction, author=self.developer.name)
+        self._set_status(phase, Status.WORKING)
+        try:
+            outcome = await call(self.agents[phase], ctx)
+        except Exception as exc:
+            state.status = previous
+            state.last_error = f"{type(exc).__name__}: {exc}"
+            self._persist(SYSTEM_AUTHOR, f"{phase} failed ({type(exc).__name__})")
+            self._emit("error", phase, message=state.last_error)
+            raise PhaseFailedError(f"{phase} failed: {exc}") from exc
+
+        self.conversations.append(phase, "assistant", outcome.summary, author=ctx.author.name)
+        if outcome.commit is not None:
+            self._emit("commit", phase, sha=outcome.commit.sha, files=outcome.commit.files)
+        state.last_error = None
+        state.questions = outcome.questions
+        self._set_status(phase, Status.NEEDS_INPUT if outcome.questions else Status.IN_REVIEW)
+        return outcome
+
+    def _context(self, phase: Phase) -> PhaseContext:
+        return PhaseContext(
+            workspace=self.workspace,
+            runner=self.runner,
+            adapter=self.adapter,
+            conversation=self.conversations.read(phase),
+            author=Author(kind="agent", name=f"{phase}-agent"),
+        )
+
+    def _set_status(self, phase: Phase, status: Status) -> None:
+        self.state.phases[phase].status = status
+        self._persist(SYSTEM_AUTHOR, f"{phase} -> {status}")
+        self._emit("phase", phase, status=status.value)
+
+    def _persist(self, author: Author, reason: str) -> Commit | None:
+        return persist(self.workspace, self.state, self.conversations, author, reason)
+
+    def _emit(self, kind: EventKind, phase: Phase | None, **payload: Any) -> None:
+        event = WorkflowEvent(kind=kind, phase=phase, payload=payload)
+        for sink in list(self._sinks):
+            sink(event)
+
+    @asynccontextmanager
+    async def _operation(self) -> AsyncIterator[None]:
+        if self._lock.locked():
+            raise WorkflowBusyError("another operation is still running for this project")
+        async with self._lock:
+            yield
+
+
+def _refuse_if(reason: str | None) -> None:
+    if reason is not None:
+        raise GateError(reason)
+
+
+def _extractors(adapter: LanguageAdapter) -> dict[ArtifactKind, LanguageAdapter]:
+    return {ArtifactKind.CODE: adapter, ArtifactKind.TEST: adapter}

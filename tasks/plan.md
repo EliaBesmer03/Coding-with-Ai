@@ -69,7 +69,7 @@ parallel.
 - [ ] Review with human before continuing
 
 ### Phase 2: Workflow
-- [ ] Task 4: Workflow core
+- [x] Task 4: Workflow core
 - [ ] Task 5: Stale marking and hand edits
 - [ ] Task 6: Orchestrator agent and chat
 
