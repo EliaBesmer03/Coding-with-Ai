@@ -68,7 +68,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 ### Phase 1: Foundations and live workflow
 - [x] Task 1: `Workspace.read_at`
 - [x] Task 2: `Workflow.save_edit`
-- [ ] Task 3: App skeleton, security, start page
+- [x] Task 3: App skeleton, security, start page
 - [ ] Task 4: Project page with phase rail and actions
 - [ ] Task 5: SSE events and live activity
 - [ ] Task 6: Chat panel
@@ -106,6 +106,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 | XSS via LLM-written artefacts or Mermaid | High | Autoescape, no `|safe`, Mermaid `strict`, raw text endpoint with nosniff, CSP; dedicated tests with `<script>` payloads |
 | Long LLM operations block requests | Med | Background tasks + `202`; workflow lock → `409`; UI disables buttons while busy |
 | Manual browser checks forgotten | Med | Written checklist in `docs/web-checklist.md`, ticked at Checkpoints A–C |
+| `npm audit`: 2 low (KaTeX prototype pollution via Mermaid 11.17.2; needs pre-existing pollution, only math labels) | Low | Deferred: fix needs Mermaid 12.2.0 (2 days old, new major). Mermaid runs `strict`. Review on 2026-11-01 |
 | Demo depends on stand-in agents until phase modules exist | Low | Visible banner; same `PhaseAgent` contract, swap in `aise/web/agents.py` later |
 
 ## Open Questions

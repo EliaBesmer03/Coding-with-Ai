@@ -26,3 +26,6 @@ logs/
 
 # per-project workspaces (own git repos; exported to showcases/)
 workspaces/
+
+# front-end build dependencies (outputs are committed)
+tools/editor/node_modules/

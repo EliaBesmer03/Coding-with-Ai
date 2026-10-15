@@ -1,0 +1,17 @@
+{
+  "name": "aise-editor",
+  "private": true,
+  "description": "Pinned front-end libraries for aise's web-shell; bundled by scripts/build-editor.sh",
+  "dependencies": {
+    "@codemirror/lang-markdown": "6.5.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/merge": "6.12.2",
+    "codemirror": "6.0.2",
+    "htmx-ext-sse": "2.2.4",
+    "htmx.org": "2.0.11",
+    "mermaid": "11.17.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
