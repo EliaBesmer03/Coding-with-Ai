@@ -17,3 +17,18 @@ def fixture_files() -> dict[str, str]:
 @pytest.fixture
 def todo_files() -> dict[str, str]:
     return fixture_files()
+
+
+def _docker_running() -> bool:
+    import subprocess
+
+    try:
+        return subprocess.run(["docker", "info"], capture_output=True, timeout=15).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+@pytest.fixture(autouse=True)
+def _skip_docker_tests_without_daemon(request: pytest.FixtureRequest) -> None:
+    if request.node.get_closest_marker("docker") and not _docker_running():
+        pytest.skip("Docker daemon not reachable - start Docker Desktop to run -m docker tests")

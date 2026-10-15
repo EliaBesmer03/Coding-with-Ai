@@ -151,13 +151,13 @@ the container is killed (`docker kill <name>`). Output tails capped. Register ma
 `addopts = -m 'not live and not docker'`.
 
 **Acceptance criteria:**
-- [ ] The exact argument list for a run with limits and two mounts is asserted in a unit test (no Docker needed)
-- [ ] Missing daemon / missing `docker` binary → `SandboxUnavailableError` with "Docker Desktop" in the message (tested with a fake binary)
-- [ ] `-m docker`: a container that sleeps past the timeout is killed and reported, none left running; network is blocked by default
+- [x] The exact argument list for a run with limits and two mounts is asserted in a unit test (no Docker needed)
+- [x] Missing daemon / missing `docker` binary → `SandboxUnavailableError` with "Docker Desktop" in the message (tested with a fake binary)
+- [x] `-m docker`: a container that sleeps past the timeout is killed and reported, none left running; network is blocked by default
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_sandbox.py -q`
-- [ ] With Docker running: `uv run pytest -m docker tests/adapters/test_sandbox.py -q`
+- [x] `uv run pytest tests/adapters/test_sandbox.py -q`
+- [x] With Docker running: `uv run pytest -m docker tests/adapters/test_sandbox.py -q`
 
 **Dependencies:** None
 
