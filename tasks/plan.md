@@ -71,7 +71,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 - [x] Task 3: App skeleton, security, start page
 - [x] Task 4: Project page with phase rail and actions
 - [ ] Task 5: SSE events and live activity
-- [ ] Task 6: Chat panel
+- [x] Task 6: Chat panel
 
 ### Checkpoint A: after Tasks 1–6
 - [ ] AC 1–4 and 12 covered by tests; `ruff`, `mypy` clean

@@ -6,18 +6,20 @@ import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from aise.store import ProjectInfo, Workspace
 from aise.store.errors import StoreError, WorkspaceNotFoundError
 from aise.web.agents import phase_agents
-from aise.workflow import Workflow, WorkflowBusyError, WorkflowEvent
+from aise.workflow import Phase, Workflow, WorkflowBusyError, WorkflowError, WorkflowEvent
 
 if TYPE_CHECKING:
     from aise.web.app import Settings
 
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 log = logging.getLogger("aise.web")
+Signal = Literal["chat"]  # UI-only refresh signals besides workflow events
+Item = WorkflowEvent | Signal
 
 
 class ProjectError(Exception):
@@ -32,17 +34,36 @@ class Project:
     slug: str
     workflow: Workflow
     operation: "asyncio.Task[Any] | None" = field(default=None, repr=False)
-    listeners: "set[asyncio.Queue[WorkflowEvent]]" = field(default_factory=set, repr=False)
+    listeners: "set[asyncio.Queue[Item]]" = field(default_factory=set, repr=False)
+    pending_message: str | None = None  # chat message the orchestrator is working on
+    last_actions: list[str] = field(default_factory=list)
+    chat_error: str | None = None
 
     def __post_init__(self) -> None:
         self.workflow.subscribe(self.publish)
 
-    def publish(self, event: WorkflowEvent) -> None:
-        """Fan a workflow event out to every connected browser (SSE)."""
+    def publish(self, item: Item) -> None:
+        """Fan a workflow event (or UI signal) out to every connected browser (SSE)."""
         for queue in list(self.listeners):
             if queue.full():  # a stalled client must not grow memory without bound
                 queue.get_nowait()
-            queue.put_nowait(event)
+            queue.put_nowait(item)
+
+    def start_chat(self, message: str, focus: Phase | None) -> None:
+        self.ensure_idle()
+        self.pending_message, self.chat_error = message, None
+        self.run(lambda: self._chat(message, focus))
+
+    async def _chat(self, message: str, focus: Phase | None) -> None:
+        try:
+            reply = await self.workflow.chat(message, focus)
+            self.last_actions = reply.actions
+        except WorkflowError as exc:
+            self.chat_error = f"Your message could not be answered: {exc}"
+            self.last_actions = []
+        finally:
+            self.pending_message = None
+            self.publish("chat")
 
     def busy(self) -> bool:
         return self.workflow.status().busy or (

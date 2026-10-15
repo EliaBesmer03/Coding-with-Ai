@@ -110,9 +110,9 @@ operation; the reply and its actions are appended to the chat panel (via SSE and
 for the returned request); orchestrator errors become a readable chat message.
 
 **Acceptance criteria:**
-- [ ] AC 4: ScriptedLLM change request → reply with `change_phase(...)` in actions; rail shows the stale phases afterwards
-- [ ] Chat history is rendered from the orchestrator conversation on page load
-- [ ] Orchestrator failure → chat shows a plain message, rail/workflow stay usable
+- [x] AC 4: ScriptedLLM change request → reply with `change_phase(...)` in actions; rail shows the stale phases afterwards
+- [x] Chat history is rendered from the orchestrator conversation on page load
+- [x] Orchestrator failure → chat shows a plain message, rail/workflow stay usable
 
 **Verification:** `uv run pytest tests/web/test_chat.py -q`
 

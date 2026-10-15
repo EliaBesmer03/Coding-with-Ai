@@ -45,3 +45,12 @@ table.projects td, table.projects th { text-align: left; padding: .4rem; border-
 .ev { padding: .25rem 0; border-bottom: 1px dashed var(--line); }
 .ev time { color: var(--muted); margin-right: .3rem; font-variant-numeric: tabular-nums; }
 .ev-error { color: var(--bad); } .ev-stale { color: var(--warn); } .ev-phase { font-weight: 600; }
+.messages { list-style: none; padding: 0; margin: 0 0 .6rem; display: flex; flex-direction: column;
+  gap: .4rem; max-height: 45vh; overflow: auto; }
+.msg p { margin: .15rem 0 0; white-space: pre-wrap; }
+.msg .who { font-size: .72rem; color: var(--muted); text-transform: uppercase; }
+.msg-user { align-self: flex-end; background: #e7efff; padding: .35rem .55rem; border-radius: 8px; max-width: 90%; }
+.msg-assistant { background: #f1f3f6; padding: .35rem .55rem; border-radius: 8px; max-width: 95%; }
+.thinking p { color: var(--muted); font-style: italic; }
+.chat-form textarea { width: 100%; box-sizing: border-box; }
+.chat-row { display: flex; gap: .4rem; justify-content: space-between; margin-top: .3rem; }
