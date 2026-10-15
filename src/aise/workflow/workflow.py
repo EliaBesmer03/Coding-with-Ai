@@ -18,6 +18,7 @@ from aise.store import Adoption, ArtifactKind, Author, Commit, Workspace, develo
 from aise.store.errors import UnsafePathError
 from aise.workflow.conversation import Conversations
 from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
+from aise.workflow.orchestrator import ChatReply, orchestrator_agent
 from aise.workflow.phases import (
     Phase,
     PhaseState,
@@ -171,6 +172,26 @@ class Workflow:
             assert commit is not None  # the status always changes
             self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
             return commit
+
+    async def chat(self, message: str, focus: Phase | None = None) -> ChatReply:
+        """Free text from the developer → the orchestrator agent decides what to do."""
+        async with self._operation():
+            actions: list[str] = []
+            try:
+                result = await self.runner.run(
+                    orchestrator_agent(self, actions),
+                    message,
+                    history=self.conversations.read("orchestrator"),
+                    project_name=self.workspace.info.name,
+                    focus=f"the {focus} phase" if focus else "the project overview",
+                )
+            except Exception as exc:
+                self._emit("error", focus, message=f"{type(exc).__name__}: {exc}")
+                raise WorkflowError(f"the orchestrator failed: {exc}") from exc
+            self.conversations.append("orchestrator", "user", message, author=self.developer.name)
+            self.conversations.append("orchestrator", "assistant", result.output, "orchestrator")
+            self._persist(SYSTEM_AUTHOR, "Chat with the orchestrator")
+            return ChatReply(text=result.output, actions=actions)
 
     async def sync_hand_edits(self) -> Adoption | None:
         """Adopt the developer's hand edits as their commit, then mark stale phases/drift."""

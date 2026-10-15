@@ -139,12 +139,12 @@ then `after_change(by_hand=True)`.
 logs the exchange to `orchestrator.jsonl`, returns `ChatReply(text, actions)`.
 
 **Acceptance criteria:**
-- [ ] AC 7: ScriptedLLM "why?" → `ask_phase` → `PhaseAgent.discuss`; change instruction → `change_phase` → `revise` + downstream stale; tool names exactly the five above
-- [ ] AC 4: phase in `needs_input` + chat answer → `answer_questions` → `revise` with the answers → `in_review`
-- [ ] Gate violations inside a tool come back to the model as tool errors (not exceptions); `ChatReply.actions` lists the tools that ran
+- [x] AC 7: ScriptedLLM "why?" → `ask_phase` → `PhaseAgent.discuss`; change instruction → `change_phase` → `revise` + downstream stale; tool names exactly the five above
+- [x] AC 4: phase in `needs_input` + chat answer → `answer_questions` → `revise` with the answers → `in_review`
+- [x] Gate violations inside a tool come back to the model as tool errors (not exceptions); `ChatReply.actions` lists the tools that ran
 
 **Verification:**
-- [ ] `uv run pytest tests/workflow/test_orchestrator.py -q`
+- [x] `uv run pytest tests/workflow/test_orchestrator.py -q`
 
 **Dependencies:** Task 4 (Task 5 for the stale assertion)
 
@@ -156,8 +156,8 @@ logs the exchange to `orchestrator.jsonl`, returns `ChatReply(text, actions)`.
 ---
 
 ## Checkpoint B: after Tasks 4–6
-- [ ] AC 1–10 covered by tests; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+- [x] AC 1–10 covered by tests; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 
