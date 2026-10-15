@@ -41,12 +41,12 @@ returns, decorators, async, visibility) and lines. Syntax errors → `ParseIssue
 fixture project `tests/adapters/fixtures/todo/` (pyproject, `src/todo/…`, `tests/…`).
 
 **Acceptance criteria:**
-- [ ] On the fixture, every class, attribute, method and function is present with the right kind, annotations, visibility and line
-- [ ] Imports are marked internal when they resolve to a module under `src/` (absolute and relative imports)
-- [ ] A syntax error yields a `ParseIssue` with its line and the other files are modelled; a fixture module with a top-level side effect (writes a file) leaves no trace on the host
+- [x] On the fixture, every class, attribute, method and function is present with the right kind, annotations, visibility and line
+- [x] Imports are marked internal when they resolve to a module under `src/` (absolute and relative imports)
+- [x] A syntax error yields a `ParseIssue` with its line and the other files are modelled; a fixture module with a top-level side effect (writes a file) leaves no trace on the host
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_structure.py -q`
+- [x] `uv run pytest tests/adapters/test_structure.py -q`
 
 **Dependencies:** None
 
