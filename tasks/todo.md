@@ -63,9 +63,9 @@ continues this flow using the instruction (answers). Prompts `requirements/analy
 `requirements/writer.md`.
 
 **Acceptance criteria:**
-- [ ] AC 1: vague description (scripted analyst with questions) → outcome with questions and no commit; through the workflow the phase is `needs_input`
-- [ ] AC 2–3: answers via `revise` → requirements committed; after two rounds the writer runs even if the analyst still asks, and those questions become open questions
-- [ ] AC 4: no blocking questions → draft committed with IDs from `assign_ids`; the writer received description and answers
+- [x] AC 1: vague description (scripted analyst with questions) → outcome with questions and no commit; through the workflow the phase is `needs_input`
+- [x] AC 2–3: answers via `revise` → requirements committed; after two rounds the writer runs even if the analyst still asks, and those questions become open questions
+- [x] AC 4: no blocking questions → draft committed with IDs from `assign_ids`; the writer received description and answers
 
 **Verification:** `uv run pytest tests/phases/requirements/test_agent_draft.py -q`
 
