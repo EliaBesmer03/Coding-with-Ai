@@ -19,7 +19,18 @@ from litellm.exceptions import (
 
 from aise.core.config import DEFAULT_CONFIG_PATH, ModelsConfig, load_models_config
 from aise.core.errors import ModelUnavailableError
-from aise.core.types import Attempt, Completion, Message, ModelRole, ToolCall, ToolSpec, Usage
+from aise.core.prompts import PromptLibrary
+from aise.core.runner import AgentRunner
+from aise.core.types import (
+    Attempt,
+    Completion,
+    EventSink,
+    Message,
+    ModelRole,
+    ToolCall,
+    ToolSpec,
+    Usage,
+)
 
 CompletionFn = Callable[..., Awaitable[Any]]
 
@@ -43,11 +54,6 @@ class LiteLLMClient:
         self._config = config
         self._completion = completion_fn or litellm.acompletion
         self._backoff_s = backoff_s
-
-    @classmethod
-    def from_config_file(cls, path: Path = DEFAULT_CONFIG_PATH) -> "LiteLLMClient":
-        load_dotenv()
-        return cls(load_models_config(path))
 
     async def complete(
         self, role: ModelRole, messages: list[Message], tools: list[ToolSpec] | None = None
@@ -86,6 +92,22 @@ class LiteLLMClient:
                     raise
                 await asyncio.sleep(self._backoff_s * 2**attempt)
         raise AssertionError("unreachable")
+
+
+def create_runner(
+    config_path: Path = DEFAULT_CONFIG_PATH,
+    events: EventSink | None = None,
+    prompts: PromptLibrary | None = None,
+) -> AgentRunner:
+    """Production wiring: keys from .env, model chains and limits from the config file."""
+    load_dotenv()
+    config = load_models_config(config_path)
+    return AgentRunner(
+        LiteLLMClient(config),
+        events=events,
+        prompts=prompts,
+        repair_retries=config.limits.structured_repair_retries,
+    )
 
 
 def _has_credentials(model: str) -> bool:

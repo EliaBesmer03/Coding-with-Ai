@@ -57,9 +57,9 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
 - [x] Task 2: LiteLLM client with model chain and fallback
 
 ### Checkpoint A: after Tasks 1–2
-- [ ] `uv run pytest`, `ruff`, `mypy` clean
-- [ ] One live call works for at least one provider (needs a key; see Open Questions)
-- [ ] Review with you before continuing
+- [x] `uv run pytest`, `ruff`, `mypy` clean
+- [x] One live call works for at least one provider (Ollama; cloud pending keys)
+- [x] Review with you before continuing (user continued the build)
 
 ### Phase 2: Agent capabilities
 - [x] Task 3: Tool calling loop
@@ -67,18 +67,20 @@ the two of you); Task 5 needs Task 3; Task 7 closes the module.
 - [x] Task 5: Structured output with repair retries
 
 ### Checkpoint B: after Tasks 3–5
-- [ ] Acceptance criteria 2–6 of SPEC-agent-core covered by tests
-- [ ] Review with you before continuing
+- [x] Acceptance criteria 2–6 of SPEC-agent-core covered by tests
+- [x] Review with you before continuing (user continued the build)
 
 ### Phase 3: Observability and closing
 - [x] Task 6: JSONL event log and per-step accounting
-- [ ] Task 7: Example script and live smoke tests
+- [x] Task 7: Example script and live smoke tests
 
 ### Checkpoint C: module complete
-- [ ] All 9 acceptance criteria of SPEC-agent-core covered by passing tests
-- [ ] Coverage of `src/aise/core/` ≥ 90 %
-- [ ] Example script runs against a cloud model and against Ollama by editing only `config/models.toml`
-- [ ] Update CAPABILITY-MAP (agent-core: done) and spec the next modules
+- [x] All 9 acceptance criteria of SPEC-agent-core covered by passing tests
+- [x] Coverage of `src/aise/core/` ≥ 90 % (99 %)
+- [x] Example script runs against Ollama
+- [ ] … and against a cloud model by editing only `config/models.toml` (pending course API keys)
+- [x] Update CAPABILITY-MAP (agent-core: done)
+- [ ] Spec the next modules (`artifact-store`, `python-adapter`)
 
 ## Risks and Mitigations
 

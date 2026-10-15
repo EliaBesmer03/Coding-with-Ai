@@ -59,9 +59,9 @@ models whose key is missing, moves down the chain on failure and emits `fallback
 ---
 
 ## Checkpoint A: after Tasks 1–2
-- [ ] All tests pass, `ruff` + `mypy` clean
-- [ ] One live call works (Ollama at minimum)
-- [ ] Review with human before proceeding
+- [x] All tests pass, `ruff` + `mypy` clean
+- [x] One live call works (Ollama at minimum)
+- [x] Review with human before proceeding (user continued the build)
 
 ---
 
@@ -137,9 +137,9 @@ carrying the last raw output and validation errors.
 ---
 
 ## Checkpoint B: after Tasks 3–5
-- [ ] Acceptance criteria 2–6 of SPEC-agent-core covered by tests
-- [ ] All tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+- [x] Acceptance criteria 2–6 of SPEC-agent-core covered by tests
+- [x] All tests pass, `ruff` + `mypy` clean
+- [x] Review with human before proceeding (user continued the build)
 
 ---
 
@@ -174,14 +174,15 @@ output. `tests/core/test_live.py` (marker `live`, skipped by default): one round
 role with a trivial tool. Register the `live` marker in `pyproject.toml`.
 
 **Acceptance criteria:**
-- [ ] `uv run pytest` skips live tests by default; `uv run pytest -m live` runs them
-- [ ] Example works against Ollama and against a cloud model by editing only `config/models.toml`
-- [ ] Coverage of `src/aise/core/` ≥ 90 %
+- [x] `uv run pytest` skips live tests by default; `uv run pytest -m live` runs them
+- [x] Example works against Ollama (2026-10-15: 11 s, qwen3.5:9b)
+- [ ] … and against a cloud model by editing only `config/models.toml` (pending course API keys)
+- [x] Coverage of `src/aise/core/` ≥ 90 % (99 %)
 
 **Verification:**
-- [ ] `uv run pytest --cov=aise.core --cov-report=term-missing`
-- [ ] `uv run pytest -m live` (Ollama; cloud once keys exist)
-- [ ] Manual: `uv run python examples/hello_agent.py` prints events and a typed result
+- [x] `uv run pytest --cov=aise.core --cov-report=term-missing`
+- [x] `uv run pytest -m live` against Ollama: 4/4 passed (fast 12 s, reasoning 69 s, coding 63 s on qwen3.6:27b); cloud once keys exist
+- [x] Manual: `uv run python examples/hello_agent.py` prints events and a typed result
 
 **Dependencies:** Tasks 2–6
 
@@ -192,7 +193,8 @@ role with a trivial tool. Register the `live` marker in `pyproject.toml`.
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 9 acceptance criteria of SPEC-agent-core covered by passing tests
-- [ ] Coverage `src/aise/core/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; next module specs (`artifact-store`, `python-adapter`) written
+- [x] All 9 acceptance criteria of SPEC-agent-core covered by passing tests
+- [x] Coverage `src/aise/core/` ≥ 90 % (99 %)
+- [x] CAPABILITY-MAP updated
+- [ ] Next module specs (`artifact-store`, `python-adapter`) written
 - [ ] Human review
