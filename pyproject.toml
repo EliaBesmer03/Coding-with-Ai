@@ -30,6 +30,8 @@ packages = ["src/aise"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+addopts = "-m 'not live'"
+markers = ["live: calls real LLMs (needs Ollama or API keys); run with -m live"]
 
 [tool.ruff]
 line-length = 100

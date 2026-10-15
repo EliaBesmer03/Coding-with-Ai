@@ -1,13 +1,15 @@
+from pathlib import Path
 from typing import Any
 
 import litellm
 import pytest
 from litellm.exceptions import AuthenticationError, RateLimitError, Timeout
 
-from aise.core import Message, ModelRole, ToolCall, ToolSpec
+from aise.core import AgentSpec, Message, ModelRole, ToolCall, ToolSpec
 from aise.core.config import Limits, ModelsConfig, RoleConfig
-from aise.core.errors import ModelUnavailableError
-from aise.core.llm import LiteLLMClient
+from aise.core.errors import ModelUnavailableError, StructuredOutputError
+from aise.core.llm import LiteLLMClient, create_runner
+from aise.core.prompts import PromptLibrary
 
 
 def config_with_chain(*models: str, retries: int = 2) -> ModelsConfig:
@@ -288,3 +290,30 @@ async def test_model_params_cannot_override_core_arguments() -> None:
 
     assert fake.calls[0]["model"] == "ollama_chat/local"
     assert fake.calls[0]["timeout"] == 7
+
+
+async def test_create_runner_applies_limits_from_the_config_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config_file = tmp_path / "models.toml"
+    config_file.write_text(
+        """
+        [roles.reasoning]
+        chain = ["anthropic/primary"]
+        [roles.coding]
+        chain = ["anthropic/primary"]
+        [roles.fast]
+        chain = ["anthropic/primary"]
+        [limits]
+        structured_repair_retries = 0
+        """
+    )
+    fake = FakeCompletion({"anthropic/primary": [text_response("anthropic/primary", "not json")]})
+    monkeypatch.setattr(litellm, "acompletion", fake)
+    runner = create_runner(config_file, prompts=PromptLibrary(Path(__file__).parent / "prompts"))
+    agent = AgentSpec(name="echo", prompt="echo", role=ModelRole.FAST)
+
+    with pytest.raises(StructuredOutputError):
+        await runner.run_structured(agent, "give a number", output=ToolSpec)
+
+    assert len(fake.calls) == 1
