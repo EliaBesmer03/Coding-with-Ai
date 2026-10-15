@@ -17,6 +17,7 @@ def make_settings(tmp_path: Path, llm: ScriptedLLM | None = None) -> Settings:
         port=8000,
         stand_in=True,
         llm=llm or ScriptedLLM([]),
+        heartbeat_s=0.05,
     )
 
 

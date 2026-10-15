@@ -38,6 +38,7 @@ class Settings:
     stand_in: bool = False
     llm: LLMClient | None = None  # replaces the orchestrator's model (tests, demos)
     allowed_hosts: frozenset[str] = field(default_factory=frozenset)
+    heartbeat_s: float = 15.0  # SSE keep-alive; also how often a closed tab is noticed
 
     def hosts(self) -> set[str]:
         return {f"127.0.0.1:{self.port}", f"localhost:{self.port}", *self.allowed_hosts}

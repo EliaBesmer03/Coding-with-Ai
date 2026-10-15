@@ -1,9 +1,10 @@
 """View models: what the templates need, computed from the workflow (no logic in templates)."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from aise.web.projects import Project
-from aise.workflow import Phase, PhaseState
+from aise.workflow import Phase, PhaseState, WorkflowEvent
 from aise.workflow.phases import can_approve, can_revise, can_start
 
 LABELS = {
@@ -49,3 +50,33 @@ def rail(project: Project) -> list[PhaseView]:
             )
         )
     return views
+
+
+@dataclass
+class ActivityItem:
+    kind: str  # css hint: phase, agent, commit, stale, error
+    at: datetime
+    text: str
+
+
+def activity(event: WorkflowEvent) -> ActivityItem:
+    """One plain-text line per event; the template escapes it."""
+    payload = event.payload
+    if event.kind == "phase":
+        status = LABELS.get(str(payload.get("status")), str(payload.get("status")))
+        text = f"{event.phase} → {status}"
+    elif event.kind == "commit":
+        text = f"commit {str(payload.get('sha', ''))[:7]}: {', '.join(payload.get('files', []))}"
+    elif event.kind == "stale":
+        if "drift" in payload:
+            text = f"{event.phase}: drift suspected after hand edits"
+        else:
+            reason = payload.get("reason") or {}
+            text = f"{event.phase} is stale ({reason.get('phase', '?')} changed)"
+    elif event.kind == "error":
+        text = f"error in {event.phase or 'chat'}: {payload.get('message', '')}"
+    else:  # forwarded agent-core event
+        inner = payload.get("payload", {})
+        detail = inner.get("name") or inner.get("content") or inner.get("to_model") or ""
+        text = f"{payload.get('agent', 'agent')}: {payload.get('kind', '')} {str(detail)[:160]}"
+    return ActivityItem(kind=event.kind, at=event.at, text=text.strip())

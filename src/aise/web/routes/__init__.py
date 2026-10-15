@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 
-from aise.web.routes import pages, phases
+from aise.web.routes import events, pages, phases
 
 
 def register_routes(app: FastAPI) -> None:
     app.include_router(pages.router)
     app.include_router(phases.router)
+    app.include_router(events.router)

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 from aise.store import ProjectInfo, Workspace
 from aise.store.errors import StoreError, WorkspaceNotFoundError
 from aise.web.agents import phase_agents
-from aise.workflow import Workflow, WorkflowBusyError
+from aise.workflow import Workflow, WorkflowBusyError, WorkflowEvent
 
 if TYPE_CHECKING:
     from aise.web.app import Settings
@@ -32,6 +32,17 @@ class Project:
     slug: str
     workflow: Workflow
     operation: "asyncio.Task[Any] | None" = field(default=None, repr=False)
+    listeners: "set[asyncio.Queue[WorkflowEvent]]" = field(default_factory=set, repr=False)
+
+    def __post_init__(self) -> None:
+        self.workflow.subscribe(self.publish)
+
+    def publish(self, event: WorkflowEvent) -> None:
+        """Fan a workflow event out to every connected browser (SSE)."""
+        for queue in list(self.listeners):
+            if queue.full():  # a stalled client must not grow memory without bound
+                queue.get_nowait()
+            queue.put_nowait(event)
 
     def busy(self) -> bool:
         return self.workflow.status().busy or (
