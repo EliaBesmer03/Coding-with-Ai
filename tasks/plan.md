@@ -65,10 +65,10 @@ Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 
 ### Phase 1: Foundations
 - [x] Task 1: Models and deterministic checks
-- [ ] Task 2: ID policy
+- [x] Task 2: ID policy
 
 ### Checkpoint A: after Tasks 1–2
-- [ ] AC 5 and 7 (pure part) covered; `ruff`, `mypy` clean
+- [x] AC 5 and 7 (pure part) covered; `ruff`, `mypy` clean
 - [ ] Review with human before continuing
 
 ### Phase 2: The agent
