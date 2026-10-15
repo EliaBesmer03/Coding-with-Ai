@@ -1,0 +1,43 @@
+<h2>Phases</h2>
+<ol class="phases">
+{% for view in phases %}
+  <li id="phase-{{ view.phase }}" class="phase status-{{ view.state.status }}">
+    <div class="phase-head">
+      <span class="phase-name">{{ view.phase | capitalize }}</span>
+      <span class="badge">{{ view.label }}</span>
+    </div>
+    {% if view.state.approved_by %}
+    <p class="small muted">approved by {{ view.state.approved_by }}
+      {% if view.state.approved_at %}on {{ view.state.approved_at.strftime("%Y-%m-%d %H:%M") }}{% endif %}</p>
+    {% endif %}
+    {% if view.state.stale_reason %}
+    <p class="small warn">stale: {{ view.state.stale_reason.phase }} changed
+      ({{ view.state.stale_reason.files | join(", ") }})</p>
+    {% endif %}
+    {% if view.state.drift_suspected %}
+    <p class="small warn">drift suspected: {{ view.state.drift_suspected.files | join(", ") }} edited by hand</p>
+    {% endif %}
+    {% if view.state.questions %}
+    <div class="questions"><p class="small">Open questions:</p>
+      <ul>{% for q in view.state.questions %}<li>{{ q }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if view.state.last_error %}<p class="small error">{{ view.state.last_error }}</p>{% endif %}
+    <div class="actions">
+      {% if view.can_start %}
+      <button hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/start" hx-target="#rail">Start</button>
+      {% elif view.blocked_by %}
+      <p class="small muted">{{ view.blocked_by }}</p>
+      {% endif %}
+      {% if view.can_approve %}
+      <button class="approve" hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/approve" hx-target="#rail">Approve</button>
+      {% endif %}
+      {% if view.can_revise %}
+      <form hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/revise" hx-target="#rail" class="revise">
+        <input name="instruction" placeholder="What should change?" maxlength="2000">
+        <button type="submit">Revise</button>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+{% endfor %}
+</ol>

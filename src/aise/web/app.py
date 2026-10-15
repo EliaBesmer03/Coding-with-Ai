@@ -64,6 +64,27 @@ def create_app(settings: Settings) -> FastAPI:
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     register_routes(app)
 
+    from aise.store.errors import StoreError, UnsafePathError
+    from aise.web.projects import ProjectError
+    from aise.workflow import GateError, WorkflowBusyError
+
+    @app.exception_handler(ProjectError)
+    async def project_error(request: Request, exc: ProjectError) -> Response:
+        return error_response(request, exc.status_code, exc.message)
+
+    @app.exception_handler(GateError)
+    @app.exception_handler(WorkflowBusyError)
+    async def conflict(request: Request, exc: Exception) -> Response:
+        return error_response(request, 409, str(exc))
+
+    @app.exception_handler(UnsafePathError)
+    async def unsafe(request: Request, exc: Exception) -> Response:
+        return error_response(request, 400, str(exc))
+
+    @app.exception_handler(StoreError)
+    async def store_error(request: Request, exc: Exception) -> Response:
+        return error_response(request, 400, str(exc))
+
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception) -> Response:
         log.exception("unhandled error on %s %s", request.method, request.url.path)

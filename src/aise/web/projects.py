@@ -1,18 +1,23 @@
-"""Projects behind the UI: discovery, creation, one cached Workflow per slug."""
+"""Projects behind the UI: discovery, creation, one cached Workflow per slug, and the one
+background operation each project may have running."""
 
+import asyncio
+import logging
 import re
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from aise.store import ProjectInfo, Workspace
 from aise.store.errors import StoreError, WorkspaceNotFoundError
 from aise.web.agents import phase_agents
-from aise.workflow import Workflow
+from aise.workflow import Workflow, WorkflowBusyError
 
 if TYPE_CHECKING:
     from aise.web.app import Settings
 
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+log = logging.getLogger("aise.web")
 
 
 class ProjectError(Exception):
@@ -26,6 +31,32 @@ class ProjectError(Exception):
 class Project:
     slug: str
     workflow: Workflow
+    operation: "asyncio.Task[Any] | None" = field(default=None, repr=False)
+
+    def busy(self) -> bool:
+        return self.workflow.status().busy or (
+            self.operation is not None and not self.operation.done()
+        )
+
+    def ensure_idle(self) -> None:
+        if self.busy():
+            raise WorkflowBusyError("another operation is still running for this project")
+
+    def run(self, work: Callable[[], Awaitable[Any]]) -> None:
+        """Start a long operation in the background; its outcome arrives as workflow events."""
+        self.ensure_idle()
+
+        async def guarded() -> None:
+            try:
+                await work()
+            except Exception:  # already reported as a workflow error event / last_error
+                log.info("background operation for %s ended with an error", self.slug)
+
+        self.operation = asyncio.create_task(guarded())
+
+    async def wait(self) -> None:
+        if self.operation is not None:
+            await self.operation
 
 
 class ProjectRegistry:
