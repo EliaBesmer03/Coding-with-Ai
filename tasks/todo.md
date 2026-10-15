@@ -78,12 +78,12 @@ Pydantic models. `parse(text)` reads the format from the spec, tolerant of white
 `save_requirements(doc, author, reason)` use them (save bumps `version`).
 
 **Acceptance criteria:**
-- [ ] `parse(render(doc)) == doc` for a doc with all fields; `render(parse(text)) == text` for canonical text
-- [ ] Malformed input (unknown priority, missing title, duplicate `REQ-2`, bad ID) raises `ArtifactFormatError` with the line number
-- [ ] `save_requirements` writes `requirements.md` in one commit and bumps `version`
+- [x] `parse(render(doc)) == doc` for a doc with all fields; `render(parse(text)) == text` for canonical text
+- [x] Malformed input (unknown priority, missing title, duplicate `REQ-2`, bad ID) raises `ArtifactFormatError` with the line number
+- [x] `save_requirements` writes `requirements.md` in one commit and bumps `version`
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_requirements.py -q`
+- [x] `uv run pytest tests/store/test_requirements.py -q`
 
 **Dependencies:** Task 2
 
