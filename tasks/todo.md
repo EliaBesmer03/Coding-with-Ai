@@ -45,12 +45,12 @@ files per call, and no content containing the value of a `*_API_KEY`/`*_TOKEN`/`
 environment variable. A rejected `save` changes nothing (validate all changes first).
 
 **Acceptance criteria:**
-- [ ] Rejected with `UnsafePathError`: `.git/hooks/pre-commit`, `.aise/project.toml`, `.gitignore`, `/etc/passwd`, `src/../.git/config`, `design/x.txt`, a symlink in `src/` pointing outside; workspace and `.git/` unchanged afterwards
-- [ ] Deleting an untracked file, a >1 MB file, 201 files or content with an env secret are rejected; nothing from that `save` is written or committed
-- [ ] `kind_of` returns the right `ArtifactKind` for every allowed path pattern
+- [x] Rejected with `UnsafePathError`: `.git/hooks/pre-commit`, `.aise/project.toml`, `.gitignore`, `/etc/passwd`, `src/../.git/config`, `design/x.txt`, a symlink in `src/` pointing outside; workspace and `.git/` unchanged afterwards
+- [x] Deleting an untracked file, a >1 MB file, 201 files or content with an env secret are rejected; nothing from that `save` is written or committed
+- [x] `kind_of` returns the right `ArtifactKind` for every allowed path pattern
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_paths.py -q`
+- [x] `uv run pytest tests/store/test_paths.py -q`
 
 **Dependencies:** Task 1
 
@@ -62,9 +62,9 @@ environment variable. A rejected `save` changes nothing (validate all changes fi
 ---
 
 ## Checkpoint A: after Tasks 1–2
-- [ ] All tests pass, `ruff` + `mypy` clean
-- [ ] Every path in the spec's Security section is rejected
-- [ ] Review with human before proceeding
+- [x] All tests pass, `ruff` + `mypy` clean
+- [x] Every path in the spec's Security section is rejected
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 

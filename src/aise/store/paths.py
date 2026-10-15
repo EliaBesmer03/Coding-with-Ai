@@ -1,0 +1,46 @@
+"""Path allowlist: every workspace path is checked here before any filesystem access.
+
+Paths come from LLM agents, so they are untrusted. A path is accepted only if it is a plain
+relative POSIX path, matches the allowlist, and still matches it after symlinks are resolved.
+"""
+
+from pathlib import Path, PurePosixPath
+
+from aise.store.errors import UnsafePathError
+from aise.store.models import ArtifactKind
+
+_TREES = {"src": ArtifactKind.CODE, "tests": ArtifactKind.TEST, "deploy": ArtifactKind.DEPLOYMENT}
+_FILES = {"requirements.md": ArtifactKind.REQUIREMENTS, "README.md": ArtifactKind.DOC}
+
+
+def classify(path: str) -> ArtifactKind:
+    """Artefact kind of an allowed path; raises UnsafePathError for anything else."""
+    parts = path.split("/")
+    if not path or "\\" in path or path.startswith("/") or any(p in ("", ".", "..") for p in parts):
+        raise UnsafePathError(f"'{path}' is not a plain relative workspace path")
+    if any(p.casefold() == ".git" for p in parts):
+        raise UnsafePathError(f"'{path}' points into a git directory")
+
+    if len(parts) == 1 and parts[0] in _FILES:
+        return _FILES[parts[0]]
+    if len(parts) == 2 and parts[0] == "design" and parts[1].endswith(".mmd"):
+        return ArtifactKind.DIAGRAM
+    if len(parts) >= 2 and parts[0] in _TREES:
+        return _TREES[parts[0]]
+    raise UnsafePathError(
+        f"'{path}' is outside the allowed artefact paths "
+        "(requirements.md, README.md, design/*.mmd, src/, tests/, deploy/)"
+    )
+
+
+def resolve(root: Path, path: str) -> Path:
+    """Absolute location of `path`; rejects it if symlinks lead outside the allowlist."""
+    kind = classify(path)
+    target = root / PurePosixPath(path)
+    resolved = target.resolve()
+    if not resolved.is_relative_to(root):
+        raise UnsafePathError(f"'{path}' resolves outside the workspace")
+    real = resolved.relative_to(root).as_posix()
+    if classify(real) is not kind:
+        raise UnsafePathError(f"'{path}' resolves to '{real}'")
+    return target

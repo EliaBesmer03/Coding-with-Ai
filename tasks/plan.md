@@ -59,11 +59,11 @@ Tasks 3 and 4 can be built in parallel after Task 2.
 
 ### Phase 1: Foundation
 - [x] Task 1: Workspace create/open and one commit per save
-- [ ] Task 2: Path allowlist and write safety
+- [x] Task 2: Path allowlist and write safety
 
 ### Checkpoint A: after Tasks 1–2
-- [ ] Tests, `ruff`, `mypy` clean
-- [ ] Every path in the spec's Security section is rejected
+- [x] Tests, `ruff`, `mypy` clean
+- [x] Every path in the spec's Security section is rejected
 - [ ] Review with human before continuing
 
 ### Phase 2: Artefacts and changes

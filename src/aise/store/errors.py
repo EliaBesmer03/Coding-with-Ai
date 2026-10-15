@@ -26,3 +26,7 @@ class ArtifactFormatError(StoreError):
         self.path = path
         self.line = line
         super().__init__(f"{path}:{line}: {message}")
+
+
+class RejectedChangeError(StoreError):
+    """A change was refused (size, count, secret, untracked delete); nothing was written."""
