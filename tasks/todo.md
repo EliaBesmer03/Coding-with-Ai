@@ -1,197 +1,240 @@
-# Tasks: workflow
+# Tasks: web-shell
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-workflow.md](../SPEC-workflow.md)
-Every task also has to clear the project-wide bar: tests pass, `ruff` and `mypy --strict` clean
-(gate commands without pipes), no unrelated changes. No network or Docker in the default run:
-phase agents are fakes, the orchestrator uses `ScriptedLLM`.
+Plan: [plan.md](plan.md) · Spec: [SPEC-web-shell.md](../SPEC-web-shell.md)
+Every task also clears the project-wide bar: tests pass, `ruff` and `mypy --strict` clean (gate
+commands without pipes), no unrelated changes. Tests use FastAPI's `TestClient`, real
+workspaces in `tmp_path`, stand-in phase agents and `ScriptedLLM`; no network, no Docker.
 
 ---
 
-## Task 1: `Workspace.save_system`
+## Task 1: `Workspace.read_at`
 
-**Description:** Add `Workspace.save_system(files, author, reason)` to `artifact-store` for
-exactly `.aise/workflow.json` and `.aise/conversations/<name>.jsonl` (name `[a-z0-9-]+`). Same
-one-commit semantics and secret check as `save`; the agent-facing `save` allowlist stays
-unchanged. Spec of artifact-store updated.
+**Description:** `artifact-store`: `read_at(sha, path) -> str | None` via `git show
+<sha>:<path>` with the path allowlist and the commit-hash check used by `diff`; `None` if the
+file did not exist at that commit. Spec updated.
 
 **Acceptance criteria:**
-- [x] `save_system` commits `.aise/workflow.json` and a conversation file in one commit with the given author
-- [x] `save_system` rejects any other path (incl. `.aise/project.toml`, `.aise/conversations/../x.jsonl`, `src/x.py`); `save` still rejects `.aise/workflow.json`
+- [ ] Returns the old content of a changed file and `None` for a file added later
+- [ ] Rejects non-hash shas (`HEAD`, `--output=x`) and disallowed paths (`.git/config`, `../x`)
 
-**Verification:**
-- [x] `uv run pytest tests/store -q`
+**Verification:** `uv run pytest tests/store -q`
 
-**Dependencies:** None
-
-**Files likely touched:** `src/aise/store/{paths,workspace}.py`, `tests/store/test_system_files.py`,
-`SPEC-artifact-store.md`
-
-**Estimated scope:** S
+**Dependencies:** None · **Files:** `src/aise/store/{git,workspace}.py`,
+`tests/store/test_read_at.py`, `SPEC-artifact-store.md` · **Scope:** S
 
 ---
 
-## Task 2: Phase rules
+## Task 2: `Workflow.save_edit`
 
-**Description:** `workflow/phases.py`: `Phase` (ordered), `Status`, `PhaseState`
-(status, approved sha/by/at, stale_reason, drift_suspected, last_error, questions) and pure
-functions: `can_start`, `can_approve`, `after_change(states, changed_phase, sha, files,
-by_hand)` (stale downstream approved phases; drift on upstream approved phases for hand edits
-to code/tests/deployment), `phase_of(kind)`.
+**Description:** `Workflow.save_edit(changes) -> Commit`: under the operation lock, save the
+developer's edits with the agent-facing allowlist as a developer commit, then apply the
+hand-edit stale/drift rules (as `sync_hand_edits`), persist and emit events.
 
 **Acceptance criteria:**
-- [x] `can_start` needs the predecessor `approved` and not stale; error messages name the blocking phase
-- [x] `after_change(requirements)` marks every approved phase after it stale with sha and files; non-approved phases are untouched
-- [x] Hand edit of code marks approved tests/deployment stale and sets `drift_suspected` on approved design (and requirements only via design); agent edits set no drift
+- [ ] Editing `requirements.md` after design was approved → developer commit, design stale
+- [ ] Editing code after design was approved → design `drift_suspected`; unsafe path → `UnsafePathError`, nothing committed
 
-**Verification:**
-- [x] `uv run pytest tests/workflow/test_phases.py -q`
+**Verification:** `uv run pytest tests/workflow -q`
 
-**Dependencies:** None
-
-**Files likely touched:** `src/aise/workflow/{__init__,phases}.py`, `tests/workflow/test_phases.py`
-
-**Estimated scope:** S
+**Dependencies:** None · **Files:** `src/aise/workflow/workflow.py`,
+`tests/workflow/test_save_edit.py`, `SPEC-workflow.md` · **Scope:** S
 
 ---
 
-## Task 3: State and conversation persistence
+## Task 3: App skeleton, security, start page
 
-**Description:** `state.py`: `WorkflowState` (version, phases, last_seen_sha) JSON load/save;
-`conversation.py`: append messages per phase (`role`, `content`, `author`, `at`), read as
-agent-core `Message`s. `persist(workspace, state, author, reason)` writes state + pending
-conversation lines through `save_system` in one commit.
+**Description:** Add the approved Python deps. `create_app(settings)` with middleware
+(Host/Origin allowlist, CSP, nosniff, referrer policy, error pages without tracebacks),
+Jinja templates (`base.html`, `index.html`), static files incl. vendored HTMX, htmx-sse and
+Mermaid (fetched pinned by `scripts/build-editor.sh vendor`), project registry (discover
+workspaces, create via `Workflow.create`), stand-in agents, CLI `aise serve [--port]
+[--workspaces] [--stand-in]` bound to 127.0.0.1.
 
 **Acceptance criteria:**
-- [x] State round-trips through `.aise/workflow.json`; a missing file yields the initial state (all `not_started`)
-- [x] Appended messages are committed together with the next state commit; reading returns them in order as `Message`s
-- [x] A corrupted `workflow.json` raises a `WorkflowError` naming the file (no silent reset)
+- [ ] `GET /` lists workspaces; `POST /projects` creates one (slug from name) and redirects; duplicate/invalid names give a readable `400`
+- [ ] Foreign `Host` or `Origin` → `403`; every response has CSP `default-src 'self'`, nosniff, no-referrer; a forced server error shows a message, no traceback
+- [ ] `aise serve --help` works; the app factory binds the stand-in agents when asked and shows the banner
 
-**Verification:**
-- [x] `uv run pytest tests/workflow/test_state.py -q`
+**Verification:** `uv run pytest tests/web/test_app.py tests/web/test_security.py -q`
 
-**Dependencies:** Tasks 1, 2
-
-**Files likely touched:** `src/aise/workflow/{state,conversation}.py`, `tests/workflow/test_state.py`
-
-**Estimated scope:** S
+**Dependencies:** None (uses workflow) · **Files:** `pyproject.toml`, `src/aise/cli.py`,
+`src/aise/web/{__init__,app,projects,standin,agents}.py`, `src/aise/web/templates/{base,index}.html`,
+`src/aise/web/static/**`, `scripts/build-editor.sh`, `tests/web/{conftest,test_app,test_security}.py`
+· **Scope:** M (larger file count is mostly static/template)
 
 ---
 
-## Checkpoint A: after Tasks 1–3
-- [x] AC 12 and the pure rules for AC 2, 5, 6 covered; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding (collected for the end of /build auto)
+## Task 4: Project page with phase rail and actions
 
----
-
-## Task 4: Workflow core
-
-**Description:** `workflow.py`: `Workflow.create/open` (with injected `agents`, `runner`,
-`adapter`), `status()`, `subscribe()`, `start`, `revise`, `approve`, `PhaseContext`/
-`PhaseOutcome`/`PhaseAgent` contract. Status transitions persisted and committed; events
-(`phase`, `commit`, `error`); lock → `WorkflowBusyError`; agent exceptions restore the previous
-status with `last_error` and an `error` event; outcomes with questions → `needs_input`.
+**Description:** `GET /p/{slug}` renders the three-column page; the phase rail partial shows
+status, approved by/at, stale reason, drift, open questions, last error, and enables only the
+allowed actions (`phases.can_*`, busy). `POST .../phases/{phase}/start|revise` start a
+background operation and return `202` + the updated rail; `approve` is immediate. Busy → `409`,
+gate closed → `409` with the reason, unknown slug/phase → `404`.
 
 **Acceptance criteria:**
-- [x] AC 1–3: create/open restore state; gates enforced with `GateError`; start → working → in_review with events in order; approve commits as the developer with `approved_sha/by/at`
-- [x] AC 8–10: agent failure leaves previous status + `last_error` + `error` event and the next call works; parallel call raises `WorkflowBusyError`; conversation history reaches `ctx.conversation`
-- [x] A draft with questions → `needs_input`; `revise` of an approved phase → `in_review` again
+- [ ] AC 2: rail shows every phase with status and reasons; only allowed buttons enabled
+- [ ] AC 3 (HTTP part): start returns `202`, the operation completes in the background (awaitable in tests), approve commits as the developer; second start while busy → `409`
+- [ ] Agent failure during a background operation leaves a readable `last_error` in the rail
 
-**Verification:**
-- [x] `uv run pytest tests/workflow/test_workflow.py -q`
+**Verification:** `uv run pytest tests/web/test_phases.py -q`
 
-**Dependencies:** Task 3
-
-**Files likely touched:** `src/aise/workflow/{workflow,__init__}.py`,
-`tests/workflow/{conftest,test_workflow}.py`
-
-**Estimated scope:** M
+**Dependencies:** Task 3 · **Files:** `src/aise/web/routes/{pages,phases}.py`,
+`src/aise/web/projects.py`, `templates/project.html`, `templates/partials/rail.html`,
+`tests/web/test_phases.py` · **Scope:** M
 
 ---
 
-## Task 5: Stale marking and hand edits
+## Task 5: SSE events and live activity
 
-**Description:** After every operation, read commits since `last_seen_sha`, map their files to
-phases, apply `after_change` (agent commits: stale only; the phase's own commits don't stale
-itself), emit `stale` events, persist. `sync_hand_edits()`: `adopt_changes` as the developer,
-then `after_change(by_hand=True)`.
+**Description:** `GET /p/{slug}/events` streams `WorkflowEvent`s per project (one queue per
+client, heartbeat, client disconnect cleanup) as SSE with an HTML fragment for the activity
+panel and the event kind as SSE `event:` name so HTMX can refresh the rail.
 
 **Acceptance criteria:**
-- [x] AC 5: revising requirements after design and code were approved marks design and code stale with sha and file; re-approving requirements keeps it approved
-- [x] AC 6: a hand edit in `src/` + `sync_hand_edits` → developer commit, tests/deployment stale, design `drift_suspected`
-- [x] Nothing to adopt → `None`, state unchanged, no commit
+- [ ] AC 3 (live part): starting a phase yields `phase working` → agent/commit events → `phase in_review` on the stream, in order
+- [ ] Two clients receive the same events; a disconnected client's queue is removed
+- [ ] Event fragments escape payload text (`<script>` in an agent message arrives escaped)
 
-**Verification:**
-- [x] `uv run pytest tests/workflow/test_stale.py -q`
+**Verification:** `uv run pytest tests/web/test_events.py -q`
 
-**Dependencies:** Task 4
-
-**Files likely touched:** `src/aise/workflow/workflow.py`, `tests/workflow/test_stale.py`
-
-**Estimated scope:** M
+**Dependencies:** Task 4 · **Files:** `src/aise/web/routes/events.py`, `src/aise/web/projects.py`,
+`templates/partials/event.html`, `static/app.js`, `tests/web/test_events.py` · **Scope:** M
 
 ---
 
-## Task 6: Orchestrator agent and chat
+## Task 6: Chat panel
 
-**Description:** `orchestrator.py`: tools `get_status`, `ask_phase`, `change_phase`,
-`answer_questions`, `trace` (closures over the Workflow's unlocked internals) and the prompt
-`prompts/workflow/orchestrator.md`. `Workflow.chat(message, focus)` runs it under the lock,
-logs the exchange to `orchestrator.jsonl`, returns `ChatReply(text, actions)`.
+**Description:** `POST /p/{slug}/chat` (message, focus) runs `Workflow.chat` as a background
+operation; the reply and its actions are appended to the chat panel (via SSE and a fragment
+for the returned request); orchestrator errors become a readable chat message.
 
 **Acceptance criteria:**
-- [x] AC 7: ScriptedLLM "why?" → `ask_phase` → `PhaseAgent.discuss`; change instruction → `change_phase` → `revise` + downstream stale; tool names exactly the five above
-- [x] AC 4: phase in `needs_input` + chat answer → `answer_questions` → `revise` with the answers → `in_review`
-- [x] Gate violations inside a tool come back to the model as tool errors (not exceptions); `ChatReply.actions` lists the tools that ran
+- [ ] AC 4: ScriptedLLM change request → reply with `change_phase(...)` in actions; rail shows the stale phases afterwards
+- [ ] Chat history is rendered from the orchestrator conversation on page load
+- [ ] Orchestrator failure → chat shows a plain message, rail/workflow stay usable
 
-**Verification:**
-- [x] `uv run pytest tests/workflow/test_orchestrator.py -q`
+**Verification:** `uv run pytest tests/web/test_chat.py -q`
 
-**Dependencies:** Task 4 (Task 5 for the stale assertion)
-
-**Files likely touched:** `src/aise/workflow/{orchestrator,workflow}.py`,
-`src/aise/prompts/workflow/orchestrator.md`, `tests/workflow/test_orchestrator.py`
-
-**Estimated scope:** M
+**Dependencies:** Task 5 · **Files:** `src/aise/web/routes/chat.py`,
+`templates/partials/chat.html`, `tests/web/test_chat.py` · **Scope:** S
 
 ---
 
-## Checkpoint B: after Tasks 4–6
-- [x] AC 1–10 covered by tests; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding (collected for the end of /build auto)
+## Checkpoint A: after Tasks 1–6
+- [ ] AC 1–4 and 12 covered; all tests pass, `ruff` + `mypy` clean
+- [ ] Manual (`docs/web-checklist.md`): `aise serve --stand-in`, create project, start/approve requirements, live events visible
+- [ ] Review with human before proceeding
 
 ---
 
-## Task 7: Default wiring, event log, demo script, live test
+## Task 7: Artefact tabs (view)
 
-**Description:** Defaults in `create/open`: `Workspace` with `PythonAdapter` extractors,
-`create_runner(events=…)` forwarding `AgentEvent`s as `WorkflowEvent(kind="agent")` to
-subscribers and `.aise/logs/agents.jsonl`. `examples/workflow_demo.py` with fake phase agents
-and ScriptedLLM: requirements → design → code with approvals, a requirement change via chat,
-prints stale phases and history. Live test (`-m live`): orchestrator with a real model picks
-`ask_phase` for a "why" and `change_phase` for a change.
+**Description:** Tabs as HTMX fragments: requirements cards from `RequirementsDoc` (open
+questions highlighted, format errors shown with line), diagrams (each `.mmd` as text in a
+`<pre class="mermaid">` rendered by `app.js` with Mermaid `securityLevel: "strict"`), file
+trees for `src/`, `tests/`, `deploy/` + `pyproject.toml`; `GET /raw/{path}?at=` as `text/plain`.
 
 **Acceptance criteria:**
-- [x] AC 11: default-wired workflow lists code elements in the trace index and writes agent events to the log and to subscribers
-- [x] Demo runs and prints the stale phases and the git history
-- [x] Coverage of `src/aise/workflow/` ≥ 90 % (98 %)
+- [ ] AC 5: cards, diagram sources and file lists rendered; malformed `requirements.md` shows the error line instead of failing
+- [ ] `/raw` returns `text/plain` + nosniff; `at=<sha>` returns the old version; unsafe path → `400`
+- [ ] `<script>` inside requirements, diagrams or code is rendered escaped everywhere
 
-**Verification:**
-- [x] `uv run pytest tests/workflow -q` and `uv run pytest --cov=aise.workflow --cov-report=term-missing`
-- [x] Manual: `uv run python examples/workflow_demo.py`
-- [x] `uv run pytest -m live tests/workflow -q` (Ollama, qwen3.6:27b: 2/2 passed in 4.5 min)
+**Verification:** `uv run pytest tests/web/test_artefacts.py -q`
 
-**Dependencies:** Tasks 5, 6
+**Dependencies:** Tasks 1, 3 · **Files:** `src/aise/web/routes/files.py`,
+`templates/partials/{requirements,diagrams,files}.html`, `static/app.js`,
+`tests/web/test_artefacts.py` · **Scope:** M
 
-**Files likely touched:** `src/aise/workflow/workflow.py`, `examples/workflow_demo.py`,
-`tests/workflow/{test_wiring,test_live}.py`
+---
 
-**Estimated scope:** M
+## Task 8: CodeMirror editing, save and sync
+
+**Description:** `tools/editor/` (pinned `package.json`/lockfile, `editor.js` exposing
+`window.aiseEditor.{open, mergeView}` with Python/Markdown modes, line numbers, search),
+`scripts/build-editor.sh` → `static/vendor/codemirror.bundle.js` (committed). Edit mode loads
+`/raw`, saves via `POST /files/{path}` → `Workflow.save_edit`; diagram edit re-renders the
+preview live. `POST /p/{slug}/sync` → `sync_hand_edits` with a summary; `app.js` triggers it on
+window focus.
+
+**Acceptance criteria:**
+- [ ] AC 6: saving creates a developer commit, rail shows stale/drift accordingly; unsafe path → `400`, nothing written
+- [ ] AC 7: a file changed on disk is adopted by `/sync` and reported; nothing to adopt → "no changes"
+- [ ] AC 14: `scripts/build-editor.sh` rebuilds the bundle from the lockfile; the committed bundle equals a fresh build
+
+**Verification:** `uv run pytest tests/web/test_editing.py -q`; `scripts/build-editor.sh && git diff --exit-code src/aise/web/static/vendor/`
+
+**Dependencies:** Tasks 2, 7 · **Files:** `tools/editor/{package.json,package-lock.json,editor.js}`,
+`scripts/build-editor.sh`, `static/vendor/codemirror.bundle.js`, `src/aise/web/routes/files.py`,
+`static/app.js`, `tests/web/test_editing.py` · **Scope:** M
+
+---
+
+## Task 9: Trace panel
+
+**Description:** `GET /p/{slug}/trace/{id}`: definition, realisations in flow order (file:line
+links that open the right tab/file), `uncovered()` gaps; IDs in cards, diagrams and code views
+are links to it.
+
+**Acceptance criteria:**
+- [ ] AC 8: `REQ-1` lists definition, diagram element, code and test with file and line, in flow order
+- [ ] Unknown id → "nothing references X"; invalid id format → `400`
+- [ ] Code view links trace tags back to the panel
+
+**Verification:** `uv run pytest tests/web/test_trace.py -q`
+
+**Dependencies:** Task 7 · **Files:** `src/aise/web/routes/trace.py`, `templates/partials/trace.html`,
+`tests/web/test_trace.py` · **Scope:** S
+
+---
+
+## Checkpoint B: after Tasks 7–9
+- [ ] AC 5–8 and 14 covered; manual: edit a diagram with live preview, edit code with highlighting, open trace for REQ-1
+- [ ] Review with human before proceeding
+
+---
+
+## Task 10: History, side-by-side diff, review changes
+
+**Description:** History tab (commits with author, reason, files, time); commit view lists
+changed files, each shown in `aiseEditor.mergeView` with before (`/raw?at=<parent>`) and after
+(`/raw?at=<sha>`). `GET /p/{slug}/phases/{phase}/review`: the phase's artefacts at its
+`approved_sha` vs now (empty before if never approved); "Review changes" button on the rail.
+
+**Acceptance criteria:**
+- [ ] AC 9: history lists commits; a commit view lists each changed file with before/after URLs; initial commit has no parent
+- [ ] AC 10: review for a stale design after a requirement change lists `design/*.mmd` files with approved vs current content; never-approved phase → empty before
+- [ ] Bad sha → `400`; unknown phase → `404`
+
+**Verification:** `uv run pytest tests/web/test_history.py -q`
+
+**Dependencies:** Tasks 1, 8 · **Files:** `src/aise/web/routes/history.py`,
+`templates/partials/{history,commit,review}.html`, `static/app.js`, `tests/web/test_history.py`
+· **Scope:** M
+
+---
+
+## Task 11: Export, browser checklist, end-to-end run
+
+**Description:** `POST /p/{slug}/export` → `showcases/<slug>/` (configurable root) with a
+result message; `docs/web-checklist.md` (manual AC 13 steps); end-to-end test through HTTP:
+create → requirements → design → code with approvals → chat change → stale → edit diagram →
+trace → history → export.
+
+**Acceptance criteria:**
+- [ ] AC 11: export writes artefacts + `history.bundle`; exporting over another project's export → readable `409`
+- [ ] End-to-end HTTP test passes with stand-in agents and ScriptedLLM
+- [ ] Coverage of `src/aise/web/` ≥ 85 %; checklist executed once in a real browser (AC 13)
+
+**Verification:** `uv run pytest tests/web -q`; `uv run pytest --cov=aise.web --cov-report=term-missing`; manual checklist
+
+**Dependencies:** Tasks 1–10 · **Files:** `src/aise/web/routes/pages.py`, `docs/web-checklist.md`,
+`tests/web/test_end_to_end.py` · **Scope:** M
 
 ---
 
 ## Checkpoint C: module complete
-- [x] All 12 acceptance criteria covered by passing tests
-- [x] Coverage `src/aise/workflow/` ≥ 90 % (98 %)
-- [x] CAPABILITY-MAP updated
-- [ ] `web-shell` spec written
-- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
+- [ ] All 14 acceptance criteria covered (13 by the manual checklist)
+- [ ] Coverage `src/aise/web/` ≥ 85 %
+- [ ] CAPABILITY-MAP updated; `requirements` spec written
+- [ ] Human review
