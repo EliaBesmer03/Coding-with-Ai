@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tomllib
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -52,14 +53,14 @@ __pycache__/
 """
 
 
-Extractors = dict[ArtifactKind, TraceExtractor]
+Extractors = Mapping[ArtifactKind, TraceExtractor]
 
 
 class Workspace:
     def __init__(self, root: Path, info: ProjectInfo, extractors: Extractors | None = None) -> None:
         self.root = root
         self.info = info
-        self._extractors = extractors or {}
+        self._extractors = dict(extractors or {})
 
     @classmethod
     def create(
