@@ -50,7 +50,10 @@ templates = Jinja2Templates(directory=WEB / "templates")
 def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:
     projects = request.app.state.projects
     return templates.TemplateResponse(
-        request, name, {"stand_in": projects.using_stand_ins, **context}, status_code=status_code
+        request,
+        name,
+        {"stand_in_phases": projects.stand_in_phases, **context},
+        status_code=status_code,
     )
 
 

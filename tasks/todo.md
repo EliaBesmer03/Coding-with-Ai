@@ -126,9 +126,9 @@ requirements (questions) → answer via chat (`answer_questions`) or revise → 
 with `ScriptedLLM` driving orchestrator and requirements agents.
 
 **Acceptance criteria:**
-- [ ] AC 10: without `--stand-in` the requirements phase uses the real agent; the banner names the stand-in phases
-- [ ] The HTTP story reaches an approved requirements phase whose document came from the writer
-- [ ] With `--stand-in` everything stays stand-in (fast demo without models)
+- [x] AC 10: without `--stand-in` the requirements phase uses the real agent; the banner names the stand-in phases
+- [x] The HTTP story reaches an approved requirements phase whose document came from the writer
+- [x] With `--stand-in` everything stays stand-in (fast demo without models)
 
 **Verification:** `uv run pytest tests/web -q`
 

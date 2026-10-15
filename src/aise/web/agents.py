@@ -1,10 +1,18 @@
-"""Which phase agents the UI uses. Real phase modules register here once they exist."""
+"""Which phase agents the UI uses: real phase modules where they exist, stand-ins otherwise."""
 
+from aise.phases.requirements import RequirementsAgent
 from aise.web.standin import stand_in_agents
 from aise.workflow import Phase, PhaseAgent
 
+REAL_AGENTS: dict[Phase, type[PhaseAgent]] = {Phase.REQUIREMENTS: RequirementsAgent}
 
-def phase_agents(stand_in: bool) -> tuple[dict[Phase, PhaseAgent], bool]:
-    """(agents, using_stand_ins). Until the phase modules are built, every phase uses a
-    stand-in agent regardless of `stand_in`; the UI says so with a banner."""
-    return stand_in_agents(), True
+
+def phase_agents(stand_in: bool) -> tuple[dict[Phase, PhaseAgent], list[Phase]]:
+    """(agents, phases that use stand-ins). `stand_in=True` keeps every phase on a stand-in
+    (fast demo without models)."""
+    agents = stand_in_agents()
+    if not stand_in:
+        for phase, agent in REAL_AGENTS.items():
+            agents[phase] = agent()
+    stand_ins = [p for p in Phase if stand_in or p not in REAL_AGENTS]
+    return agents, stand_ins

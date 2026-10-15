@@ -16,7 +16,7 @@
   <header class="topbar">
     <a class="brand" href="/">aise</a>
     <span class="tagline">AI-assisted software engineering</span>
-    {% if stand_in %}<span class="banner">stand-in agents: phase agents are placeholders</span>{% endif %}
+    {% if stand_in_phases %}<span class="banner">stand-in agents: {{ stand_in_phases | join(", ") }}</span>{% endif %}
   </header>
   <main>{% block main %}{% endblock %}</main>
 </body>
