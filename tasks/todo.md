@@ -31,8 +31,8 @@ developer's edits with the agent-facing allowlist as a developer commit, then ap
 hand-edit stale/drift rules (as `sync_hand_edits`), persist and emit events.
 
 **Acceptance criteria:**
-- [ ] Editing `requirements.md` after design was approved → developer commit, design stale
-- [ ] Editing code after design was approved → design `drift_suspected`; unsafe path → `UnsafePathError`, nothing committed
+- [x] Editing `requirements.md` after design was approved → developer commit, design stale
+- [x] Editing code after design was approved → design `drift_suspected`; unsafe path → `UnsafePathError`, nothing committed
 
 **Verification:** `uv run pytest tests/workflow -q`
 

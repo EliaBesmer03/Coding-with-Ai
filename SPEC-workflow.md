@@ -108,6 +108,7 @@ class Workflow:
     async def approve(self, phase: Phase, author: Author | None = None) -> Commit: ...
     async def chat(self, message: str, focus: Phase | None = None) -> ChatReply: ...
     async def sync_hand_edits(self) -> Adoption | None: ...  # adopt + stale/drift marks
+    async def save_edit(self, changes: list[FileChange]) -> Commit: ...  # UI edits, same rules
 ```
 
 `create/open` wire the defaults: `Workspace` with the `PythonAdapter` as code/test trace

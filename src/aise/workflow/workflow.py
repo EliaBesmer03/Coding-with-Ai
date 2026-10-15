@@ -15,7 +15,15 @@ from aise.adapters.python import PythonAdapter
 from aise.core import AgentEvent, AgentRunner, LLMClient, Message
 from aise.core.events import JsonlEventSink, fan_out
 from aise.core.llm import create_runner
-from aise.store import Adoption, ArtifactKind, Author, Commit, Workspace, developer_author
+from aise.store import (
+    Adoption,
+    ArtifactKind,
+    Author,
+    Commit,
+    FileChange,
+    Workspace,
+    developer_author,
+)
 from aise.store.errors import UnsafePathError
 from aise.workflow.conversation import Conversations
 from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
@@ -196,6 +204,15 @@ class Workflow:
             self.conversations.append("orchestrator", "assistant", result.output, "orchestrator")
             self._persist(SYSTEM_AUTHOR, "Chat with the orchestrator")
             return ChatReply(text=result.output, actions=actions)
+
+    async def save_edit(self, changes: list[FileChange]) -> Commit:
+        """The developer's edits from the UI: a developer commit, then stale/drift marks."""
+        async with self._operation():
+            commit = self.workspace.save(changes, self.developer, "Edit in aise")
+            self._emit("commit", None, sha=commit.sha, files=commit.files)
+            if self._check_changes():
+                self._persist(SYSTEM_AUTHOR, "Mark phases affected by edits")
+            return commit
 
     async def sync_hand_edits(self) -> Adoption | None:
         """Adopt the developer's hand edits as their commit, then mark stale phases/drift."""
