@@ -81,10 +81,11 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 ### Phase 2: Artefacts
 - [x] Task 7: Artefact tabs (view)
 - [x] Task 8: CodeMirror editing, save and sync
-- [ ] Task 9: Trace panel
+- [x] Task 9: Trace panel
 
 ### Checkpoint B: after Tasks 7–9
-- [ ] AC 5–8 and 14 covered; manual: edit a diagram with live preview, open trace for REQ-1
+- [x] AC 5–8 and 14 covered by tests
+- [ ] Manual (browser checklist): edit a diagram with live preview, open trace for REQ-1
 - [ ] Review with human before continuing
 
 ### Phase 3: History, review, closing

@@ -67,13 +67,16 @@ async def raw(request: Request, slug: str, path: str, at: str | None = None) -> 
 async def editor(request: Request, slug: str, path: str) -> Response:
     """Editor shell only: CodeMirror fetches the text from /raw (never embedded in HTML)."""
     project = project_of(request, slug)
-    kind = project.workflow.workspace.kind_of(path)  # allowlist: unsafe → 400
+    workspace = project.workflow.workspace
+    kind = workspace.kind_of(path)  # allowlist: unsafe → 400
+    tags = [ref for ref in workspace.trace_index().refs if ref.path == path]
     return render(
         request,
         "partials/editor.html",
         project=project,
         path=path,
         is_diagram=kind is ArtifactKind.DIAGRAM,
+        tags=tags,
     )
 
 
