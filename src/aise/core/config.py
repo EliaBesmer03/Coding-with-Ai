@@ -17,6 +17,7 @@ class Limits(BaseModel):
     timeout_s: float = 120
     retries_per_model: int = Field(default=2, ge=0)
     structured_repair_retries: int = Field(default=2, ge=0)
+    cooldown_s: float = Field(default=300, ge=0)  # skip a model this long after it failed
 
 
 class ModelsConfig(BaseModel):
