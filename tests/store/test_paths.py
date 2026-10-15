@@ -34,6 +34,8 @@ def snapshot(ws: Workspace) -> dict[str, bytes]:
         "design/x.txt",
         "design/sub/x.mmd",
         "notes.txt",
+        "x/pyproject.toml",
+        ".aise/pyproject.toml",
         "",
         "src\\x.py",
     ],
@@ -167,6 +169,8 @@ def test_reading_outside_the_allowlist_is_rejected(tmp_path: Path) -> None:
         ("tests/fixtures/data.json", ArtifactKind.TEST),
         ("deploy/Dockerfile", ArtifactKind.DEPLOYMENT),
         ("deploy/docker-compose.yml", ArtifactKind.DEPLOYMENT),
+        ("pyproject.toml", ArtifactKind.DEPLOYMENT),
+        ("src/pyproject.toml", ArtifactKind.CODE),
     ],
 )
 def test_kind_of_maps_allowed_paths(tmp_path: Path, path: str, kind: ArtifactKind) -> None:
@@ -180,3 +184,13 @@ def test_kind_of_rejects_disallowed_paths(tmp_path: Path) -> None:
 
     with pytest.raises(UnsafePathError):
         ws.kind_of(".git/config")
+
+
+def test_pyproject_toml_can_be_saved(tmp_path: Path) -> None:
+    ws = new_workspace(tmp_path)
+
+    commit = ws.save(
+        [FileChange(path="pyproject.toml", content='[project]\nname = "todo"\n')], AGENT, "deps"
+    )
+
+    assert commit.files == ["pyproject.toml"]

@@ -51,6 +51,7 @@ code/test trace extraction, see Interfaces).
 ├── tests/                    → P5
 ├── deploy/                   → P6 (Dockerfile, docker-compose.yml, start.sh, config)
 ├── README.md
+├── pyproject.toml            → dependencies of the developed project (P4/P6)
 └── .gitignore                → created by the store (.aise/trace.json, .aise/logs/, caches)
 ```
 
@@ -182,7 +183,8 @@ Errors: `StoreError` (base), `UnsafePathError`, `ArtifactFormatError` (with file
 Paths and content written by agents are **LLM output → untrusted**. Hand edits are
 developer input and may be malformed.
 
-- **Path allowlist.** `save` accepts only `requirements.md`, `README.md`, `design/*.mmd`,
+- **Path allowlist.** `save` accepts only `requirements.md`, `README.md`, `pyproject.toml`,
+  `design/*.mmd`,
   `src/**`, `tests/**`, `deploy/**`. Everything else is rejected with `UnsafePathError`,
   in particular `.git/**` (hooks = code execution), `.aise/**`, `.gitignore`, absolute paths,
   `..` and symlinks that resolve outside the workspace.
