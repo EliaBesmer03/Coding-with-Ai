@@ -82,9 +82,9 @@ continues this flow using the instruction (answers). Prompts `requirements/analy
 and list remaining findings in the outcome summary. Prompt `requirements/critic.md`.
 
 **Acceptance criteria:**
-- [ ] AC 6: a draft with a vague term → critic + check findings reach the writer's second call; the saved document is the improved one
-- [ ] Clean first draft → no second writer call
-- [ ] Findings left after the round appear in the summary (rule + requirement id)
+- [x] AC 6: a draft with a vague term → critic + check findings reach the writer's second call; the saved document is the improved one
+- [x] Clean first draft → no second writer call
+- [x] Findings left after the round appear in the summary (rule + requirement id)
 
 **Verification:** `uv run pytest tests/phases/requirements/test_agent_review.py -q`
 

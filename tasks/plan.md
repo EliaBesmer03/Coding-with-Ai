@@ -73,7 +73,7 @@ Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 
 ### Phase 2: The agent
 - [x] Task 3: Blocking questions and first draft
-- [ ] Task 4: Review round (checks + critic)
+- [x] Task 4: Review round (checks + critic)
 - [ ] Task 5: Revise, discuss, failures
 
 ### Checkpoint B: after Tasks 3–5

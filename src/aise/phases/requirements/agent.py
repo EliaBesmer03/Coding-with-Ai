@@ -1,12 +1,14 @@
 """P1: the requirements phase agent (see SPEC-requirements.md).
 
 Control flow is plain Python; three LLM agents only produce structured outputs:
-analyst (blocking questions) → writer (draft) → assign_ids → save.
+analyst (blocking questions) → writer (draft) → checks + critic → writer once more → save.
 """
 
 from aise.core import AgentSpec, Message, ModelRole
+from aise.phases.requirements.checks import check
 from aise.phases.requirements.ids import assign_ids, highest_used
-from aise.phases.requirements.models import Analysis, Draft
+from aise.phases.requirements.models import Analysis, Draft, Finding, Review
+from aise.store.requirements import RequirementsDoc, render
 from aise.workflow import Phase, PhaseContext, PhaseOutcome
 
 QUESTION_MARKER = "[blocking questions]"  # marks question rounds in the phase conversation
@@ -16,6 +18,9 @@ ANALYST = AgentSpec(
 )
 WRITER = AgentSpec(
     name="requirements-writer", prompt="requirements/writer", role=ModelRole.REASONING
+)
+CRITIC = AgentSpec(
+    name="requirements-critic", prompt="requirements/critic", role=ModelRole.REASONING
 )
 
 
@@ -55,18 +60,51 @@ class RequirementsAgent:
                 questions=[q.text for q in analysis.blocking],
             )
 
-        draft = await ctx.runner.run_structured(WRITER, task, Draft, project_name=name)
-        for question in analysis.blocking:  # question rounds used up: keep them visible
-            if question.text not in draft.open_questions:
-                draft.open_questions.append(question.text)
-        doc = assign_ids(draft, None, highest_used(ctx.workspace), ctx.workspace.info.slug)
+        carry_over = [q.text for q in analysis.blocking]  # question rounds used up
+        doc, remaining = await self._write_reviewed(ctx, task, None, carry_over, answers)
         reason = f"Draft requirements ({len(doc.requirements)} requirements)"
         commit = ctx.workspace.save_requirements(doc, ctx.author, reason)
         summary = (
             f"Wrote {len(doc.requirements)} requirements"
             f" and {len(doc.open_questions)} open questions."
         )
-        return PhaseOutcome(summary=summary, commit=commit)
+        return PhaseOutcome(summary=summary + _remaining(remaining), commit=commit)
+
+    async def _write_reviewed(
+        self,
+        ctx: PhaseContext,
+        task: str,
+        previous: RequirementsDoc | None,
+        carry_over: list[str],
+        answers: list[str],
+    ) -> tuple[RequirementsDoc, list[Finding]]:
+        """Writer → checks + critic → (if anything was found) writer once more → checks."""
+        name = ctx.workspace.info.name
+        sources = "\n".join([ctx.workspace.info.description, *answers])
+        highest = highest_used(ctx.workspace)
+
+        def finish(draft: Draft) -> RequirementsDoc:
+            for question in carry_over:
+                if question not in draft.open_questions:
+                    draft.open_questions.append(question)
+            return assign_ids(draft, previous, highest, ctx.workspace.info.slug)
+
+        draft = await ctx.runner.run_structured(WRITER, task, Draft, project_name=name)
+        doc = finish(draft)
+        review_task = f"{task}\n\nDraft to review:\n{render(doc)}"
+        review = await ctx.runner.run_structured(CRITIC, review_task, Review, project_name=name)
+        findings = [*check(doc, sources), *review.findings]
+        if not findings:
+            return doc, []
+
+        improve = (
+            f"{task}\n\nYour previous draft:\n{draft.model_dump_json(indent=1)}\n\n"
+            "Fix these findings and return the complete improved draft:\n"
+            + "\n".join(f"- {_describe(f)}: {f.message}" for f in findings)
+        )
+        improved = await ctx.runner.run_structured(WRITER, improve, Draft, project_name=name)
+        doc = finish(improved)
+        return doc, check(doc, sources)
 
 
 def _answers(conversation: list[Message], new_answer: str | None) -> list[str]:
@@ -81,3 +119,15 @@ def _brief(description: str, answers: list[str]) -> str:
             "Answers and remarks from the developer:\n" + "\n".join(f"- {a}" for a in answers)
         )
     return "\n\n".join(parts)
+
+
+def _describe(finding: Finding) -> str:
+    return f"{finding.rule} ({finding.requirement_id})" if finding.requirement_id else finding.rule
+
+
+def _remaining(findings: list[Finding]) -> str:
+    if not findings:
+        return ""
+    noun = "issue" if len(findings) == 1 else "issues"
+    lines = "\n".join(f"- {_describe(f)}: {f.message}" for f in findings)
+    return f"\n{len(findings)} {noun} remaining after review:\n{lines}"
