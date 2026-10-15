@@ -2,13 +2,14 @@
 
 import asyncio
 import json
+import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 import litellm
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 from litellm.exceptions import (
     APIConnectionError,
     InternalServerError,
@@ -35,13 +36,11 @@ from aise.core.types import (
 
 CompletionFn = Callable[..., Awaitable[Any]]
 
-TRANSIENT_ERRORS = (
-    RateLimitError,
-    Timeout,  # not a subclass of litellm's APIConnectionError
-    APIConnectionError,
-    ServiceUnavailableError,
-    InternalServerError,
-)
+# Worth another try on the same model (with backoff). Overloaded (503) and hanging (timeout)
+# models are not retried: the client moves on and lets them cool down instead.
+# Note: litellm's Timeout is not a subclass of its APIConnectionError.
+RETRY_SAME_MODEL = (RateLimitError, APIConnectionError, InternalServerError)
+MOVE_ON = (ServiceUnavailableError, Timeout)
 LOCAL_PROVIDERS = ("ollama/", "ollama_chat/")
 
 
@@ -51,26 +50,55 @@ class LiteLLMClient:
         config: ModelsConfig,
         completion_fn: CompletionFn | None = None,
         backoff_s: float = 1.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._config = config
         self._completion = completion_fn or litellm.acompletion
         self._backoff_s = backoff_s
+        self._clock = clock
+        self._cooling: dict[str, tuple[float, str]] = {}  # model → (until, why)
 
     async def complete(
         self, role: ModelRole, messages: list[Message], tools: list[ToolSpec] | None = None
     ) -> Completion:
         failed: list[Attempt] = []
+        skipped: list[str] = []
         for model in self._config.chain(role):
             if not _has_credentials(model):
                 failed.append(Attempt(model=model, reason="missing API key"))
                 continue
-            try:
-                response = await self._complete_with_retries(model, messages, tools)
-            except Exception as exc:
-                failed.append(Attempt(model=model, reason=f"{type(exc).__name__}: {exc}"))
+            cooling = self._cooling.get(model)
+            if cooling and self._clock() < cooling[0]:
+                failed.append(Attempt(model=model, reason=f"cooling down after {cooling[1]}"))
+                skipped.append(model)
                 continue
-            return _to_completion(response, model, failed)
+            response = await self._try(model, messages, tools, failed)
+            if response is not None:
+                return _to_completion(response, model, failed)
+        for model in skipped:  # everything else failed: give cooling models one more chance
+            response = await self._try(model, messages, tools, failed)
+            if response is not None:
+                return _to_completion(response, model, failed)
         raise ModelUnavailableError(role, failed)
+
+    async def _try(
+        self,
+        model: str,
+        messages: list[Message],
+        tools: list[ToolSpec] | None,
+        failed: list[Attempt],
+    ) -> Any | None:
+        try:
+            response = await self._complete_with_retries(model, messages, tools)
+        except Exception as exc:
+            reason = f"{type(exc).__name__}: {exc}"
+            failed.append(Attempt(model=model, reason=reason))
+            cooldown = self._config.limits.cooldown_s
+            if cooldown > 0:
+                self._cooling[model] = (self._clock() + cooldown, type(exc).__name__)
+            return None
+        self._cooling.pop(model, None)
+        return response
 
     async def _complete_with_retries(
         self, model: str, messages: list[Message], tools: list[ToolSpec] | None
@@ -88,7 +116,7 @@ class LiteLLMClient:
         for attempt in range(retries + 1):
             try:
                 return await self._completion(**kwargs)
-            except TRANSIENT_ERRORS:
+            except RETRY_SAME_MODEL:
                 if attempt == retries:
                     raise
                 await asyncio.sleep(self._backoff_s * 2**attempt)
@@ -105,7 +133,7 @@ def create_runner(
 
     `llm` replaces the LiteLLM client (tests, demos) while keeping the rest of the wiring.
     """
-    load_dotenv()
+    load_dotenv(find_dotenv(usecwd=True))  # the project's .env, wherever aise is installed
     config = load_models_config(config_path)
     return AgentRunner(
         llm or LiteLLMClient(config),

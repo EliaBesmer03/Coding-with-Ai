@@ -106,8 +106,9 @@ with a `fallback` event, not an exception.
 
 ## Acceptance Criteria
 
-1. **Fallback:** if the primary model raises (rate limit, auth, timeout) after
-   `retries_per_model`, the next model in the chain is used; a `fallback` event names both
+1. **Fallback:** rate limits, connection and 5xx errors are retried `retries_per_model` times;
+   overloaded (503) and timed-out models are not retried. After a failure the next model is
+   used and the failed one cools down for `cooldown_s` (skipped, unless every model is cooling); a `fallback` event names both
    models and the reason. If all fail → `ModelUnavailableError` listing every attempt.
 2. **Tool loop:** a model tool call is validated against the tool's args model, the handler
    runs, and the result is sent back; the loop ends when the model answers without tool calls.

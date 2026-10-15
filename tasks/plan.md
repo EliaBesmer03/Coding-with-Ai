@@ -6,8 +6,8 @@ verification steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
 
 ## Carried over
 
-- [ ] agent-core: live tests and `examples/hello_agent.py` against a cloud model once the
-  course API keys are in `.env` ([archive](archive/agent-core/todo.md)).
+- [x] agent-core: live tests against a cloud model — Gemini free tier, 2026-10-15: all 6 live
+  tests (core + orchestrator) pass in 82 s. Course keys (Anthropic) still to add later.
 - [ ] Human review of artifact-store, python-adapter, workflow and web-shell
   ([store](archive/artifact-store/todo.md), [adapter](archive/python-adapter/todo.md),
   [workflow](archive/workflow/todo.md), [web-shell](archive/web-shell/todo.md)).

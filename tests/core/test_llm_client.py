@@ -1,9 +1,15 @@
+import os
 from pathlib import Path
 from typing import Any
 
 import litellm
 import pytest
-from litellm.exceptions import AuthenticationError, RateLimitError, Timeout
+from litellm.exceptions import (
+    AuthenticationError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
+)
 
 from aise.core import AgentSpec, Message, ModelRole, ToolCall, ToolSpec
 from aise.core.config import Limits, ModelsConfig, RoleConfig
@@ -12,11 +18,11 @@ from aise.core.llm import LiteLLMClient, create_runner
 from aise.core.prompts import PromptLibrary
 
 
-def config_with_chain(*models: str, retries: int = 2) -> ModelsConfig:
+def config_with_chain(*models: str, retries: int = 2, cooldown: float = 0) -> ModelsConfig:
     chain = RoleConfig(chain=list(models))
     return ModelsConfig(
         roles={role: chain for role in ModelRole},
-        limits=Limits(timeout_s=7, retries_per_model=retries),
+        limits=Limits(timeout_s=7, retries_per_model=retries, cooldown_s=cooldown),
     )
 
 
@@ -55,6 +61,7 @@ class FakeCompletion:
 def provider_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-anthropic")
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini")
 
 
 HELLO = [Message(role="user", content="hi")]
@@ -89,17 +96,22 @@ async def test_transient_error_is_retried_on_the_same_model() -> None:
     assert fake.calls_to("anthropic/primary") == 2
 
 
-async def test_timeout_is_retried_on_the_same_model() -> None:
+async def test_a_hanging_model_is_not_retried_but_left_for_the_next_one() -> None:
     timed_out = Timeout("took too long", model="ollama_chat/local", llm_provider="ollama")
     fake = FakeCompletion(
-        {"ollama_chat/local": [timed_out, text_response("ollama_chat/local", "ok")]}
+        {
+            "ollama_chat/local": [timed_out],
+            "anthropic/primary": [text_response("anthropic/primary", "ok")],
+        }
     )
-    client = LiteLLMClient(config_with_chain("ollama_chat/local"), completion_fn=fake, backoff_s=0)
+    client = LiteLLMClient(
+        config_with_chain("ollama_chat/local", "anthropic/primary"), completion_fn=fake, backoff_s=0
+    )
 
     completion = await client.complete(ModelRole.REASONING, HELLO)
 
-    assert completion.model == "ollama_chat/local"
-    assert fake.calls_to("ollama_chat/local") == 2
+    assert completion.model == "anthropic/primary"
+    assert fake.calls_to("ollama_chat/local") == 1
 
 
 async def test_falls_back_after_retries_are_used_up() -> None:
@@ -317,3 +329,98 @@ async def test_create_runner_applies_limits_from_the_config_file(
         await runner.run_structured(agent, "give a number", output=ToolSpec)
 
     assert len(fake.calls) == 1
+
+
+def test_create_runner_reads_dotenv_from_the_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "somewhere"
+    project.mkdir()
+    (project / ".env").write_text("AISE_TEST_DOTENV_KEY=from-dotenv\n")
+    config_file = Path(__file__).parents[2] / "config" / "models.toml"
+    monkeypatch.chdir(project)
+    monkeypatch.delenv("AISE_TEST_DOTENV_KEY", raising=False)
+
+    create_runner(config_file)
+
+    assert os.environ.get("AISE_TEST_DOTENV_KEY") == "from-dotenv"
+    monkeypatch.delenv("AISE_TEST_DOTENV_KEY")
+
+
+def overloaded(model: str) -> ServiceUnavailableError:
+    return ServiceUnavailableError("high demand", llm_provider="gemini", model=model)
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+async def test_an_overloaded_model_is_not_retried_but_skipped_at_once() -> None:
+    fake = FakeCompletion(
+        {
+            "gemini/busy": [overloaded("gemini/busy")],
+            "gemini/steady": [text_response("gemini/steady", "ok")],
+        }
+    )
+    client = LiteLLMClient(
+        config_with_chain("gemini/busy", "gemini/steady", retries=2),
+        completion_fn=fake,
+        backoff_s=0,
+    )
+
+    completion = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert completion.model == "gemini/steady"
+    assert fake.calls_to("gemini/busy") == 1
+
+
+async def test_a_failed_model_cools_down_and_is_tried_again_later(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini")
+    clock = FakeClock()
+    fake = FakeCompletion(
+        {
+            "gemini/busy": [overloaded("gemini/busy"), text_response("gemini/busy", "back")],
+            "gemini/steady": [
+                text_response("gemini/steady", "1"),
+                text_response("gemini/steady", "2"),
+            ],
+        }
+    )
+    client = LiteLLMClient(
+        config_with_chain("gemini/busy", "gemini/steady", cooldown=300),
+        completion_fn=fake,
+        backoff_s=0,
+        clock=clock,
+    )
+
+    await client.complete(ModelRole.REASONING, HELLO)
+    second = await client.complete(ModelRole.REASONING, HELLO)
+    clock.now += 301
+    third = await client.complete(ModelRole.REASONING, HELLO)
+
+    assert fake.calls_to("gemini/busy") == 2  # skipped during the cooldown, tried after it
+    assert second.model == "gemini/steady"
+    assert "cooling down" in second.failed_attempts[0].reason
+    assert third.model == "gemini/busy"
+
+
+async def test_when_every_model_is_cooling_down_they_still_get_one_more_try() -> None:
+    clock = FakeClock()
+    fake = FakeCompletion(
+        {"gemini/only": [overloaded("gemini/only"), text_response("gemini/only", "recovered")]}
+    )
+    client = LiteLLMClient(
+        config_with_chain("gemini/only", cooldown=300), completion_fn=fake, backoff_s=0, clock=clock
+    )
+
+    with pytest.raises(ModelUnavailableError):
+        await client.complete(ModelRole.FAST, HELLO)
+    completion = await client.complete(ModelRole.FAST, HELLO)
+
+    assert completion.message.content == "recovered"
