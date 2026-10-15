@@ -12,7 +12,8 @@ from pydantic import BaseModel, Field
 
 from aise.adapters import LanguageAdapter
 from aise.adapters.python import PythonAdapter
-from aise.core import AgentRunner, Message
+from aise.core import AgentEvent, AgentRunner, LLMClient, Message
+from aise.core.events import JsonlEventSink, fan_out
 from aise.core.llm import create_runner
 from aise.store import Adoption, ArtifactKind, Author, Commit, Workspace, developer_author
 from aise.store.errors import UnsafePathError
@@ -32,6 +33,7 @@ from aise.workflow.phases import (
 from aise.workflow.state import load_state, persist
 
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
+AGENT_LOG = ".aise/logs/agents.jsonl"  # gitignored by the workspace
 
 
 class PhaseFailedError(WorkflowError):
@@ -86,13 +88,17 @@ class Workflow:
         self,
         workspace: Workspace,
         agents: Mapping[Phase, PhaseAgent],
-        runner: AgentRunner,
+        runner: AgentRunner | None,
         adapter: LanguageAdapter,
         developer: Author,
+        llm: LLMClient | None = None,
     ) -> None:
         self.workspace = workspace
         self.agents = dict(agents)
-        self.runner = runner
+        # default: agent events go to subscribers (as kind="agent") and to the JSONL log
+        self.runner = runner or create_runner(
+            events=fan_out(self._forward, JsonlEventSink(workspace.root / AGENT_LOG)), llm=llm
+        )
         self.adapter = adapter
         self.developer = developer
         self.state = load_state(workspace)
@@ -110,12 +116,11 @@ class Workflow:
         runner: AgentRunner | None = None,
         adapter: LanguageAdapter | None = None,
         developer: Author | None = None,
+        llm: LLMClient | None = None,
     ) -> "Workflow":
         adapter = adapter or PythonAdapter()
         workspace = Workspace.create(root, name, description, extractors=_extractors(adapter))
-        workflow = cls(
-            workspace, agents, runner or create_runner(), adapter, developer or developer_author()
-        )
+        workflow = cls(workspace, agents, runner, adapter, developer or developer_author(), llm)
         workflow.state.last_seen_sha = workspace.history(limit=1)[0].sha
         workflow._persist(SYSTEM_AUTHOR, "Initialise workflow")
         return workflow
@@ -128,12 +133,11 @@ class Workflow:
         runner: AgentRunner | None = None,
         adapter: LanguageAdapter | None = None,
         developer: Author | None = None,
+        llm: LLMClient | None = None,
     ) -> "Workflow":
         adapter = adapter or PythonAdapter()
         workspace = Workspace.open(root, extractors=_extractors(adapter))
-        return cls(
-            workspace, agents, runner or create_runner(), adapter, developer or developer_author()
-        )
+        return cls(workspace, agents, runner, adapter, developer or developer_author(), llm)
 
     # --- queries -------------------------------------------------------------------
 
@@ -305,8 +309,13 @@ class Workflow:
     def _persist(self, author: Author, reason: str) -> Commit | None:
         return persist(self.workspace, self.state, self.conversations, author, reason)
 
+    def _forward(self, event: AgentEvent) -> None:
+        self._publish(WorkflowEvent(kind="agent", payload=event.model_dump(mode="json")))
+
     def _emit(self, kind: EventKind, phase: Phase | None, **payload: Any) -> None:
-        event = WorkflowEvent(kind=kind, phase=phase, payload=payload)
+        self._publish(WorkflowEvent(kind=kind, phase=phase, payload=payload))
+
+    def _publish(self, event: WorkflowEvent) -> None:
         for sink in list(self._sinks):
             sink(event)
 

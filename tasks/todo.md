@@ -171,14 +171,14 @@ prints stale phases and history. Live test (`-m live`): orchestrator with a real
 `ask_phase` for a "why" and `change_phase` for a change.
 
 **Acceptance criteria:**
-- [ ] AC 11: default-wired workflow lists code elements in the trace index and writes agent events to the log and to subscribers
-- [ ] Demo runs and prints the stale phases and the git history
-- [ ] Coverage of `src/aise/workflow/` ≥ 90 %
+- [x] AC 11: default-wired workflow lists code elements in the trace index and writes agent events to the log and to subscribers
+- [x] Demo runs and prints the stale phases and the git history
+- [x] Coverage of `src/aise/workflow/` ≥ 90 % (98 %)
 
 **Verification:**
-- [ ] `uv run pytest tests/workflow -q` and `uv run pytest --cov=aise.workflow --cov-report=term-missing`
-- [ ] Manual: `uv run python examples/workflow_demo.py`
-- [ ] `uv run pytest -m live tests/workflow -q` (Ollama)
+- [x] `uv run pytest tests/workflow -q` and `uv run pytest --cov=aise.workflow --cov-report=term-missing`
+- [x] Manual: `uv run python examples/workflow_demo.py`
+- [x] `uv run pytest -m live tests/workflow -q` (Ollama, qwen3.6:27b: 2/2 passed in 4.5 min)
 
 **Dependencies:** Tasks 5, 6
 
@@ -190,7 +190,8 @@ prints stale phases and history. Live test (`-m live`): orchestrator with a real
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 12 acceptance criteria covered by passing tests
-- [ ] Coverage `src/aise/workflow/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; `web-shell` spec written
-- [ ] Human review
+- [x] All 12 acceptance criteria covered by passing tests
+- [x] Coverage `src/aise/workflow/` ≥ 90 % (98 %)
+- [x] CAPABILITY-MAP updated
+- [ ] `web-shell` spec written
+- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
