@@ -6,7 +6,7 @@ import os
 import re
 import shutil
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,7 +20,7 @@ from aise.store.errors import (
     WorkspaceNotFoundError,
 )
 from aise.store.models import Adoption, ArtifactKind, Author, Commit, FileChange, ProjectInfo
-from aise.store.paths import classify, resolve
+from aise.store.paths import classify, resolve, resolve_system
 from aise.store.requirements import FILE as REQUIREMENTS_FILE
 from aise.store.requirements import RequirementsDoc, parse, render
 from aise.store.trace import (
@@ -167,7 +167,20 @@ class Workspace:
 
     def save(self, changes: list[FileChange], author: Author, reason: str) -> Commit:
         """Write all changes and commit them once; validates everything before writing."""
-        targets = self._validate(changes)
+        return self._commit(changes, author, reason, resolve)
+
+    def save_system(self, changes: list[FileChange], author: Author, reason: str) -> Commit:
+        """Commit workflow state (.aise/workflow.json, .aise/conversations/*.jsonl) only."""
+        return self._commit(changes, author, reason, resolve_system)
+
+    def _commit(
+        self,
+        changes: list[FileChange],
+        author: Author,
+        reason: str,
+        resolver: Callable[[Path, str], Path],
+    ) -> Commit:
+        targets = self._validate(changes, resolver)
         for change, target in zip(changes, targets, strict=True):
             if change.content is None:
                 target.unlink(missing_ok=True)
@@ -291,7 +304,9 @@ class Workspace:
             digest.update(f"{kind}={type(extractor).__qualname__}".encode())
         return digest.hexdigest()
 
-    def _validate(self, changes: list[FileChange]) -> list[Path]:
+    def _validate(
+        self, changes: list[FileChange], resolver: Callable[[Path, str], Path]
+    ) -> list[Path]:
         if len(changes) > MAX_FILES_PER_SAVE:
             raise RejectedChangeError(f"{len(changes)} files in one save; at most 200 allowed")
         paths = [change.path for change in changes]
@@ -299,7 +314,7 @@ class Workspace:
         if duplicates:
             raise RejectedChangeError(f"paths changed twice in one save: {duplicates}")
 
-        targets = [resolve(self.root, path) for path in paths]
+        targets = [resolver(self.root, path) for path in paths]
         tracked = git.committed_files(self.root)
         secrets = _secrets_in_environment()
         for change in changes:

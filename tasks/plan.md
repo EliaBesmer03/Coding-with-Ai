@@ -60,7 +60,7 @@ parallel.
 ## Task List
 
 ### Phase 1: Foundations
-- [ ] Task 1: `Workspace.save_system`
+- [x] Task 1: `Workspace.save_system`
 - [ ] Task 2: Phase rules
 - [ ] Task 3: State and conversation persistence
 

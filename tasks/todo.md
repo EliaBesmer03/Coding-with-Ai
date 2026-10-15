@@ -15,11 +15,11 @@ one-commit semantics and secret check as `save`; the agent-facing `save` allowli
 unchanged. Spec of artifact-store updated.
 
 **Acceptance criteria:**
-- [ ] `save_system` commits `.aise/workflow.json` and a conversation file in one commit with the given author
-- [ ] `save_system` rejects any other path (incl. `.aise/project.toml`, `.aise/conversations/../x.jsonl`, `src/x.py`); `save` still rejects `.aise/workflow.json`
+- [x] `save_system` commits `.aise/workflow.json` and a conversation file in one commit with the given author
+- [x] `save_system` rejects any other path (incl. `.aise/project.toml`, `.aise/conversations/../x.jsonl`, `src/x.py`); `save` still rejects `.aise/workflow.json`
 
 **Verification:**
-- [ ] `uv run pytest tests/store -q`
+- [x] `uv run pytest tests/store -q`
 
 **Dependencies:** None
 

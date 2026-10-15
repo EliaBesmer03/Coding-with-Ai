@@ -4,6 +4,7 @@ Paths come from LLM agents, so they are untrusted. A path is accepted only if it
 relative POSIX path, matches the allowlist, and still matches it after symlinks are resolved.
 """
 
+import re
 from pathlib import Path, PurePosixPath
 
 from aise.store.errors import UnsafePathError
@@ -47,4 +48,18 @@ def resolve(root: Path, path: str) -> Path:
     real = resolved.relative_to(root).as_posix()
     if classify(real) is not kind:
         raise UnsafePathError(f"'{path}' resolves to '{real}'")
+    return target
+
+
+_SYSTEM_PATHS = re.compile(r"^\.aise/(workflow\.json|conversations/[a-z0-9-]+\.jsonl)$")
+
+
+def resolve_system(root: Path, path: str) -> Path:
+    """Workflow state files (not reachable through the agent-facing allowlist)."""
+    if not _SYSTEM_PATHS.match(path):
+        raise UnsafePathError(f"'{path}' is not a workflow system file")
+    target = root / PurePosixPath(path)
+    resolved = target.resolve()
+    if not resolved.is_relative_to(root) or resolved.relative_to(root).as_posix() != path:
+        raise UnsafePathError(f"'{path}' resolves outside its place in the workspace")
     return target
