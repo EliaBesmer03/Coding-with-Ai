@@ -177,12 +177,12 @@ message/details; reject files > 5 MB or containing a DOCTYPE; drop paths outside
 workspace. `validate_nodeids(select)`.
 
 **Acceptance criteria:**
-- [ ] Recorded JUnit + coverage files from a real pytest run parse into the expected `TestCase`s and coverage
-- [ ] Oversized file, DOCTYPE/entity file and absolute or `..` paths are rejected or dropped without crashing
-- [ ] `validate_nodeids` accepts `tests/test_x.py::test_y[param-1]` and rejects `--co`, `../x.py`, `tests/x.py; rm -rf`
+- [x] Recorded JUnit + coverage files from a real pytest run parse into the expected `TestCase`s and coverage
+- [x] Oversized file, DOCTYPE/entity file and absolute or `..` paths are rejected or dropped without crashing
+- [x] `validate_nodeids` accepts `tests/test_x.py::test_y[param-1]` and rejects `--co`, `../x.py`, `tests/x.py; rm -rf`
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_report_parsing.py -q`
+- [x] `uv run pytest tests/adapters/test_report_parsing.py -q`
 
 **Dependencies:** None (types from Task 2's package)
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="5" time="0.028" timestamp="2026-10-15T12:23:47.190674+02:00" hostname="recorded"><testcase classname="tests.test_service" name="test_add_task" file="tests/test_service.py" line="7" time="0.001" /><testcase classname="tests.test_service" name="test_empty_title_is_rejected" file="tests/test_service.py" line="15" time="0.000" /><testcase classname="tests.test_service" name="test_complete_task" file="tests/test_service.py" line="21" time="0.000" /><testcase classname="tests.test_service" name="test_normalise[Buy Milk-buy-milk]" file="tests/test_service.py" line="27" time="0.001"><failure message="AssertionError: assert 'buy_milk' == 'buy-milk'&#10;  &#10;  - buy-milk&#10;  ?    ^&#10;  + buy_milk&#10;  ?    ^">text = 'Buy Milk', expected = 'buy-milk'
+
+    @pytest.mark.parametrize(("text", "expected"), [("Buy Milk", "buy-milk"), ("a  b", "a-b")])
+    def test_normalise(text: str, expected: str) -&gt; None:
+&gt;       assert TaskService.normalise(text) == expected
+E       AssertionError: assert 'buy_milk' == 'buy-milk'
+E         
+E         - buy-milk
+E         ?    ^
+E         + buy_milk
+E         ?    ^
+
+tests/test_service.py:30: AssertionError</failure></testcase><testcase classname="tests.test_service" name="test_normalise[a  b-a-b]" file="tests/test_service.py" line="27" time="0.000"><failure message="AssertionError: assert 'a_b' == 'a-b'&#10;  &#10;  - a-b&#10;  + a_b">text = 'a  b', expected = 'a-b'
+
+    @pytest.mark.parametrize(("text", "expected"), [("Buy Milk", "buy-milk"), ("a  b", "a-b")])
+    def test_normalise(text: str, expected: str) -&gt; None:
+&gt;       assert TaskService.normalise(text) == expected
+E       AssertionError: assert 'a_b' == 'a-b'
+E         
+E         - a-b
+E         + a_b
+
+tests/test_service.py:30: AssertionError</failure></testcase></testsuite></testsuites>
