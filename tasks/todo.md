@@ -223,9 +223,10 @@ create → requirements → design → code with approvals → chat change → s
 trace → history → export.
 
 **Acceptance criteria:**
-- [ ] AC 11: export writes artefacts + `history.bundle`; exporting over another project's export → readable `409`
-- [ ] End-to-end HTTP test passes with stand-in agents and ScriptedLLM
-- [ ] Coverage of `src/aise/web/` ≥ 85 %; checklist executed once in a real browser (AC 13)
+- [x] AC 11: export writes artefacts + `history.bundle`; exporting over another project's export → readable `409`
+- [x] End-to-end HTTP test passes with stand-in agents and ScriptedLLM
+- [x] Coverage of `src/aise/web/` ≥ 85 % (96 %)
+- [ ] Checklist executed once in a real browser (AC 13) — `docs/web-checklist.md`, needs a human
 
 **Verification:** `uv run pytest tests/web -q`; `uv run pytest --cov=aise.web --cov-report=term-missing`; manual checklist
 
@@ -235,7 +236,9 @@ trace → history → export.
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 14 acceptance criteria covered (13 by the manual checklist)
-- [ ] Coverage `src/aise/web/` ≥ 85 %
-- [ ] CAPABILITY-MAP updated; `requirements` spec written
-- [ ] Human review
+- [x] AC 1–12 and 14 covered by automated tests
+- [ ] AC 13 via the manual browser checklist
+- [x] Coverage `src/aise/web/` ≥ 85 % (96 %)
+- [x] CAPABILITY-MAP updated
+- [ ] `requirements` spec written
+- [ ] Human review (incl. checkpoints A and B, collected during /build auto)

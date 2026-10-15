@@ -1,0 +1,50 @@
+# web-shell: manual browser checklist
+
+Automated tests cover the HTTP side (routes, SSE, security, escaping). These steps check what
+only a real browser can show: Mermaid rendering, CodeMirror, HTMX swaps, the CSP in practice.
+Run once per checkpoint and before the demo. Tick the boxes in a copy or note the date below.
+
+## Setup
+
+```bash
+uv run aise serve --stand-in --workspaces /tmp/aise-check
+```
+
+Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console open
+(View → Developer → JavaScript Console).
+
+## Checklist
+
+**Start page and live workflow (Checkpoint A)**
+- [ ] The page loads without errors in the console; the "stand-in agents" banner is visible.
+- [ ] Create a project "Todo" → you land on its page with five phases in the rail.
+- [ ] Click **Start** on Requirements → the activity log shows "requirements → working", then a
+      commit, then "requirements → in review"; the rail updates without a page reload.
+- [ ] Click **Approve** → Design gets a **Start** button.
+- [ ] Send a chat message → it appears with "thinking…", then the reply (or a readable error if no
+      model is configured).
+
+**Artefacts (Checkpoint B)**
+- [ ] Requirements tab shows a card for REQ-1; clicking **REQ-1** opens the trace panel.
+- [ ] After approving Design, the Diagrams tab shows the class diagram **rendered** (not only the
+      source text). No CSP errors about `eval`/`Function` in the console.
+- [ ] Click **edit** on the diagram → CodeMirror opens on the left, preview on the right; typing
+      `+due: date` into the class re-renders the preview within a second.
+- [ ] Save → a notice "Saved … as commit …"; the rail shows later approved phases as stale.
+- [ ] Open `src/app/task.py` in the Code tab → Python highlighting and line numbers; the trace tags
+      under the editor link to the trace panel.
+- [ ] Edit `src/app/task.py` in VS Code, switch back to the browser → the sync notice reports the
+      file and the design shows "drift suspected".
+
+**History, review, export (Checkpoint C)**
+- [ ] History tab lists commits with authors; opening one shows a side-by-side diff with the
+      changed lines highlighted.
+- [ ] On a phase in review, **Review changes** shows the artefacts as approved vs now.
+- [ ] Start page → **Export** → notice with the target folder.
+- [ ] Turn off Wi-Fi and reload: everything above still works (no CDN).
+
+## Runs
+
+| Date | Browser | Who | Result / notes |
+|---|---|---|---|
+| | | | |

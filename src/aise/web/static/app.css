@@ -90,3 +90,4 @@ pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
 .commit.author-developer .who { color: var(--ok); font-weight: 600; }
 .diff-block { margin-bottom: 1rem; } .diff-block.unchanged .diff { opacity: .6; }
 .diff { border: 1px solid var(--line); border-radius: 6px; max-height: 60vh; overflow: auto; }
+.row-actions { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
