@@ -1,7 +1,7 @@
 """Server-Sent Events: a project's workflow events as HTML fragments for the browser."""
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 
 from aise.web.app import templates
 from aise.web.projects import Project
@@ -15,7 +15,7 @@ async def sse_messages(
     project: Project,
     heartbeat_s: float = 15.0,
     disconnected: Callable[[], Awaitable[bool]] | None = None,
-) -> AsyncIterator[str]:
+) -> AsyncGenerator[str]:
     """`activity` messages (one escaped <li> per event) and `rail` refresh signals."""
     queue: asyncio.Queue[WorkflowEvent] = asyncio.Queue(maxsize=500)
     project.listeners.add(queue)
