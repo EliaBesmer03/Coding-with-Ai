@@ -40,7 +40,9 @@ def build_code_model(files: Mapping[str, str]) -> CodeModel:
             continue
         modules.append(_ModuleBuilder(path, tree, project_modules).build())
         trees[path] = tree
-    relations = Linker(modules, trees).link()
+    linker = Linker(modules, trees)
+    relations = linker.link()  # resolves bases first; call resolution follows inheritance
+    linker.resolve_calls()
     return CodeModel(modules=modules, relations=relations, issues=issues)
 
 

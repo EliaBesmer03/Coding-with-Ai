@@ -91,12 +91,12 @@ assigned to `self.attr`; `Cls(...)` → `Cls.__init__`; `Cls.m()`; `module.func(
 `import module`; imported functions; local module functions. Unresolvable → `target=None`.
 
 **Acceptance criteria:**
-- [ ] `self.repo.save(task)`, `Task(title)`, `util.slug(x)`, an imported function and a same-module helper resolve to project qualnames
-- [ ] `print()`, `getattr(obj, name)()`, calls on untyped locals keep `target=None` with their source text
-- [ ] The fixture's `TaskService.complete` call list matches the sequence it is meant to illustrate
+- [x] `self.repo.save(task)`, `Task(title)`, `util.slug(x)`, an imported function and a same-module helper resolve to project qualnames
+- [x] `print()`, `getattr(obj, name)()`, calls on untyped locals keep `target=None` with their source text
+- [x] The fixture's `TaskService.complete` call list matches the sequence it is meant to illustrate
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_calls.py -q`
+- [x] `uv run pytest tests/adapters/test_calls.py -q`
 
 **Dependencies:** Task 3
 
