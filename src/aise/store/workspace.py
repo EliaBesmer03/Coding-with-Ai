@@ -1,18 +1,28 @@
 """One developed project = one workspace = one git repository (see SPEC-artifact-store.md)."""
 
 import json
+import os
 import re
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 
 from aise.store import git
-from aise.store.errors import NothingToCommitError, StoreError, WorkspaceNotFoundError
-from aise.store.models import Author, Commit, FileChange, ProjectInfo
+from aise.store.errors import (
+    NothingToCommitError,
+    RejectedChangeError,
+    StoreError,
+    WorkspaceNotFoundError,
+)
+from aise.store.models import ArtifactKind, Author, Commit, FileChange, ProjectInfo
+from aise.store.paths import classify, resolve
 
 PROJECT_FILE = ".aise/project.toml"
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
 SKELETON_DIRS = ("design", "src", "tests", "deploy")
+MAX_FILE_BYTES = 1_048_576
+MAX_FILES_PER_SAVE = 200
+SECRET_ENV_SUFFIXES = ("_API_KEY", "_TOKEN", "_SECRET", "_PASSWORD")
 GITIGNORE = """\
 # derived by aise
 .aise/trace.json
@@ -60,11 +70,15 @@ class Workspace:
         return cls(root, info)
 
     def read(self, path: str) -> str:
-        return (self.root / path).read_text()
+        return resolve(self.root, path).read_text()
+
+    def kind_of(self, path: str) -> ArtifactKind:
+        return classify(path)
 
     def save(self, changes: list[FileChange], author: Author, reason: str) -> Commit:
-        for change in changes:
-            target = self.root / change.path
+        """Write all changes and commit them once; validates everything before writing."""
+        targets = self._validate(changes)
+        for change, target in zip(changes, targets, strict=True):
             if change.content is None:
                 target.unlink(missing_ok=True)
             else:
@@ -81,6 +95,29 @@ class Workspace:
     def history(self, path: str | None = None, limit: int = 50) -> list[Commit]:
         return git.log(self.root, path, limit)
 
+    def _validate(self, changes: list[FileChange]) -> list[Path]:
+        if len(changes) > MAX_FILES_PER_SAVE:
+            raise RejectedChangeError(f"{len(changes)} files in one save; at most 200 allowed")
+        paths = [change.path for change in changes]
+        duplicates = sorted({p for p in paths if paths.count(p) > 1})
+        if duplicates:
+            raise RejectedChangeError(f"paths changed twice in one save: {duplicates}")
+
+        targets = [resolve(self.root, path) for path in paths]
+        tracked = set(git.run_git(self.root, "ls-files", "-z").split("\0"))
+        secrets = _secrets_in_environment()
+        for change in changes:
+            if change.content is None:
+                if change.path not in tracked:
+                    raise RejectedChangeError(f"cannot delete '{change.path}': not tracked by git")
+                continue
+            if len(change.content.encode()) > MAX_FILE_BYTES:
+                raise RejectedChangeError(f"'{change.path}' is larger than 1 MB")
+            for name, value in secrets.items():
+                if value in change.content:
+                    raise RejectedChangeError(f"'{change.path}' contains the value of ${name}")
+        return targets
+
 
 def _slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "project"
@@ -95,3 +132,11 @@ def _project_toml(info: ProjectInfo) -> str:
         f"created = {info.created.isoformat()}\n"
         f"language = {json.dumps(info.language)}\n"
     )
+
+
+def _secrets_in_environment() -> dict[str, str]:
+    return {
+        name: value
+        for name, value in os.environ.items()
+        if name.upper().endswith(SECRET_ENV_SUFFIXES) and len(value) >= 8
+    }
