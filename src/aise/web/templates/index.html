@@ -11,7 +11,9 @@
         <td>{{ project.name }}</td>
         <td>{{ project.description }}</td>
         <td>{{ project.created.strftime("%Y-%m-%d") }}</td>
-        <td><a class="button" href="/p/{{ project.slug }}">Open</a></td>
+        <td class="row-actions"><a class="button" href="/p/{{ project.slug }}">Open</a>
+          <button class="secondary" hx-post="/p/{{ project.slug }}/export" hx-target="#export-{{ project.slug }}">Export</button>
+          <div id="export-{{ project.slug }}" class="small"></div></td>
       </tr>
     {% endfor %}
     </tbody>

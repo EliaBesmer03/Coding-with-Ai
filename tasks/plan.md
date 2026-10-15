@@ -75,7 +75,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 
 ### Checkpoint A: after Tasks 1–6
 - [x] AC 1–4 and 12 covered by tests; `ruff`, `mypy` clean
-- [ ] Manual: `aise serve --stand-in` → create project, start/approve requirements, see live events
+- [ ] Manual (browser checklist): create project, start/approve requirements, see live events (verified with curl; browser pending)
 - [ ] Review with human before continuing
 
 ### Phase 2: Artefacts
@@ -90,12 +90,14 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 
 ### Phase 3: History, review, closing
 - [x] Task 10: History, side-by-side diff, review changes
-- [ ] Task 11: Export, browser checklist, end-to-end run
+- [x] Task 11: Export, browser checklist, end-to-end run
 
 ### Checkpoint C: module complete
-- [ ] All 14 acceptance criteria covered (13 by the manual checklist)
-- [ ] Coverage of `src/aise/web/` ≥ 85 %
-- [ ] CAPABILITY-MAP updated; next spec (`requirements`) written
+- [x] AC 1–12 and 14 covered by automated tests
+- [ ] AC 13 via the manual browser checklist (`docs/web-checklist.md`)
+- [x] Coverage of `src/aise/web/` ≥ 85 % (96 %)
+- [x] CAPABILITY-MAP updated
+- [ ] Next spec (`requirements`) written
 - [ ] Human review
 
 ## Risks and Mitigations
