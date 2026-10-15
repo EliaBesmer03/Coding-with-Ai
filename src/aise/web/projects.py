@@ -94,7 +94,7 @@ class Project:
 class ProjectRegistry:
     def __init__(self, settings: "Settings") -> None:
         self.settings = settings
-        self.agents, self.using_stand_ins = phase_agents(stand_in=settings.stand_in)
+        self.agents, self.stand_in_phases = phase_agents(stand_in=settings.stand_in)
         self._open: dict[str, Project] = {}
 
     def list(self) -> list[ProjectInfo]:

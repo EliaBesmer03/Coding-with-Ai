@@ -81,7 +81,7 @@ Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 - [ ] Review with human before continuing
 
 ### Phase 3: Integration and evaluation
-- [ ] Task 6: Web wiring and HTTP story
+- [x] Task 6: Web wiring and HTTP story
 - [ ] Task 7: Eval set and live report
 
 ### Checkpoint C: module complete
