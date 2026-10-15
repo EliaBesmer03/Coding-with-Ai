@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import tomllib
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -36,6 +37,8 @@ from aise.store.trace import (
 
 PROJECT_FILE = ".aise/project.toml"
 TRACE_CACHE = ".aise/trace.json"
+EXPORT_MANIFEST = ".aise/exported-files.txt"
+EXPORT_BUNDLE = "history.bundle"
 TRACED_KINDS = (ArtifactKind.CODE, ArtifactKind.TEST, ArtifactKind.DEPLOYMENT)
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
 SKELETON_DIRS = ("design", "src", "tests", "deploy")
@@ -220,6 +223,59 @@ class Workspace:
                 ignored.append(path)
         commit = self.save(changes, author, reason) if changes else None
         return Adoption(commit=commit, ignored=ignored)
+
+    def export(self, target: Path) -> None:
+        """Copy the committed artefacts to `target` plus `history.bundle` (full git history).
+
+        `target` must be empty or a previous export of this project; only files listed in that
+        export's manifest are removed before copying.
+        """
+        pending = self.uncommitted_changes()
+        if pending:
+            raise StoreError(f"cannot export with uncommitted changes {pending}; adopt them first")
+        target = target.resolve()
+        if target.is_relative_to(self.root):
+            raise StoreError(f"cannot export into the workspace itself ({target})")
+        if target.exists() and any(target.iterdir()):
+            self._remove_previous_export(target)
+        target.mkdir(parents=True, exist_ok=True)
+
+        exported = []
+        for path in sorted(git.committed_files(self.root)):
+            source = self.root / path
+            if source.is_symlink() or not source.is_file():
+                continue
+            destination = target / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+            exported.append(path)
+        git.run_git(self.root, "bundle", "create", "--quiet", str(target / EXPORT_BUNDLE), "--all")
+        manifest = [*exported, EXPORT_BUNDLE, EXPORT_MANIFEST]
+        (target / EXPORT_MANIFEST).write_text("\n".join(manifest) + "\n")
+
+    def _remove_previous_export(self, target: Path) -> None:
+        project_file, manifest = target / PROJECT_FILE, target / EXPORT_MANIFEST
+        if not project_file.is_file() or not manifest.is_file():
+            raise StoreError(f"{target} is not empty and not a previous aise export")
+        previous = tomllib.loads(project_file.read_text()).get("slug")
+        if previous != self.info.slug:
+            raise StoreError(f"{target} holds the export of '{previous}', not '{self.info.slug}'")
+
+        doomed = []  # validate every entry before deleting anything
+        for entry in manifest.read_text().splitlines():
+            candidate = target / entry
+            parts = entry.split("/")
+            if not entry or entry.startswith("/") or ".." in parts or "" in parts:
+                raise StoreError(f"export manifest lists an unsafe path: {entry!r}")
+            if not candidate.parent.resolve().is_relative_to(target):
+                raise StoreError(f"export manifest path leaves the export: {entry!r}")
+            doomed.append(candidate)
+        for candidate in doomed:
+            if candidate.is_symlink() or candidate.is_file():
+                candidate.unlink()
+        for directory, _, _ in sorted(os.walk(target), key=lambda w: -len(w[0])):
+            if Path(directory) != target and not any(Path(directory).iterdir()):
+                Path(directory).rmdir()
 
     def _fingerprint(self) -> str:
         """HEAD + lstat of every changed file + extractor setup; cheap and never follows links."""
