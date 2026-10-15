@@ -1,0 +1,24 @@
+{% if problem %}
+<div class="error">requirements.md cannot be read: {{ problem }}</div>
+{% elif not doc or not doc.requirements %}
+<p class="muted">No requirements yet. Start the requirements phase.</p>
+{% else %}
+<p class="small muted">version {{ doc.version }} · <a href="#" hx-get="/p/{{ project.slug }}/edit/requirements.md" hx-target="#tab-content">edit source</a></p>
+<div class="cards">
+{% for req in doc.requirements %}
+  <article class="req-card" id="card-{{ req.id }}">
+    <header>
+      <a class="trace-id" href="#" hx-get="/p/{{ project.slug }}/trace/{{ req.id }}" hx-target="#trace-panel">{{ req.id }}</a>
+      <span class="req-title">{{ req.title }}</span>
+      <span class="badge">{{ req.priority }}</span>
+    </header>
+    {% if req.description %}<p class="req-text">{{ req.description }}</p>{% endif %}
+    {% if req.acceptance %}<ul class="acceptance">{% for item in req.acceptance %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if req.source %}<p class="small muted">from the description: “{{ req.source }}”</p>{% endif %}
+  </article>
+{% endfor %}
+</div>
+{% endif %}
+{% if doc and doc.open_questions %}
+<div class="questions card"><h3>Open questions</h3><ul>{% for q in doc.open_questions %}<li>{{ q }}</li>{% endfor %}</ul></div>
+{% endif %}

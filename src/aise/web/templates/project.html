@@ -8,7 +8,15 @@
 <div class="layout" data-project="{{ project.slug }}" hx-ext="sse" sse-connect="/p/{{ project.slug }}/events">
   <aside id="rail" class="rail" hx-get="/p/{{ project.slug }}/rail" hx-trigger="sse:rail" hx-swap="innerHTML">{% include "partials/rail.html" %}</aside>
   <section id="artefacts" class="artefacts card">
-    <p class="muted">Artefacts appear here as the phases produce them.</p>
+    <nav class="tabs" role="tablist">
+      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-target="#tab-content">Requirements</button>
+      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/diagrams" hx-target="#tab-content">Diagrams</button>
+      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/code" hx-target="#tab-content">Code, tests &amp; deployment</button>
+    </nav>
+    <div id="tab-content" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-trigger="load">
+      <p class="muted">Loading…</p>
+    </div>
+    <div id="trace-panel" class="trace"></div>
   </section>
   <aside id="side" class="side">
     <section id="chat" class="card" hx-get="/p/{{ project.slug }}/chat" hx-trigger="sse:chat" hx-swap="innerHTML">{% include "partials/chat.html" %}</section>

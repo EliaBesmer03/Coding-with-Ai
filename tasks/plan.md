@@ -74,12 +74,12 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 - [x] Task 6: Chat panel
 
 ### Checkpoint A: after Tasks 1–6
-- [ ] AC 1–4 and 12 covered by tests; `ruff`, `mypy` clean
+- [x] AC 1–4 and 12 covered by tests; `ruff`, `mypy` clean
 - [ ] Manual: `aise serve --stand-in` → create project, start/approve requirements, see live events
 - [ ] Review with human before continuing
 
 ### Phase 2: Artefacts
-- [ ] Task 7: Artefact tabs (view)
+- [x] Task 7: Artefact tabs (view)
 - [ ] Task 8: CodeMirror editing, save and sync
 - [ ] Task 9: Trace panel
 
