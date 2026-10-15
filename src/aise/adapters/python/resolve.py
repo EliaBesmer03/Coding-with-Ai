@@ -3,7 +3,7 @@
 import ast
 from typing import Literal
 
-from aise.adapters.codemodel import ClassModel, ModuleModel, Relation
+from aise.adapters.codemodel import Call, ClassModel, Function, ModuleModel, Relation
 
 Multiplicity = Literal["1", "0..1", "*"]
 FunctionNode = ast.FunctionDef | ast.AsyncFunctionDef
@@ -62,6 +62,14 @@ class Linker:
         self.trees = trees
         self.classes = {c.qualname: c for m in modules for c in m.classes}
         self.scopes = {m.path: Scope(m, trees[m.path]) for m in modules}
+        # fully qualified callable → (definition, path of its module, owning class or None)
+        self.callables: dict[str, tuple[Function, str, ClassModel | None]] = {}
+        for module in modules:
+            for function in module.functions:
+                self.callables[f"{module.name}.{function.name}"] = (function, module.path, None)
+            for cls in module.classes:
+                for method in cls.methods:
+                    self.callables[f"{cls.qualname}.{method.name}"] = (method, module.path, cls)
 
     def class_of(self, dotted: str, scope: Scope) -> str | None:
         qualified = scope.qualify(dotted)
@@ -111,6 +119,22 @@ class Linker:
         except SyntaxError:
             return []
         return found
+
+    def scope_of(self, cls: ClassModel) -> Scope:
+        return next(self.scopes[m.path] for m in self.modules if m.name == cls.module)
+
+    def resolve_calls(self) -> None:
+        for module in self.modules:
+            tree = self.trees[module.path]
+            top_level = {n.name: n for n in tree.body if isinstance(n, FunctionNode)}
+            for function in module.functions:
+                resolver = _CallResolver(self, module.path, function, None)
+                function.calls = resolver.resolve(top_level[function.name])
+            for cls in module.classes:
+                nodes = _method_nodes(tree, cls.name)
+                for method in cls.methods:
+                    resolver = _CallResolver(self, module.path, method, cls)
+                    method.calls = resolver.resolve(nodes[method.name])
 
     def link(self) -> list[Relation]:
         inheritance: list[Relation] = []
@@ -200,3 +224,126 @@ def _method_nodes(tree: ast.Module, class_name: str) -> dict[str, FunctionNode]:
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             return {child.name: child for child in node.body if isinstance(child, FunctionNode)}
     return {}
+
+
+class _CallResolver:
+    """Resolves the calls inside one function body (see SPEC-python-adapter.md, best effort)."""
+
+    def __init__(
+        self, linker: Linker, path: str, function: Function, owner: ClassModel | None
+    ) -> None:
+        self.linker = linker
+        self.scope = linker.scopes[path]
+        self.types: dict[str, str] = {}  # local name → project class qualname
+        for param in function.params:
+            if param.annotation and not param.name.startswith("*"):
+                self._bind(param.name, self._single_class(param.annotation, self.scope))
+        self.owner = owner
+
+    def resolve(self, node: FunctionNode) -> list[Call]:
+        is_static = any(ast.unparse(d) == "staticmethod" for d in node.decorator_list)
+        if self.owner is not None and node.args.args and not is_static:
+            self.types[node.args.args[0].arg] = self.owner.qualname  # self / cls
+        calls = []
+        ordered = sorted(
+            (n for n in ast.walk(node) if isinstance(n, ast.Call | ast.Assign | ast.AnnAssign)),
+            key=lambda n: (n.lineno, n.col_offset, -(n.end_col_offset or 0)),
+        )
+        for item in ordered:
+            if isinstance(item, ast.Call):
+                expression = ast.unparse(item)
+                calls.append(
+                    Call(
+                        expression=expression[:200], target=self.target(item.func), line=item.lineno
+                    )
+                )
+            elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                self._bind(
+                    item.target.id, self._single_class(ast.unparse(item.annotation), self.scope)
+                )
+            elif isinstance(item, ast.Assign) and len(item.targets) == 1:
+                target = item.targets[0]
+                if isinstance(target, ast.Name):
+                    self._bind(target.id, self.type_of(item.value))
+        return calls
+
+    def target(self, func: ast.expr) -> str | None:
+        if isinstance(func, ast.Name):
+            if func.id in self.types:
+                return None  # calling a variable
+            return self._callable(self.scope.qualify(func.id))
+        if isinstance(func, ast.Attribute):
+            owner = self.type_of(func.value)
+            if owner:
+                return self._method(owner, func.attr)
+            return self._callable(self.scope.qualify(ast.unparse(func)))
+        return None
+
+    def type_of(self, node: ast.expr) -> str | None:
+        """Project class an expression evaluates to (or refers to, for `Cls.method()`)."""
+        if isinstance(node, ast.Name):
+            if node.id in self.types:
+                return self.types[node.id]
+            return self.linker.class_of(node.id, self.scope)
+        if isinstance(node, ast.Attribute):
+            owner = self.type_of(node.value)
+            if owner:
+                return self._attribute_type(owner, node.attr)
+            return self.linker.class_of(ast.unparse(node), self.scope)
+        if isinstance(node, ast.Call):
+            return self._return_type(self.target(node.func))
+        return None
+
+    def _callable(self, qualified: str | None) -> str | None:
+        if qualified is None:
+            return None
+        if qualified in self.linker.classes:
+            return f"{qualified}.__init__"
+        return qualified if qualified in self.linker.callables else None
+
+    def _method(self, class_qualname: str, name: str) -> str | None:
+        cls = self.linker.classes.get(class_qualname)
+        if cls is None:
+            return None
+        if any(m.name == name for m in cls.methods):
+            return f"{class_qualname}.{name}"
+        for base in cls.bases:
+            found = self._method(base, name)
+            if found:
+                return found
+        return None
+
+    def _attribute_type(self, class_qualname: str, name: str) -> str | None:
+        cls = self.linker.classes.get(class_qualname)
+        if cls is None:
+            return None
+        for attribute in cls.attributes:
+            if attribute.name == name and attribute.annotation:
+                return self._single_class(attribute.annotation, self.linker.scope_of(cls))
+        for base in cls.bases:
+            found = self._attribute_type(base, name)
+            if found:
+                return found
+        return None
+
+    def _return_type(self, target: str | None) -> str | None:
+        if target is None:
+            return None
+        if target.endswith(".__init__"):
+            return target.removesuffix(".__init__")
+        function, path, _ = self.linker.callables[target]
+        if not function.returns:
+            return None
+        return self._single_class(function.returns, self.linker.scopes[path])
+
+    def _single_class(self, annotation: str, scope: Scope) -> str | None:
+        """The class an annotation names when it is one object (T, T | None), not a collection."""
+        found = self.linker.annotation_classes(annotation, scope)
+        singles = [target for target, many in found if many in ("1", "0..1")]
+        return singles[0] if len(singles) == 1 else None
+
+    def _bind(self, name: str, class_qualname: str | None) -> None:
+        if class_qualname:
+            self.types[name] = class_qualname
+        else:
+            self.types.pop(name, None)

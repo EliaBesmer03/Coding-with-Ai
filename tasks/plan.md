@@ -64,7 +64,7 @@ them. Task 1 is independent of everything.
 - [x] Task 1: Allow `pyproject.toml` in workspaces
 - [x] Task 2: CodeModel and per-module structure
 - [x] Task 3: Relations between project classes
-- [ ] Task 4: Call resolution
+- [x] Task 4: Call resolution
 - [ ] Task 5: Trace extraction
 
 ### Checkpoint A: after Tasks 1–5
