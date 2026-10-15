@@ -75,7 +75,7 @@ them. Task 1 is independent of everything.
 ### Phase 2: Sandbox and tests
 - [x] Task 6: Sandbox wrapper
 - [x] Task 7: Result parsing and node-id validation
-- [ ] Task 8: run_tests
+- [x] Task 8: run_tests
 
 ### Checkpoint B: after Tasks 6–8
 - [ ] Unit tests for command construction and parsing pass without Docker

@@ -10,6 +10,7 @@ import asyncio
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -137,6 +138,10 @@ class Sandbox:
             duration_s=result.duration_s,
         )
 
+    async def image_exists(self, tag: str) -> bool:
+        result = await self._exec([self.docker, "image", "inspect", "--format", "{{.Id}}", tag], 30)
+        return result.exit_code == 0
+
     async def build(self, context: Path, dockerfile: str, tag: str, timeout_s: float = 900) -> str:
         """Build `tag` from `dockerfile` (via stdin) and `context`; returns the output tail."""
         await self.ensure_available()
@@ -166,3 +171,24 @@ class Sandbox:
             return _Process(None, "", True, time.monotonic() - started)
         output = raw.decode(errors="replace")[-self.output_limit :]
         return _Process(process.returncode, output, False, time.monotonic() - started)
+
+
+class SandboxLike(Protocol):
+    """What the adapters need from a sandbox (lets tests substitute a fake)."""
+
+    async def ensure_available(self) -> None: ...
+    async def image_exists(self, tag: str) -> bool: ...
+    async def build(
+        self, context: Path, dockerfile: str, tag: str, timeout_s: float = 900
+    ) -> str: ...
+    async def run(
+        self,
+        image: str,
+        command: list[str],
+        mounts: list[Mount],
+        limits: Limits,
+        network: bool = False,
+        ports: dict[int, int] | None = None,
+        env: dict[str, str] | None = None,
+        workdir: str | None = None,
+    ) -> RunResult: ...
