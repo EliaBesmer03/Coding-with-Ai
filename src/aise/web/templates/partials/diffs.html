@@ -1,0 +1,6 @@
+{% for diff in diffs %}
+<section class="diff-block{% if not diff.changed %} unchanged{% endif %}">
+  <h4><code>{{ diff.path }}</code>{% if not diff.changed %} <span class="small muted">unchanged</span>{% endif %}</h4>
+  <div class="diff" data-path="{{ diff.path }}" data-before="{{ diff.before_url }}" data-after="{{ diff.after_url }}"></div>
+</section>
+{% endfor %}

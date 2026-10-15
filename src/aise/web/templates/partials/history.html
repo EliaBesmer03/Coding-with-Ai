@@ -1,0 +1,11 @@
+<h3>History</h3>
+<ol class="history">
+{% for commit in commits %}
+  <li class="commit author-{{ commit.author.kind }}">
+    <a href="#" hx-get="/p/{{ project.slug }}/commits/{{ commit.sha }}" hx-target="#tab-content"><code>{{ commit.sha[:7] }}</code></a>
+    <span class="who">{{ commit.author.name }}</span>
+    <span class="reason">{{ commit.reason.splitlines()[0] if commit.reason else "" }}</span>
+    <span class="small muted">{{ commit.at.strftime("%Y-%m-%d %H:%M") }} · {{ commit.files | join(", ") }}</span>
+  </li>
+{% endfor %}
+</ol>

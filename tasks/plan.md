@@ -89,7 +89,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 - [ ] Review with human before continuing
 
 ### Phase 3: History, review, closing
-- [ ] Task 10: History, side-by-side diff, review changes
+- [x] Task 10: History, side-by-side diff, review changes
 - [ ] Task 11: Export, browser checklist, end-to-end run
 
 ### Checkpoint C: module complete

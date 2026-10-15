@@ -99,8 +99,12 @@ def changed_paths(root: Path) -> list[str]:
     return sorted(paths)
 
 
+def is_commit_hash(sha: str) -> bool:
+    return bool(_SHA.match(sha))
+
+
 def _check_sha(sha: str) -> None:
-    if not _SHA.match(sha):
+    if not is_commit_hash(sha):
         raise StoreError(f"{sha!r} is not a commit hash")
 
 

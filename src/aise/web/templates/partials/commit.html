@@ -1,0 +1,6 @@
+<p><button class="secondary" hx-get="/p/{{ project.slug }}/history" hx-target="#tab-content">← history</button></p>
+<h3><code>{{ commit.sha[:7] }}</code> {{ commit.reason.splitlines()[0] if commit.reason else "" }}</h3>
+<p class="small muted">{{ commit.author.name }} ({{ commit.author.kind }}) · {{ commit.at.strftime("%Y-%m-%d %H:%M") }}</p>
+{% if commit.reason and commit.reason.splitlines() | length > 1 %}<pre class="source">{{ commit.reason }}</pre>{% endif %}
+{% include "partials/diffs.html" %}
+{% if other %}<p class="small muted">also changed (not artefacts): {{ other | join(", ") }}</p>{% endif %}
