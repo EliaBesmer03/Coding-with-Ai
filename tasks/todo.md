@@ -1,200 +1,209 @@
-# Tasks: agent-core
+# Tasks: artifact-store
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-agent-core.md](../SPEC-agent-core.md)
+Plan: [plan.md](plan.md) · Spec: [SPEC-artifact-store.md](../SPEC-artifact-store.md)
 Every task also has to clear the project-wide bar: tests pass, `ruff` and `mypy --strict` clean,
-no unrelated changes.
+no unrelated changes. Tests use real git in `tmp_path`; no LLM, no network.
 
 ---
 
-## Task 1: Project scaffold and minimal agent run (no tools)
+## Task 1: Workspace create/open and one commit per save
 
-**Description:** Set up the Python project (uv, pyproject, lint/type/test tooling, `.gitignore`,
-`.env.example`) and the thinnest end-to-end path: `AgentRunner.run()` sends system prompt +
-task to an `LLMClient` and returns the final answer. Includes the core types (`Message`,
-`Completion`, `ModelRole`, `AgentSpec`, `AgentResult`, `AgentEvent`), the `ScriptedLLM` fake
-and the `EventSink` with `start` / `model_call` / `message` / `finish` events.
+**Description:** The thinnest end-to-end path. `Workspace.create(root, name, description)`
+runs `git init -b main`, writes the layout skeleton (`.aise/project.toml`, `.gitignore`,
+empty `design/`, `src/`, `tests/`, `deploy/` kept with `.gitkeep`) and makes the initial
+commit. `Workspace.open` validates the workspace. `save(changes, author, reason)` writes the
+files and makes exactly one commit; `history(path=None, limit)` returns `Commit`s with
+author, reason, time and files. Includes the models (`Author`, `FileChange`, `Commit`), the
+errors and the git wrapper.
 
 **Acceptance criteria:**
-- [x] `uv sync` installs; `uv run pytest` runs with zero network access and no keys
-- [x] With `ScriptedLLM` returning one text completion, `run()` returns it as `AgentResult.output`
-- [x] Events arrive in order `start → model_call → message → finish`, all with the same `run_id`
+- [ ] `create` produces the layout, `project.toml` and one initial commit; `open` on a plain directory raises `WorkspaceNotFoundError`
+- [ ] `save` with 3 files → exactly one new commit; `history()[0]` has the same author (kind + name), reason and file list
+- [ ] `history(path)` returns only commits touching that path; results do not depend on the host's git config
 
 **Verification:**
-- [x] `uv run pytest tests/core -q`
-- [x] `uv run ruff check . && uv run mypy src`
-- [x] `.env` is in `.gitignore`
+- [ ] `uv run pytest tests/store/test_workspace.py -q`
+- [ ] `uv run ruff check . && uv run mypy src tests`
 
-**Dependencies:** None
+**Dependencies:** None (agent-core not needed)
 
-**Files likely touched:** `pyproject.toml`, `.gitignore`, `.env.example`,
-`src/aise/core/{__init__,types,runner,testing}.py`, `tests/core/test_agent_runner.py`
+**Files likely touched:** `src/aise/store/{__init__,models,git,workspace}.py`,
+`tests/store/test_workspace.py`
 
 **Estimated scope:** M
 
 ---
 
-## Task 2: LiteLLM client with model chain and fallback
+## Task 2: Path allowlist and write safety
 
-**Description:** `LiteLLMClient` implements `LLMClient` on top of `litellm.acompletion`,
-loading role → chain from `config/models.toml` and keys from `.env`. It translates between our
-types and LiteLLM's (including tool calls), retries each model `retries_per_model` times, skips
-models whose key is missing, moves down the chain on failure and emits `fallback` events.
+**Description:** One function validates every workspace path before any filesystem access:
+relative POSIX path, no `..` after normalisation, resolved path (symlinks followed) inside the
+resolved root, and matching the allowlist (`requirements.md`, `README.md`, `design/*.mmd`,
+`src/**`, `tests/**`, `deploy/**`). `kind_of(path)` maps allowed paths to `ArtifactKind`.
+`save` additionally enforces: deletes only for git-tracked files, ≤ 1 MB per file, ≤ 200
+files per call, and no content containing the value of a `*_API_KEY`/`*_TOKEN`/`*_SECRET`
+environment variable. A rejected `save` changes nothing (validate all changes first).
 
 **Acceptance criteria:**
-- [x] Primary fails (rate limit / auth / timeout) → next model is used and a `fallback` event names both models and the reason
-- [x] Model with missing key is skipped without an exception; all models fail → `ModelUnavailableError` listing every attempt
-- [x] A LiteLLM response containing tool calls is converted to our `Completion` with `ToolCall`s (tested with recorded responses)
+- [ ] Rejected with `UnsafePathError`: `.git/hooks/pre-commit`, `.aise/project.toml`, `.gitignore`, `/etc/passwd`, `src/../.git/config`, `design/x.txt`, a symlink in `src/` pointing outside; workspace and `.git/` unchanged afterwards
+- [ ] Deleting an untracked file, a >1 MB file, 201 files or content with an env secret are rejected; nothing from that `save` is written or committed
+- [ ] `kind_of` returns the right `ArtifactKind` for every allowed path pattern
 
 **Verification:**
-- [x] `uv run pytest tests/core/test_llm_client.py -q` (litellm monkeypatched)
-- [x] Manual: `uv run python -c` one-liner against Ollama (`ollama_chat/qwen3.6:27b`, the locally installed model) returns text
+- [ ] `uv run pytest tests/store/test_paths.py -q`
 
 **Dependencies:** Task 1
 
-**Files likely touched:** `src/aise/core/llm.py`, `src/aise/core/config.py`,
-`config/models.toml`, `tests/core/test_llm_client.py`
+**Files likely touched:** `src/aise/store/paths.py`, `src/aise/store/workspace.py`,
+`src/aise/store/errors.py`, `tests/store/test_paths.py`
 
 **Estimated scope:** M
 
 ---
 
 ## Checkpoint A: after Tasks 1–2
-- [x] All tests pass, `ruff` + `mypy` clean
-- [x] One live call works (Ollama at minimum)
-- [x] Review with human before proceeding (user continued the build)
+- [ ] All tests pass, `ruff` + `mypy` clean
+- [ ] Every path in the spec's Security section is rejected
+- [ ] Review with human before proceeding
 
 ---
 
-## Task 3: Tool calling loop
+## Task 3: requirements.md parse/render
 
-**Description:** Add `Tool` and `ToolSpec` (JSON schema derived from the Pydantic args model)
-and extend `run()` into a loop: model requests tool → args validated → handler awaited →
-result sent back → repeat until a plain answer. Unknown tools, invalid args and handler
-exceptions are returned to the model as error results. Exceeding `max_steps` raises
-`MaxStepsExceededError` with the partial transcript. Emits `tool_call` / `tool_result` events.
+**Description:** `RequirementsDoc` (front-matter: project, version; requirements; open
+questions) and `Requirement` (id, title, type, priority, source, description, acceptance) as
+Pydantic models. `parse(text)` reads the format from the spec, tolerant of whitespace and
+`-`/`*` list markers, strict on IDs, enums and duplicates; errors name the line.
+`render(doc)` writes the canonical format. `Workspace.requirements()` /
+`save_requirements(doc, author, reason)` use them (save bumps `version`).
 
 **Acceptance criteria:**
-- [x] Scripted run "call tool `add(2,3)` → answer" returns the answer, and the handler received validated args
-- [x] Unknown tool / invalid args / raising handler → error tool result goes back to the model; run continues
-- [x] A model that never stops calling tools raises `MaxStepsExceededError` after `max_steps`
+- [ ] `parse(render(doc)) == doc` for a doc with all fields; `render(parse(text)) == text` for canonical text
+- [ ] Malformed input (unknown priority, missing title, duplicate `REQ-2`, bad ID) raises `ArtifactFormatError` with the line number
+- [ ] `save_requirements` writes `requirements.md` in one commit and bumps `version`
 
 **Verification:**
-- [x] `uv run pytest tests/core/test_agent_runner.py tests/core/test_tools.py -q`
+- [ ] `uv run pytest tests/store/test_requirements.py -q`
 
-**Dependencies:** Task 1
+**Dependencies:** Task 2
 
-**Files likely touched:** `src/aise/core/tools.py`, `src/aise/core/runner.py`,
-`src/aise/core/errors.py`, `tests/core/test_tools.py`, `tests/core/test_agent_runner.py`
+**Files likely touched:** `src/aise/store/requirements.py`, `src/aise/store/workspace.py`,
+`tests/store/test_requirements.py`
 
 **Estimated scope:** M
 
 ---
 
-## Task 4: Prompt files
+## Task 4: Hand edits: uncommitted changes, adopt, diff
 
-**Description:** `AgentSpec.prompt` resolves to `src/aise/prompts/<name>.md`; `run()` renders
-it with `**prompt_vars` (`string.Template`) as the system message. Missing file or missing
-variable fails at run start, before any model call.
+**Description:** `uncommitted_changes()` lists workspace files changed, added or deleted
+outside aise (from `git status --porcelain`, excluding gitignored files).
+`adopt_changes(author, reason)` commits exactly those files as one commit (only allowed paths;
+others are reported, not committed). `diff(sha)` returns the unified diff of a commit.
+`developer_author()` reads the global git identity, falling back to `developer`.
 
 **Acceptance criteria:**
-- [x] `prompt="demo/echo"` loads `prompts/demo/echo.md` and substitutes `${project_name}`
-- [x] Missing file → `PromptNotFoundError`; missing variable → `PromptVariableError`; no model call made in either case
+- [ ] Editing `src/x.py` and deleting `design/class.mmd` by hand → both listed; `adopt_changes` commits them with a developer author and the list is empty afterwards
+- [ ] A hand-created file outside the allowlist (e.g. `notes.txt`) is reported but not committed
+- [ ] `diff(sha)` of a `save` contains the changed lines
 
 **Verification:**
-- [x] `uv run pytest tests/core/test_prompts.py -q`
+- [ ] `uv run pytest tests/store/test_changes.py -q`
 
-**Dependencies:** Task 1
+**Dependencies:** Task 2 (parallel to Task 3)
 
-**Files likely touched:** `src/aise/core/prompts.py`, `src/aise/prompts/demo/echo.md`,
-`src/aise/core/runner.py`, `tests/core/test_prompts.py`
+**Files likely touched:** `src/aise/store/workspace.py`, `src/aise/store/git.py`,
+`tests/store/test_changes.py`
 
 **Estimated scope:** S
 
 ---
 
-## Task 5: Structured output with repair retries
+## Checkpoint B: after Tasks 3–4
+- [ ] Acceptance criteria 1–5 and 9 of SPEC-artifact-store covered by tests
+- [ ] All tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding
 
-**Description:** `run_structured(agent, task, output=Model)` runs the loop, then parses the
-final answer as JSON into `Model`. On a validation error it sends the error back to the model
-and retries up to `structured_repair_retries`; after that it raises `StructuredOutputError`
-carrying the last raw output and validation errors.
+---
+
+## Task 5: Trace index from Mermaid tags
+
+**Description:** `TraceRef` (path, kind, element, line, ids) and `TraceIndex`. Extract
+`%% @trace <element> -> ID, ID` from every `design/*.mmd` (element addressed as
+`<diagram>:<element>`, diagram = file stem) and the defined IDs from `requirements.md`
+(REQ/NFR/CON) and from `UC-n` declarations in the use-case diagram. `where(id)`,
+`ids_of(path, element)` and `dangling()` (tags referencing undefined IDs).
 
 **Acceptance criteria:**
-- [x] Valid JSON on the first try → typed instance returned
-- [x] Invalid, then valid → instance returned; the repair message contained the validation error
-- [x] Invalid on every attempt → `StructuredOutputError` after exactly `1 + structured_repair_retries` attempts
+- [ ] A class diagram tagging `TaskService -> REQ-2, UC-1` makes `where("REQ-2")` return `class:TaskService` with its line
+- [ ] `ids_of("design/class.mmd", "TaskService") == ["REQ-2", "UC-1"]`
+- [ ] A tag referencing `REQ-99` (not in requirements) appears in `dangling()`; malformed tags are reported, not silently ignored
 
 **Verification:**
-- [x] `uv run pytest tests/core/test_structured.py -q`
+- [ ] `uv run pytest tests/store/test_trace.py -q`
 
 **Dependencies:** Task 3
 
-**Files likely touched:** `src/aise/core/runner.py`, `src/aise/core/structured.py`,
-`tests/core/test_structured.py`
+**Files likely touched:** `src/aise/store/trace.py`, `src/aise/store/workspace.py`,
+`tests/store/test_trace.py`
 
-**Estimated scope:** S
-
----
-
-## Checkpoint B: after Tasks 3–5
-- [x] Acceptance criteria 2–6 of SPEC-agent-core covered by tests
-- [x] All tests pass, `ruff` + `mypy` clean
-- [x] Review with human before proceeding (user continued the build)
+**Estimated scope:** M
 
 ---
 
-## Task 6: JSONL event log and per-step accounting
+## Task 6: Code/test extractors, coverage report, cached index
 
-**Description:** `JsonlEventSink` appends every `AgentEvent` to a log file (one JSON per
-line); a `FanOutSink` lets UI and log listen at the same time. `AgentResult` gets per-step
-model, prompt/completion tokens and duration, filled from `Completion.usage`. Errors emit an
-`error` event before the exception propagates. Secrets never appear in events.
+**Description:** `TraceExtractor` protocol; `Workspace(…, extractors={CODE: …, TEST: …})`
+uses them for `src/**` and `tests/**`, else a file-level fallback that reads `@trace -> IDs`
+from any comment line (element = None). `uncovered()` returns per requirement which of
+design/code/test is missing. The index is cached in `.aise/trace.json` with a fingerprint
+(HEAD + working-tree status) and rebuilt when it changes.
 
 **Acceptance criteria:**
-- [x] A run with a tool call produces a JSONL file whose lines parse back into `AgentEvent`s, in order
-- [x] `AgentResult.steps` lists model, tokens and duration per model call; totals add up
-- [x] A failing run logs an `error` event; an API key in the environment never appears in the log
+- [ ] With a fake extractor, `where("REQ-2")` includes code and test refs; without one, the fallback finds file-level tags
+- [ ] `uncovered()` lists REQ-3 as missing tests when only design and code reference it
+- [ ] A hand edit adding a tag is visible in the next `trace_index()` call; an unchanged workspace is served from the cache (extractor not called again)
 
 **Verification:**
-- [x] `uv run pytest tests/core/test_events.py -q`
+- [ ] `uv run pytest tests/store/test_trace.py -q`
 
-**Dependencies:** Task 1 (integrates with 3 if done)
+**Dependencies:** Task 5
 
-**Files likely touched:** `src/aise/core/events.py`, `src/aise/core/runner.py`,
-`src/aise/core/types.py`, `tests/core/test_events.py`
+**Files likely touched:** `src/aise/store/trace.py`, `src/aise/store/workspace.py`,
+`tests/store/test_trace.py`
 
-**Estimated scope:** S
+**Estimated scope:** M
 
 ---
 
-## Task 7: Example script and live smoke tests
+## Task 7: Export and demo script
 
-**Description:** `examples/hello_agent.py` (~20 lines): one agent, one tool, one structured
-output. `tests/core/test_live.py` (marker `live`, skipped by default): one round trip per
-role with a trivial tool. Register the `live` marker in `pyproject.toml`.
+**Description:** `export(target)` copies all tracked files (no `.git/`, no `.aise/logs/`) to
+`target` and writes `target/history.bundle` via `git bundle create … --all`.
+`examples/store_demo.py` creates a todo workspace in a temp dir, saves requirements and a
+tagged class diagram in two commits, prints `where("REQ-1")`, `uncovered()` and the history.
 
 **Acceptance criteria:**
-- [x] `uv run pytest` skips live tests by default; `uv run pytest -m live` runs them
-- [x] Example works against Ollama (2026-10-15: 11 s, qwen3.5:9b)
-- [ ] … and against a cloud model by editing only `config/models.toml` (pending course API keys)
-- [x] Coverage of `src/aise/core/` ≥ 90 % (99 %)
+- [ ] Exported directory contains the artefacts and `history.bundle`; `git clone history.bundle` reproduces all commits
+- [ ] Export into a non-empty target refuses unless it is a previous export of the same project
+- [ ] Demo script runs and prints the trace and the history
 
 **Verification:**
-- [x] `uv run pytest --cov=aise.core --cov-report=term-missing`
-- [x] `uv run pytest -m live` against Ollama: 4/4 passed (fast 12 s, reasoning 69 s, coding 63 s on qwen3.6:27b); cloud once keys exist
-- [x] Manual: `uv run python examples/hello_agent.py` prints events and a typed result
+- [ ] `uv run pytest tests/store/test_export.py -q`
+- [ ] Manual: `uv run python examples/store_demo.py`
+- [ ] `uv run pytest --cov=aise.store --cov-report=term-missing` ≥ 90 %
 
-**Dependencies:** Tasks 2–6
+**Dependencies:** Tasks 1–6
 
-**Files likely touched:** `examples/hello_agent.py`, `tests/core/test_live.py`, `pyproject.toml`
+**Files likely touched:** `src/aise/store/workspace.py`, `tests/store/test_export.py`,
+`examples/store_demo.py`
 
 **Estimated scope:** S
 
 ---
 
 ## Checkpoint C: module complete
-- [x] All 9 acceptance criteria of SPEC-agent-core covered by passing tests
-- [x] Coverage `src/aise/core/` ≥ 90 % (99 %)
-- [x] CAPABILITY-MAP updated
-- [ ] Next module specs (`artifact-store`, `python-adapter`) written
+- [ ] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
+- [ ] Coverage `src/aise/store/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; `python-adapter` spec written
 - [ ] Human review
