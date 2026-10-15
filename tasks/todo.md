@@ -36,9 +36,9 @@ RequirementsDoc`: keep valid existing IDs, number new ones above the highest eve
 (REQ/NFR/CON by type), treat unknown existing IDs as new, keep order.
 
 **Acceptance criteria:**
-- [ ] Existing IDs stay; new ones continue above the highest ever used (also after deletions)
-- [ ] An invented `existing_id` ("REQ-99" not in the document) gets a fresh ID
-- [ ] Type decides the prefix (functional → REQ, non-functional → NFR, constraint → CON)
+- [x] Existing IDs stay; new ones continue above the highest ever used (also after deletions)
+- [x] An invented `existing_id` ("REQ-99" not in the document) gets a fresh ID
+- [x] Type decides the prefix (functional → REQ, non-functional → NFR, constraint → CON)
 
 **Verification:** `uv run pytest tests/phases/requirements/test_ids.py -q`
 
@@ -48,8 +48,8 @@ RequirementsDoc`: keep valid existing IDs, number new ones above the highest eve
 ---
 
 ## Checkpoint A: after Tasks 1–2
-- [ ] AC 5 and 7 (pure part) covered; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+- [x] AC 5 and 7 (pure part) covered; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 
