@@ -54,3 +54,18 @@ table.projects td, table.projects th { text-align: left; padding: .4rem; border-
 .thinking p { color: var(--muted); font-style: italic; }
 .chat-form textarea { width: 100%; box-sizing: border-box; }
 .chat-row { display: flex; gap: .4rem; justify-content: space-between; margin-top: .3rem; }
+.tabs { display: flex; gap: .3rem; border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+.tab { background: none; color: var(--text); border-radius: 5px 5px 0 0; }
+.tab:hover { background: #eef1f5; }
+.cards { display: grid; gap: .7rem; }
+.req-card { border: 1px solid var(--line); border-radius: 6px; padding: .6rem .8rem; }
+.req-card header { display: flex; gap: .5rem; align-items: baseline; }
+.req-title { font-weight: 600; flex: 1; }
+.trace-id { font-family: ui-monospace, monospace; font-size: .85rem; }
+.req-text { white-space: pre-wrap; margin: .4rem 0; }
+.acceptance { margin: .3rem 0 0 1.1rem; padding: 0; }
+.diagram { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 6px; padding: .6rem; }
+.diagram figcaption { font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
+pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
+.file-list { list-style: none; padding: 0; font-family: ui-monospace, monospace; font-size: .88rem; }
+.file-list li { padding: .15rem 0; }

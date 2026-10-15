@@ -122,7 +122,7 @@ for the returned request); orchestrator errors become a readable chat message.
 ---
 
 ## Checkpoint A: after Tasks 1–6
-- [ ] AC 1–4 and 12 covered; all tests pass, `ruff` + `mypy` clean
+- [x] AC 1–4 and 12 covered; all tests pass, `ruff` + `mypy` clean
 - [ ] Manual (`docs/web-checklist.md`): `aise serve --stand-in`, create project, start/approve requirements, live events visible
 - [ ] Review with human before proceeding
 
@@ -136,9 +136,9 @@ questions highlighted, format errors shown with line), diagrams (each `.mmd` as 
 trees for `src/`, `tests/`, `deploy/` + `pyproject.toml`; `GET /raw/{path}?at=` as `text/plain`.
 
 **Acceptance criteria:**
-- [ ] AC 5: cards, diagram sources and file lists rendered; malformed `requirements.md` shows the error line instead of failing
-- [ ] `/raw` returns `text/plain` + nosniff; `at=<sha>` returns the old version; unsafe path → `400`
-- [ ] `<script>` inside requirements, diagrams or code is rendered escaped everywhere
+- [x] AC 5: cards, diagram sources and file lists rendered; malformed `requirements.md` shows the error line instead of failing
+- [x] `/raw` returns `text/plain` + nosniff; `at=<sha>` returns the old version; unsafe path → `400`
+- [x] `<script>` inside requirements, diagrams or code is rendered escaped everywhere
 
 **Verification:** `uv run pytest tests/web/test_artefacts.py -q`
 

@@ -1,0 +1,8 @@
+{% if not diagrams %}<p class="muted">No diagrams yet. The design phase creates them.</p>{% endif %}
+{% for path, source in diagrams %}
+<figure class="diagram">
+  <figcaption>{{ path }} · <a href="#" hx-get="/p/{{ project.slug }}/edit/{{ path }}" hx-target="#tab-content">edit</a></figcaption>
+  <pre class="mermaid">{{ source }}</pre>
+  <details><summary>source</summary><pre class="source">{{ source }}</pre></details>
+</figure>
+{% endfor %}

@@ -1,0 +1,12 @@
+{% for title, paths in groups %}
+<section class="file-group">
+  <h3>{{ title }}</h3>
+  {% if paths %}
+  <ul class="file-list">
+    {% for path in paths %}
+    <li><a href="#" hx-get="/p/{{ project.slug }}/edit/{{ path }}" hx-target="#tab-content">{{ path }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="small muted">nothing yet</p>{% endif %}
+</section>
+{% endfor %}
