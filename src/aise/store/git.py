@@ -99,9 +99,13 @@ def changed_paths(root: Path) -> list[str]:
     return sorted(paths)
 
 
-def show_patch(root: Path, sha: str) -> str:
+def _check_sha(sha: str) -> None:
     if not _SHA.match(sha):
         raise StoreError(f"{sha!r} is not a commit hash")
+
+
+def show_patch(root: Path, sha: str) -> str:
+    _check_sha(sha)
     return run_git(root, "show", "--format=", "--patch", "--no-color", f"{sha}^{{commit}}")
 
 
@@ -119,3 +123,11 @@ def global_identity() -> tuple[str | None, str | None]:
         return result.stdout.strip() or None
 
     return get("user.name"), get("user.email")
+
+
+def show_file(root: Path, sha: str, path: str) -> str | None:
+    """Content of `path` at commit `sha`, or None if it did not exist there."""
+    _check_sha(sha)
+    if path not in run_git(root, "ls-tree", "-r", "--name-only", "-z", sha).split("\0"):
+        return None
+    return run_git(root, "show", f"{sha}:{path}")
