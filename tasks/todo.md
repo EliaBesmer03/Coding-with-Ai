@@ -135,12 +135,12 @@ others are reported, not committed). `diff(sha)` returns the unified diff of a c
 `ids_of(path, element)` and `dangling()` (tags referencing undefined IDs).
 
 **Acceptance criteria:**
-- [ ] A class diagram tagging `TaskService -> REQ-2, UC-1` makes `where("REQ-2")` return `class:TaskService` with its line
-- [ ] `ids_of("design/class.mmd", "TaskService") == ["REQ-2", "UC-1"]`
-- [ ] A tag referencing `REQ-99` (not in requirements) appears in `dangling()`; malformed tags are reported, not silently ignored
+- [x] A class diagram tagging `TaskService -> REQ-2, UC-1` makes `where("REQ-2")` return `class:TaskService` with its line
+- [x] `ids_of("design/class.mmd", "TaskService") == ["REQ-2", "UC-1"]`
+- [x] A tag referencing `REQ-99` (not in requirements) appears in `dangling()`; malformed tags are reported, not silently ignored
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_trace.py -q`
+- [x] `uv run pytest tests/store/test_trace.py -q`
 
 **Dependencies:** Task 3
 

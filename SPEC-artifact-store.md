@@ -104,7 +104,8 @@ One syntax for all artefacts: `@trace <element> -> <ID>, <ID>` inside a comment.
 | Python code | `# @trace -> REQ-2` on the line above `class TaskService:` | the next definition (resolved by `python-adapter`) |
 | Python test | `# @trace -> UC-1, REQ-2` above `def test_add_task():` | the next test function |
 
-A design element is addressed as `<diagram>:<element>`, e.g. `class:TaskService`,
+A use case is defined by a tag in `design/use-case.mmd` whose element is the UC id
+(`%% @trace UC-1 -> REQ-1`). A design element is addressed as `<diagram>:<element>`, e.g. `class:TaskService`,
 `sequence-add-task:TaskService.add`. Code tags may also reference design elements:
 `# @trace -> class:TaskService`.
 
