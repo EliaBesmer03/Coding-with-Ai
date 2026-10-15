@@ -1,0 +1,13 @@
+<div class="editor-shell">
+  <div class="editor-head">
+    <span class="path">{{ path }}</span>
+    <button class="save" data-editor-save>Save</button>
+  </div>
+  <div class="editor-body{% if is_diagram %} with-preview{% endif %}">
+    <div class="editor" data-path="{{ path }}"
+         data-raw="/p/{{ project.slug }}/raw/{{ path }}"
+         data-save="/p/{{ project.slug }}/files/{{ path }}"></div>
+    {% if is_diagram %}<div class="diagram-preview" aria-label="live preview"></div>{% endif %}
+  </div>
+  <div class="editor-status small muted" role="status"></div>
+</div>

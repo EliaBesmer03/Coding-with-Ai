@@ -80,7 +80,7 @@ Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow)
 
 ### Phase 2: Artefacts
 - [x] Task 7: Artefact tabs (view)
-- [ ] Task 8: CodeMirror editing, save and sync
+- [x] Task 8: CodeMirror editing, save and sync
 - [ ] Task 9: Trace panel
 
 ### Checkpoint B: after Tasks 7–9
