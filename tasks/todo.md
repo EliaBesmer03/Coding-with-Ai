@@ -1,244 +1,165 @@
-# Tasks: web-shell
+# Tasks: requirements (P1)
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-web-shell.md](../SPEC-web-shell.md)
-Every task also clears the project-wide bar: tests pass, `ruff` and `mypy --strict` clean (gate
-commands without pipes), no unrelated changes. Tests use FastAPI's `TestClient`, real
-workspaces in `tmp_path`, stand-in phase agents and `ScriptedLLM`; no network, no Docker.
+Plan: [plan.md](plan.md) · Spec: [SPEC-requirements.md](../SPEC-requirements.md)
+Every task also clears the project-wide bar: tests pass, `ruff` and `mypy --strict` clean (gates
+and commit in **one** chained command; task-list updates as a separate step), no unrelated
+changes. Default tests use `ScriptedLLM`; live tests only with `-m live`.
 
 ---
 
-## Task 1: `Workspace.read_at`
+## Task 1: Models and deterministic checks
 
-**Description:** `artifact-store`: `read_at(sha, path) -> str | None` via `git show
-<sha>:<path>` with the path allowlist and the commit-hash check used by `diff`; `None` if the
-file did not exist at that commit. Spec updated.
+**Description:** `phases/requirements/models.py` (`Question`, `Analysis`, `RequirementDraft`
+with `existing_id`, `Draft`, `Finding`, `Review`) and `checks.py`: `check(doc, sources) ->
+list[Finding]` with the rules `vague-term` (EN/DE lists; allowed when the sentence has a number
+with unit or a comparison), `missing-acceptance`, `untestable-acceptance`, `unknown-source`
+(whitespace/case-insensitive substring of description + answers), `duplicate`.
 
 **Acceptance criteria:**
-- [x] Returns the old content of a changed file and `None` for a file added later
-- [x] Rejects non-hash shas (`HEAD`, `--output=x`) and disallowed paths (`.git/config`, `../x`)
+- [ ] Each rule flags a crafted English and a crafted German example and passes a clean one
+- [ ] "responds in under 200 ms" / "in weniger als 2 Sekunden" are not vague; "fast" / "schnell" alone are
+- [ ] Findings carry rule, requirement id, message and severity
 
-**Verification:** `uv run pytest tests/store -q`
+**Verification:** `uv run pytest tests/phases/requirements/test_checks.py -q`
 
-**Dependencies:** None · **Files:** `src/aise/store/{git,workspace}.py`,
-`tests/store/test_read_at.py`, `SPEC-artifact-store.md` · **Scope:** S
-
----
-
-## Task 2: `Workflow.save_edit`
-
-**Description:** `Workflow.save_edit(changes) -> Commit`: under the operation lock, save the
-developer's edits with the agent-facing allowlist as a developer commit, then apply the
-hand-edit stale/drift rules (as `sync_hand_edits`), persist and emit events.
-
-**Acceptance criteria:**
-- [x] Editing `requirements.md` after design was approved → developer commit, design stale
-- [x] Editing code after design was approved → design `drift_suspected`; unsafe path → `UnsafePathError`, nothing committed
-
-**Verification:** `uv run pytest tests/workflow -q`
-
-**Dependencies:** None · **Files:** `src/aise/workflow/workflow.py`,
-`tests/workflow/test_save_edit.py`, `SPEC-workflow.md` · **Scope:** S
-
----
-
-## Task 3: App skeleton, security, start page
-
-**Description:** Add the approved Python deps. `create_app(settings)` with middleware
-(Host/Origin allowlist, CSP, nosniff, referrer policy, error pages without tracebacks),
-Jinja templates (`base.html`, `index.html`), static files incl. vendored HTMX, htmx-sse and
-Mermaid (fetched pinned by `scripts/build-editor.sh vendor`), project registry (discover
-workspaces, create via `Workflow.create`), stand-in agents, CLI `aise serve [--port]
-[--workspaces] [--stand-in]` bound to 127.0.0.1.
-
-**Acceptance criteria:**
-- [x] `GET /` lists workspaces; `POST /projects` creates one (slug from name) and redirects; duplicate/invalid names give a readable `400`
-- [x] Foreign `Host` or `Origin` → `403`; every response has CSP `default-src 'self'`, nosniff, no-referrer; a forced server error shows a message, no traceback
-- [x] `aise serve --help` works; the app factory binds the stand-in agents when asked and shows the banner
-
-**Verification:** `uv run pytest tests/web/test_app.py tests/web/test_security.py -q`
-
-**Dependencies:** None (uses workflow) · **Files:** `pyproject.toml`, `src/aise/cli.py`,
-`src/aise/web/{__init__,app,projects,standin,agents}.py`, `src/aise/web/templates/{base,index}.html`,
-`src/aise/web/static/**`, `scripts/build-editor.sh`, `tests/web/{conftest,test_app,test_security}.py`
-· **Scope:** M (larger file count is mostly static/template)
-
----
-
-## Task 4: Project page with phase rail and actions
-
-**Description:** `GET /p/{slug}` renders the three-column page; the phase rail partial shows
-status, approved by/at, stale reason, drift, open questions, last error, and enables only the
-allowed actions (`phases.can_*`, busy). `POST .../phases/{phase}/start|revise` start a
-background operation and return `202` + the updated rail; `approve` is immediate. Busy → `409`,
-gate closed → `409` with the reason, unknown slug/phase → `404`.
-
-**Acceptance criteria:**
-- [x] AC 2: rail shows every phase with status and reasons; only allowed buttons enabled
-- [x] AC 3 (HTTP part): start returns `202`, the operation completes in the background (awaitable in tests), approve commits as the developer; second start while busy → `409`
-- [x] Agent failure during a background operation leaves a readable `last_error` in the rail
-
-**Verification:** `uv run pytest tests/web/test_phases.py -q`
-
-**Dependencies:** Task 3 · **Files:** `src/aise/web/routes/{pages,phases}.py`,
-`src/aise/web/projects.py`, `templates/project.html`, `templates/partials/rail.html`,
-`tests/web/test_phases.py` · **Scope:** M
-
----
-
-## Task 5: SSE events and live activity
-
-**Description:** `GET /p/{slug}/events` streams `WorkflowEvent`s per project (one queue per
-client, heartbeat, client disconnect cleanup) as SSE with an HTML fragment for the activity
-panel and the event kind as SSE `event:` name so HTMX can refresh the rail.
-
-**Acceptance criteria:**
-- [ ] AC 3 (live part): starting a phase yields `phase working` → agent/commit events → `phase in_review` on the stream, in order
-- [ ] Two clients receive the same events; a disconnected client's queue is removed
-- [ ] Event fragments escape payload text (`<script>` in an agent message arrives escaped)
-
-**Verification:** `uv run pytest tests/web/test_events.py -q`
-
-**Dependencies:** Task 4 · **Files:** `src/aise/web/routes/events.py`, `src/aise/web/projects.py`,
-`templates/partials/event.html`, `static/app.js`, `tests/web/test_events.py` · **Scope:** M
-
----
-
-## Task 6: Chat panel
-
-**Description:** `POST /p/{slug}/chat` (message, focus) runs `Workflow.chat` as a background
-operation; the reply and its actions are appended to the chat panel (via SSE and a fragment
-for the returned request); orchestrator errors become a readable chat message.
-
-**Acceptance criteria:**
-- [x] AC 4: ScriptedLLM change request → reply with `change_phase(...)` in actions; rail shows the stale phases afterwards
-- [x] Chat history is rendered from the orchestrator conversation on page load
-- [x] Orchestrator failure → chat shows a plain message, rail/workflow stay usable
-
-**Verification:** `uv run pytest tests/web/test_chat.py -q`
-
-**Dependencies:** Task 5 · **Files:** `src/aise/web/routes/chat.py`,
-`templates/partials/chat.html`, `tests/web/test_chat.py` · **Scope:** S
-
----
-
-## Checkpoint A: after Tasks 1–6
-- [x] AC 1–4 and 12 covered; all tests pass, `ruff` + `mypy` clean
-- [ ] Manual (`docs/web-checklist.md`): `aise serve --stand-in`, create project, start/approve requirements, live events visible
-- [ ] Review with human before proceeding
-
----
-
-## Task 7: Artefact tabs (view)
-
-**Description:** Tabs as HTMX fragments: requirements cards from `RequirementsDoc` (open
-questions highlighted, format errors shown with line), diagrams (each `.mmd` as text in a
-`<pre class="mermaid">` rendered by `app.js` with Mermaid `securityLevel: "strict"`), file
-trees for `src/`, `tests/`, `deploy/` + `pyproject.toml`; `GET /raw/{path}?at=` as `text/plain`.
-
-**Acceptance criteria:**
-- [x] AC 5: cards, diagram sources and file lists rendered; malformed `requirements.md` shows the error line instead of failing
-- [x] `/raw` returns `text/plain` + nosniff; `at=<sha>` returns the old version; unsafe path → `400`
-- [x] `<script>` inside requirements, diagrams or code is rendered escaped everywhere
-
-**Verification:** `uv run pytest tests/web/test_artefacts.py -q`
-
-**Dependencies:** Tasks 1, 3 · **Files:** `src/aise/web/routes/files.py`,
-`templates/partials/{requirements,diagrams,files}.html`, `static/app.js`,
-`tests/web/test_artefacts.py` · **Scope:** M
-
----
-
-## Task 8: CodeMirror editing, save and sync
-
-**Description:** `tools/editor/` (pinned `package.json`/lockfile, `editor.js` exposing
-`window.aiseEditor.{open, mergeView}` with Python/Markdown modes, line numbers, search),
-`scripts/build-editor.sh` → `static/vendor/codemirror.bundle.js` (committed). Edit mode loads
-`/raw`, saves via `POST /files/{path}` → `Workflow.save_edit`; diagram edit re-renders the
-preview live. `POST /p/{slug}/sync` → `sync_hand_edits` with a summary; `app.js` triggers it on
-window focus.
-
-**Acceptance criteria:**
-- [x] AC 6: saving creates a developer commit, rail shows stale/drift accordingly; unsafe path → `400`, nothing written
-- [x] AC 7: a file changed on disk is adopted by `/sync` and reported; nothing to adopt → "no changes"
-- [x] AC 14: `scripts/build-editor.sh` rebuilds the bundle from the lockfile; the committed bundle equals a fresh build
-
-**Verification:** `uv run pytest tests/web/test_editing.py -q`; `scripts/build-editor.sh && git diff --exit-code src/aise/web/static/vendor/`
-
-**Dependencies:** Tasks 2, 7 · **Files:** `tools/editor/{package.json,package-lock.json,editor.js}`,
-`scripts/build-editor.sh`, `static/vendor/codemirror.bundle.js`, `src/aise/web/routes/files.py`,
-`static/app.js`, `tests/web/test_editing.py` · **Scope:** M
-
----
-
-## Task 9: Trace panel
-
-**Description:** `GET /p/{slug}/trace/{id}`: definition, realisations in flow order (file:line
-links that open the right tab/file), `uncovered()` gaps; IDs in cards, diagrams and code views
-are links to it.
-
-**Acceptance criteria:**
-- [x] AC 8: `REQ-1` lists definition, diagram element, code and test with file and line, in flow order
-- [x] Unknown id → "nothing references X"; invalid id format → `400`
-- [x] Code view links trace tags back to the panel
-
-**Verification:** `uv run pytest tests/web/test_trace.py -q`
-
-**Dependencies:** Task 7 · **Files:** `src/aise/web/routes/trace.py`, `templates/partials/trace.html`,
-`tests/web/test_trace.py` · **Scope:** S
-
----
-
-## Checkpoint B: after Tasks 7–9
-- [x] AC 5–8 and 14 covered by tests
-- [ ] Manual (browser checklist): edit a diagram with live preview, edit code with highlighting, open trace for REQ-1
-- [ ] Review with human before proceeding (collected for the end of /build auto)
-
----
-
-## Task 10: History, side-by-side diff, review changes
-
-**Description:** History tab (commits with author, reason, files, time); commit view lists
-changed files, each shown in `aiseEditor.mergeView` with before (`/raw?at=<parent>`) and after
-(`/raw?at=<sha>`). `GET /p/{slug}/phases/{phase}/review`: the phase's artefacts at its
-`approved_sha` vs now (empty before if never approved); "Review changes" button on the rail.
-
-**Acceptance criteria:**
-- [x] AC 9: history lists commits; a commit view lists each changed file with before/after URLs; initial commit has no parent
-- [x] AC 10: review for a stale design after a requirement change lists `design/*.mmd` files with approved vs current content; never-approved phase → empty before
-- [x] Bad sha → `400`; unknown phase → `404`
-
-**Verification:** `uv run pytest tests/web/test_history.py -q`
-
-**Dependencies:** Tasks 1, 8 · **Files:** `src/aise/web/routes/history.py`,
-`templates/partials/{history,commit,review}.html`, `static/app.js`, `tests/web/test_history.py`
+**Dependencies:** None · **Files:** `src/aise/phases/__init__.py`,
+`src/aise/phases/requirements/{__init__,models,checks}.py`, `tests/phases/requirements/test_checks.py`
 · **Scope:** M
 
 ---
 
-## Task 11: Export, browser checklist, end-to-end run
+## Task 2: ID policy
 
-**Description:** `POST /p/{slug}/export` → `showcases/<slug>/` (configurable root) with a
-result message; `docs/web-checklist.md` (manual AC 13 steps); end-to-end test through HTTP:
-create → requirements → design → code with approvals → chat change → stale → edit diagram →
-trace → history → export.
+**Description:** `ids.py`: `highest_used(workspace) -> dict[prefix, int]` from the current
+`requirements.md` and every version in its history; `assign_ids(draft, previous, highest) ->
+RequirementsDoc`: keep valid existing IDs, number new ones above the highest ever used per prefix
+(REQ/NFR/CON by type), treat unknown existing IDs as new, keep order.
 
 **Acceptance criteria:**
-- [x] AC 11: export writes artefacts + `history.bundle`; exporting over another project's export → readable `409`
-- [x] End-to-end HTTP test passes with stand-in agents and ScriptedLLM
-- [x] Coverage of `src/aise/web/` ≥ 85 % (96 %)
-- [ ] Checklist executed once in a real browser (AC 13) — `docs/web-checklist.md`, needs a human
+- [ ] Existing IDs stay; new ones continue above the highest ever used (also after deletions)
+- [ ] An invented `existing_id` ("REQ-99" not in the document) gets a fresh ID
+- [ ] Type decides the prefix (functional → REQ, non-functional → NFR, constraint → CON)
 
-**Verification:** `uv run pytest tests/web -q`; `uv run pytest --cov=aise.web --cov-report=term-missing`; manual checklist
+**Verification:** `uv run pytest tests/phases/requirements/test_ids.py -q`
 
-**Dependencies:** Tasks 1–10 · **Files:** `src/aise/web/routes/pages.py`, `docs/web-checklist.md`,
-`tests/web/test_end_to_end.py` · **Scope:** M
+**Dependencies:** None · **Files:** `src/aise/phases/requirements/ids.py`,
+`tests/phases/requirements/test_ids.py` · **Scope:** S
+
+---
+
+## Checkpoint A: after Tasks 1–2
+- [ ] AC 5 and 7 (pure part) covered; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding
+
+---
+
+## Task 3: Blocking questions and first draft
+
+**Description:** `agent.py`: `RequirementsAgent.draft` runs the analyst (`run_structured` →
+`Analysis`); blocking questions and fewer than `max_question_rounds` rounds asked so far →
+`PhaseOutcome(questions, summary)` without a commit (round marker in the summary); otherwise the
+writer (`Draft`) → `assign_ids` → `save_requirements`. `revise` without an existing document
+continues this flow using the instruction (answers). Prompts `requirements/analyst.md`,
+`requirements/writer.md`.
+
+**Acceptance criteria:**
+- [ ] AC 1: vague description (scripted analyst with questions) → outcome with questions and no commit; through the workflow the phase is `needs_input`
+- [ ] AC 2–3: answers via `revise` → requirements committed; after two rounds the writer runs even if the analyst still asks, and those questions become open questions
+- [ ] AC 4: no blocking questions → draft committed with IDs from `assign_ids`; the writer received description and answers
+
+**Verification:** `uv run pytest tests/phases/requirements/test_agent_draft.py -q`
+
+**Dependencies:** Tasks 1, 2 · **Files:** `src/aise/phases/requirements/agent.py`,
+`src/aise/prompts/requirements/{analyst,writer}.md`, `tests/phases/requirements/test_agent_draft.py`
+· **Scope:** M
+
+---
+
+## Task 4: Review round
+
+**Description:** After the first draft (and every revision): run `check` and the critic
+(`Review`); if anything is reported, call the writer once more with the findings, re-check, save,
+and list remaining findings in the outcome summary. Prompt `requirements/critic.md`.
+
+**Acceptance criteria:**
+- [ ] AC 6: a draft with a vague term → critic + check findings reach the writer's second call; the saved document is the improved one
+- [ ] Clean first draft → no second writer call
+- [ ] Findings left after the round appear in the summary (rule + requirement id)
+
+**Verification:** `uv run pytest tests/phases/requirements/test_agent_review.py -q`
+
+**Dependencies:** Task 3 · **Files:** `src/aise/phases/requirements/agent.py`,
+`src/aise/prompts/requirements/critic.md`, `tests/phases/requirements/test_agent_review.py` · **Scope:** M
+
+---
+
+## Task 5: Revise, discuss, failures
+
+**Description:** `revise` with an existing document: writer gets the current document (with IDs)
+and the instruction → review round → `assign_ids` against the previous document → save.
+`discuss`: an agent (`requirements/discuss.md`) answers using the current document; nothing is
+saved. Model failures propagate.
+
+**Acceptance criteria:**
+- [ ] AC 7 (integration): revising keeps IDs of unchanged requirements and numbers new ones
+- [ ] AC 8: `discuss` returns the model's answer and creates no commit
+- [ ] AC 9: `ModelUnavailableError` from any of the three agents propagates; through the workflow the phase shows `last_error`
+
+**Verification:** `uv run pytest tests/phases/requirements/test_agent_revise.py -q`
+
+**Dependencies:** Task 4 · **Files:** `src/aise/phases/requirements/agent.py`,
+`src/aise/prompts/requirements/discuss.md`, `tests/phases/requirements/test_agent_revise.py` · **Scope:** M
+
+---
+
+## Checkpoint B: after Tasks 3–5
+- [ ] AC 1–9 covered by tests (ScriptedLLM)
+- [ ] Review with human before proceeding
+
+---
+
+## Task 6: Web wiring and HTTP story
+
+**Description:** `aise/web/agents.py` uses `RequirementsAgent` for the requirements phase unless
+`--stand-in`; the banner lists the phases that still use stand-ins. HTTP test: create → start
+requirements (questions) → answer via chat (`answer_questions`) or revise → draft → approve, all
+with `ScriptedLLM` driving orchestrator and requirements agents.
+
+**Acceptance criteria:**
+- [ ] AC 10: without `--stand-in` the requirements phase uses the real agent; the banner names the stand-in phases
+- [ ] The HTTP story reaches an approved requirements phase whose document came from the writer
+- [ ] With `--stand-in` everything stays stand-in (fast demo without models)
+
+**Verification:** `uv run pytest tests/web -q`
+
+**Dependencies:** Task 5 · **Files:** `src/aise/web/{agents,projects,app}.py`,
+`src/aise/web/templates/base.html`, `tests/web/test_requirements_story.py` · **Scope:** M
+
+---
+
+## Task 7: Eval set and live report
+
+**Description:** `tests/phases/requirements/eval/cases.py` (~6 cases: vague todo, clear todo
+CLI, library management, booking-style ambiguity, real-time group chat with translation API,
+German description) with expectations; `test_eval.py` (`-m live`) runs each case through the
+agent (answering questions with scripted answers from the case), asserts hard expectations and
+writes `docs/eval/requirements-<date>-<model>.md`. Run once against the local model (ask first:
+long run).
+
+**Acceptance criteria:**
+- [ ] AC 11: vague cases ask blocking questions, clear cases do not; no invented sources
+- [ ] Report lists per case: questions asked (expected?), number of requirements, findings after review, invented sources, duration
+- [ ] Coverage of `src/aise/phases/requirements/` ≥ 90 % in the default run
+
+**Verification:** `uv run pytest -m live tests/phases/requirements -q`; report file exists
+
+**Dependencies:** Tasks 3–5 · **Files:** `tests/phases/requirements/eval/{__init__,cases}.py`,
+`tests/phases/requirements/test_eval.py`, `docs/eval/` · **Scope:** M
 
 ---
 
 ## Checkpoint C: module complete
-- [x] AC 1–12 and 14 covered by automated tests
-- [ ] AC 13 via the manual browser checklist
-- [x] Coverage `src/aise/web/` ≥ 85 % (96 %)
-- [x] CAPABILITY-MAP updated
-- [ ] `requirements` spec written
-- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
+- [ ] All 11 acceptance criteria covered
+- [ ] Coverage `src/aise/phases/requirements/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; `design` spec written
+- [ ] Human review

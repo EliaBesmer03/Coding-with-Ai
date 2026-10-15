@@ -1,117 +1,106 @@
-# Implementation Plan: web-shell
+# Implementation Plan: requirements (P1)
 
-Module: `web-shell` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
-[SPEC-web-shell.md](../SPEC-web-shell.md)). Tasks with full acceptance criteria and
+Module: `requirements` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
+[SPEC-requirements.md](../SPEC-requirements.md)). Tasks with full acceptance criteria and
 verification steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
 
 ## Carried over
 
 - [ ] agent-core: live tests and `examples/hello_agent.py` against a cloud model once the
   course API keys are in `.env` ([archive](archive/agent-core/todo.md)).
-- [ ] Human review of artifact-store, python-adapter and workflow
+- [ ] Human review of artifact-store, python-adapter, workflow and web-shell
   ([store](archive/artifact-store/todo.md), [adapter](archive/python-adapter/todo.md),
-  [workflow](archive/workflow/todo.md)).
+  [workflow](archive/workflow/todo.md), [web-shell](archive/web-shell/todo.md)).
+- [ ] web-shell: browser checklist `docs/web-checklist.md` (needs a human in a real browser).
+- [ ] UI polish at the end of the project (developer feedback 2026-10-15: layout not yet
+  convincing; functionality first, visual design later).
 
 ## Overview
 
-Build the developer's interface: a local FastAPI + HTMX app with a project list, a project
-page (phase rail, artefact tabs, orchestrator chat, live activity over SSE), CodeMirror 6
-editing, side-by-side diffs (history and review before approval), a trace panel and export.
-Every slice is vertical: route + template + behaviour + tests. Stand-in phase agents drive it
-until the phase modules exist; the orchestrator runs on `ScriptedLLM` in tests.
+The first real phase agent: P1 turns a vague description into `requirements.md`. An analyst
+agent asks blocking questions first; a writer drafts; deterministic checks plus a critic agent
+review the draft and the writer improves it once; the code assigns stable IDs. A small live
+eval set measures the quality. The web app switches its requirements phase from the stand-in to
+this agent.
 
 ## Dependency Graph
 
 ```
-Task 1  store: Workspace.read_at                      Task 2  workflow: Workflow.save_edit
+Task 1  models + deterministic checks (pure)          Task 2  ID policy: assign_ids + history
    │                                                      │
-Task 3  app skeleton: deps, CLI `aise serve`, security middleware, vendored htmx/mermaid,
-   │    start page (list + create projects), stand-in agents, project registry
-   │
-   ├── Task 4  project page: phase rail + actions as background operations (202/409)
-   │      └── Task 5  SSE event stream + live activity panel
-   │             └── Task 6  chat panel (orchestrator)
-   │
-   ├── Task 7  artefact tabs (view): requirements cards, diagrams (Mermaid strict),
-   │           code/tests/deploy file tree, raw text endpoint
-   │      ├── Task 8  CodeMirror bundle (build script) + editing + save + sync   (needs 2)
-   │      └── Task 9  trace panel
-   │
-   └── Task 10 history + side-by-side diff + "Review changes"                    (needs 1, 8)
-          └── Task 11 export, manual browser checklist, end-to-end stand-in run
+   └──────────────┬───────────────────────────────────────┘
+                  │
+Task 3  agent: analyst → blocking questions (≤2 rounds) → writer → assign_ids → save
+   │        (prompts analyst, writer)
+   ├── Task 4  review round: checks + critic → one writer revision → remaining findings
+   │              (prompt critic)
+   │      └── Task 5  revise existing document, discuss, failure behaviour
+   │                     └── Task 6  web wiring (real P1 agent, banner) + HTTP story
+   └──────────────────────────────── Task 7  eval set + live runner + report
 ```
 
-Tasks 1 and 2 are independent. After Task 3, the chain 4→5→6 (live workflow) and the chain
-7→8/9 (artefacts) can be built in parallel by the two of you.
+Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 
 ## Architecture Decisions
 
-- **App factory with injected settings** (`create_app(settings)`): workspaces dir, agent
-  factory, optional `llm` for the orchestrator. Tests build apps with `tmp_path`, stand-in
-  agents and `ScriptedLLM`; `aise serve` builds the real one.
-- **Project registry** (`projects.py`): one cached `Workflow` per slug, one background
-  `asyncio.Task` per running operation, an event fan-out per project (queues per SSE client).
-  Tests can await the running operation instead of sleeping.
-- **SSE without extra dependency**: `StreamingResponse` with `text/event-stream`, events
-  rendered as HTML fragments (HTMX SSE swaps) plus a JSON payload; heartbeat comments.
-- **Security in one middleware**: Host/Origin allowlist, security headers (CSP, nosniff,
-  referrer), error pages without tracebacks. Tested once, applies everywhere.
-- **Editor content as plain text**: `GET /raw/{path}` (`text/plain`), saves via POST form;
-  CodeMirror and the diff view fetch text, nothing is embedded into HTML/JS.
-- **CodeMirror bundle built once** (`tools/editor/` + `scripts/build-editor.sh`, pinned
-  lockfile) and committed; the build is only re-run when the editor changes.
-- **Vendored HTMX / htmx-sse / Mermaid** fetched once by the same script from npm (pinned) so
-  every third-party file comes from one reproducible place.
+- **Three small agents, one orchestration function.** `RequirementsAgent` calls agent-core's
+  `run_structured` with three `AgentSpec`s (analyst, writer, critic) and keeps the control flow
+  (question rounds, review round) in plain Python — deterministic and testable with
+  `ScriptedLLM`.
+- **Question rounds are counted from the phase conversation**, not stored separately: each
+  blocking-question outcome leaves an assistant message with a marker the agent recognises.
+  Restarting the app keeps the count.
+- **The writer works with "draft requirements", not final ones**: `RequirementDraft` has
+  `existing_id: str | None`; `assign_ids` turns drafts into `Requirement`s. The model's output
+  never contains final IDs.
+- **"Highest ever used" IDs from git history** (`history("requirements.md")` + `read_at`),
+  computed once per operation; no change to the file format.
+- **Checks are pure functions** over `RequirementsDoc` + the source text (description +
+  developer answers), so they can run in the agent, in tests and in the eval.
+- **Eval cases as data** (`tests/phases/requirements/eval/cases.py`) with hard expectations
+  (asks / does not ask) and soft metrics (findings, invented sources) written to
+  `docs/eval/requirements-<date>-<model>.md`.
 
 ## Task List
 
-### Phase 1: Foundations and live workflow
-- [x] Task 1: `Workspace.read_at`
-- [x] Task 2: `Workflow.save_edit`
-- [x] Task 3: App skeleton, security, start page
-- [x] Task 4: Project page with phase rail and actions
-- [ ] Task 5: SSE events and live activity
-- [x] Task 6: Chat panel
+### Phase 1: Foundations
+- [ ] Task 1: Models and deterministic checks
+- [ ] Task 2: ID policy
 
-### Checkpoint A: after Tasks 1–6
-- [x] AC 1–4 and 12 covered by tests; `ruff`, `mypy` clean
-- [ ] Manual (browser checklist): create project, start/approve requirements, see live events (verified with curl; browser pending)
+### Checkpoint A: after Tasks 1–2
+- [ ] AC 5 and 7 (pure part) covered; `ruff`, `mypy` clean
 - [ ] Review with human before continuing
 
-### Phase 2: Artefacts
-- [x] Task 7: Artefact tabs (view)
-- [x] Task 8: CodeMirror editing, save and sync
-- [x] Task 9: Trace panel
+### Phase 2: The agent
+- [ ] Task 3: Blocking questions and first draft
+- [ ] Task 4: Review round (checks + critic)
+- [ ] Task 5: Revise, discuss, failures
 
-### Checkpoint B: after Tasks 7–9
-- [x] AC 5–8 and 14 covered by tests
-- [ ] Manual (browser checklist): edit a diagram with live preview, open trace for REQ-1
+### Checkpoint B: after Tasks 3–5
+- [ ] AC 1–9 covered by tests (ScriptedLLM)
 - [ ] Review with human before continuing
 
-### Phase 3: History, review, closing
-- [x] Task 10: History, side-by-side diff, review changes
-- [x] Task 11: Export, browser checklist, end-to-end run
+### Phase 3: Integration and evaluation
+- [ ] Task 6: Web wiring and HTTP story
+- [ ] Task 7: Eval set and live report
 
 ### Checkpoint C: module complete
-- [x] AC 1–12 and 14 covered by automated tests
-- [ ] AC 13 via the manual browser checklist (`docs/web-checklist.md`)
-- [x] Coverage of `src/aise/web/` ≥ 85 % (96 %)
-- [x] CAPABILITY-MAP updated
-- [ ] Next spec (`requirements`) written
+- [ ] All 11 acceptance criteria covered (11 by the live eval)
+- [ ] Coverage of `src/aise/phases/requirements/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; next spec (`design`) written
 - [ ] Human review
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| CodeMirror 6 bundling (ESM, many packages) misbehaves | Med | Isolated in Task 8; pinned lockfile; small entry file exposing a tiny `window.aiseEditor` API; bundle size checked |
-| SSE flaky in tests / buffering | Med | Test the event generator and the streaming route separately; heartbeat; registry exposes the running task to await |
-| XSS via LLM-written artefacts or Mermaid | High | Autoescape, no `|safe`, Mermaid `strict`, raw text endpoint with nosniff, CSP; dedicated tests with `<script>` payloads |
-| Long LLM operations block requests | Med | Background tasks + `202`; workflow lock → `409`; UI disables buttons while busy |
-| Manual browser checks forgotten | Med | Written checklist in `docs/web-checklist.md`, ticked at Checkpoints A–C |
-| `npm audit`: 2 low (KaTeX prototype pollution via Mermaid 11.17.2; needs pre-existing pollution, only math labels) | Low | Deferred: fix needs Mermaid 12.2.0 (2 days old, new major). Mermaid runs `strict`. Review on 2026-11-01 |
-| Demo depends on stand-in agents until phase modules exist | Low | Visible banner; same `PhaseAgent` contract, swap in `aise/web/agents.py` later |
+| Small local model asks irrelevant or too many questions | Med | Analyst prompt with explicit "blocking" criteria and examples; hard cap of 2 rounds; eval measures it |
+| Writer ignores the critic / repeats issues | Med | Only one review round; remaining findings shown, not hidden; eval reports them |
+| Model invents `source` quotes | Med | `unknown-source` rule against description + answers; reported in summary and eval |
+| Structured output too large for small models (many requirements) | Med | Compact schemas; agent-core repair retries; eval on the local model reveals limits |
+| Live eval slow/expensive (reasoning role on local 27b) | Med | Eval only with `-m live`; ask before running the full set; case-level filter |
+| German/English vague-term lists incomplete | Low | Lists in one place, extended when the eval shows misses |
 
 ## Open Questions
 
-None. Decisions are recorded in [SPEC-web-shell.md](../SPEC-web-shell.md).
+None. Showcase topics are provisional in [SPEC-requirements.md](../SPEC-requirements.md).
