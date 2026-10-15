@@ -64,7 +64,7 @@ Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 ## Task List
 
 ### Phase 1: Foundations
-- [ ] Task 1: Models and deterministic checks
+- [x] Task 1: Models and deterministic checks
 - [ ] Task 2: ID policy
 
 ### Checkpoint A: after Tasks 1–2
