@@ -37,6 +37,8 @@ async def project_page(request: Request, slug: str) -> Response:
         project=project,
         info=project.workflow.workspace.info,
         phases=rail(project),
+        messages=project.workflow.conversations.read("orchestrator"),
+        focus_phases=list(Phase),
     )
 
 

@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable
 
 from aise.web.app import templates
-from aise.web.projects import Project
+from aise.web.projects import Item, Project
 from aise.web.views import activity
 from aise.workflow import WorkflowEvent
 
@@ -17,7 +17,7 @@ async def sse_messages(
     disconnected: Callable[[], Awaitable[bool]] | None = None,
 ) -> AsyncGenerator[str]:
     """`activity` messages (one escaped <li> per event) and `rail` refresh signals."""
-    queue: asyncio.Queue[WorkflowEvent] = asyncio.Queue(maxsize=500)
+    queue: asyncio.Queue[Item] = asyncio.Queue(maxsize=500)
     project.listeners.add(queue)
     try:
         yield ": connected\n\n"
@@ -28,6 +28,9 @@ async def sse_messages(
                 if disconnected is not None and await disconnected():
                     return
                 yield ": ping\n\n"
+                continue
+            if not isinstance(event, WorkflowEvent):  # UI signal, e.g. "chat"
+                yield format_sse(event, "refresh")
                 continue
             line = templates.env.get_template("partials/event.html").render(item=activity(event))
             yield format_sse("activity", line)
