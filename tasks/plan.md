@@ -77,13 +77,14 @@ Tasks 3 and 4 can be built in parallel after Task 2.
 ### Phase 3: Traceability and export
 - [x] Task 5: Trace index from Mermaid tags
 - [x] Task 6: Code/test extractors, coverage report, cached index
-- [ ] Task 7: Export and demo script
+- [x] Task 7: Export and demo script
 
 ### Checkpoint C: module complete
-- [ ] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
-- [ ] Coverage of `src/aise/store/` ≥ 90 %
-- [ ] Demo script prints `where("REQ-1")` and the history
-- [ ] CAPABILITY-MAP updated; next spec (`python-adapter`) written
+- [x] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
+- [x] Coverage of `src/aise/store/` ≥ 90 % (96 %)
+- [x] Demo script prints `where("REQ-1")` and the history
+- [x] CAPABILITY-MAP updated
+- [ ] Next spec (`python-adapter`) written
 - [ ] Human review
 
 ## Risks and Mitigations

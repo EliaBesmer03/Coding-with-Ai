@@ -184,14 +184,14 @@ design/code/test is missing. The index is cached in `.aise/trace.json` with a fi
 tagged class diagram in two commits, prints `where("REQ-1")`, `uncovered()` and the history.
 
 **Acceptance criteria:**
-- [ ] Exported directory contains the artefacts and `history.bundle`; `git clone history.bundle` reproduces all commits
-- [ ] Export into a non-empty target refuses unless it is a previous export of the same project
-- [ ] Demo script runs and prints the trace and the history
+- [x] Exported directory contains the artefacts and `history.bundle`; `git clone history.bundle` reproduces all commits
+- [x] Export into a non-empty target refuses unless it is a previous export of the same project
+- [x] Demo script runs and prints the trace and the history
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_export.py -q`
-- [ ] Manual: `uv run python examples/store_demo.py`
-- [ ] `uv run pytest --cov=aise.store --cov-report=term-missing` ≥ 90 %
+- [x] `uv run pytest tests/store/test_export.py -q`
+- [x] Manual: `uv run python examples/store_demo.py`
+- [x] `uv run pytest --cov=aise.store --cov-report=term-missing` ≥ 90 % (96 %)
 
 **Dependencies:** Tasks 1–6
 
@@ -203,7 +203,8 @@ tagged class diagram in two commits, prints `where("REQ-1")`, `uncovered()` and 
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
-- [ ] Coverage `src/aise/store/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; `python-adapter` spec written
-- [ ] Human review
+- [x] All 10 acceptance criteria of SPEC-artifact-store covered by passing tests
+- [x] Coverage `src/aise/store/` ≥ 90 % (96 %)
+- [x] CAPABILITY-MAP updated
+- [ ] `python-adapter` spec written
+- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
