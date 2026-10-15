@@ -1,5 +1,6 @@
 """One developed project = one workspace = one git repository (see SPEC-artifact-store.md)."""
 
+import hashlib
 import json
 import os
 import re
@@ -21,15 +22,20 @@ from aise.store.paths import classify, resolve
 from aise.store.requirements import FILE as REQUIREMENTS_FILE
 from aise.store.requirements import RequirementsDoc, parse, render
 from aise.store.trace import (
+    TraceExtractor,
     TraceIndex,
     TraceIssue,
     TraceRef,
     diagram_refs,
+    extracted_refs,
+    file_level_refs,
     requirement_definitions,
     use_case_definitions,
 )
 
 PROJECT_FILE = ".aise/project.toml"
+TRACE_CACHE = ".aise/trace.json"
+TRACED_KINDS = (ArtifactKind.CODE, ArtifactKind.TEST, ArtifactKind.DEPLOYMENT)
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
 SKELETON_DIRS = ("design", "src", "tests", "deploy")
 MAX_FILE_BYTES = 1_048_576
@@ -46,13 +52,19 @@ __pycache__/
 """
 
 
+Extractors = dict[ArtifactKind, TraceExtractor]
+
+
 class Workspace:
-    def __init__(self, root: Path, info: ProjectInfo) -> None:
+    def __init__(self, root: Path, info: ProjectInfo, extractors: Extractors | None = None) -> None:
         self.root = root
         self.info = info
+        self._extractors = extractors or {}
 
     @classmethod
-    def create(cls, root: Path, name: str, description: str) -> "Workspace":
+    def create(
+        cls, root: Path, name: str, description: str, extractors: Extractors | None = None
+    ) -> "Workspace":
         if root.exists() and any(root.iterdir()):
             raise StoreError(f"{root} is not empty; refusing to create a workspace there")
         root.mkdir(parents=True, exist_ok=True)
@@ -70,16 +82,16 @@ class Workspace:
         git.run_git(root, "init", "--quiet", "-b", "main")
         git.run_git(root, "add", "--all")
         git.commit(root, SYSTEM_AUTHOR, f"Create workspace for {name}")
-        return cls(root, info)
+        return cls(root, info, extractors)
 
     @classmethod
-    def open(cls, root: Path) -> "Workspace":
+    def open(cls, root: Path, extractors: Extractors | None = None) -> "Workspace":
         root = root.resolve()
         project_file = root / PROJECT_FILE
         if not (root / ".git").is_dir() or not project_file.is_file():
             raise WorkspaceNotFoundError(f"{root} is not an aise workspace")
         info = ProjectInfo.model_validate(tomllib.loads(project_file.read_text()))
-        return cls(root, info)
+        return cls(root, info, extractors)
 
     def read(self, path: str) -> str:
         return resolve(self.root, path).read_text()
@@ -105,12 +117,39 @@ class Workspace:
         return result
 
     def trace_index(self) -> TraceIndex:
+        """Index of all @trace tags; served from .aise/trace.json while nothing changed."""
+        fingerprint = self._fingerprint()
+        cache = self.root / TRACE_CACHE
+        try:
+            cached = json.loads(cache.read_text())
+            if cached["fingerprint"] == fingerprint:
+                return TraceIndex.model_validate(cached["index"])
+        except (OSError, ValueError, KeyError):
+            pass
+        index = self._build_trace_index()
+        cache.write_text(json.dumps({"fingerprint": fingerprint, "index": index.model_dump()}))
+        return index
+
+    def _build_trace_index(self) -> TraceIndex:
         refs: list[TraceRef] = []
         issues: list[TraceIssue] = []
         for path in self.files(ArtifactKind.DIAGRAM):
             diagram, problems = diagram_refs(path, self.read(path))
             refs += diagram
             issues += problems
+        for kind in TRACED_KINDS:
+            extractor = self._extractors.get(kind)
+            for path in self.files(kind):
+                try:
+                    text = self.read(path)
+                except UnicodeDecodeError:
+                    continue  # binary file, cannot carry tags
+                if extractor is not None:
+                    found, problems = extracted_refs(path, kind, extractor.extract(path, text))
+                else:
+                    found, problems = file_level_refs(path, kind, text)
+                refs += found
+                issues += problems
 
         definitions = use_case_definitions(refs)
         if self.files(ArtifactKind.REQUIREMENTS):
@@ -180,6 +219,20 @@ class Workspace:
                 ignored.append(path)
         commit = self.save(changes, author, reason) if changes else None
         return Adoption(commit=commit, ignored=ignored)
+
+    def _fingerprint(self) -> str:
+        """HEAD + lstat of every changed file + extractor setup; cheap and never follows links."""
+        digest = hashlib.sha256(git.run_git(self.root, "rev-parse", "HEAD").encode())
+        for path in self.uncommitted_changes():
+            digest.update(path.encode())
+            try:
+                stat = os.lstat(self.root / path)
+                digest.update(f"{stat.st_size}:{stat.st_mtime_ns}".encode())
+            except FileNotFoundError:
+                digest.update(b"deleted")
+        for kind, extractor in sorted(self._extractors.items()):
+            digest.update(f"{kind}={type(extractor).__qualname__}".encode())
+        return digest.hexdigest()
 
     def _validate(self, changes: list[FileChange]) -> list[Path]:
         if len(changes) > MAX_FILES_PER_SAVE:

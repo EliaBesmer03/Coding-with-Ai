@@ -76,7 +76,7 @@ Tasks 3 and 4 can be built in parallel after Task 2.
 
 ### Phase 3: Traceability and export
 - [x] Task 5: Trace index from Mermaid tags
-- [ ] Task 6: Code/test extractors, coverage report, cached index
+- [x] Task 6: Code/test extractors, coverage report, cached index
 - [ ] Task 7: Export and demo script
 
 ### Checkpoint C: module complete
