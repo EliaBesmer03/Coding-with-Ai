@@ -147,9 +147,9 @@ writes `docs/eval/requirements-<date>-<model>.md`. Run once against the local mo
 long run).
 
 **Acceptance criteria:**
-- [ ] AC 11: vague cases ask blocking questions, clear cases do not; no invented sources
-- [ ] Report lists per case: questions asked (expected?), number of requirements, findings after review, invented sources, duration
-- [ ] Coverage of `src/aise/phases/requirements/` ≥ 90 % in the default run
+- [ ] AC 11: vague cases ask blocking questions, clear cases do not; no invented sources — first run 2026-10-15: 4/6 cases clean (0 invented sources, 0 findings after review); vague-todo and todo-de failed on Gemini overload (503) / free quota (429); rerun with AISE_EVAL_CASES
+- [x] Report lists per case: questions asked (expected?), number of requirements, findings after review, invented sources, duration (`docs/eval/requirements-2026-10-15-gemini-gemini-3-flash-preview.md`)
+- [x] Coverage of `src/aise/phases/requirements/` ≥ 90 % in the default run (100 %)
 
 **Verification:** `uv run pytest -m live tests/phases/requirements -q`; report file exists
 
@@ -159,7 +159,9 @@ long run).
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered
-- [ ] Coverage `src/aise/phases/requirements/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; `design` spec written
-- [ ] Human review
+- [x] AC 1–10 covered by tests
+- [ ] AC 11: full green eval run (2 cases pending, see Task 7)
+- [x] Coverage `src/aise/phases/requirements/` ≥ 90 % (100 %)
+- [x] CAPABILITY-MAP updated
+- [ ] `design` spec written
+- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
