@@ -61,7 +61,7 @@ parallel.
 
 ### Phase 1: Foundations
 - [x] Task 1: `Workspace.save_system`
-- [ ] Task 2: Phase rules
+- [x] Task 2: Phase rules
 - [ ] Task 3: State and conversation persistence
 
 ### Checkpoint A: after Tasks 1–3

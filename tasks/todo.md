@@ -39,12 +39,12 @@ by_hand)` (stale downstream approved phases; drift on upstream approved phases f
 to code/tests/deployment), `phase_of(kind)`.
 
 **Acceptance criteria:**
-- [ ] `can_start` needs the predecessor `approved` and not stale; error messages name the blocking phase
-- [ ] `after_change(requirements)` marks every approved phase after it stale with sha and files; non-approved phases are untouched
-- [ ] Hand edit of code marks approved tests/deployment stale and sets `drift_suspected` on approved design (and requirements only via design); agent edits set no drift
+- [x] `can_start` needs the predecessor `approved` and not stale; error messages name the blocking phase
+- [x] `after_change(requirements)` marks every approved phase after it stale with sha and files; non-approved phases are untouched
+- [x] Hand edit of code marks approved tests/deployment stale and sets `drift_suspected` on approved design (and requirements only via design); agent edits set no drift
 
 **Verification:**
-- [ ] `uv run pytest tests/workflow/test_phases.py -q`
+- [x] `uv run pytest tests/workflow/test_phases.py -q`
 
 **Dependencies:** None
 
