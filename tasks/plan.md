@@ -74,10 +74,10 @@ Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 ### Phase 2: The agent
 - [x] Task 3: Blocking questions and first draft
 - [x] Task 4: Review round (checks + critic)
-- [ ] Task 5: Revise, discuss, failures
+- [x] Task 5: Revise, discuss, failures
 
 ### Checkpoint B: after Tasks 3–5
-- [ ] AC 1–9 covered by tests (ScriptedLLM)
+- [x] AC 1–9 covered by tests (ScriptedLLM)
 - [ ] Review with human before continuing
 
 ### Phase 3: Integration and evaluation
