@@ -1,262 +1,196 @@
-# Tasks: python-adapter
+# Tasks: workflow
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-python-adapter.md](../SPEC-python-adapter.md)
+Plan: [plan.md](plan.md) · Spec: [SPEC-workflow.md](../SPEC-workflow.md)
 Every task also has to clear the project-wide bar: tests pass, `ruff` and `mypy --strict` clean
-(run gate commands without pipes), no unrelated changes. Analysed code is never imported or
-executed on the host.
+(gate commands without pipes), no unrelated changes. No network or Docker in the default run:
+phase agents are fakes, the orchestrator uses `ScriptedLLM`.
 
 ---
 
-## Task 1: Allow `pyproject.toml` in workspaces
+## Task 1: `Workspace.save_system`
 
-**Description:** Extend the `artifact-store` allowlist with the root file `pyproject.toml`,
-classified as `ArtifactKind.DEPLOYMENT`. Update `SPEC-artifact-store.md` (layout, allowlist)
-accordingly.
+**Description:** Add `Workspace.save_system(files, author, reason)` to `artifact-store` for
+exactly `.aise/workflow.json` and `.aise/conversations/<name>.jsonl` (name `[a-z0-9-]+`). Same
+one-commit semantics and secret check as `save`; the agent-facing `save` allowlist stays
+unchanged. Spec of artifact-store updated.
 
 **Acceptance criteria:**
-- [x] `Workspace.save` accepts `pyproject.toml`; `kind_of("pyproject.toml") is DEPLOYMENT`
-- [x] `src/pyproject.toml` stays CODE; `x/pyproject.toml` and `.aise/pyproject.toml` stay rejected
+- [ ] `save_system` commits `.aise/workflow.json` and a conversation file in one commit with the given author
+- [ ] `save_system` rejects any other path (incl. `.aise/project.toml`, `.aise/conversations/../x.jsonl`, `src/x.py`); `save` still rejects `.aise/workflow.json`
 
 **Verification:**
-- [x] `uv run pytest tests/store/test_paths.py -q`
+- [ ] `uv run pytest tests/store -q`
 
 **Dependencies:** None
 
-**Files likely touched:** `src/aise/store/paths.py`, `tests/store/test_paths.py`,
+**Files likely touched:** `src/aise/store/{paths,workspace}.py`, `tests/store/test_system_files.py`,
 `SPEC-artifact-store.md`
 
-**Estimated scope:** XS
+**Estimated scope:** S
 
 ---
 
-## Task 2: CodeModel and per-module structure
+## Task 2: Phase rules
 
-**Description:** Language-neutral models in `adapters/codemodel.py` (`CodeModel`,
-`ModuleModel`, `ClassModel`, `Function`, `Attribute`, `Param`, `Import`, `Call`, `Relation`,
-`ParseIssue`) and `adapters/python/structure.py` building them with `ast` from
-`{path: text}` for files under `src/`: module name from path, imports (internal vs external),
-module functions, classes (bases as written, dataclass/abstract/enum flags), class and
-instance attributes (`self.x = …` / `self.x: T = …` in methods), methods (kind, params,
-returns, decorators, async, visibility) and lines. Syntax errors → `ParseIssue`. Creates the
-fixture project `tests/adapters/fixtures/todo/` (pyproject, `src/todo/…`, `tests/…`).
+**Description:** `workflow/phases.py`: `Phase` (ordered), `Status`, `PhaseState`
+(status, approved sha/by/at, stale_reason, drift_suspected, last_error, questions) and pure
+functions: `can_start`, `can_approve`, `after_change(states, changed_phase, sha, files,
+by_hand)` (stale downstream approved phases; drift on upstream approved phases for hand edits
+to code/tests/deployment), `phase_of(kind)`.
 
 **Acceptance criteria:**
-- [x] On the fixture, every class, attribute, method and function is present with the right kind, annotations, visibility and line
-- [x] Imports are marked internal when they resolve to a module under `src/` (absolute and relative imports)
-- [x] A syntax error yields a `ParseIssue` with its line and the other files are modelled; a fixture module with a top-level side effect (writes a file) leaves no trace on the host
+- [ ] `can_start` needs the predecessor `approved` and not stale; error messages name the blocking phase
+- [ ] `after_change(requirements)` marks every approved phase after it stale with sha and files; non-approved phases are untouched
+- [ ] Hand edit of code marks approved tests/deployment stale and sets `drift_suspected` on approved design (and requirements only via design); agent edits set no drift
 
 **Verification:**
-- [x] `uv run pytest tests/adapters/test_structure.py -q`
+- [ ] `uv run pytest tests/workflow/test_phases.py -q`
 
 **Dependencies:** None
 
-**Files likely touched:** `src/aise/adapters/{__init__,codemodel}.py`,
-`src/aise/adapters/python/{__init__,structure}.py`, `tests/adapters/test_structure.py`,
-`tests/adapters/fixtures/todo/**`
+**Files likely touched:** `src/aise/workflow/{__init__,phases}.py`, `tests/workflow/test_phases.py`
 
-**Estimated scope:** M
+**Estimated scope:** S
 
 ---
 
-## Task 3: Relations between project classes
+## Task 3: State and conversation persistence
 
-**Description:** Cross-module resolver: map base names and annotation names to project class
-qualnames via each module's imports; derive `inheritance`, `association` (attribute
-annotations; `list/set/tuple/Sequence[T]` → `*`, `T | None`/`Optional[T]` → `0..1`, else `1`;
-string annotations included) and `dependency` (params, returns, local `T(...)` constructions
-not already an association). Only project classes count; `bases` become qualnames.
+**Description:** `state.py`: `WorkflowState` (version, phases, last_seen_sha) JSON load/save;
+`conversation.py`: append messages per phase (`role`, `content`, `author`, `at`), read as
+agent-core `Message`s. `persist(workspace, state, author, reason)` writes state + pending
+conversation lines through `save_system` in one commit.
 
 **Acceptance criteria:**
-- [x] Fixture yields the expected inheritance, association (with multiplicity) and dependency relations, each with `via`
-- [x] External types (`datetime`, `pydantic.BaseModel`) produce no relation; duplicate relations are merged
-- [x] Forward references (`"Task"`) and `from __future__ import annotations` resolve
+- [ ] State round-trips through `.aise/workflow.json`; a missing file yields the initial state (all `not_started`)
+- [ ] Appended messages are committed together with the next state commit; reading returns them in order as `Message`s
+- [ ] A corrupted `workflow.json` raises a `WorkflowError` naming the file (no silent reset)
 
 **Verification:**
-- [x] `uv run pytest tests/adapters/test_relations.py -q`
+- [ ] `uv run pytest tests/workflow/test_state.py -q`
 
-**Dependencies:** Task 2
+**Dependencies:** Tasks 1, 2
 
-**Files likely touched:** `src/aise/adapters/python/structure.py` (or `resolve.py`),
-`tests/adapters/test_relations.py`, fixture files
+**Files likely touched:** `src/aise/workflow/{state,conversation}.py`, `tests/workflow/test_state.py`
 
-**Estimated scope:** M
+**Estimated scope:** S
 
 ---
 
-## Task 4: Call resolution
+## Checkpoint A: after Tasks 1–3
+- [ ] AC 12 and the pure rules for AC 2, 5, 6 covered; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding
 
-**Description:** Collect `ast.Call`s per function/method with source text and line, and
-resolve targets: `self.attr.m()` via annotated attributes or annotated `__init__` params
-assigned to `self.attr`; `Cls(...)` → `Cls.__init__`; `Cls.m()`; `module.func()` via
-`import module`; imported functions; local module functions. Unresolvable → `target=None`.
+---
+
+## Task 4: Workflow core
+
+**Description:** `workflow.py`: `Workflow.create/open` (with injected `agents`, `runner`,
+`adapter`), `status()`, `subscribe()`, `start`, `revise`, `approve`, `PhaseContext`/
+`PhaseOutcome`/`PhaseAgent` contract. Status transitions persisted and committed; events
+(`phase`, `commit`, `error`); lock → `WorkflowBusyError`; agent exceptions restore the previous
+status with `last_error` and an `error` event; outcomes with questions → `needs_input`.
 
 **Acceptance criteria:**
-- [x] `self.repo.save(task)`, `Task(title)`, `util.slug(x)`, an imported function and a same-module helper resolve to project qualnames
-- [x] `print()`, `getattr(obj, name)()`, calls on untyped locals keep `target=None` with their source text
-- [x] The fixture's `TaskService.complete` call list matches the sequence it is meant to illustrate
+- [ ] AC 1–3: create/open restore state; gates enforced with `GateError`; start → working → in_review with events in order; approve commits as the developer with `approved_sha/by/at`
+- [ ] AC 8–10: agent failure leaves previous status + `last_error` + `error` event and the next call works; parallel call raises `WorkflowBusyError`; conversation history reaches `ctx.conversation`
+- [ ] A draft with questions → `needs_input`; `revise` of an approved phase → `in_review` again
 
 **Verification:**
-- [x] `uv run pytest tests/adapters/test_calls.py -q`
+- [ ] `uv run pytest tests/workflow/test_workflow.py -q`
 
 **Dependencies:** Task 3
 
-**Files likely touched:** `src/aise/adapters/python/structure.py`, `tests/adapters/test_calls.py`
+**Files likely touched:** `src/aise/workflow/{workflow,__init__}.py`,
+`tests/workflow/{conftest,test_workflow}.py`
 
 **Estimated scope:** M
 
 ---
 
-## Task 5: Trace extraction
+## Task 5: Stale marking and hand edits
 
-**Description:** `adapters/python/traces.py`: find `@trace -> IDs` in comments via
-`tokenize`, attach each to the next `class`/`def` (skipping decorators and blank/comment
-lines) or to the definition on the same line (trailing comment); qualnames within the file
-(`TaskService.delete`); module-level tags → `None`. `PythonAdapter.extract` returns
-`(element, line, ids)`. Integration test plugs it into `Workspace`.
-
-**Acceptance criteria:**
-- [x] Tags above a class, a decorated method and as a trailing comment get the right qualname; `"@trace -> REQ-1"` inside a string is ignored
-- [x] A tag at the top of a module returns element `None`; a file that does not tokenize returns no tags instead of raising
-- [x] `Workspace(extractors={CODE: adapter, TEST: adapter})`: `where("REQ-n")` lists code and test qualnames, `uncovered()` reflects them
-
-**Verification:**
-- [x] `uv run pytest tests/adapters/test_traces.py -q`
-
-**Dependencies:** Task 2 (and artifact-store)
-
-**Files likely touched:** `src/aise/adapters/python/{traces,__init__}.py`,
-`tests/adapters/test_traces.py`
-
-**Estimated scope:** S
-
----
-
-## Checkpoint A: after Tasks 1–5
-- [x] Acceptance criteria 1–5 and 11 covered by tests
-- [x] All tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding (collected for the end of /build auto)
-
----
-
-## Task 6: Sandbox wrapper
-
-**Description:** `adapters/sandbox.py`: `Sandbox` around the `docker` CLI via
-`asyncio.create_subprocess_exec`. `ensure_available()` (`docker info`) →
-`SandboxUnavailableError` telling the developer to start Docker Desktop. `build(context,
-dockerfile, tag)` and `run(image, command, mounts, limits, network=False)` with `Limits`
-(memory, cpus, pids, timeout) and `Mount` (host path, container path, read_only) producing
-`--rm --network none --memory … --cpus … --pids-limit … --cap-drop ALL --security-opt
-no-new-privileges --user 1000:1000 --read-only --tmpfs /tmp` and a container name; on timeout
-the container is killed (`docker kill <name>`). Output tails capped. Register marker `docker`;
-`addopts = -m 'not live and not docker'`.
+**Description:** After every operation, read commits since `last_seen_sha`, map their files to
+phases, apply `after_change` (agent commits: stale only; the phase's own commits don't stale
+itself), emit `stale` events, persist. `sync_hand_edits()`: `adopt_changes` as the developer,
+then `after_change(by_hand=True)`.
 
 **Acceptance criteria:**
-- [x] The exact argument list for a run with limits and two mounts is asserted in a unit test (no Docker needed)
-- [x] Missing daemon / missing `docker` binary → `SandboxUnavailableError` with "Docker Desktop" in the message (tested with a fake binary)
-- [x] `-m docker`: a container that sleeps past the timeout is killed and reported, none left running; network is blocked by default
+- [ ] AC 5: revising requirements after design and code were approved marks design and code stale with sha and file; re-approving requirements keeps it approved
+- [ ] AC 6: a hand edit in `src/` + `sync_hand_edits` → developer commit, tests/deployment stale, design `drift_suspected`
+- [ ] Nothing to adopt → `None`, state unchanged, no commit
 
 **Verification:**
-- [x] `uv run pytest tests/adapters/test_sandbox.py -q`
-- [x] With Docker running: `uv run pytest -m docker tests/adapters/test_sandbox.py -q`
+- [ ] `uv run pytest tests/workflow/test_stale.py -q`
 
-**Dependencies:** None
+**Dependencies:** Task 4
 
-**Files likely touched:** `src/aise/adapters/sandbox.py`, `tests/adapters/test_sandbox.py`,
-`pyproject.toml`
+**Files likely touched:** `src/aise/workflow/workflow.py`, `tests/workflow/test_stale.py`
 
 **Estimated scope:** M
 
 ---
 
-## Task 7: Result parsing and node-id validation
+## Task 6: Orchestrator agent and chat
 
-**Description:** Pure functions in `adapters/python/testing.py`: parse JUnit XML (xunit1:
-`file`, `line`, `classname`, `name`, `time`, failure/error/skipped with message and text)
-into `TestCase`s with nodeids; parse coverage JSON into `{workspace path: ratio}`; truncate
-message/details; reject files > 5 MB or containing a DOCTYPE; drop paths outside the
-workspace. `validate_nodeids(select)`.
+**Description:** `orchestrator.py`: tools `get_status`, `ask_phase`, `change_phase`,
+`answer_questions`, `trace` (closures over the Workflow's unlocked internals) and the prompt
+`prompts/workflow/orchestrator.md`. `Workflow.chat(message, focus)` runs it under the lock,
+logs the exchange to `orchestrator.jsonl`, returns `ChatReply(text, actions)`.
 
 **Acceptance criteria:**
-- [x] Recorded JUnit + coverage files from a real pytest run parse into the expected `TestCase`s and coverage
-- [x] Oversized file, DOCTYPE/entity file and absolute or `..` paths are rejected or dropped without crashing
-- [x] `validate_nodeids` accepts `tests/test_x.py::test_y[param-1]` and rejects `--co`, `../x.py`, `tests/x.py; rm -rf`
+- [ ] AC 7: ScriptedLLM "why?" → `ask_phase` → `PhaseAgent.discuss`; change instruction → `change_phase` → `revise` + downstream stale; tool names exactly the five above
+- [ ] AC 4: phase in `needs_input` + chat answer → `answer_questions` → `revise` with the answers → `in_review`
+- [ ] Gate violations inside a tool come back to the model as tool errors (not exceptions); `ChatReply.actions` lists the tools that ran
 
 **Verification:**
-- [x] `uv run pytest tests/adapters/test_report_parsing.py -q`
+- [ ] `uv run pytest tests/workflow/test_orchestrator.py -q`
 
-**Dependencies:** None (types from Task 2's package)
+**Dependencies:** Task 4 (Task 5 for the stale assertion)
 
-**Files likely touched:** `src/aise/adapters/{base}.py`, `src/aise/adapters/python/testing.py`,
-`tests/adapters/test_report_parsing.py`, `tests/adapters/fixtures/reports/**`
+**Files likely touched:** `src/aise/workflow/{orchestrator,workflow}.py`,
+`src/aise/prompts/workflow/orchestrator.md`, `tests/workflow/test_orchestrator.py`
 
 **Estimated scope:** M
 
 ---
 
-## Task 8: run_tests
+## Checkpoint B: after Tasks 4–6
+- [ ] AC 1–10 covered by tests; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding
 
-**Description:** `PythonAdapter.run_tests(root, select, timeout_s)`: read dependencies from
-`pyproject.toml`, build/reuse `aise-test/<slug>:<hash>` (python:3.12-slim + deps + pytest +
-pytest-cov), run pytest in the sandbox with `/work` read-only and `/out` writable
-(`--junitxml=/out/junit.xml -o junit_family=xunit1 --cov=/work/src --cov-report=json:/out/coverage.json -p no:cacheprovider`),
-parse results with Task 7, map exit codes (0 passed, 1 failed, 2–5 error) and timeout to
-`status`, keep the last 8 KB of output.
+---
+
+## Task 7: Default wiring, event log, demo script, live test
+
+**Description:** Defaults in `create/open`: `Workspace` with `PythonAdapter` extractors,
+`create_runner(events=…)` forwarding `AgentEvent`s as `WorkflowEvent(kind="agent")` to
+subscribers and `.aise/logs/agents.jsonl`. `examples/workflow_demo.py` with fake phase agents
+and ScriptedLLM: requirements → design → code with approvals, a requirement change via chat,
+prints stale phases and history. Live test (`-m live`): orchestrator with a real model picks
+`ask_phase` for a "why" and `change_phase` for a change.
 
 **Acceptance criteria:**
-- [x] Docker-free unit test: the build and run commands for the fixture are as specified (fake sandbox)
-- [x] `-m docker`: fixture passes; with an injected bug the relevant test is `failed` with the assertion in `message`; `select` re-runs only that test
-- [x] `-m docker`: a test writing to `/work` fails and the workspace is unchanged; a test opening a socket fails
+- [ ] AC 11: default-wired workflow lists code elements in the trace index and writes agent events to the log and to subscribers
+- [ ] Demo runs and prints the stale phases and the git history
+- [ ] Coverage of `src/aise/workflow/` ≥ 90 %
 
 **Verification:**
-- [x] `uv run pytest tests/adapters/test_run_tests.py -q`
-- [x] With Docker running: `uv run pytest -m docker -q`
+- [ ] `uv run pytest tests/workflow -q` and `uv run pytest --cov=aise.workflow --cov-report=term-missing`
+- [ ] Manual: `uv run python examples/workflow_demo.py`
+- [ ] `uv run pytest -m live tests/workflow -q` (Ollama)
 
-**Dependencies:** Tasks 6, 7
+**Dependencies:** Tasks 5, 6
 
-**Files likely touched:** `src/aise/adapters/python/{testing,__init__}.py`,
-`tests/adapters/test_run_tests.py`
+**Files likely touched:** `src/aise/workflow/workflow.py`, `examples/workflow_demo.py`,
+`tests/workflow/{test_wiring,test_live}.py`
 
 **Estimated scope:** M
-
----
-
-## Checkpoint B: after Tasks 6–8
-- [x] Unit tests for commands and parsing pass without Docker
-- [x] With Docker Desktop running: `uv run pytest -m docker` passes (AC 6–9; 6 tests, Docker 29.2.1)
-- [ ] Review with human before proceeding (collected for the end of /build auto)
-
----
-
-## Task 9: Dockerfile template, smoke run, demo script
-
-**Description:** `dockerfile_template(ProjectSpec(entrypoint, port, python))`: slim base,
-non-root user, deps from `pyproject.toml`, `src/` copied, `CMD`/`EXPOSE` from the spec,
-comments for the deployment agent. `-m docker` smoke test builds it for the fixture and runs
-it (CLI exit 0). `examples/adapter_demo.py` prints the fixture's classes/relations and, if
-Docker is available, the test report before and after an injected bug (otherwise says so).
-
-**Acceptance criteria:**
-- [x] Template for a CLI and for a web entrypoint contains the expected `USER`, `CMD`, `EXPOSE` lines (unit test)
-- [x] `-m docker`: the template builds and the fixture app runs with exit code 0
-- [x] Demo script runs with and without Docker and says which part it skipped
-
-**Verification:**
-- [x] `uv run pytest tests/adapters/test_templates.py -q`
-- [x] Manual: `uv run python examples/adapter_demo.py`
-- [x] `uv run pytest --cov=aise.adapters --cov-report=term-missing` ≥ 90 % (97 %)
-
-**Dependencies:** Task 8
-
-**Files likely touched:** `src/aise/adapters/python/templates.py`,
-`tests/adapters/test_templates.py`, `examples/adapter_demo.py`
-
-**Estimated scope:** S
 
 ---
 
 ## Checkpoint C: module complete
-- [x] All 11 acceptance criteria covered by passing tests (Docker ones with the daemon running)
-- [x] Coverage `src/aise/adapters/` ≥ 90 % in the default run (97 %)
-- [x] CAPABILITY-MAP updated
-- [ ] `workflow` spec written
-- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
+- [ ] All 12 acceptance criteria covered by passing tests
+- [ ] Coverage `src/aise/workflow/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; `web-shell` spec written
+- [ ] Human review
