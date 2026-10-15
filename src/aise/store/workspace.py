@@ -9,6 +9,7 @@ from pathlib import Path
 
 from aise.store import git
 from aise.store.errors import (
+    ArtifactFormatError,
     NothingToCommitError,
     RejectedChangeError,
     StoreError,
@@ -19,6 +20,14 @@ from aise.store.models import Adoption, ArtifactKind, Author, Commit, FileChange
 from aise.store.paths import classify, resolve
 from aise.store.requirements import FILE as REQUIREMENTS_FILE
 from aise.store.requirements import RequirementsDoc, parse, render
+from aise.store.trace import (
+    TraceIndex,
+    TraceIssue,
+    TraceRef,
+    diagram_refs,
+    requirement_definitions,
+    use_case_definitions,
+)
 
 PROJECT_FILE = ".aise/project.toml"
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
@@ -77,6 +86,41 @@ class Workspace:
 
     def kind_of(self, path: str) -> ArtifactKind:
         return classify(path)
+
+    def files(self, kind: ArtifactKind | None = None) -> list[str]:
+        """Artefact files present in the working tree (committed or not, never gitignored)."""
+        listed = git.run_git(
+            self.root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
+        )
+        result = []
+        for path in sorted(set(listed.split("\0")) - {""}):
+            if path.endswith(".gitkeep") or not (self.root / path).is_file():
+                continue
+            try:
+                path_kind = classify(path)
+            except UnsafePathError:
+                continue
+            if kind is None or path_kind is kind:
+                result.append(path)
+        return result
+
+    def trace_index(self) -> TraceIndex:
+        refs: list[TraceRef] = []
+        issues: list[TraceIssue] = []
+        for path in self.files(ArtifactKind.DIAGRAM):
+            diagram, problems = diagram_refs(path, self.read(path))
+            refs += diagram
+            issues += problems
+
+        definitions = use_case_definitions(refs)
+        if self.files(ArtifactKind.REQUIREMENTS):
+            try:
+                self.requirements()
+                text = self.read(REQUIREMENTS_FILE)
+                definitions |= requirement_definitions(REQUIREMENTS_FILE, text)
+            except ArtifactFormatError as exc:
+                issues.append(TraceIssue(path=exc.path, line=exc.line, message=str(exc)))
+        return TraceIndex(refs=refs, definitions=definitions, issues=issues)
 
     def save(self, changes: list[FileChange], author: Author, reason: str) -> Commit:
         """Write all changes and commit them once; validates everything before writing."""
