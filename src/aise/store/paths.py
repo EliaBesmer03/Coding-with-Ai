@@ -10,7 +10,11 @@ from aise.store.errors import UnsafePathError
 from aise.store.models import ArtifactKind
 
 _TREES = {"src": ArtifactKind.CODE, "tests": ArtifactKind.TEST, "deploy": ArtifactKind.DEPLOYMENT}
-_FILES = {"requirements.md": ArtifactKind.REQUIREMENTS, "README.md": ArtifactKind.DOC}
+_FILES = {
+    "requirements.md": ArtifactKind.REQUIREMENTS,
+    "README.md": ArtifactKind.DOC,
+    "pyproject.toml": ArtifactKind.DEPLOYMENT,  # dependencies of the developed project
+}
 
 
 def classify(path: str) -> ArtifactKind:
@@ -29,7 +33,7 @@ def classify(path: str) -> ArtifactKind:
         return _TREES[parts[0]]
     raise UnsafePathError(
         f"'{path}' is outside the allowed artefact paths "
-        "(requirements.md, README.md, design/*.mmd, src/, tests/, deploy/)"
+        "(requirements.md, README.md, pyproject.toml, design/*.mmd, src/, tests/, deploy/)"
     )
 
 

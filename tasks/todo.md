@@ -14,11 +14,11 @@ classified as `ArtifactKind.DEPLOYMENT`. Update `SPEC-artifact-store.md` (layout
 accordingly.
 
 **Acceptance criteria:**
-- [ ] `Workspace.save` accepts `pyproject.toml`; `kind_of("pyproject.toml") is DEPLOYMENT`
-- [ ] `src/pyproject.toml` stays CODE; `x/pyproject.toml` and `.aise/pyproject.toml` stay rejected
+- [x] `Workspace.save` accepts `pyproject.toml`; `kind_of("pyproject.toml") is DEPLOYMENT`
+- [x] `src/pyproject.toml` stays CODE; `x/pyproject.toml` and `.aise/pyproject.toml` stay rejected
 
 **Verification:**
-- [ ] `uv run pytest tests/store/test_paths.py -q`
+- [x] `uv run pytest tests/store/test_paths.py -q`
 
 **Dependencies:** None
 

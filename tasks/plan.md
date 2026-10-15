@@ -61,7 +61,7 @@ them. Task 1 is independent of everything.
 ## Task List
 
 ### Phase 1: Structure (no Docker)
-- [ ] Task 1: Allow `pyproject.toml` in workspaces
+- [x] Task 1: Allow `pyproject.toml` in workspaces
 - [ ] Task 2: CodeModel and per-module structure
 - [ ] Task 3: Relations between project classes
 - [ ] Task 4: Call resolution
