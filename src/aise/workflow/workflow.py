@@ -14,10 +14,20 @@ from aise.adapters import LanguageAdapter
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentRunner, Message
 from aise.core.llm import create_runner
-from aise.store import ArtifactKind, Author, Commit, Workspace, developer_author
+from aise.store import Adoption, ArtifactKind, Author, Commit, Workspace, developer_author
+from aise.store.errors import UnsafePathError
 from aise.workflow.conversation import Conversations
 from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
-from aise.workflow.phases import Phase, PhaseState, Status, can_approve, can_revise, can_start
+from aise.workflow.phases import (
+    Phase,
+    PhaseState,
+    Status,
+    after_change,
+    can_approve,
+    can_revise,
+    can_start,
+    phase_of,
+)
 from aise.workflow.state import load_state, persist
 
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
@@ -162,6 +172,17 @@ class Workflow:
             self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
             return commit
 
+    async def sync_hand_edits(self) -> Adoption | None:
+        """Adopt the developer's hand edits as their commit, then mark stale phases/drift."""
+        async with self._operation():
+            adoption = self.workspace.adopt_changes(self.developer, "Adopt hand edits")
+            if adoption.commit is None:
+                return None
+            self._emit("commit", None, sha=adoption.commit.sha, files=adoption.commit.files)
+            if self._check_changes():
+                self._persist(SYSTEM_AUTHOR, "Mark phases affected by hand edits")
+            return adoption
+
     # --- internals (unlocked; also used by the orchestrator's tools) -------------------
 
     async def _start(self, phase: Phase) -> PhaseOutcome:
@@ -200,8 +221,51 @@ class Workflow:
             self._emit("commit", phase, sha=outcome.commit.sha, files=outcome.commit.files)
         state.last_error = None
         state.questions = outcome.questions
+        self._check_changes()
         self._set_status(phase, Status.NEEDS_INPUT if outcome.questions else Status.IN_REVIEW)
         return outcome
+
+    def _check_changes(self) -> bool:
+        """Apply stale/drift rules for artefact commits since `last_seen_sha`; True if any."""
+        if self.state.last_seen_sha is None:  # state from before tracking: start from here
+            self.state.last_seen_sha = self.workspace.history(limit=1)[0].sha
+            return False
+        new_commits = []
+        for commit in self.workspace.history(limit=500):
+            if commit.sha == self.state.last_seen_sha:
+                break
+            new_commits.append(commit)
+        if not new_commits:
+            return False
+        self.state.last_seen_sha = new_commits[0].sha
+        changed_any = False
+        for commit in reversed(new_commits):  # oldest first
+            for phase, files in self._files_by_phase(commit.files).items():
+                before = self.state.phases
+                after = after_change(
+                    before, phase, commit.sha, files, by_hand=commit.author.kind == "developer"
+                )
+                for affected in Phase:
+                    old, new = before[affected], after[affected]
+                    if new.status is Status.STALE and old.status is not Status.STALE:
+                        self._emit("stale", affected, reason=_dump(new.stale_reason))
+                        changed_any = True
+                    if new.drift_suspected is not None and old.drift_suspected is None:
+                        self._emit("stale", affected, drift=_dump(new.drift_suspected))
+                        changed_any = True
+                self.state.phases = after
+        return changed_any
+
+    def _files_by_phase(self, files: list[str]) -> dict[Phase, list[str]]:
+        grouped: dict[Phase, list[str]] = {}
+        for path in files:
+            try:
+                phase = phase_of(self.workspace.kind_of(path))
+            except UnsafePathError:
+                continue  # workflow state, gitkeeps and other non-artefacts
+            if phase is not None:
+                grouped.setdefault(phase, []).append(path)
+        return grouped
 
     def _context(self, phase: Phase) -> PhaseContext:
         return PhaseContext(
@@ -231,6 +295,10 @@ class Workflow:
             raise WorkflowBusyError("another operation is still running for this project")
         async with self._lock:
             yield
+
+
+def _dump(model: BaseModel | None) -> dict[str, Any] | None:
+    return model.model_dump(mode="json") if model is not None else None
 
 
 def _refuse_if(reason: str | None) -> None:
