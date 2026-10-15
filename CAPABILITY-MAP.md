@@ -10,7 +10,7 @@ design refinement, code generation, testing, deployment and maintenance (P1–P7
 |---|---|---|---|
 | `agent-core` | LLM client (LiteLLM, provider fallback), agent loop with tool calling, tool registry, prompt loading, agent event stream | — | [SPEC-agent-core.md](SPEC-agent-core.md) · **done** (cloud check pending keys) |
 | `artifact-store` | Project workspace on disk, artefact model (requirements, diagrams, code, tests, deployment), git versioning, traceability IDs (REQ → diagram element → code → test) | — | [SPEC-artifact-store.md](SPEC-artifact-store.md) · **done** |
-| `python-adapter` | `LanguageAdapter` interface + Python implementation: structure extraction via `ast`, pytest run + result parsing, Dockerfile template | — | [SPEC-python-adapter.md](SPEC-python-adapter.md) · approved |
+| `python-adapter` | `LanguageAdapter` interface + Python implementation: structure extraction via `ast`, pytest run + result parsing, Dockerfile template | — | [SPEC-python-adapter.md](SPEC-python-adapter.md) · **done** |
 | `workflow` | Phase state machine P1–P7, approval gates (draft → in review → approved), routes requests to the responsible agents | agent-core, artifact-store | _pending_ |
 | `web-shell` | FastAPI backend + HTMX frontend: chat, artefact tabs, Mermaid rendering, approve buttons, live agent activity | workflow | _pending_ |
 | `requirements` | **P1** vague description → structured requirements with IDs; asks clarifying questions instead of guessing | workflow | _pending_ |

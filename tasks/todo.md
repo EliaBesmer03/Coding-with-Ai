@@ -221,9 +221,9 @@ parse results with Task 7, map exit codes (0 passed, 1 failed, 2–5 error) and 
 ---
 
 ## Checkpoint B: after Tasks 6–8
-- [ ] Unit tests for commands and parsing pass without Docker
-- [ ] With Docker Desktop running: `uv run pytest -m docker` passes (AC 6–9)
-- [ ] Review with human before proceeding
+- [x] Unit tests for commands and parsing pass without Docker
+- [x] With Docker Desktop running: `uv run pytest -m docker` passes (AC 6–9; 6 tests, Docker 29.2.1)
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 
@@ -236,14 +236,14 @@ it (CLI exit 0). `examples/adapter_demo.py` prints the fixture's classes/relatio
 Docker is available, the test report before and after an injected bug (otherwise says so).
 
 **Acceptance criteria:**
-- [ ] Template for a CLI and for a web entrypoint contains the expected `USER`, `CMD`, `EXPOSE` lines (unit test)
-- [ ] `-m docker`: the template builds and the fixture app runs with exit code 0
-- [ ] Demo script runs with and without Docker and says which part it skipped
+- [x] Template for a CLI and for a web entrypoint contains the expected `USER`, `CMD`, `EXPOSE` lines (unit test)
+- [x] `-m docker`: the template builds and the fixture app runs with exit code 0
+- [x] Demo script runs with and without Docker and says which part it skipped
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_templates.py -q`
-- [ ] Manual: `uv run python examples/adapter_demo.py`
-- [ ] `uv run pytest --cov=aise.adapters --cov-report=term-missing` ≥ 90 %
+- [x] `uv run pytest tests/adapters/test_templates.py -q`
+- [x] Manual: `uv run python examples/adapter_demo.py`
+- [x] `uv run pytest --cov=aise.adapters --cov-report=term-missing` ≥ 90 % (97 %)
 
 **Dependencies:** Task 8
 
@@ -255,7 +255,8 @@ Docker is available, the test report before and after an injected bug (otherwise
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered by passing tests (Docker ones with the daemon running)
-- [ ] Coverage `src/aise/adapters/` ≥ 90 % in the default run
-- [ ] CAPABILITY-MAP updated; `workflow` spec written
-- [ ] Human review
+- [x] All 11 acceptance criteria covered by passing tests (Docker ones with the daemon running)
+- [x] Coverage `src/aise/adapters/` ≥ 90 % in the default run (97 %)
+- [x] CAPABILITY-MAP updated
+- [ ] `workflow` spec written
+- [ ] Human review (incl. checkpoints A and B, collected during /build auto)

@@ -78,17 +78,18 @@ them. Task 1 is independent of everything.
 - [x] Task 8: run_tests
 
 ### Checkpoint B: after Tasks 6–8
-- [ ] Unit tests for command construction and parsing pass without Docker
-- [ ] With Docker Desktop running: `uv run pytest -m docker` (AC 6–9)
+- [x] Unit tests for command construction and parsing pass without Docker
+- [x] With Docker Desktop running: `uv run pytest -m docker` (AC 6–9)
 - [ ] Review with human before continuing
 
 ### Phase 3: Deployment and closing
-- [ ] Task 9: Dockerfile template, smoke run, demo script
+- [x] Task 9: Dockerfile template, smoke run, demo script
 
 ### Checkpoint C: module complete
-- [ ] All 11 acceptance criteria of SPEC-python-adapter covered by passing tests (Docker ones with the daemon running)
-- [ ] Coverage of `src/aise/adapters/` ≥ 90 % in the default (Docker-free) run
-- [ ] CAPABILITY-MAP updated; next spec (`workflow`) written
+- [x] All 11 acceptance criteria of SPEC-python-adapter covered by passing tests (Docker ones with the daemon running)
+- [x] Coverage of `src/aise/adapters/` ≥ 90 % in the default (Docker-free) run (97 %)
+- [x] CAPABILITY-MAP updated
+- [ ] Next spec (`workflow`) written
 - [ ] Human review
 
 ## Risks and Mitigations
