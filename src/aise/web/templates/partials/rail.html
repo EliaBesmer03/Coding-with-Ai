@@ -41,3 +41,7 @@
   </li>
 {% endfor %}
 </ol>
+<div class="sync">
+  <button class="secondary" hx-post="/p/{{ project.slug }}/sync" hx-target="#sync-status">Sync hand edits</button>
+  <div id="sync-status" class="small muted"></div>
+</div>

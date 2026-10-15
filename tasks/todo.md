@@ -158,9 +158,9 @@ preview live. `POST /p/{slug}/sync` → `sync_hand_edits` with a summary; `app.j
 window focus.
 
 **Acceptance criteria:**
-- [ ] AC 6: saving creates a developer commit, rail shows stale/drift accordingly; unsafe path → `400`, nothing written
-- [ ] AC 7: a file changed on disk is adopted by `/sync` and reported; nothing to adopt → "no changes"
-- [ ] AC 14: `scripts/build-editor.sh` rebuilds the bundle from the lockfile; the committed bundle equals a fresh build
+- [x] AC 6: saving creates a developer commit, rail shows stale/drift accordingly; unsafe path → `400`, nothing written
+- [x] AC 7: a file changed on disk is adopted by `/sync` and reported; nothing to adopt → "no changes"
+- [x] AC 14: `scripts/build-editor.sh` rebuilds the bundle from the lockfile; the committed bundle equals a fresh build
 
 **Verification:** `uv run pytest tests/web/test_editing.py -q`; `scripts/build-editor.sh && git diff --exit-code src/aise/web/static/vendor/`
 

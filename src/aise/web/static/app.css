@@ -69,3 +69,12 @@ table.projects td, table.projects th { text-align: left; padding: .4rem; border-
 pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
 .file-list { list-style: none; padding: 0; font-family: ui-monospace, monospace; font-size: .88rem; }
 .file-list li { padding: .15rem 0; }
+.editor-shell { display: flex; flex-direction: column; gap: .4rem; }
+.editor-head { display: flex; justify-content: space-between; align-items: center; }
+.editor-head .path { font-family: ui-monospace, monospace; }
+.editor-body { display: grid; grid-template-columns: 1fr; gap: .6rem; }
+.editor-body.with-preview { grid-template-columns: 1fr 1fr; }
+.editor { border: 1px solid var(--line); border-radius: 6px; min-height: 360px; max-height: 70vh; overflow: auto; }
+.diagram-preview { border: 1px dashed var(--line); border-radius: 6px; padding: .5rem; overflow: auto; }
+.notice { background: #e7efff; border-radius: 5px; padding: .4rem .6rem; }
+.sync { margin-top: .8rem; } .secondary { background: #eef1f5; color: var(--text); }

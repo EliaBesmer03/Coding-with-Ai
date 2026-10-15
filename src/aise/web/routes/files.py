@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import PlainTextResponse, Response
 
-from aise.store import ArtifactKind
-from aise.store.errors import ArtifactFormatError
+from aise.store import ArtifactKind, FileChange
+from aise.store.errors import ArtifactFormatError, NothingToCommitError
 from aise.web.app import render
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 
@@ -59,3 +61,45 @@ async def raw(request: Request, slug: str, path: str, at: str | None = None) -> 
     if text is None:
         raise ProjectError(404, f"'{path}' does not exist{' at that commit' if at else ''}.")
     return PlainTextResponse(text)
+
+
+@router.get("/edit/{path:path}")
+async def editor(request: Request, slug: str, path: str) -> Response:
+    """Editor shell only: CodeMirror fetches the text from /raw (never embedded in HTML)."""
+    project = project_of(request, slug)
+    kind = project.workflow.workspace.kind_of(path)  # allowlist: unsafe → 400
+    return render(
+        request,
+        "partials/editor.html",
+        project=project,
+        path=path,
+        is_diagram=kind is ArtifactKind.DIAGRAM,
+    )
+
+
+@router.post("/files/{path:path}")
+async def save(
+    request: Request, slug: str, path: str, content: Annotated[str, Form()] = ""
+) -> Response:
+    project = project_of(request, slug)
+    project.ensure_idle()
+    try:
+        commit = await project.workflow.save_edit([FileChange(path=path, content=content)])
+    except NothingToCommitError:
+        return render(request, "partials/notice.html", message="No changes to save.")
+    message = f"Saved {path} as commit {commit.sha[:7]}. Later approved phases may now be stale."
+    return render(request, "partials/notice.html", message=message)
+
+
+@router.post("/sync")
+async def sync(request: Request, slug: str) -> Response:
+    """Adopt edits made outside aise (e.g. in VS Code)."""
+    project = project_of(request, slug)
+    project.ensure_idle()
+    adoption = await project.workflow.sync_hand_edits()
+    if adoption is None or adoption.commit is None:
+        return render(request, "partials/notice.html", message="No changes outside aise.")
+    message = f"Adopted your edits: {', '.join(adoption.commit.files)}."
+    if adoption.ignored:
+        message += f" Not part of the project: {', '.join(adoption.ignored)}."
+    return render(request, "partials/notice.html", message=message)
