@@ -194,9 +194,11 @@ Tags are read from comments via `tokenize`, so `"@trace"` inside strings is igno
 
 ## Deployment building blocks (P6)
 
-- `dockerfile_template(ProjectSpec(entrypoint, port | None, python="3.12"))` returns a
-  commented, non-root, slim Dockerfile the deployment agent adapts and saves to
-  `deploy/Dockerfile`.
+- `dockerfile_template(ProjectSpec(entrypoint=[...], port=None, dependencies=[...],
+  python="3.12"))` returns a commented, non-root, slim Dockerfile the deployment agent adapts
+  and saves to `deploy/Dockerfile`. `entrypoint` is an argument list (exec-form `CMD`), and
+  dependencies are installed explicitly (no `pip install .`, so no build backend is needed);
+  every instruction uses exec form.
 - `Sandbox.build` + `Sandbox.run(network=True, port=…)` let the deployment module verify that
   the generated artefacts actually build and start (smoke test), with the same limits.
 

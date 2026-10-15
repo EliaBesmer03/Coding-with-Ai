@@ -1,8 +1,13 @@
-"""Language-neutral results of running a project's tests (P5)."""
+"""Language-neutral adapter contract: test results (P5), deployment spec (P6), protocol."""
 
-from typing import ClassVar, Literal
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from typing import ClassVar, Literal, Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
+
+from aise.adapters.codemodel import CodeModel
 
 Outcome = Literal["passed", "failed", "error", "skipped"]
 
@@ -30,3 +35,39 @@ class TestReport(BaseModel):
 
     def failed(self) -> list[TestCase]:
         return [t for t in self.tests if t.outcome in ("failed", "error")]
+
+
+class ProjectSpec(BaseModel):
+    """What the deployment template needs to know about the developed project."""
+
+    entrypoint: list[str] = Field(min_length=1)  # exec form, e.g. ["python", "-m", "todo.cli"]
+    port: int | None = Field(default=None, ge=1, le=65535)
+    dependencies: list[str] = []
+    python: str = "3.12"
+
+    @field_validator("entrypoint")
+    @classmethod
+    def _single_line_arguments(cls, entrypoint: list[str]) -> list[str]:
+        if any(not arg or any(ch in arg for ch in "\n\r\x00") for arg in entrypoint):
+            raise ValueError("entrypoint arguments must be non-empty single-line strings")
+        return entrypoint
+
+    @field_validator("python")
+    @classmethod
+    def _python_version(cls, version: str) -> str:
+        if not re.fullmatch(r"3\.[0-9]{1,2}", version):
+            raise ValueError(f"python must look like '3.12', not {version!r}")
+        return version
+
+
+class LanguageAdapter(Protocol):
+    """Everything target-language specific; phase modules only talk to this."""
+
+    language: str
+
+    def code_model(self, files: Mapping[str, str]) -> CodeModel: ...
+    def extract(self, path: str, text: str) -> list[tuple[str | None, int, list[str]]]: ...
+    async def run_tests(
+        self, root: Path, select: list[str] | None = None, timeout_s: float = 300
+    ) -> TestReport: ...
+    def dockerfile_template(self, project: ProjectSpec) -> str: ...

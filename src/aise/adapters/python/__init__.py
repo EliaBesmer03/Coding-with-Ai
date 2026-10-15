@@ -3,9 +3,10 @@
 from collections.abc import Mapping
 from pathlib import Path
 
-from aise.adapters.base import TestReport
+from aise.adapters.base import ProjectSpec, TestReport
 from aise.adapters.codemodel import CodeModel
 from aise.adapters.python.structure import build_code_model
+from aise.adapters.python.templates import dockerfile_template
 from aise.adapters.python.testing import run_pytest
 from aise.adapters.python.traces import extract_tags
 from aise.adapters.sandbox import Sandbox, SandboxLike
@@ -30,6 +31,10 @@ class PythonAdapter:
     ) -> TestReport:
         """Run the workspace's tests in the Docker sandbox; nothing runs on the host."""
         return await run_pytest(self.sandbox, root, select, timeout_s)
+
+    def dockerfile_template(self, project: ProjectSpec) -> str:
+        """Starting point for deploy/Dockerfile: slim, non-root, exec-form only."""
+        return dockerfile_template(project)
 
 
 __all__ = ["PythonAdapter"]

@@ -144,6 +144,11 @@ def project_dependencies(pyproject: str) -> list[str]:
         dependencies = tomllib.loads(pyproject).get("project", {}).get("dependencies", [])
     except tomllib.TOMLDecodeError as exc:
         raise ReportError(f"pyproject.toml is not valid TOML: {exc}") from exc
+    return check_dependencies(dependencies)
+
+
+def check_dependencies(dependencies: list[str]) -> list[str]:
+    """PEP 508 strings only: nothing pip would read as an option, nothing spanning lines."""
     for dependency in dependencies:
         if (
             not isinstance(dependency, str)
