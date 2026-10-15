@@ -70,7 +70,7 @@ def test_classes_carry_module_qualname_line_and_flags(model: CodeModel) -> None:
     assert task.is_dataclass and not task.is_abstract and not task.is_enum
     assert repository.is_abstract
     assert priority.is_enum
-    assert cls(model, "InMemoryTaskRepository").bases == ["TaskRepository"]
+    assert cls(model, "InMemoryTaskRepository").bases == ["todo.repository.TaskRepository"]
 
 
 def test_dataclass_fields_are_instance_attributes(model: CodeModel) -> None:

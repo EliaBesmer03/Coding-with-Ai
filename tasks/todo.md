@@ -67,12 +67,12 @@ string annotations included) and `dependency` (params, returns, local `T(...)` c
 not already an association). Only project classes count; `bases` become qualnames.
 
 **Acceptance criteria:**
-- [ ] Fixture yields the expected inheritance, association (with multiplicity) and dependency relations, each with `via`
-- [ ] External types (`datetime`, `pydantic.BaseModel`) produce no relation; duplicate relations are merged
-- [ ] Forward references (`"Task"`) and `from __future__ import annotations` resolve
+- [x] Fixture yields the expected inheritance, association (with multiplicity) and dependency relations, each with `via`
+- [x] External types (`datetime`, `pydantic.BaseModel`) produce no relation; duplicate relations are merged
+- [x] Forward references (`"Task"`) and `from __future__ import annotations` resolve
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_relations.py -q`
+- [x] `uv run pytest tests/adapters/test_relations.py -q`
 
 **Dependencies:** Task 2
 

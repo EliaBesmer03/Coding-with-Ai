@@ -16,6 +16,7 @@ from aise.adapters.codemodel import (
     ParseIssue,
     Visibility,
 )
+from aise.adapters.python.resolve import Linker, absolute_module
 
 DATACLASS_DECORATORS = {"dataclass", "dataclasses.dataclass"}
 ABSTRACT_BASES = {"ABC", "abc.ABC"}
@@ -26,6 +27,7 @@ def build_code_model(files: Mapping[str, str]) -> CodeModel:
     sources = sorted(p for p in files if p.startswith("src/") and p.endswith(".py"))
     project_modules = {module_name(p) for p in sources}
     modules: list[ModuleModel] = []
+    trees: dict[str, ast.Module] = {}
     issues: list[ParseIssue] = []
     for path in sources:
         try:
@@ -37,7 +39,9 @@ def build_code_model(files: Mapping[str, str]) -> CodeModel:
             issues.append(ParseIssue(path=path, line=1, message=f"cannot parse: {exc}"))
             continue
         modules.append(_ModuleBuilder(path, tree, project_modules).build())
-    return CodeModel(modules=modules, issues=issues)
+        trees[path] = tree
+    relations = Linker(modules, trees).link()
+    return CodeModel(modules=modules, relations=relations, issues=issues)
 
 
 def module_name(path: str) -> str:
@@ -87,7 +91,7 @@ class _ModuleBuilder:
                     for alias in node.names
                 ]
             elif isinstance(node, ast.ImportFrom):
-                module = self._absolute(node)
+                module = absolute_module(self.path, self.name, node)
                 imports.append(
                     Import(
                         module=module,
@@ -97,15 +101,6 @@ class _ModuleBuilder:
                     )
                 )
         return sorted(imports, key=lambda i: i.line)
-
-    def _absolute(self, node: ast.ImportFrom) -> str:
-        if node.level == 0:
-            return node.module or ""
-        package = self.name.split(".")
-        if not self.path.endswith("__init__.py"):
-            package = package[:-1]
-        base = package[: len(package) - (node.level - 1)]
-        return ".".join([*base, *([node.module] if node.module else [])])
 
     def _internal(self, module: str) -> bool:
         return module in self.project_modules or any(
