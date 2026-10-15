@@ -73,7 +73,7 @@ them. Task 1 is independent of everything.
 - [ ] Review with human before continuing
 
 ### Phase 2: Sandbox and tests
-- [ ] Task 6: Sandbox wrapper
+- [x] Task 6: Sandbox wrapper
 - [ ] Task 7: Result parsing and node-id validation
 - [ ] Task 8: run_tests
 
