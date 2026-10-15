@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from aise.core import Completion, Message, ScriptedLLM, ToolCall
-from aise.workflow import Phase, Status, Workflow
+from aise.workflow import Phase, Status, Workflow, WorkflowError, WorkflowEvent
 
 from .conftest import FakeAgent, fake_agents, make_workflow
 
@@ -168,3 +170,19 @@ async def test_chat_is_logged_and_becomes_history(
     assert workflow.workspace.uncommitted_changes() == []
     log = workflow.workspace.root / ".aise/conversations/orchestrator.jsonl"
     assert len(log.read_text().splitlines()) == 4
+
+
+async def test_orchestrator_failure_is_reported_and_the_workflow_stays_usable(
+    tmp_path: Path, agents: dict[Phase, FakeAgent]
+) -> None:
+    llm = ScriptedLLM([])  # exhausted: behaves like a model that fails
+    workflow = make_workflow(tmp_path, agents, llm)
+    events: list[WorkflowEvent] = []
+    workflow.subscribe(events.append)
+
+    with pytest.raises(WorkflowError, match="orchestrator failed"):
+        await workflow.chat("Hello?")
+
+    assert events[-1].kind == "error"
+    assert not workflow.status().busy
+    await workflow.start(Phase.REQUIREMENTS)  # still usable

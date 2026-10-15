@@ -25,6 +25,7 @@ from aise.core.types import (
     Attempt,
     Completion,
     EventSink,
+    LLMClient,
     Message,
     ModelRole,
     ToolCall,
@@ -98,12 +99,16 @@ def create_runner(
     config_path: Path = DEFAULT_CONFIG_PATH,
     events: EventSink | None = None,
     prompts: PromptLibrary | None = None,
+    llm: LLMClient | None = None,
 ) -> AgentRunner:
-    """Production wiring: keys from .env, model chains and limits from the config file."""
+    """Production wiring: keys from .env, model chains and limits from the config file.
+
+    `llm` replaces the LiteLLM client (tests, demos) while keeping the rest of the wiring.
+    """
     load_dotenv()
     config = load_models_config(config_path)
     return AgentRunner(
-        LiteLLMClient(config),
+        llm or LiteLLMClient(config),
         events=events,
         prompts=prompts,
         repair_retries=config.limits.structured_repair_retries,

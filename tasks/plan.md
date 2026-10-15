@@ -78,12 +78,13 @@ parallel.
 - [ ] Review with human before continuing
 
 ### Phase 3: Wiring and closing
-- [ ] Task 7: Default wiring, event log, demo script, live test
+- [x] Task 7: Default wiring, event log, demo script, live test
 
 ### Checkpoint C: module complete
-- [ ] All 12 acceptance criteria of SPEC-workflow covered by passing tests
-- [ ] Coverage of `src/aise/workflow/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; next spec (`web-shell`) written
+- [x] All 12 acceptance criteria of SPEC-workflow covered by passing tests
+- [x] Coverage of `src/aise/workflow/` ≥ 90 % (98 %)
+- [x] CAPABILITY-MAP updated
+- [ ] Next spec (`web-shell`) written
 - [ ] Human review
 
 ## Risks and Mitigations
