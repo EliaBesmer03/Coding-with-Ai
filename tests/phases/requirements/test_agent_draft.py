@@ -1,7 +1,14 @@
 from pathlib import Path
 
 from aise.core import AgentRunner, Message, ScriptedLLM
-from aise.phases.requirements import Analysis, Draft, Question, RequirementDraft, RequirementsAgent
+from aise.phases.requirements import (
+    Analysis,
+    Draft,
+    Question,
+    RequirementDraft,
+    RequirementsAgent,
+    Review,
+)
 from aise.phases.requirements.agent import QUESTION_MARKER
 from aise.store import Author
 from aise.workflow import Phase, Status, Workflow
@@ -54,7 +61,7 @@ async def test_vague_description_gets_blocking_questions_and_nothing_is_written(
 
 async def test_answers_lead_to_committed_requirements(tmp_path: Path) -> None:
     asked = Message(role="assistant", content=f"{QUESTION_MARKER} I need answers first")
-    llm = ScriptedLLM([says(Analysis()), says(DRAFT)])
+    llm = ScriptedLLM([says(Analysis()), says(DRAFT), says(Review())])
     ctx = context(tmp_path, llm, conversation=[asked])
 
     outcome = await RequirementsAgent().revise(ctx, "One person, on the command line.")
@@ -75,7 +82,7 @@ async def test_after_two_question_rounds_the_writer_proceeds(tmp_path: Path) -> 
         Message(role="user", content="One person."),
         Message(role="assistant", content=f"{QUESTION_MARKER} round 2"),
     ]
-    llm = ScriptedLLM([says(Analysis(blocking=[WHERE])), says(DRAFT)])
+    llm = ScriptedLLM([says(Analysis(blocking=[WHERE])), says(DRAFT), says(Review())])
     ctx = context(tmp_path, llm, conversation=rounds)
 
     outcome = await RequirementsAgent().revise(ctx, "Not sure yet.")
@@ -88,7 +95,7 @@ async def test_after_two_question_rounds_the_writer_proceeds(tmp_path: Path) -> 
 
 
 async def test_a_clear_description_is_drafted_directly(tmp_path: Path) -> None:
-    llm = ScriptedLLM([says(Analysis()), says(DRAFT)])
+    llm = ScriptedLLM([says(Analysis()), says(DRAFT), says(Review())])
     ctx = context(tmp_path, llm)
 
     outcome = await RequirementsAgent().draft(ctx)
