@@ -65,11 +65,11 @@ them. Task 1 is independent of everything.
 - [x] Task 2: CodeModel and per-module structure
 - [x] Task 3: Relations between project classes
 - [x] Task 4: Call resolution
-- [ ] Task 5: Trace extraction
+- [x] Task 5: Trace extraction
 
 ### Checkpoint A: after Tasks 1–5
-- [ ] Acceptance criteria 1–5 and 11 covered by tests; `ruff`, `mypy --strict` clean
-- [ ] `Workspace` with the Python extractor: `where("REQ-n")` returns code and test elements
+- [x] Acceptance criteria 1–5 and 11 covered by tests; `ruff`, `mypy --strict` clean
+- [x] `Workspace` with the Python extractor: `where("REQ-n")` returns code and test elements
 - [ ] Review with human before continuing
 
 ### Phase 2: Sandbox and tests

@@ -115,12 +115,12 @@ lines) or to the definition on the same line (trailing comment); qualnames withi
 `(element, line, ids)`. Integration test plugs it into `Workspace`.
 
 **Acceptance criteria:**
-- [ ] Tags above a class, a decorated method and as a trailing comment get the right qualname; `"@trace -> REQ-1"` inside a string is ignored
-- [ ] A tag at the top of a module returns element `None`; a file that does not tokenize returns no tags instead of raising
-- [ ] `Workspace(extractors={CODE: adapter, TEST: adapter})`: `where("REQ-n")` lists code and test qualnames, `uncovered()` reflects them
+- [x] Tags above a class, a decorated method and as a trailing comment get the right qualname; `"@trace -> REQ-1"` inside a string is ignored
+- [x] A tag at the top of a module returns element `None`; a file that does not tokenize returns no tags instead of raising
+- [x] `Workspace(extractors={CODE: adapter, TEST: adapter})`: `where("REQ-n")` lists code and test qualnames, `uncovered()` reflects them
 
 **Verification:**
-- [ ] `uv run pytest tests/adapters/test_traces.py -q`
+- [x] `uv run pytest tests/adapters/test_traces.py -q`
 
 **Dependencies:** Task 2 (and artifact-store)
 
@@ -132,9 +132,9 @@ lines) or to the definition on the same line (trailing comment); qualnames withi
 ---
 
 ## Checkpoint A: after Tasks 1–5
-- [ ] Acceptance criteria 1–5 and 11 covered by tests
-- [ ] All tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+- [x] Acceptance criteria 1–5 and 11 covered by tests
+- [x] All tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding (collected for the end of /build auto)
 
 ---
 
