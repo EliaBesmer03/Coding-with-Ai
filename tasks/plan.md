@@ -85,9 +85,11 @@ Tasks 1 and 2 are independent (parallel). Task 7 needs Tasks 3–5.
 - [ ] Task 7: Eval set and live report
 
 ### Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered (11 by the live eval)
-- [ ] Coverage of `src/aise/phases/requirements/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; next spec (`design`) written
+- [x] AC 1–10 covered by tests
+- [ ] AC 11: full green live eval (4/6 so far; 2 cases blocked by Gemini overload/quota)
+- [x] Coverage of `src/aise/phases/requirements/` ≥ 90 % (100 %)
+- [x] CAPABILITY-MAP updated
+- [ ] Next spec (`design`) written
 - [ ] Human review
 
 ## Risks and Mitigations
