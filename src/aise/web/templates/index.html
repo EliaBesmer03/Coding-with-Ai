@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="card">
+  <h1>Projects</h1>
+  {% if projects %}
+  <table class="projects">
+    <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    {% for project in projects %}
+      <tr>
+        <td>{{ project.name }}</td>
+        <td>{{ project.description }}</td>
+        <td>{{ project.created.strftime("%Y-%m-%d") }}</td>
+        <td><a class="button" href="/p/{{ project.slug }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No projects yet. Describe what you want to build below.</p>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>New project</h2>
+  <form method="post" action="/projects" class="stack">
+    <label>Name <input name="name" required maxlength="80" placeholder="Todo App"></label>
+    <label>What should it do? <textarea name="description" rows="4" maxlength="4000"
+      placeholder="A small todo list where I can add, complete and delete tasks."></textarea></label>
+    <button type="submit">Create project</button>
+  </form>
+</section>
+{% endblock %}

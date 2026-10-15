@@ -51,9 +51,9 @@ workspaces, create via `Workflow.create`), stand-in agents, CLI `aise serve [--p
 [--workspaces] [--stand-in]` bound to 127.0.0.1.
 
 **Acceptance criteria:**
-- [ ] `GET /` lists workspaces; `POST /projects` creates one (slug from name) and redirects; duplicate/invalid names give a readable `400`
-- [ ] Foreign `Host` or `Origin` → `403`; every response has CSP `default-src 'self'`, nosniff, no-referrer; a forced server error shows a message, no traceback
-- [ ] `aise serve --help` works; the app factory binds the stand-in agents when asked and shows the banner
+- [x] `GET /` lists workspaces; `POST /projects` creates one (slug from name) and redirects; duplicate/invalid names give a readable `400`
+- [x] Foreign `Host` or `Origin` → `403`; every response has CSP `default-src 'self'`, nosniff, no-referrer; a forced server error shows a message, no traceback
+- [x] `aise serve --help` works; the app factory binds the stand-in agents when asked and shows the banner
 
 **Verification:** `uv run pytest tests/web/test_app.py tests/web/test_security.py -q`
 
