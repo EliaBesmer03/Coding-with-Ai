@@ -23,3 +23,6 @@ htmlcov/
 
 # agent run logs
 logs/
+
+# per-project workspaces (own git repos; exported to showcases/)
+workspaces/
