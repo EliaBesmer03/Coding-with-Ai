@@ -1,13 +1,15 @@
 """P2: the design phase agent (see SPEC-design.md).
 
 Control flow is plain Python; four stage agents only produce parts of the design model:
-use cases → domain → behaviour → architecture → merge + IDs → render → save in one commit.
+use cases → domain → behaviour → architecture → merge + IDs → checks + critic → the earliest
+affected stage and every later one once more → render → save in one commit.
 No agent writes Mermaid.
 """
 
 from pydantic import BaseModel
 
 from aise.core import AgentSpec, ModelRole
+from aise.phases.design.checks import STAGES, Finding, Stage, check
 from aise.phases.design.ids import assign_design_ids, highest_design_ids
 from aise.phases.design.model import (
     DESIGN_FILE,
@@ -61,7 +63,8 @@ class ArchitectureOutput(BaseModel):
 
 StageOutput = UseCasesOutput | DomainOutput | BehaviourOutput | ArchitectureOutput
 
-STAGES: list[tuple[AgentSpec, type[StageOutput]]] = [
+# in the order of checks.STAGES
+STAGE_AGENTS: list[tuple[AgentSpec, type[StageOutput]]] = [
     (AgentSpec(name="design-usecases", prompt="design/usecases", role=ModelRole.REASONING),
      UseCasesOutput),
     (AgentSpec(name="design-domain", prompt="design/domain", role=ModelRole.REASONING),
@@ -71,15 +74,20 @@ STAGES: list[tuple[AgentSpec, type[StageOutput]]] = [
     (AgentSpec(name="design-architecture", prompt="design/architecture",
                role=ModelRole.REASONING), ArchitectureOutput),
 ]  # fmt: skip
+CRITIC = AgentSpec(name="design-critic", prompt="design/critic", role=ModelRole.REASONING)
+
+
+class CriticReview(BaseModel):
+    findings: list[Finding] = []
 
 
 class DesignAgent:
     phase = Phase.DESIGN
 
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
-        model = await self._pipeline(ctx, previous=None, instruction=None)
+        model, remaining = await self._pipeline(ctx, previous=None, instruction=None)
         commit = self._save(ctx, model, None, "Draft design")
-        return PhaseOutcome(summary=_summary(model), commit=commit)
+        return PhaseOutcome(summary=_summary(model) + _remaining(remaining), commit=commit)
 
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome:
         raise NotImplementedError  # Task 7
@@ -89,29 +97,31 @@ class DesignAgent:
 
     async def _pipeline(
         self, ctx: PhaseContext, previous: DesignModel | None, instruction: str | None
-    ) -> DesignModel:
-        requirements = ctx.workspace.requirements()
-        highest = highest_design_ids(ctx.workspace)
-        outputs: list[StageOutput] = []
-        for index, (spec, output_type) in enumerate(STAGES):
-            task = _task(requirements, _merge(outputs), previous, instruction)
-            output = await ctx.runner.run_structured(
-                spec, task, output_type, project_name=ctx.workspace.info.name
-            )
-            if index == 0:  # later stages refer to the final use case IDs
-                numbered = assign_design_ids(_merge([output]), previous, highest)
-                output = output.model_copy(update={"use_cases": numbered.use_cases})
-            outputs.append(output)
-        return self._finish(outputs, previous, highest)
+    ) -> tuple[DesignModel, list[Finding]]:
+        """Stages → checks + critic → affected stages once more → remaining check findings."""
+        run = _Run(ctx, ctx.workspace.requirements(), previous, instruction)
+        outputs = await run.stages([], 0, {})
+        model = run.finish(outputs)
 
-    def _finish(
-        self, outputs: list[StageOutput], previous: DesignModel | None, highest: dict[str, int]
-    ) -> DesignModel:
-        merged = _merge(outputs)
-        known = DesignModel(
-            use_cases=merged.use_cases, decisions=previous.decisions if previous else []
+        review_task = (
+            f"{_task(run.requirements, DesignModel(), None, None)}\n\n"
+            f"Design to review:\n{_design_json(model)}"
         )
-        return assign_design_ids(merged, known, highest)
+        review = await ctx.runner.run_structured(
+            CRITIC, review_task, CriticReview, project_name=ctx.workspace.info.name
+        )
+        findings = [*check(model, run.requirements), *review.findings]
+        feedback: dict[Stage, list[Finding]] = {}
+        for finding in findings:
+            if finding.stage is not None:
+                feedback.setdefault(finding.stage, []).append(finding)
+        if not feedback:
+            return model, findings
+
+        start = min(STAGES.index(stage) for stage in feedback)
+        outputs = await run.stages(outputs, start, feedback)
+        model = run.finish(outputs)
+        return model, check(model, run.requirements)
 
     def _save(
         self, ctx: PhaseContext, model: DesignModel, previous: DesignModel | None, reason: str
@@ -125,6 +135,80 @@ class DesignAgent:
             if stale and GENERATED.strip() in ctx.workspace.read(path):
                 changes.append(FileChange(path=path, content=None))
         return ctx.workspace.save(changes, ctx.author, reason)
+
+
+class _Run:
+    """One pass through the stages: shared inputs and the use case numbering."""
+
+    def __init__(
+        self,
+        ctx: PhaseContext,
+        requirements: RequirementsDoc,
+        previous: DesignModel | None,
+        instruction: str | None,
+    ) -> None:
+        self.ctx, self.requirements = ctx, requirements
+        self.previous, self.instruction = previous, instruction
+        self.highest = highest_design_ids(ctx.workspace)
+
+    async def stages(
+        self, outputs: list[StageOutput], start: int, feedback: dict[Stage, list[Finding]]
+    ) -> list[StageOutput]:
+        """Run the stages from `start` on; earlier outputs are kept, later ones redone with
+        their own output and findings as feedback."""
+        outputs = list(outputs)
+        for index in range(start, len(STAGE_AGENTS)):
+            spec, output_type = STAGE_AGENTS[index]
+            task = _task(
+                self.requirements, _merge(outputs[:index]), self.previous, self.instruction
+            )
+            if index < len(outputs):
+                task += _redo(outputs[index], feedback.get(STAGES[index], []))
+            output = await self.ctx.runner.run_structured(
+                spec, task, output_type, project_name=self.ctx.workspace.info.name
+            )
+            if index == 0:  # later stages refer to the final use case IDs
+                output = self._number_use_cases(output, outputs[0] if outputs else None)
+            outputs[index : index + 1] = [output]
+        return outputs
+
+    def _number_use_cases(self, output: StageOutput, before: StageOutput | None) -> StageOutput:
+        known = [*(self.previous.use_cases if self.previous else [])]
+        if isinstance(before, UseCasesOutput):
+            known += before.use_cases
+        numbered = assign_design_ids(_merge([output]), DesignModel(use_cases=known), self.highest)
+        return output.model_copy(update={"use_cases": numbered.use_cases})
+
+    def finish(self, outputs: list[StageOutput]) -> DesignModel:
+        merged = _merge(outputs)
+        known = DesignModel(
+            use_cases=merged.use_cases,
+            decisions=self.previous.decisions if self.previous else [],
+        )
+        return assign_design_ids(merged, known, self.highest)
+
+
+def _redo(output: StageOutput, findings: list[Finding]) -> str:
+    text = f"\n\nYour previous output:\n{output.model_dump_json(indent=1, exclude_defaults=True)}"
+    if not findings:
+        return text + (
+            "\n\nThe earlier stages were revised. Return your complete output again, updated to "
+            "stay consistent with the earlier stages."
+        )
+    lines = "\n".join(f"- {_describe(f)}: {f.message}" for f in findings)
+    return f"{text}\n\nFix these findings and return your complete improved output:\n{lines}"
+
+
+def _describe(finding: Finding) -> str:
+    return f"{finding.rule} ({finding.element})" if finding.element else finding.rule
+
+
+def _remaining(findings: list[Finding]) -> str:
+    if not findings:
+        return ""
+    noun = "issue" if len(findings) == 1 else "issues"
+    lines = "\n".join(f"- {_describe(f)}: {f.message}" for f in findings)
+    return f"\n{len(findings)} {noun} remaining after review:\n{lines}"
 
 
 def _merge(outputs: list[StageOutput]) -> DesignModel:
