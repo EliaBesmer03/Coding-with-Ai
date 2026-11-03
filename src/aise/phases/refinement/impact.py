@@ -101,7 +101,9 @@ def impact(
     )
     if not result.empty:
         later = list(Phase)[list(Phase).index(Phase.DESIGN) + 1 :]
-        result.stale_phases = [p for p in later if states[p].status is Status.APPROVED]
+        result.stale_phases = [
+            p for p in later if p in states and states[p].status is Status.APPROVED
+        ]
     return result
 
 

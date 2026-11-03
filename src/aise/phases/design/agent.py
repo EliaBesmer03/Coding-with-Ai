@@ -108,8 +108,8 @@ class DesignAgent:
         rest = model.model_copy(update={"decisions": []})
         task = (
             f"{_task(ctx.workspace.requirements(), DesignModel(), None, None)}\n\n"
-            f"Current design:\n{_design_json(rest)}\n\n"
-            f"Decision log:\n{_decision_log(model.decisions)}\n\n"
+            f"Current design:\n{design_json(rest)}\n\n"
+            f"Decision log:\n{decision_log(model.decisions)}\n\n"
             f"The developer asks:\n{message}"
         )
         result = await ctx.runner.run(DISCUSS, task, project_name=ctx.workspace.info.name)
@@ -125,7 +125,7 @@ class DesignAgent:
 
         review_task = (
             f"{_task(run.requirements, DesignModel(), None, None)}\n\n"
-            f"Design to review:\n{_design_json(model)}"
+            f"Design to review:\n{design_json(model)}"
         )
         review = await ctx.runner.run_structured(
             CRITIC, review_task, CriticReview, project_name=ctx.workspace.info.name
@@ -219,7 +219,7 @@ def _redo(output: StageOutput, findings: list[Finding]) -> str:
     return f"{text}\n\nFix these findings and return your complete improved output:\n{lines}"
 
 
-def _decision_log(decisions: list[Decision]) -> str:
+def decision_log(decisions: list[Decision]) -> str:
     if not decisions:
         return "(no decisions recorded)"
     entries = []
@@ -275,7 +275,7 @@ def _add_operations(model: DesignModel, added: list[AddedOperation]) -> None:
     model.classes = [classes[c.name] for c in model.classes]
 
 
-def _design_json(model: DesignModel) -> str:
+def design_json(model: DesignModel) -> str:
     return model.model_dump_json(indent=1, exclude_defaults=True)
 
 
@@ -289,12 +289,12 @@ def _task(
     if previous is not None:
         parts.append(
             "Current design (keep the names and IDs of everything that does not change):\n"
-            + _design_json(previous)
+            + design_json(previous)
         )
     if instruction:
         parts.append(f"Change requested by the developer:\n{instruction}")
     if so_far != DesignModel():
-        parts.append(f"Design from the earlier stages:\n{_design_json(so_far)}")
+        parts.append(f"Design from the earlier stages:\n{design_json(so_far)}")
     return "\n\n".join(parts)
 
 
