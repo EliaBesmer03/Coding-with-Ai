@@ -1,0 +1,279 @@
+"""Apply edit operations to a DesignModel. Pure: the input model is never changed.
+
+Each edit applies completely or not at all: it runs on a copy, and an edit that names
+something missing (or would duplicate a name) becomes an error instead of a partial change."""
+
+import re
+from collections.abc import Callable
+from typing import Any
+
+from pydantic import BaseModel
+
+from aise.phases.design.model import Decision, DesignClass, DesignModel, UseCase
+from aise.phases.refinement.edits import (
+    AddActor,
+    AddAttribute,
+    AddClass,
+    AddDecision,
+    AddOperation,
+    AddRelation,
+    AddUseCase,
+    Edit,
+    RemoveActor,
+    RemoveAttribute,
+    RemoveClass,
+    RemoveComponent,
+    RemoveDecision,
+    RemoveNode,
+    RemoveOperation,
+    RemoveRelation,
+    RemoveSequence,
+    RemoveUseCase,
+    RenameActor,
+    RenameClass,
+    RenameComponent,
+    SetComponent,
+    SetNode,
+    SetSequence,
+    UpdateAttribute,
+    UpdateClass,
+    UpdateDecision,
+    UpdateOperation,
+    UpdateUseCase,
+)
+
+
+class EditError(Exception):
+    """An edit that cannot be applied to the current model."""
+
+
+class Applied(BaseModel):
+    model: DesignModel
+    effects: list[str] = []  # what each successful edit did, for the developer
+    errors: list[str] = []  # edits that could not be applied (nothing of them was applied)
+
+
+def apply(model: DesignModel, edits: list[Edit], highest: dict[str, int] | None = None) -> Applied:
+    """`highest`: highest UC/D numbers ever used (from history), so new IDs are never reused."""
+    current = model.model_copy(deep=True)
+    effects: list[str] = []
+    errors: list[str] = []
+    counters = _counters(model, highest or {})
+    for edit in edits:
+        candidate = current.model_copy(deep=True)
+        try:
+            effects.append(_apply_one(candidate, edit, counters))
+        except EditError as exc:
+            errors.append(f"{edit.op}: {exc}")
+            continue
+        current = candidate
+    return Applied(model=current, effects=effects, errors=errors)
+
+
+def _counters(model: DesignModel, highest: dict[str, int]) -> dict[str, int]:
+    counters = dict(highest)
+    for prefix, ids in (
+        ("UC", [u.id for u in model.use_cases]),
+        ("D", [d.id for d in model.decisions]),
+    ):
+        for found in ids:
+            match = re.fullmatch(rf"{prefix}-([1-9][0-9]*)", found)
+            if match:
+                counters[prefix] = max(counters.get(prefix, 0), int(match[1]))
+    return counters
+
+
+def _find[T](items: list[T], key: Callable[[T], str], name: str, what: str) -> T:
+    for item in items:
+        if key(item) == name:
+            return item
+    raise EditError(f"there is no {what} '{name}'")
+
+
+def _absent[T](items: list[T], key: Callable[[T], str], name: str, what: str) -> None:
+    if any(key(item) == name for item in items):
+        raise EditError(f"a {what} '{name}' already exists")
+
+
+def _update(target: BaseModel, edit: BaseModel, fields: tuple[str, ...]) -> None:
+    for field in fields:
+        value: Any = getattr(edit, field)
+        if value is not None:
+            setattr(target, field, value)
+
+
+def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
+    match edit:
+        case AddActor(actor=actor):
+            _absent(model.actors, lambda a: a.name, actor.name, "actor")
+            model.actors.append(actor)
+            return f"added actor {actor.name}"
+        case RenameActor(old=old, new=new):
+            _absent(model.actors, lambda a: a.name, new, "actor")
+            _find(model.actors, lambda a: a.name, old, "actor").name = new
+            return f"renamed actor {old} → {new}"
+        case RemoveActor(name=name):
+            model.actors.remove(_find(model.actors, lambda a: a.name, name, "actor"))
+            return f"removed actor {name}"
+
+        case AddUseCase():
+            counters["UC"] = counters.get("UC", 0) + 1
+            use_case = UseCase(
+                id=f"UC-{counters['UC']}",
+                name=edit.name,
+                actors=edit.actors,
+                requirements=edit.requirements,
+                description=edit.description,
+            )
+            model.use_cases.append(use_case)
+            return f"added use case {use_case.id} ({use_case.name})"
+        case UpdateUseCase(id=use_case_id):
+            use_case = _find(model.use_cases, lambda u: u.id, use_case_id, "use case")
+            _update(use_case, edit, ("name", "actors", "requirements", "description"))
+            return f"updated use case {use_case_id}"
+        case RemoveUseCase(id=use_case_id):
+            use_case = _find(model.use_cases, lambda u: u.id, use_case_id, "use case")
+            model.use_cases.remove(use_case)
+            return f"removed use case {use_case_id} ({use_case.name})"
+
+        case AddClass(cls=cls):
+            _absent(model.classes, lambda c: c.name, cls.name, "class")
+            model.classes.append(cls)
+            return f"added class {cls.name}"
+        case RenameClass(old=old, new=new):
+            _absent(model.classes, lambda c: c.name, new, "class")
+            _find(model.classes, lambda c: c.name, old, "class").name = new
+            return f"renamed class {old} → {new}"
+        case UpdateClass(name=name):
+            cls = _class(model, name)
+            _update(cls, edit, ("stereotype", "description", "requirements"))
+            return f"updated class {name}"
+        case RemoveClass(name=name):
+            model.classes.remove(_class(model, name))
+            return f"removed class {name}"
+
+        case AddAttribute(class_name=class_name, attribute=attribute):
+            cls = _class(model, class_name)
+            _absent(cls.attributes, lambda a: a.name, attribute.name, f"attribute of {class_name}")
+            cls.attributes.append(attribute)
+            return f"added attribute {class_name}.{attribute.name}"
+        case UpdateAttribute(class_name=class_name, name=name, attribute=attribute):
+            cls = _class(model, class_name)
+            old_attr = _find(cls.attributes, lambda a: a.name, name, f"attribute {class_name}.")
+            if attribute.name != name:
+                _absent(cls.attributes, lambda a: a.name, attribute.name, "attribute")
+            cls.attributes[cls.attributes.index(old_attr)] = attribute
+            return f"updated attribute {class_name}.{name}"
+        case RemoveAttribute(class_name=class_name, name=name):
+            cls = _class(model, class_name)
+            cls.attributes.remove(_find(cls.attributes, lambda a: a.name, name, "attribute"))
+            return f"removed attribute {class_name}.{name}"
+
+        case AddOperation(class_name=class_name, operation=operation):
+            cls = _class(model, class_name)
+            _absent(cls.operations, lambda o: o.name, operation.name, f"operation of {class_name}")
+            cls.operations.append(operation)
+            return f"added operation {class_name}.{operation.name}()"
+        case UpdateOperation(class_name=class_name, name=name, operation=operation):
+            cls = _class(model, class_name)
+            old_op = _find(cls.operations, lambda o: o.name, name, f"operation {class_name}.")
+            if operation.name != name:
+                _absent(cls.operations, lambda o: o.name, operation.name, "operation")
+            cls.operations[cls.operations.index(old_op)] = operation
+            return f"updated operation {class_name}.{name}()"
+        case RemoveOperation(class_name=class_name, name=name):
+            cls = _class(model, class_name)
+            cls.operations.remove(_find(cls.operations, lambda o: o.name, name, "operation"))
+            return f"removed operation {class_name}.{name}()"
+
+        case AddRelation(relation=relation):
+            for end in (relation.source, relation.target):
+                _class(model, end)
+            if relation in model.relations:
+                raise EditError("this relation already exists")
+            model.relations.append(relation)
+            return f"added {relation.kind} {relation.source} → {relation.target}"
+        case RemoveRelation(source=source, target=target, kind=kind):
+            found = [
+                r for r in model.relations
+                if (r.source, r.target, r.kind) == (source, target, kind)
+            ]  # fmt: skip
+            if not found:
+                raise EditError(f"there is no {kind} {source} → {target}")
+            model.relations = [r for r in model.relations if r not in found]
+            return f"removed {kind} {source} → {target}"
+
+        case SetSequence(sequence=sequence):
+            sequence = sequence.model_copy(
+                update={"use_case": _use_case_id(model, sequence.use_case)}
+            )
+            existing = [s for s in model.sequences if s.name == sequence.name]
+            if existing:
+                model.sequences[model.sequences.index(existing[0])] = sequence
+                return f"replaced sequence {sequence.name}"
+            model.sequences.append(sequence)
+            return f"added sequence {sequence.name}"
+        case RemoveSequence(name=name):
+            model.sequences.remove(_find(model.sequences, lambda s: s.name, name, "sequence"))
+            return f"removed sequence {name}"
+
+        case SetComponent(component=component):
+            existing_c = [c for c in model.components if c.name == component.name]
+            if existing_c:
+                model.components[model.components.index(existing_c[0])] = component
+                return f"replaced component {component.name}"
+            model.components.append(component)
+            return f"added component {component.name}"
+        case RenameComponent(old=old, new=new):
+            _absent(model.components, lambda c: c.name, new, "component")
+            _find(model.components, lambda c: c.name, old, "component").name = new
+            return f"renamed component {old} → {new}"
+        case RemoveComponent(name=name):
+            model.components.remove(_find(model.components, lambda c: c.name, name, "component"))
+            return f"removed component {name}"
+
+        case SetNode(node=node):
+            existing_n = [n for n in model.nodes if n.name == node.name]
+            if existing_n:
+                model.nodes[model.nodes.index(existing_n[0])] = node
+                return f"replaced node {node.name}"
+            model.nodes.append(node)
+            return f"added node {node.name}"
+        case RemoveNode(name=name):
+            model.nodes.remove(_find(model.nodes, lambda n: n.name, name, "node"))
+            return f"removed node {name}"
+
+        case AddDecision():
+            counters["D"] = counters.get("D", 0) + 1
+            fields = edit.model_dump(exclude={"op"})
+            decision = Decision(id=f"D-{counters['D']}", **fields)
+            model.decisions.append(decision)
+            return f"recorded decision {decision.id} ({decision.title})"
+        case UpdateDecision(id=decision_id):
+            decision = _find(model.decisions, lambda d: d.id, decision_id, "decision")
+            _update(
+                decision,
+                edit,
+                ("title", "context", "decision", "alternatives", "consequences", "elements",
+                 "requirements"),
+            )  # fmt: skip
+            return f"updated decision {decision_id}"
+        case RemoveDecision(id=decision_id):
+            decision = _find(model.decisions, lambda d: d.id, decision_id, "decision")
+            model.decisions.remove(decision)
+            return f"removed decision {decision_id} ({decision.title})"
+    raise EditError(f"unknown edit {edit.op}")  # pragma: no cover - the union is exhaustive
+
+
+def _class(model: DesignModel, name: str) -> DesignClass:
+    return _find(model.classes, lambda c: c.name, name, "class")
+
+
+def _use_case_id(model: DesignModel, reference: str) -> str:
+    """A UC-n, or the name of a use case (one added in the same change has no known ID yet)."""
+    if any(u.id == reference for u in model.use_cases):
+        return reference
+    named = [u.id for u in model.use_cases if u.name == reference]
+    if len(named) == 1:
+        return named[0]
+    raise EditError(f"there is no use case '{reference}'")
