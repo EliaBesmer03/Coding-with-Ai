@@ -64,12 +64,7 @@ def orchestrator_agent(workflow: "Workflow", actions: list[str]) -> AgentSpec:
         return "\n".join(lines)
 
     async def ask_phase(args: _AskArgs) -> str:
-        agent = workflow.agents[args.phase]
-        reply = await agent.discuss(workflow._context(args.phase), args.message)
-        author = workflow.developer.name
-        workflow.conversations.append(args.phase, "user", args.message, author=author)
-        workflow.conversations.append(args.phase, "assistant", reply, author=f"{args.phase}-agent")
-        return reply
+        return await workflow._ask(args.phase, args.message)
 
     async def change_phase(args: _ChangeArgs) -> str:
         outcome = await workflow._revise(args.phase, args.instruction)

@@ -233,6 +233,13 @@ class Workflow:
             self._store_proposal(phase, remaining if remaining.options else None, "accepted")
             return outcome
 
+    async def ask(self, phase: Phase, message: str) -> str:
+        """The developer asks a phase agent directly (e.g. about a diagram element)."""
+        async with self._operation():
+            reply = await self._ask(phase, message)
+            self._persist(SYSTEM_AUTHOR, f"Question to the {phase} agent")
+            return reply
+
     async def review(self, phase: Phase) -> PhaseOutcome:
         """The developer asks the phase agent to review its artefacts (UI action)."""
         async with self._operation():
@@ -378,6 +385,13 @@ class Workflow:
             if phase is not None:
                 grouped.setdefault(phase, []).append(path)
         return grouped
+
+    async def _ask(self, phase: Phase, message: str) -> str:
+        """Ask a phase agent; it changes nothing. Both sides go into the phase conversation."""
+        reply = await self.agents[phase].discuss(self._context(phase), message)
+        self.conversations.append(phase, "user", message, author=self.developer.name)
+        self.conversations.append(phase, "assistant", reply, author=f"{phase}-agent")
+        return reply
 
     def _pending(self, phase: Phase) -> Proposal:
         proposal = load_proposal(self.workspace, phase)

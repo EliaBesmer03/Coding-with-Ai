@@ -101,3 +101,7 @@ pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
 .proposal-option h4 { margin: 0 0 .3rem; }
 .impact { white-space: pre-wrap; font-size: .85rem; background: var(--panel, transparent); }
 .tab-actions { display: flex; justify-content: flex-end; margin-bottom: .5rem; }
+.commentable { cursor: pointer; }
+.commentable:hover { opacity: .75; }
+.comment-box { position: sticky; top: .5rem; z-index: 5; background: var(--bg, #fff); border: 1px solid var(--line); border-radius: 6px; padding: .6rem .8rem; margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.comment-box textarea { width: 100%; }
