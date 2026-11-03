@@ -68,7 +68,7 @@ Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exi
 - [x] Task 1: Proposal storage and models
 - [x] Task 2: Proposals in the workflow
 - [x] Task 3: Edit operations and apply
-- [ ] Task 4: Rename propagation and cascades
+- [x] Task 4: Rename propagation and cascades
 - [ ] Task 5: New checks and element index
 - [ ] Task 6: Impact of a change
 

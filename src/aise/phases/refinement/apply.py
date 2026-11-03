@@ -111,9 +111,15 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
         case RenameActor(old=old, new=new):
             _absent(model.actors, lambda a: a.name, new, "actor")
             _find(model.actors, lambda a: a.name, old, "actor").name = new
+            for use_case in model.use_cases:
+                use_case.actors = [new if a == old else a for a in use_case.actors]
+            _rename_participant(model, old, new)
+            _rename_address(model, "actor", old, new)
             return f"renamed actor {old} → {new}"
         case RemoveActor(name=name):
             model.actors.remove(_find(model.actors, lambda a: a.name, name, "actor"))
+            for use_case in model.use_cases:
+                use_case.actors = [a for a in use_case.actors if a != name]
             return f"removed actor {name}"
 
         case AddUseCase():
@@ -143,6 +149,7 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
         case RenameClass(old=old, new=new):
             _absent(model.classes, lambda c: c.name, new, "class")
             _find(model.classes, lambda c: c.name, old, "class").name = new
+            _rename_class_references(model, old, new)
             return f"renamed class {old} → {new}"
         case UpdateClass(name=name):
             cls = _class(model, name)
@@ -150,6 +157,9 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
             return f"updated class {name}"
         case RemoveClass(name=name):
             model.classes.remove(_class(model, name))
+            model.relations = [r for r in model.relations if name not in (r.source, r.target)]
+            for component in model.components:
+                component.classes = [c for c in component.classes if c != name]
             return f"removed class {name}"
 
         case AddAttribute(class_name=class_name, attribute=attribute):
@@ -180,6 +190,8 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
             if operation.name != name:
                 _absent(cls.operations, lambda o: o.name, operation.name, "operation")
             cls.operations[cls.operations.index(old_op)] = operation
+            if operation.name != name:
+                _rename_calls(model, class_name, name, operation.name)
             return f"updated operation {class_name}.{name}()"
         case RemoveOperation(class_name=class_name, name=name):
             cls = _class(model, class_name)
@@ -227,9 +239,19 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
         case RenameComponent(old=old, new=new):
             _absent(model.components, lambda c: c.name, new, "component")
             _find(model.components, lambda c: c.name, old, "component").name = new
+            for component in model.components:
+                component.depends_on = [new if d == old else d for d in component.depends_on]
+            for node in model.nodes:
+                node.hosts = [new if h == old else h for h in node.hosts]
+            _rename_participant(model, old, new)
+            _rename_address(model, "component", old, new)
             return f"renamed component {old} → {new}"
         case RemoveComponent(name=name):
             model.components.remove(_find(model.components, lambda c: c.name, name, "component"))
+            for component in model.components:
+                component.depends_on = [d for d in component.depends_on if d != name]
+            for node in model.nodes:
+                node.hosts = [h for h in node.hosts if h != name]
             return f"removed component {name}"
 
         case SetNode(node=node):
@@ -241,6 +263,8 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
             return f"added node {node.name}"
         case RemoveNode(name=name):
             model.nodes.remove(_find(model.nodes, lambda n: n.name, name, "node"))
+            for node in model.nodes:
+                node.connects_to = [link for link in node.connects_to if link.node != name]
             return f"removed node {name}"
 
         case AddDecision():
@@ -263,6 +287,57 @@ def _apply_one(model: DesignModel, edit: Edit, counters: dict[str, int]) -> str:
             model.decisions.remove(decision)
             return f"removed decision {decision_id} ({decision.title})"
     raise EditError(f"unknown edit {edit.op}")  # pragma: no cover - the union is exhaustive
+
+
+def _rename_participant(model: DesignModel, old: str, new: str) -> None:
+    """Sequence participants and step ends (actors, classes and components can take part)."""
+    for sequence in model.sequences:
+        sequence.participants = [new if p == old else p for p in sequence.participants]
+        for step in sequence.steps:
+            step.source = new if step.source == old else step.source
+            step.target = new if step.target == old else step.target
+
+
+def _rename_address(model: DesignModel, kind: str, old: str, new: str) -> None:
+    """Element addresses in decisions, e.g. class:Task → class:TodoItem."""
+    for decision in model.decisions:
+        decision.elements = [
+            f"{kind}:{new}" if e == f"{kind}:{old}" else e for e in decision.elements
+        ]
+
+
+def _rename_class_references(model: DesignModel, old: str, new: str) -> None:
+    word = re.compile(rf"\b{re.escape(old)}\b")
+    for relation in model.relations:
+        relation.source = new if relation.source == old else relation.source
+        relation.target = new if relation.target == old else relation.target
+    _rename_participant(model, old, new)
+    for sequence in model.sequences:  # constructor calls: Task(title) → TodoItem(title)
+        for step in sequence.steps:
+            if step.target == new and step.kind in ("call", "async"):
+                step.message = re.sub(
+                    rf"^(\s*){re.escape(old)}(\s*\()", rf"\g<1>{new}\2", step.message
+                )
+    for component in model.components:
+        component.classes = [new if c == old else c for c in component.classes]
+    _rename_address(model, "class", old, new)
+    for cls in model.classes:  # types: list[Task] → list[TodoItem]
+        for attribute in cls.attributes:
+            attribute.type = word.sub(new, attribute.type)
+        for operation in cls.operations:
+            for parameter in operation.parameters:
+                parameter.type = word.sub(new, parameter.type)
+            if operation.returns:
+                operation.returns = word.sub(new, operation.returns)
+
+
+def _rename_calls(model: DesignModel, class_name: str, old: str, new: str) -> None:
+    """Calls to a renamed operation of `class_name`: complete(task_id) → finish(task_id)."""
+    call = re.compile(rf"^(\s*){re.escape(old)}(\s*\()")
+    for sequence in model.sequences:
+        for step in sequence.steps:
+            if step.target == class_name and step.kind in ("call", "async"):
+                step.message = call.sub(rf"\g<1>{new}\2", step.message)
 
 
 def _class(model: DesignModel, name: str) -> DesignClass:
