@@ -9,6 +9,9 @@ from aise.store.errors import ArtifactFormatError, NothingToCommitError
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.projects import Project, ProjectError, ProjectRegistry
+from aise.web.routes.proposals import proposal_context
+from aise.web.views import rail
+from aise.workflow import Phase
 
 router = APIRouter(prefix="/p/{slug}")
 FILE_GROUPS = (
@@ -51,6 +54,8 @@ async def diagrams_tab(request: Request, slug: str) -> Response:
         decisions=model.decisions if model else [],
         model_problem=problem,
         is_trace_link=is_trace_link,
+        can_self_review=next(v for v in rail(project) if v.phase is Phase.DESIGN).can_self_review,
+        **proposal_context(project, Phase.DESIGN),
     )
 
 

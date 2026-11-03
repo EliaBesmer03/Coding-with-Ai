@@ -1,0 +1,22 @@
+{% if not proposal %}<p class="muted">No proposal is waiting.</p>{% else %}
+<section class="proposal" id="proposal-{{ phase }}">
+  <h3>Proposal for {{ phase }}</h3>
+  <p class="small muted">Nothing is changed until you accept an option.
+    <button class="secondary" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/discard" hx-target="#rail">Discard all</button></p>
+  {% for index, option, views in options %}
+  <article class="proposal-option">
+    <h4>{{ option.title }}</h4>
+    {% if option.explanation %}<p>{{ option.explanation }}</p>{% endif %}
+    <pre class="impact">{{ option.impact_text }}</pre>
+    {% for path in views %}
+    <section class="diff-block">
+      <h5><code>{{ path }}</code></h5>
+      <div class="diff" data-path="{{ path }}" data-before="/p/{{ project.slug }}/phases/{{ phase }}/proposal/{{ index }}/before/{{ path }}" data-after="/p/{{ project.slug }}/phases/{{ phase }}/proposal/{{ index }}/after/{{ path }}"></div>
+    </section>
+    {% else %}<p class="small warn">This option no longer applies to the current design.</p>
+    {% endfor %}
+    <button class="approve" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/accept/{{ index }}" hx-target="#rail">Accept</button>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}

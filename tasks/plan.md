@@ -85,7 +85,7 @@ Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exi
 - [ ] Review with human before continuing
 
 ### Phase 3: Web and evaluation
-- [ ] Task 9: Proposal panel and review button
+- [x] Task 9: Proposal panel and review button
 - [ ] Task 10: Click-to-comment on diagram elements
 - [ ] Task 11: Live eval
 
