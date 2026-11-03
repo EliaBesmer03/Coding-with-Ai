@@ -8,7 +8,7 @@ design refinement, code generation, testing, deployment and maintenance (P1–P7
 
 | Module id | Responsibility | Depends on | Spec |
 |---|---|---|---|
-| `agent-core` | LLM client (LiteLLM, provider fallback), agent loop with tool calling, tool registry, prompt loading, agent event stream | — | [SPEC-agent-core.md](SPEC-agent-core.md) · **done** (cloud check pending keys) |
+| `agent-core` | LLM client (LiteLLM, provider fallback), agent loop with tool calling, tool registry, prompt loading, agent event stream | — | [SPEC-agent-core.md](SPEC-agent-core.md) · **done** (cloud check: Gemini free tier; course keys later) |
 | `artifact-store` | Project workspace on disk, artefact model (requirements, diagrams, code, tests, deployment), git versioning, traceability IDs (REQ → diagram element → code → test) | — | [SPEC-artifact-store.md](SPEC-artifact-store.md) · **done** |
 | `python-adapter` | `LanguageAdapter` interface + Python implementation: structure extraction via `ast`, pytest run + result parsing, Dockerfile template | — | [SPEC-python-adapter.md](SPEC-python-adapter.md) · **done** |
 | `workflow` | Phase state machine P1–P7, approval gates (draft → in review → approved), routes requests to the responsible agents | agent-core, artifact-store | [SPEC-workflow.md](SPEC-workflow.md) · **done** |
