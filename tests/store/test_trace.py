@@ -166,3 +166,12 @@ def test_files_lists_present_artefacts_by_kind(tmp_path: Path) -> None:
         "design/use-case.mmd",
     ]
     assert ws.files(ArtifactKind.REQUIREMENTS) == ["requirements.md"]
+
+
+def test_design_model_json_is_not_scanned_for_mermaid_tags(tmp_path: Path) -> None:
+    model = "{\n%% @trace Ghost -> REQ-9\n}\n"
+    ws = traced_workspace(tmp_path, {"design/design.json": model})
+    index = ws.trace_index()
+    assert "design/design.json" in ws.files(ArtifactKind.DIAGRAM)
+    assert all(ref.path != "design/design.json" for ref in index.refs)
+    assert all(issue.path != "design/design.json" for issue in index.issues)

@@ -138,6 +138,8 @@ class Workspace:
         refs: list[TraceRef] = []
         issues: list[TraceIssue] = []
         for path in self.files(ArtifactKind.DIAGRAM):
+            if not path.endswith(".mmd"):
+                continue  # design/design.json: the model; its views carry the tags
             diagram, problems = diagram_refs(path, self.read(path))
             refs += diagram
             issues += problems

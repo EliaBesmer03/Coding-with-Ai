@@ -11,6 +11,7 @@ from aise.store.errors import UnsafePathError
 from aise.store.models import ArtifactKind
 
 _TREES = {"src": ArtifactKind.CODE, "tests": ArtifactKind.TEST, "deploy": ArtifactKind.DEPLOYMENT}
+DESIGN_MODEL = "design/design.json"  # structured design (P2); the .mmd views are generated
 _FILES = {
     "requirements.md": ArtifactKind.REQUIREMENTS,
     "README.md": ArtifactKind.DOC,
@@ -28,13 +29,18 @@ def classify(path: str) -> ArtifactKind:
 
     if len(parts) == 1 and parts[0] in _FILES:
         return _FILES[parts[0]]
-    if len(parts) == 2 and parts[0] == "design" and parts[1].endswith(".mmd"):
+    if (
+        len(parts) == 2
+        and parts[0] == "design"
+        and (parts[1].endswith(".mmd") or parts[1] == DESIGN_MODEL.removeprefix("design/"))
+    ):
         return ArtifactKind.DIAGRAM
     if len(parts) >= 2 and parts[0] in _TREES:
         return _TREES[parts[0]]
     raise UnsafePathError(
         f"'{path}' is outside the allowed artefact paths "
-        "(requirements.md, README.md, pyproject.toml, design/*.mmd, src/, tests/, deploy/)"
+        "(requirements.md, README.md, pyproject.toml, design/*.mmd, design/design.json, "
+        "src/, tests/, deploy/)"
     )
 
 

@@ -13,8 +13,8 @@ changes. Default tests use `ScriptedLLM`; live runs only with `-m live`.
 the design phase for stale/drift); other JSON files in `design/` stay rejected. Spec updated.
 
 **Acceptance criteria:**
-- [ ] `save` accepts `design/design.json`; `kind_of` → `DIAGRAM`
-- [ ] `design/other.json`, `design/sub/design.json` stay rejected
+- [x] `save` accepts `design/design.json`; `kind_of` → `DIAGRAM`
+- [x] `design/other.json`, `design/sub/design.json` stay rejected
 
 **Verification:** `uv run pytest tests/store -q`
 
