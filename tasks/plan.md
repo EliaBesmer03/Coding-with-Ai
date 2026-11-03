@@ -78,11 +78,11 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 
 ### Phase 3: Integration and evaluation
 - [x] Task 8: Workflow, trace and web integration
-- [ ] Task 9: Live eval
+- [x] Task 9: Live eval
 
 ### Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered (11 by the live eval)
-- [ ] Coverage of `src/aise/phases/design/` ≥ 90 %
+- [x] All 11 acceptance criteria covered (11 by the live eval, 3/3 on 2026-11-03)
+- [x] Coverage of `src/aise/phases/design/` ≥ 90 % (99 %)
 - [ ] CAPABILITY-MAP updated; next spec (`design-refinement`) written
 - [ ] Human review
 

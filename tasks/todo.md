@@ -175,7 +175,7 @@ cases, sequences, decisions, findings after review, calls, time → `docs/eval/d
 Ask before running (free-tier quota).
 
 **Acceptance criteria:**
-- [ ] AC 11: no error findings after review for the three cases (or documented failures)
+- [x] AC 11: no error findings after review for the three cases (or documented failures) — 3/3, docs/eval/design-2026-11-03-gemini-gemini-3-flash-preview.md
 - [x] Report written before asserting; `AISE_EVAL_CASES` filter works
 - [x] Coverage of `src/aise/phases/design/` ≥ 90 % in the default run (99 %)
 
@@ -187,7 +187,7 @@ Ask before running (free-tier quota).
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered
-- [ ] Coverage `src/aise/phases/design/` ≥ 90 %
+- [x] All 11 acceptance criteria covered
+- [x] Coverage `src/aise/phases/design/` ≥ 90 %
 - [ ] CAPABILITY-MAP updated; `design-refinement` spec written
 - [ ] Human review
