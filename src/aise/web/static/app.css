@@ -65,6 +65,10 @@ table.projects td, table.projects th { text-align: left; padding: .4rem; border-
 .req-text { white-space: pre-wrap; margin: .4rem 0; }
 .acceptance { margin: .3rem 0 0 1.1rem; padding: 0; }
 .diagram { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 6px; padding: .6rem; }
+.decisions h3 { margin: 1.2rem 0 .5rem; }
+.decision { border-left: 3px solid var(--line); padding: .2rem .8rem; margin-bottom: .8rem; }
+.decision h4 { margin: 0 0 .3rem; }
+.decision p, .decision ul { margin: .2rem 0; }
 .diagram figcaption { font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
 pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
 .file-list { list-style: none; padding: 0; font-family: ui-monospace, monospace; font-size: .88rem; }

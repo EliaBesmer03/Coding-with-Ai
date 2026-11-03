@@ -155,9 +155,9 @@ Diagrams tab lists decisions (title, decision, alternatives, elements as trace l
 lists code, tests, deployment as stand-ins.
 
 **Acceptance criteria:**
-- [ ] AC 9–10: workflow integration test; Diagrams tab shows decisions; banner updated
-- [ ] HTTP story: requirements approved → design started (scripted) → five views listed → approve
-- [ ] Decision text is escaped
+- [x] AC 9–10: workflow integration test; Diagrams tab shows decisions; banner updated
+- [x] HTTP story: requirements approved → design started (scripted) → five views listed → approve
+- [x] Decision text is escaped
 
 **Verification:** `uv run pytest tests/phases/design tests/web -q`
 

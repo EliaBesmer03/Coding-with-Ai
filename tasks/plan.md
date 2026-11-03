@@ -77,7 +77,7 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 - [ ] Review with human before continuing
 
 ### Phase 3: Integration and evaluation
-- [ ] Task 8: Workflow, trace and web integration
+- [x] Task 8: Workflow, trace and web integration
 - [ ] Task 9: Live eval
 
 ### Checkpoint C: module complete
