@@ -14,7 +14,9 @@ def test_every_response_carries_the_security_headers(client: TestClient) -> None
     assert "script-src 'self'" in csp
     assert "frame-ancestors 'none'" in csp
     assert response.headers["x-content-type-options"] == "nosniff"
-    assert response.headers["referrer-policy"] == "no-referrer"
+    # same-origin: the browser sends the real Origin for plain form posts (no-referrer made it
+    # "null" and broke "Create project"); nothing is sent to other sites
+    assert response.headers["referrer-policy"] == "same-origin"
 
 
 def test_htmx_eval_is_disabled(client: TestClient) -> None:
@@ -83,3 +85,20 @@ def test_project_descriptions_are_escaped(client: TestClient) -> None:
 
     assert "<script>alert(1)</script>" not in page
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
+
+
+def test_a_null_origin_falls_back_to_the_referer(tmp_path: Path) -> None:
+    """Browsers send `Origin: null` for form posts under some referrer policies."""
+    with make_client(make_settings(tmp_path)) as plain:
+        plain.headers.pop("Origin")
+        with_referer = plain.post(
+            "/projects",
+            data={"name": "x", "description": "y"},
+            headers={"Origin": "null", "Referer": f"{ORIGIN}/"},
+        )
+        without = plain.post(
+            "/projects", data={"name": "z", "description": "y"}, headers={"Origin": "null"}
+        )
+
+    assert with_referer.status_code == 303
+    assert without.status_code == 403

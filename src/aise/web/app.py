@@ -25,7 +25,9 @@ SECURITY_HEADERS = {
         "frame-ancestors 'none'; form-action 'self'"
     ),
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    # same-origin, not no-referrer: under no-referrer browsers send `Origin: null` for plain
+    # form posts ("Create project"), which the same-origin check must then refuse
+    "Referrer-Policy": "same-origin",
 }
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -123,7 +125,8 @@ class LocalOnlyMiddleware(BaseHTTPMiddleware):
         return response
 
     def _same_origin(self, request: Request) -> bool:
-        source = request.headers.get("origin") or request.headers.get("referer")
+        origin = request.headers.get("origin")
+        source = (origin if origin != "null" else None) or request.headers.get("referer")
         if not source:
             return False
         parts = urlsplit(source)
