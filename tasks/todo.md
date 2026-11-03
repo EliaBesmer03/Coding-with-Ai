@@ -110,9 +110,9 @@ relations and component memberships only; references elsewhere stay and become f
 the phases that become stale on accept; `Impact.text()` for the proposal.
 
 **Acceptance criteria:**
-- [ ] A rename is reported as renamed (not removed + added) and lists every changed view
-- [ ] Requirements of changed use cases and classes are listed; approved later phases are listed as becoming stale
-- [ ] No change → empty impact
+- [x] A rename is reported as renamed (not removed + added) and lists every changed view
+- [x] Requirements of changed use cases and classes are listed; approved later phases are listed as becoming stale
+- [x] No change → empty impact
 
 **Verification:** `uv run pytest tests/phases/refinement/test_impact.py -q`
 
@@ -122,7 +122,7 @@ the phases that become stale on accept; `Impact.text()` for the proposal.
 ---
 
 ## Checkpoint A: after Tasks 1–6
-- [ ] AC 1, 2, 3, 8 and the check part of 9 covered; all tests pass, `ruff` + `mypy` clean
+- [x] AC 1, 2, 3, 8 and the check part of 9 covered; all tests pass, `ruff` + `mypy` clean
 - [ ] Review with human before proceeding
 
 ---
