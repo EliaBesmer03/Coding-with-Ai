@@ -47,6 +47,7 @@ class PhaseState(BaseModel):
     drift_suspected: ChangeReason | None = None
     last_error: str | None = None
     questions: list[str] = []
+    proposal_id: str | None = None  # a proposal waits for the developer's accept/discard
 
 
 States = dict[Phase, PhaseState]
@@ -104,6 +105,8 @@ def can_revise(states: States, phase: Phase) -> str | None:
 
 
 def can_approve(states: States, phase: Phase) -> str | None:
+    if states[phase].proposal_id is not None:
+        return f"{phase} has a pending proposal; accept or discard it first"
     status = states[phase].status
     if status not in (Status.IN_REVIEW, Status.STALE):
         return f"{phase} can only be approved when it is in review (it is {status})"

@@ -38,9 +38,9 @@ proposal is pending. Orchestrator: `change_phase` reports "proposal ready, waiti
 developer"; no accept/discard tool. Spec updated.
 
 **Acceptance criteria:**
-- [ ] AC 8: approve refused while a proposal is pending; the orchestrator has no accept/discard tool
-- [ ] Accept commits through the agent and marks approved later phases stale; discard changes no artefact
-- [ ] The pending proposal survives `Workflow.open`; an agent without `accept` makes accept fail with a clear error
+- [x] AC 8: approve refused while a proposal is pending; the orchestrator has no accept/discard tool
+- [x] Accept commits through the agent and marks approved later phases stale; discard changes no artefact
+- [x] The pending proposal survives `Workflow.open`; an agent without `accept` makes accept fail with a clear error
 
 **Verification:** `uv run pytest tests/workflow -q`
 

@@ -2,7 +2,9 @@
 
 from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
 from aise.workflow.phases import Phase, PhaseState, Status
+from aise.workflow.proposals import Proposal, ProposalOption, new_proposal
 from aise.workflow.workflow import (
+    AcceptsProposals,
     PhaseAgent,
     PhaseContext,
     PhaseFailedError,
@@ -13,6 +15,7 @@ from aise.workflow.workflow import (
 )
 
 __all__ = [
+    "AcceptsProposals",
     "GateError",
     "Phase",
     "PhaseAgent",
@@ -20,10 +23,13 @@ __all__ = [
     "PhaseFailedError",
     "PhaseOutcome",
     "PhaseState",
+    "Proposal",
+    "ProposalOption",
     "Status",
     "Workflow",
     "WorkflowBusyError",
     "WorkflowError",
     "WorkflowEvent",
     "WorkflowStatus",
+    "new_proposal",
 ]

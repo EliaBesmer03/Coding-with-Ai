@@ -33,11 +33,14 @@ def persist(
     conversations: Conversations,
     author: Author,
     reason: str,
+    extra: list[FileChange] | None = None,
 ) -> Commit | None:
-    """Commit the state and pending conversation lines together; None if nothing changed."""
+    """Commit the state, pending conversation lines and `extra` system files (proposals)
+    together; None if nothing changed."""
     changes = [
         FileChange(path=STATE_FILE, content=state.model_dump_json(indent=2) + "\n"),
         *conversations.pending_changes(),
+        *(extra or []),
     ]
     try:
         commit = workspace.save_system(changes, author, reason)

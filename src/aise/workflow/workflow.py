@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
@@ -38,6 +38,13 @@ from aise.workflow.phases import (
     can_start,
     phase_of,
 )
+from aise.workflow.proposals import (
+    Proposal,
+    discard_change,
+    load_proposal,
+    proposal_change,
+    proposal_file,
+)
 from aise.workflow.state import load_state, persist
 
 SYSTEM_AUTHOR = Author(kind="agent", name="aise")
@@ -63,6 +70,7 @@ class PhaseOutcome(BaseModel):
     summary: str  # shown to the developer: what was produced and why
     commit: Commit | None = None
     questions: list[str] = []  # non-empty → the phase waits for the developer's answers
+    proposal: Proposal | None = None  # a change prepared but not committed; developer decides
 
 
 class PhaseAgent(Protocol):
@@ -73,7 +81,14 @@ class PhaseAgent(Protocol):
     async def discuss(self, ctx: PhaseContext, message: str) -> str: ...
 
 
-EventKind = Literal["phase", "agent", "commit", "stale", "error"]
+@runtime_checkable
+class AcceptsProposals(Protocol):
+    """Phase agents whose revisions are proposals implement this too."""
+
+    async def accept(self, ctx: PhaseContext, proposal: Proposal, option: int) -> PhaseOutcome: ...
+
+
+EventKind = Literal["phase", "agent", "commit", "stale", "error", "proposal"]
 
 
 class WorkflowEvent(BaseModel):
@@ -153,6 +168,10 @@ class Workflow:
         phases = {p: s.model_copy(deep=True) for p, s in self.state.phases.items()}
         return WorkflowStatus(phases=phases, busy=self._lock.locked())
 
+    def proposal(self, phase: Phase) -> Proposal | None:
+        """The proposal waiting for the developer, if any."""
+        return load_proposal(self.workspace, phase)
+
     def subscribe(self, sink: EventSink) -> Callable[[], None]:
         self._sinks.append(sink)
         return lambda: self._sinks.remove(sink)
@@ -184,6 +203,36 @@ class Workflow:
             assert commit is not None  # the status always changes
             self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
             return commit
+
+    async def accept_proposal(self, phase: Phase, option: int) -> PhaseOutcome:
+        """Only the developer accepts (UI action); never exposed to the orchestrator."""
+        async with self._operation():
+            proposal = self._pending(phase)
+            if not 0 <= option < len(proposal.options):
+                raise GateError(f"the proposal for {phase} has no option {option}")
+            accepting = self.agents[phase]
+            if not isinstance(accepting, AcceptsProposals):
+                raise WorkflowError(f"the {phase} agent cannot accept proposals")
+            title = proposal.options[option].title
+            outcome = await self._run(
+                phase,
+                f"Accept proposal: {title}",
+                lambda _, ctx: accepting.accept(ctx, proposal, option),
+            )
+            remaining = proposal.model_copy(
+                update={"options": [o for i, o in enumerate(proposal.options) if i != option]}
+            )
+            self._store_proposal(phase, remaining if remaining.options else None, "accepted")
+            return outcome
+
+    async def discard_proposal(self, phase: Phase) -> None:
+        """Only the developer discards (UI action); no artefact changes."""
+        async with self._operation():
+            self._pending(phase)
+            self.conversations.append(
+                phase, "user", "Discard the proposal.", author=self.developer.name
+            )
+            self._store_proposal(phase, None, "discarded")
 
     async def chat(self, message: str, focus: Phase | None = None) -> ChatReply:
         """Free text from the developer → the orchestrator agent decides what to do."""
@@ -259,6 +308,8 @@ class Workflow:
             raise PhaseFailedError(f"{phase} failed: {exc}") from exc
 
         self.conversations.append(phase, "assistant", outcome.summary, author=ctx.author.name)
+        if outcome.proposal is not None:
+            self._store_proposal(phase, outcome.proposal, "ready")
         if outcome.commit is not None:
             self._emit("commit", phase, sha=outcome.commit.sha, files=outcome.commit.files)
         state.last_error = None
@@ -309,6 +360,23 @@ class Workflow:
                 grouped.setdefault(phase, []).append(path)
         return grouped
 
+    def _pending(self, phase: Phase) -> Proposal:
+        proposal = load_proposal(self.workspace, phase)
+        if proposal is None or self.state.phases[phase].proposal_id != proposal.id:
+            raise GateError(f"{phase} has no pending proposal")
+        return proposal
+
+    def _store_proposal(self, phase: Phase, proposal: Proposal | None, what: str) -> None:
+        """Replace (or remove) the phase's pending proposal, committed with the state."""
+        self.state.phases[phase].proposal_id = proposal.id if proposal else None
+        extra = []
+        if proposal is not None:
+            extra.append(proposal_change(proposal))
+        elif (self.workspace.root / proposal_file(phase)).exists():
+            extra.append(discard_change(phase))
+        self._persist(SYSTEM_AUTHOR, f"{phase} proposal {what}", extra)
+        self._emit("proposal", phase, status=what, id=proposal.id if proposal else None)
+
     def _context(self, phase: Phase) -> PhaseContext:
         return PhaseContext(
             workspace=self.workspace,
@@ -323,8 +391,10 @@ class Workflow:
         self._persist(SYSTEM_AUTHOR, f"{phase} -> {status}")
         self._emit("phase", phase, status=status.value)
 
-    def _persist(self, author: Author, reason: str) -> Commit | None:
-        return persist(self.workspace, self.state, self.conversations, author, reason)
+    def _persist(
+        self, author: Author, reason: str, extra: list[FileChange] | None = None
+    ) -> Commit | None:
+        return persist(self.workspace, self.state, self.conversations, author, reason, extra)
 
     def _forward(self, event: AgentEvent) -> None:
         self._publish(WorkflowEvent(kind="agent", payload=event.model_dump(mode="json")))

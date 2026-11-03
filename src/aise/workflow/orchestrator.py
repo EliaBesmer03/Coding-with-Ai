@@ -163,4 +163,11 @@ def orchestrator_agent(workflow: "Workflow", actions: list[str]) -> AgentSpec:
 
 def _with_stale(workflow: "Workflow", summary: str) -> str:
     stale = [str(p) for p, s in workflow.state.phases.items() if s.status is Status.STALE]
-    return f"{summary}\nPhases now stale (need review): {', '.join(stale) or 'none'}"
+    waiting = [str(p) for p, s in workflow.state.phases.items() if s.proposal_id]
+    text = f"{summary}\nPhases now stale (need review): {', '.join(stale) or 'none'}"
+    if waiting:
+        text += (
+            f"\nProposal ready for {', '.join(waiting)}, waiting for the developer to accept or "
+            "discard it in the UI (you cannot do this)."
+        )
+    return text
