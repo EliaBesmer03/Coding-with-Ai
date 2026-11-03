@@ -93,6 +93,8 @@ As a user I want to mark a task as done so that I see what is left.
 
 `design/<kind>[-<name>].mmd`, kind ∈ use-case | class | sequence | activity | component |
 deployment. The store treats the Mermaid body as opaque text; it only reads trace tags.
+`design/design.json` (the structured design model of P2, see SPEC-design.md) is also kind
+`DIAGRAM`, so it belongs to the design phase; it is not scanned for trace tags.
 Use cases get IDs `UC-<n>`, declared in the use-case diagram.
 
 ### Trace tags
@@ -187,7 +189,7 @@ Paths and content written by agents are **LLM output → untrusted**. Hand edits
 developer input and may be malformed.
 
 - **Path allowlist.** `save` accepts only `requirements.md`, `README.md`, `pyproject.toml`,
-  `design/*.mmd`,
+  `design/*.mmd`, `design/design.json`,
   `src/**`, `tests/**`, `deploy/**`. Everything else is rejected with `UnsafePathError`,
   in particular `.git/**` (hooks = code execution), `.aise/**`, `.gitignore`, absolute paths,
   `..` and symlinks that resolve outside the workspace.

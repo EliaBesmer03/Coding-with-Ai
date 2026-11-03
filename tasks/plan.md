@@ -58,7 +58,7 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 ## Task List
 
 ### Phase 1: Model, views, checks
-- [ ] Task 1: Allow `design/design.json`
+- [x] Task 1: Allow `design/design.json`
 - [ ] Task 2: Design model and ID policy
 - [ ] Task 3: Rendering the five views
 - [ ] Task 4: Consistency checks
