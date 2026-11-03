@@ -98,16 +98,58 @@ def render(model: DesignModel) -> dict[str, str]:
         COMPONENT_VIEW: _component_view(model),
         DEPLOYMENT_VIEW: _deployment_view(model),
     }
-    taken: set[str] = set()
     actors = {ident(a.name) for a in model.actors}
+    for path, name, sequence in sequence_views(model):
+        views[path] = _sequence_view(sequence, name, actors)
+    return views
+
+
+def sequence_views(model: DesignModel) -> list[tuple[str, str, Sequence]]:
+    """(view path, unique slug, sequence) for every sequence, in a stable order."""
+    taken: set[str] = set()
+    result = []
     for sequence in sorted(model.sequences, key=lambda s: (slug(s.name), s.use_case, s.name)):
         name, number = slug(sequence.name), 1
         while (name if number == 1 else f"{name}-{number}") in taken:
             number += 1
         name = name if number == 1 else f"{name}-{number}"
         taken.add(name)
-        views[f"design/sequence-{name}.mmd"] = _sequence_view(sequence, name, actors)
-    return views
+        result.append((f"design/sequence-{name}.mmd", name, sequence))
+    return result
+
+
+def element_index(model: DesignModel) -> dict[str, dict[str, str]]:
+    """For every view: Mermaid identifier → element address (click targets in the web app)."""
+    actors = {a.name for a in model.actors}
+    classes = {c.name for c in model.classes}
+    components = {c.name for c in model.components}
+    index = {
+        USE_CASE_VIEW: {f"a_{ident(a.name)}": f"actor:{a.name}" for a in model.actors}
+        | {ident(u.id): u.id for u in model.use_cases},
+        CLASS_VIEW: {ident(c.name): f"class:{c.name}" for c in model.classes},
+        COMPONENT_VIEW: {f"c_{ident(c.name)}": f"component:{c.name}" for c in model.components},
+        DEPLOYMENT_VIEW: {},
+    }
+    for node in model.nodes:
+        index[DEPLOYMENT_VIEW][f"n_{ident(node.name)}"] = f"node:{node.name}"
+        for hosted in node.hosts:
+            index[DEPLOYMENT_VIEW][f"n_{ident(node.name)}__{ident(hosted)}"] = f"component:{hosted}"
+    for path, _, sequence in sequence_views(model):
+        names = [*sequence.participants]
+        for step in sequence.steps:
+            names += [step.source, step.target]
+        entries: dict[str, str] = {}
+        for name in names:
+            kind = (
+                "actor" if name in actors
+                else "class" if name in classes
+                else "component" if name in components
+                else None
+            )  # fmt: skip
+            if kind is not None:
+                entries.setdefault(ident(name), f"{kind}:{name}")
+        index[path] = entries
+    return index
 
 
 def _text(lines: list[str]) -> str:

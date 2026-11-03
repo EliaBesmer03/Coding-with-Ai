@@ -103,6 +103,8 @@ labels quoted with `"` escaped, no Mermaid directives (`%%{`, `click`, `style`, 
 | `use-case-without-sequence` | a use case with no sequence diagram (warning) |
 | `unassigned-class` | components exist but a class belongs to none (warning) |
 | `hand-edited-view` | a `design/*.mmd` file differs from its rendering (warning) |
+| `duplicate-decision` | a decision repeats an earlier one: same title, or same elements and a near-identical decision text (warning; added with P3) |
+| `orphan-element` | an actor in no use case, or a component no node hosts while nodes exist (warning; added with P3) |
 
 ## Agents and flow
 
@@ -144,6 +146,8 @@ class DesignAgent(PhaseAgent): phase = Phase.DESIGN; draft; revise; discuss
 class DesignModel(BaseModel): ...                       # see above
 def load_model(workspace: Workspace) -> DesignModel | None: ...
 def render(model: DesignModel) -> dict[str, str]: ...   # path → Mermaid text
+def element_index(model: DesignModel) -> dict[str, dict[str, str]]: ...
+                                         # view → {Mermaid id: element address}, click targets (P3)
 def check(model: DesignModel, requirements: RequirementsDoc,
           files: Mapping[str, str] | None = None) -> list[Finding]: ...
 ```
