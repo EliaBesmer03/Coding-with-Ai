@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from aise.core import Completion
 from aise.phases.design.model import Operation
 from aise.phases.refinement.agent import Suggestion, Suggestions
 from aise.phases.refinement.edits import AddOperation
@@ -20,7 +21,7 @@ from .conftest import make_client
 
 
 @contextmanager
-def designed_project(tmp_path: Path, *then: BaseModel) -> Iterator[TestClient]:
+def designed_project(tmp_path: Path, *then: BaseModel | Completion) -> Iterator[TestClient]:
     """A project with approved requirements and a drafted design; `then` = later answers."""
     settings = Settings(
         workspaces=tmp_path / "workspaces",

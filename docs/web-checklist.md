@@ -51,6 +51,18 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
       (e.g. `class:Task`) opens the trace panel.
 - [ ] In the chat, "Why is Task an entity?" gets an answer that cites a decision (D-n).
 
+**Design refinement (P3, real agent)**
+- [ ] Hovering over a class, actor, use case, component or node in a diagram shows a pointer;
+      clicking `Task` in the class diagram opens the comment box with `class:Task`
+      (also try a sequence participant and a deployment node).
+- [ ] *Ask* answers inside the box without changing a file (History shows no artefact commit).
+- [ ] *Request change* ("Call it TodoItem and add a priority") → the rail shows "proposal
+      pending", the Diagrams tab shows the proposal with explanation, impact and one
+      side-by-side diff per changed diagram; Approve is not offered meanwhile.
+- [ ] *Accept* updates all affected diagrams; an approved code phase turns stale.
+      *Discard* leaves everything as it was.
+- [ ] *Review design* lists up to five suggestions; accepting two one after another works.
+
 ## Runs
 
 | Date | Browser | Who | Result / notes |

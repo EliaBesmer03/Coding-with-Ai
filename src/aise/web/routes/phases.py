@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
+from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 from aise.web.views import rail
@@ -73,6 +74,34 @@ async def approve(request: Request, slug: str, name: str) -> Response:
     project.ensure_idle()
     await project.workflow.approve(phase)
     return rail_response(request, project)
+
+
+@router.post("/phases/{name}/comment")
+async def comment(
+    request: Request,
+    slug: str,
+    name: str,
+    address: Annotated[str, Form()] = "",
+    message: Annotated[str, Form()] = "",
+    mode: Annotated[str, Form()] = "",
+) -> Response:
+    """A comment on a diagram element: ask about it, or request a change focused on it."""
+    project, phase = project_of(request, slug), phase_of(name)
+    if not (TRACE_ID.match(address) or ELEMENT_ADDRESS.match(address)):
+        raise ProjectError(400, "Comments need an element address such as class:Task or UC-1.")
+    if not message.strip():
+        raise ProjectError(400, "Write what you want to know or change.")
+    if mode not in ("ask", "change"):
+        raise ProjectError(400, "Choose Ask or Request change.")
+    text = f"[focus: {address}] {message.strip()}"
+    if mode == "change":
+        _refuse(can_revise(project.workflow.status().phases, phase))
+        project.run(lambda: project.workflow.revise(phase, text))
+        notice = f"Working on a proposal for {address}; it appears here when it is ready."
+        return render(request, "partials/notice.html", 202, message=notice)
+    project.ensure_idle()
+    answer = await project.workflow.ask(phase, text)
+    return render(request, "partials/notice.html", message=answer)
 
 
 def _refuse(reason: str | None) -> None:

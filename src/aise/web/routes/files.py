@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import PlainTextResponse, Response
 
-from aise.phases.design import DesignModelError, load_model
+from aise.phases.design import DesignModel, DesignModelError, element_index, load_model
 from aise.store import ArtifactKind, FileChange
 from aise.store.errors import ArtifactFormatError, NothingToCommitError
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
@@ -55,8 +55,13 @@ async def diagrams_tab(request: Request, slug: str) -> Response:
         model_problem=problem,
         is_trace_link=is_trace_link,
         can_self_review=next(v for v in rail(project) if v.phase is Phase.DESIGN).can_self_review,
+        elements=_element_index(model),
         **proposal_context(project, Phase.DESIGN),
     )
+
+
+def _element_index(model: DesignModel | None) -> dict[str, dict[str, str]]:
+    return element_index(model) if model else {}
 
 
 _VIEWS = ("design/use-case", "design/class", "design/sequence-", "design/component",

@@ -2,9 +2,23 @@
   {% if can_self_review %}<button class="secondary" hx-post="/p/{{ project.slug }}/phases/design/self-review" hx-target="#rail">Review design</button>{% endif %}
 </div>
 {% if proposal %}{% include "partials/proposal.html" %}{% endif %}
+{% if elements %}<p class="small muted">Click an element in a diagram to ask about it or request a change.</p>{% endif %}
+<div id="comment-box" class="comment-box" hidden>
+  <form hx-post="/p/{{ project.slug }}/phases/design/comment" hx-target="#comment-result">
+    <p><strong data-comment-address></strong></p>
+    <input type="hidden" name="address">
+    <textarea name="message" rows="3" maxlength="2000" placeholder="Your question or the change you want"></textarea>
+    <div class="actions">
+      <button type="submit" name="mode" value="ask" class="secondary">Ask</button>
+      <button type="submit" name="mode" value="change">Request change</button>
+      <button type="button" class="secondary" data-comment-close>Close</button>
+    </div>
+  </form>
+  <div id="comment-result"></div>
+</div>
 {% if not diagrams %}<p class="muted">No diagrams yet. The design phase creates them.</p>{% endif %}
 {% for path, source in diagrams %}
-<figure class="diagram">
+<figure class="diagram" data-path="{{ path }}" data-elements="{{ (elements.get(path) or {}) | tojson | forceescape }}">
   <figcaption>{{ path }} · <a href="#" hx-get="/p/{{ project.slug }}/edit/{{ path }}" hx-target="#tab-content">edit</a></figcaption>
   <pre class="mermaid">{{ source }}</pre>
   <details><summary>source</summary><pre class="source">{{ source }}</pre></details>

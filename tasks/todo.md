@@ -206,8 +206,8 @@ with the address and two buttons: *Ask* (`discuss`) and *Request change* (`revis
 `[focus: …]`). No Mermaid `click` directives. Browser checklist items added.
 
 **Acceptance criteria:**
-- [ ] AC 10: the tab contains the index for every view; the comment routes accept only valid element addresses
-- [ ] *Request change* with a focus creates a proposal; *Ask* answers in the chat without a commit
+- [x] AC 10: the tab contains the index for every view; the comment routes accept only valid element addresses
+- [x] *Request change* with a focus creates a proposal; *Ask* answers in the chat without a commit
 - [ ] Browser checklist: clicking `Task` in the class diagram opens the box with `class:Task`
 
 **Verification:** `uv run pytest tests/web -q` + browser checklist

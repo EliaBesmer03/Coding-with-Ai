@@ -3,11 +3,67 @@
 
 let previewCounter = 0;
 
-function renderDiagrams(root) {
+async function renderDiagrams(root) {
   if (!window.mermaid) return;
   const nodes = (root || document).querySelectorAll("pre.mermaid:not([data-processed])");
-  if (nodes.length) window.mermaid.run({ nodes: Array.from(nodes), suppressErrors: true });
+  if (!nodes.length) return;
+  await window.mermaid.run({ nodes: Array.from(nodes), suppressErrors: true });
+  makeCommentable(root || document);
 }
+
+// Click-to-comment (P3): map rendered SVG elements back to design element addresses using the
+// element index the server sends with each figure. No Mermaid click directives are used.
+function candidatesOf(element) {
+  const names = [];
+  if (element.id) {
+    names.push(element.id);
+    const bare = element.id.replace(/^[A-Za-z]+-/, "").replace(/-\d+$/, "");
+    names.push(bare);
+  }
+  const name = element.getAttribute("name");
+  if (name) names.push(name);
+  if (element.tagName.toLowerCase() === "text") names.push(element.textContent.trim());
+  return names;
+}
+
+function makeCommentable(root) {
+  for (const figure of root.querySelectorAll("figure.diagram[data-elements]")) {
+    let index;
+    try {
+      index = JSON.parse(figure.dataset.elements || "{}");
+    } catch {
+      continue;
+    }
+    const svg = figure.querySelector("svg");
+    if (!svg || svg.dataset.commentable) continue;
+    svg.dataset.commentable = "1";
+    for (const element of svg.querySelectorAll("g[id], rect[name], text")) {
+      const match = candidatesOf(element).find((name) => Object.hasOwn(index, name));
+      if (!match) continue;
+      element.classList.add("commentable");
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openComment(index[match]);
+      });
+    }
+  }
+}
+
+function openComment(address) {
+  const box = document.getElementById("comment-box");
+  if (!box) return;
+  box.hidden = false;
+  box.querySelector("[data-comment-address]").textContent = address;
+  box.querySelector("input[name=address]").value = address;
+  box.querySelector("#comment-result").textContent = "";
+  box.querySelector("textarea").focus();
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-comment-close]")) {
+    document.getElementById("comment-box").hidden = true;
+  }
+});
 
 async function renderPreview(target, source) {
   if (!window.mermaid || !target) return;

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from aise.core import AgentRunner, ScriptedLLM
+from aise.core import AgentRunner, Completion, ScriptedLLM
 from aise.phases.design import DesignAgent
 from aise.phases.design.agent import CriticReview
 from aise.phases.requirements import Analysis, Draft, RequirementDraft, RequirementsAgent, Review
@@ -22,12 +22,13 @@ DRAFT = Draft(
 )
 
 
-def requirements_then_design(*then: BaseModel) -> ScriptedLLM:
+def requirements_then_design(*then: BaseModel | Completion) -> ScriptedLLM:
     """P1 (analyst, writer, critic) followed by P2 (four stages, critic), all clean, then
-    `then` (later answers, e.g. a P3 planner's)."""
+    `then` (later answers, e.g. a P3 planner's, or a plain text completion)."""
     p1 = [Analysis(), DRAFT, Review()]
     p2 = [*stage_outputs(todo_model()), CriticReview()]
-    return ScriptedLLM([says(o) for o in [*p1, *p2, *then]])
+    later = [o if isinstance(o, Completion) else says(o) for o in then]
+    return ScriptedLLM([*(says(o) for o in [*p1, *p2]), *later])
 
 
 async def test_design_phase_through_the_workflow(tmp_path: Path) -> None:
