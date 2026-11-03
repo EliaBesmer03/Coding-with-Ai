@@ -75,9 +75,9 @@ call messages), components, nodes, decisions and types (whole word). `RemoveClas
 relations and component memberships only; references elsewhere stay and become findings.
 
 **Acceptance criteria:**
-- [ ] AC 2: after `RenameClass("Task", "TodoItem")` no view contains the identifier `Task`; trace index has no dangling refs
-- [ ] AC 3: editing one class leaves the other views byte-identical
-- [ ] Removing a class used in a sequence leaves the sequence as it is and `check` reports it
+- [x] AC 2: after `RenameClass("Task", "TodoItem")` no view contains the identifier `Task`; trace index has no dangling refs
+- [x] AC 3: editing one class leaves the other views byte-identical
+- [x] Removing a class used in a sequence leaves the sequence as it is and `check` reports it
 
 **Verification:** `uv run pytest tests/phases/refinement/test_propagation.py -q`
 
