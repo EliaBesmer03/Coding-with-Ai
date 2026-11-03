@@ -59,6 +59,13 @@ not_started ──────► working ────────────�
 - **Drift suspected:** a change to code, tests or deployment by **hand** (adopted from the
   working tree) also sets `drift_suspected` on the approved phases *before* it (e.g. design
   after a code edit). `maintenance` later checks and repairs; `workflow` only records it.
+- **Proposals (P3, 2026-11-03):** a phase agent may answer a revision with a *proposal*
+  instead of a commit (`PhaseOutcome.proposal`). The workflow stores it in
+  `.aise/proposals/<phase>.json` (with the state, one commit) and sets `proposal_id`. Only the
+  developer accepts an option (`accept_proposal`, which calls the agent's `accept` and then
+  applies the stale rules) or discards it; neither is an orchestrator tool. `approve` is
+  refused while a proposal is pending. Accepted options are removed; the proposal disappears
+  with its last option.
 - **Errors:** if an agent fails (model unavailable, invalid output, Docker missing), the phase
   returns to its previous status with `last_error`; the session continues.
 
@@ -81,12 +88,16 @@ class PhaseOutcome(BaseModel):
     summary: str                         # shown to the developer: what was produced and why
     commit: Commit | None                # artefacts saved by the agent (None if nothing changed)
     questions: list[str] = []            # non-empty → phase goes to needs_input
+    proposal: Proposal | None = None     # a change waiting for the developer (nothing committed)
 
 class PhaseAgent(Protocol):
     phase: Phase
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome: ...
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome: ...
     async def discuss(self, ctx: PhaseContext, message: str) -> str: ...     # no changes
+
+class AcceptsProposals(Protocol):         # agents that answer revisions with proposals
+    async def accept(self, ctx: PhaseContext, proposal: Proposal, option: int) -> PhaseOutcome: ...
 ```
 
 ## Public interface (for web-shell)
@@ -106,6 +117,9 @@ class Workflow:
     async def start(self, phase: Phase) -> PhaseOutcome: ...
     async def revise(self, phase: Phase, instruction: str) -> PhaseOutcome: ...
     async def approve(self, phase: Phase, author: Author | None = None) -> Commit: ...
+    def proposal(self, phase: Phase) -> Proposal | None: ...
+    async def accept_proposal(self, phase: Phase, option: int) -> PhaseOutcome: ...
+    async def discard_proposal(self, phase: Phase) -> None: ...
     async def chat(self, message: str, focus: Phase | None = None) -> ChatReply: ...
     async def sync_hand_edits(self) -> Adoption | None: ...  # adopt + stale/drift marks
     async def save_edit(self, changes: list[FileChange]) -> Commit: ...  # UI edits, same rules
@@ -115,7 +129,8 @@ class Workflow:
 extractor, `create_runner()` from `config/models.toml` with events fanned out to subscribers
 and to `.aise/logs/agents.jsonl` (gitignored). Tests inject fakes for agents, runner, adapter.
 
-`WorkflowEvent` = `{kind: "phase" | "agent" | "commit" | "stale" | "error", phase, payload, at}`;
+`WorkflowEvent` = `{kind: "phase" | "agent" | "commit" | "stale" | "error" | "proposal", phase,
+payload, at}`;
 agent-core's `AgentEvent`s are forwarded as `kind="agent"`.
 
 Errors: `WorkflowError` (base), `GateError` (start/approve not allowed in the current state,

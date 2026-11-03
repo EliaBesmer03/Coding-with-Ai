@@ -66,7 +66,7 @@ Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exi
 
 ### Phase 1: Foundations
 - [x] Task 1: Proposal storage and models
-- [ ] Task 2: Proposals in the workflow
+- [x] Task 2: Proposals in the workflow
 - [ ] Task 3: Edit operations and apply
 - [ ] Task 4: Rename propagation and cascades
 - [ ] Task 5: New checks and element index
