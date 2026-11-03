@@ -1,167 +1,193 @@
-# Tasks: requirements (P1)
+# Tasks: design (P2)
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-requirements.md](../SPEC-requirements.md)
+Plan: [plan.md](plan.md) · Spec: [SPEC-design.md](../SPEC-design.md)
 Every task also clears the project-wide bar: tests pass, `ruff` and `mypy --strict` clean (gates
 and commit in **one** chained command; task-list updates as a separate step), no unrelated
-changes. Default tests use `ScriptedLLM`; live tests only with `-m live`.
+changes. Default tests use `ScriptedLLM`; live runs only with `-m live`.
 
 ---
 
-## Task 1: Models and deterministic checks
+## Task 1: Allow `design/design.json`
 
-**Description:** `phases/requirements/models.py` (`Question`, `Analysis`, `RequirementDraft`
-with `existing_id`, `Draft`, `Finding`, `Review`) and `checks.py`: `check(doc, sources) ->
-list[Finding]` with the rules `vague-term` (EN/DE lists; allowed when the sentence has a number
-with unit or a comparison), `missing-acceptance`, `untestable-acceptance`, `unknown-source`
-(whitespace/case-insensitive substring of description + answers), `duplicate`.
+**Description:** `artifact-store` accepts `design/design.json` as kind `DIAGRAM` (so it belongs to
+the design phase for stale/drift); other JSON files in `design/` stay rejected. Spec updated.
 
 **Acceptance criteria:**
-- [x] Each rule flags a crafted English and a crafted German example and passes a clean one
-- [x] "responds in under 200 ms" / "in weniger als 2 Sekunden" are not vague; "fast" / "schnell" alone are
-- [x] Findings carry rule, requirement id, message and severity
+- [ ] `save` accepts `design/design.json`; `kind_of` → `DIAGRAM`
+- [ ] `design/other.json`, `design/sub/design.json` stay rejected
 
-**Verification:** `uv run pytest tests/phases/requirements/test_checks.py -q`
+**Verification:** `uv run pytest tests/store -q`
 
-**Dependencies:** None · **Files:** `src/aise/phases/__init__.py`,
-`src/aise/phases/requirements/{__init__,models,checks}.py`, `tests/phases/requirements/test_checks.py`
-· **Scope:** M
+**Dependencies:** None · **Files:** `src/aise/store/paths.py`, `tests/store/test_paths.py`,
+`SPEC-artifact-store.md` · **Scope:** XS
 
 ---
 
-## Task 2: ID policy
+## Task 2: Design model and ID policy
 
-**Description:** `ids.py`: `highest_used(workspace) -> dict[prefix, int]` from the current
-`requirements.md` and every version in its history; `assign_ids(draft, previous, highest) ->
-RequirementsDoc`: keep valid existing IDs, number new ones above the highest ever used per prefix
-(REQ/NFR/CON by type), treat unknown existing IDs as new, keep order.
+**Description:** `phases/design/model.py`: the Pydantic `DesignModel` from the spec plus
+`load_model(workspace)` / `model_text(model)` (stable JSON). `ids.py`: `assign_design_ids(model,
+previous, highest)` for `UC-n` and `D-n` (keep valid existing IDs, number new ones above the
+highest ever used in `design.json`'s history, never reuse).
 
 **Acceptance criteria:**
-- [x] Existing IDs stay; new ones continue above the highest ever used (also after deletions)
-- [x] An invented `existing_id` ("REQ-99" not in the document) gets a fresh ID
-- [x] Type decides the prefix (functional → REQ, non-functional → NFR, constraint → CON)
+- [ ] Model round-trips through `design/design.json`; `load_model` is `None` without the file and raises a readable error for an invalid one
+- [ ] New use cases/decisions get the next IDs above the highest ever used; existing IDs stay; invented ones become new
+- [ ] References to renumbered use cases inside the model (sequences, decisions) follow the new IDs
 
-**Verification:** `uv run pytest tests/phases/requirements/test_ids.py -q`
+**Verification:** `uv run pytest tests/phases/design/test_model.py -q`
 
-**Dependencies:** None · **Files:** `src/aise/phases/requirements/ids.py`,
-`tests/phases/requirements/test_ids.py` · **Scope:** S
-
----
-
-## Checkpoint A: after Tasks 1–2
-- [x] AC 5 and 7 (pure part) covered; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding (collected for the end of /build auto)
+**Dependencies:** None · **Files:** `src/aise/phases/design/{__init__,model,ids}.py`,
+`tests/phases/design/test_model.py` · **Scope:** M
 
 ---
 
-## Task 3: Blocking questions and first draft
+## Task 3: Rendering the five views
 
-**Description:** `agent.py`: `RequirementsAgent.draft` runs the analyst (`run_structured` →
-`Analysis`); blocking questions and fewer than `max_question_rounds` rounds asked so far →
-`PhaseOutcome(questions, summary)` without a commit (round marker in the summary); otherwise the
-writer (`Draft`) → `assign_ids` → `save_requirements`. `revise` without an existing document
-continues this flow using the instruction (answers). Prompts `requirements/analyst.md`,
-`requirements/writer.md`.
+**Description:** `render.py`: `render(model) -> {path: text}` for `design/use-case.mmd`,
+`design/class.mmd`, `design/sequence-<name>.mmd` per sequence, `design/component.mmd`,
+`design/deployment.mmd`, each with `@trace` tags as in the spec; deterministic; identifiers
+sanitised, labels quoted/escaped, directives impossible.
 
 **Acceptance criteria:**
-- [x] AC 1: vague description (scripted analyst with questions) → outcome with questions and no commit; through the workflow the phase is `needs_input`
-- [x] AC 2–3: answers via `revise` → requirements committed; after two rounds the writer runs even if the analyst still asks, and those questions become open questions
-- [x] AC 4: no blocking questions → draft committed with IDs from `assign_ids`; the writer received description and answers
+- [ ] Golden snippets for each view type of a small todo model; rendering twice gives identical text
+- [ ] Names with spaces, quotes, `%%{init}`, `click x call evil()`, `classDef` end up as harmless text or sanitised identifiers
+- [ ] A workspace saved with these views: `where("REQ-1")` reaches use case and class, `where("UC-1")` reaches the sequence
 
-**Verification:** `uv run pytest tests/phases/requirements/test_agent_draft.py -q`
+**Verification:** `uv run pytest tests/phases/design/test_render.py -q`
 
-**Dependencies:** Tasks 1, 2 · **Files:** `src/aise/phases/requirements/agent.py`,
-`src/aise/prompts/requirements/{analyst,writer}.md`, `tests/phases/requirements/test_agent_draft.py`
-· **Scope:** M
+**Dependencies:** Task 2 · **Files:** `src/aise/phases/design/render.py`,
+`tests/phases/design/test_render.py` · **Scope:** M
 
 ---
 
-## Task 4: Review round
+## Task 4: Consistency checks
 
-**Description:** After the first draft (and every revision): run `check` and the critic
-(`Review`); if anything is reported, call the writer once more with the findings, re-check, save,
-and list remaining findings in the outcome summary. Prompt `requirements/critic.md`.
+**Description:** `checks.py`: `check(model, requirements, files=None) -> list[Finding]` with the
+nine rules of the spec; every finding carries its `stage` (use cases, domain, behaviour,
+architecture).
 
 **Acceptance criteria:**
-- [x] AC 6: a draft with a vague term → critic + check findings reach the writer's second call; the saved document is the improved one
-- [x] Clean first draft → no second writer call
-- [x] Findings left after the round appear in the summary (rule + requirement id)
+- [ ] Each rule flags a crafted model and a clean model has no findings
+- [ ] `hand-edited-view` compares given files with `render(model)`
+- [ ] Findings name the stage that must fix them
 
-**Verification:** `uv run pytest tests/phases/requirements/test_agent_review.py -q`
+**Verification:** `uv run pytest tests/phases/design/test_checks.py -q`
 
-**Dependencies:** Task 3 · **Files:** `src/aise/phases/requirements/agent.py`,
-`src/aise/prompts/requirements/critic.md`, `tests/phases/requirements/test_agent_review.py` · **Scope:** M
+**Dependencies:** Task 2 (Task 3 for `hand-edited-view`) · **Files:**
+`src/aise/phases/design/checks.py`, `tests/phases/design/test_checks.py` · **Scope:** M
 
 ---
 
-## Task 5: Revise, discuss, failures
+## Checkpoint A: after Tasks 1–4
+- [ ] AC 3, 4 (render/trace), 5 and 9 covered; all tests pass, `ruff` + `mypy` clean
+- [ ] Review with human before proceeding
 
-**Description:** `revise` with an existing document: writer gets the current document (with IDs)
-and the instruction → review round → `assign_ids` against the previous document → save.
-`discuss`: an agent (`requirements/discuss.md`) answers using the current document; nothing is
-saved. Model failures propagate.
+---
+
+## Task 5: Pipeline draft
+
+**Description:** `agent.py`: `DesignAgent.draft` reads the approved requirements, runs the four
+stage agents (prompts `design/{usecases,domain,behaviour,architecture}.md`), each with the
+requirements and the earlier stages' output; merges (operations the behaviour stage needs are
+added to their classes), assigns IDs, renders, saves `design.json` + views in one commit.
 
 **Acceptance criteria:**
-- [x] AC 7 (integration): revising keeps IDs of unchanged requirements and numbers new ones
-- [x] AC 8: `discuss` returns the model's answer and creates no commit
-- [x] AC 9: `ModelUnavailableError` from any of the three agents propagates; through the workflow the phase shows `last_error`
+- [ ] AC 1: scripted stages → one commit with `design.json` and all views; summary counts use cases, classes, sequences, components, decisions
+- [ ] AC 2: use cases list requirement IDs; `UC-n` assigned by code
+- [ ] Each stage's task contains the requirements and the earlier stages' output
 
-**Verification:** `uv run pytest tests/phases/requirements/test_agent_revise.py -q`
+**Verification:** `uv run pytest tests/phases/design/test_agent_draft.py -q`
 
-**Dependencies:** Task 4 · **Files:** `src/aise/phases/requirements/agent.py`,
-`src/aise/prompts/requirements/discuss.md`, `tests/phases/requirements/test_agent_revise.py` · **Scope:** M
-
----
-
-## Checkpoint B: after Tasks 3–5
-- [x] AC 1–9 covered by tests (ScriptedLLM)
-- [ ] Review with human before proceeding (collected for the end of /build auto)
+**Dependencies:** Tasks 1–3 · **Files:** `src/aise/phases/design/agent.py`,
+`src/aise/prompts/design/{usecases,domain,behaviour,architecture}.md`,
+`tests/phases/design/{conftest,test_agent_draft}.py` · **Scope:** M
 
 ---
 
-## Task 6: Web wiring and HTTP story
+## Task 6: Review round
 
-**Description:** `aise/web/agents.py` uses `RequirementsAgent` for the requirements phase unless
-`--stand-in`; the banner lists the phases that still use stand-ins. HTTP test: create → start
-requirements (questions) → answer via chat (`answer_questions`) or revise → draft → approve, all
-with `ScriptedLLM` driving orchestrator and requirements agents.
+**Description:** After merging: `check` + critic (`design/critic.md`); findings grouped by stage;
+the earliest affected stage and every later stage are regenerated once with their findings;
+re-check; remaining findings in the summary.
 
 **Acceptance criteria:**
-- [x] AC 10: without `--stand-in` the requirements phase uses the real agent; the banner names the stand-in phases
-- [x] The HTTP story reaches an approved requirements phase whose document came from the writer
-- [x] With `--stand-in` everything stays stand-in (fast demo without models)
+- [ ] AC 6: an `unknown-operation` finding regenerates behaviour (and architecture) but not use cases/domain; the saved model is the improved one
+- [ ] Clean model → no regeneration (call count)
+- [ ] Remaining findings are listed with rule and element
 
-**Verification:** `uv run pytest tests/web -q`
+**Verification:** `uv run pytest tests/phases/design/test_agent_review.py -q`
 
-**Dependencies:** Task 5 · **Files:** `src/aise/web/{agents,projects,app}.py`,
-`src/aise/web/templates/base.html`, `tests/web/test_requirements_story.py` · **Scope:** M
+**Dependencies:** Tasks 4, 5 · **Files:** `src/aise/phases/design/agent.py`,
+`src/aise/prompts/design/critic.md`, `tests/phases/design/test_agent_review.py` · **Scope:** M
 
 ---
 
-## Task 7: Eval set and live report
+## Task 7: Revise and discuss
 
-**Description:** `tests/phases/requirements/eval/cases.py` (~6 cases: vague todo, clear todo
-CLI, library management, booking-style ambiguity, real-time group chat with translation API,
-German description) with expectations; `test_eval.py` (`-m live`) runs each case through the
-agent (answering questions with scripted answers from the case), asserts hard expectations and
-writes `docs/eval/requirements-<date>-<model>.md`. Run once against the local model (ask first:
-long run).
+**Description:** `revise`: the stages get the current model and the instruction; names and IDs
+of unchanged elements stay (`assign_design_ids` with the previous model). `discuss`
+(`design/discuss.md`): answers from the decision log, model and requirements; no commit.
 
 **Acceptance criteria:**
-- [ ] AC 11: vague cases ask blocking questions, clear cases do not; no invented sources — first run 2026-10-15: 4/6 cases clean (0 invented sources, 0 findings after review); vague-todo and todo-de failed on Gemini overload (503) / free quota (429); rerun with AISE_EVAL_CASES
-- [x] Report lists per case: questions asked (expected?), number of requirements, findings after review, invented sources, duration (`docs/eval/requirements-2026-10-15-gemini-gemini-3-flash-preview.md`)
-- [x] Coverage of `src/aise/phases/requirements/` ≥ 90 % in the default run (100 %)
+- [ ] AC 8: revising keeps `UC-n`/`D-n` and class names of unchanged elements
+- [ ] AC 7: decisions have `D-n` and elements; `discuss` receives the decision log and changes nothing
+- [ ] Model failures propagate (workflow shows `last_error`)
 
-**Verification:** `uv run pytest -m live tests/phases/requirements -q`; report file exists
+**Verification:** `uv run pytest tests/phases/design/test_agent_revise.py -q`
 
-**Dependencies:** Tasks 3–5 · **Files:** `tests/phases/requirements/eval/{__init__,cases}.py`,
-`tests/phases/requirements/test_eval.py`, `docs/eval/` · **Scope:** M
+**Dependencies:** Task 6 · **Files:** `src/aise/phases/design/agent.py`,
+`src/aise/prompts/design/discuss.md`, `tests/phases/design/test_agent_revise.py` · **Scope:** M
+
+---
+
+## Checkpoint B: after Tasks 5–7
+- [ ] AC 1, 2, 6, 7, 8 covered (ScriptedLLM)
+- [ ] Review with human before proceeding
+
+---
+
+## Task 8: Workflow, trace and web integration
+
+**Description:** Through the workflow: approved requirements → design phase in review; trace
+index reaches use cases, classes and sequences. Web: `agents.py` uses `DesignAgent`; the
+Diagrams tab lists decisions (title, decision, alternatives, elements as trace links); banner
+lists code, tests, deployment as stand-ins.
+
+**Acceptance criteria:**
+- [ ] AC 9–10: workflow integration test; Diagrams tab shows decisions; banner updated
+- [ ] HTTP story: requirements approved → design started (scripted) → five views listed → approve
+- [ ] Decision text is escaped
+
+**Verification:** `uv run pytest tests/phases/design tests/web -q`
+
+**Dependencies:** Task 7 · **Files:** `src/aise/web/{agents.py,routes/files.py}`,
+`src/aise/web/templates/partials/diagrams.html`, `tests/phases/design/test_integration.py`,
+`tests/web/test_design_story.py` · **Scope:** M
+
+---
+
+## Task 9: Live eval
+
+**Description:** Eval on the three showcase requirement sets (fixtures written from the P1 eval
+runs, so the design eval does not depend on P1's model calls): run `draft`, record classes, use
+cases, sequences, decisions, findings after review, calls, time → `docs/eval/design-<date>-<model>.md`.
+Ask before running (free-tier quota).
+
+**Acceptance criteria:**
+- [ ] AC 11: no error findings after review for the three cases (or documented failures)
+- [ ] Report written before asserting; `AISE_EVAL_CASES` filter works
+- [ ] Coverage of `src/aise/phases/design/` ≥ 90 % in the default run
+
+**Verification:** `uv run pytest -m live tests/phases/design/test_eval.py -q`
+
+**Dependencies:** Tasks 5–7 · **Files:** `tests/phases/design/eval/{__init__,cases}.py`,
+`tests/phases/design/test_eval.py`, `docs/eval/` · **Scope:** M
 
 ---
 
 ## Checkpoint C: module complete
-- [x] AC 1–10 covered by tests
-- [ ] AC 11: full green eval run (2 cases pending, see Task 7)
-- [x] Coverage `src/aise/phases/requirements/` ≥ 90 % (100 %)
-- [x] CAPABILITY-MAP updated
-- [ ] `design` spec written
-- [ ] Human review (incl. checkpoints A and B, collected during /build auto)
+- [ ] All 11 acceptance criteria covered
+- [ ] Coverage `src/aise/phases/design/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; `design-refinement` spec written
+- [ ] Human review
