@@ -130,9 +130,9 @@ of unchanged elements stay (`assign_design_ids` with the previous model). `discu
 (`design/discuss.md`): answers from the decision log, model and requirements; no commit.
 
 **Acceptance criteria:**
-- [ ] AC 8: revising keeps `UC-n`/`D-n` and class names of unchanged elements
-- [ ] AC 7: decisions have `D-n` and elements; `discuss` receives the decision log and changes nothing
-- [ ] Model failures propagate (workflow shows `last_error`)
+- [x] AC 8: revising keeps `UC-n`/`D-n` and class names of unchanged elements
+- [x] AC 7: decisions have `D-n` and elements; `discuss` receives the decision log and changes nothing
+- [x] Model failures propagate (workflow shows `last_error`)
 
 **Verification:** `uv run pytest tests/phases/design/test_agent_revise.py -q`
 
@@ -142,7 +142,7 @@ of unchanged elements stay (`assign_design_ids` with the previous model). `discu
 ---
 
 ## Checkpoint B: after Tasks 5–7
-- [ ] AC 1, 2, 6, 7, 8 covered (ScriptedLLM)
+- [x] AC 1, 2, 6, 7, 8 covered (ScriptedLLM)
 - [ ] Review with human before proceeding
 
 ---

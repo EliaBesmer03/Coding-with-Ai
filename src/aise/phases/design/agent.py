@@ -23,6 +23,7 @@ from aise.phases.design.model import (
     Relation,
     Sequence,
     UseCase,
+    load_model,
     model_text,
 )
 from aise.phases.design.render import GENERATED, render
@@ -75,6 +76,7 @@ STAGE_AGENTS: list[tuple[AgentSpec, type[StageOutput]]] = [
                role=ModelRole.REASONING), ArchitectureOutput),
 ]  # fmt: skip
 CRITIC = AgentSpec(name="design-critic", prompt="design/critic", role=ModelRole.REASONING)
+DISCUSS = AgentSpec(name="design-agent", prompt="design/discuss", role=ModelRole.REASONING)
 
 
 class CriticReview(BaseModel):
@@ -90,10 +92,28 @@ class DesignAgent:
         return PhaseOutcome(summary=_summary(model) + _remaining(remaining), commit=commit)
 
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome:
-        raise NotImplementedError  # Task 7
+        """Run the pipeline again with the current model and the instruction as context
+        (P3 replaces this with targeted edits)."""
+        previous = load_model(ctx.workspace)
+        model, remaining = await self._pipeline(ctx, previous, instruction)
+        commit = self._save(ctx, model, previous, f"Revise design: {instruction[:60]}")
+        summary = _summary(model).replace("Designed ", "Revised the design: ", 1)
+        return PhaseOutcome(summary=summary + _remaining(remaining), commit=commit)
 
     async def discuss(self, ctx: PhaseContext, message: str) -> str:
-        raise NotImplementedError  # Task 7
+        """Answer about the current design from its decision log; never changes anything."""
+        model = load_model(ctx.workspace)
+        if model is None:
+            return "There is no design yet. Start the design phase to create one."
+        rest = model.model_copy(update={"decisions": []})
+        task = (
+            f"{_task(ctx.workspace.requirements(), DesignModel(), None, None)}\n\n"
+            f"Current design:\n{_design_json(rest)}\n\n"
+            f"Decision log:\n{_decision_log(model.decisions)}\n\n"
+            f"The developer asks:\n{message}"
+        )
+        result = await ctx.runner.run(DISCUSS, task, project_name=ctx.workspace.info.name)
+        return result.output
 
     async def _pipeline(
         self, ctx: PhaseContext, previous: DesignModel | None, instruction: str | None
@@ -197,6 +217,22 @@ def _redo(output: StageOutput, findings: list[Finding]) -> str:
         )
     lines = "\n".join(f"- {_describe(f)}: {f.message}" for f in findings)
     return f"{text}\n\nFix these findings and return your complete improved output:\n{lines}"
+
+
+def _decision_log(decisions: list[Decision]) -> str:
+    if not decisions:
+        return "(no decisions recorded)"
+    entries = []
+    for d in decisions:
+        lines = [f"{d.id} · {d.title}", f"Context: {d.context}", f"Decision: {d.decision}"]
+        if d.alternatives:
+            lines.append(f"Alternatives: {'; '.join(d.alternatives)}")
+        if d.consequences:
+            lines.append(f"Consequences: {d.consequences}")
+        if d.elements or d.requirements:
+            lines.append(f"Affects: {', '.join([*d.elements, *d.requirements])}")
+        entries.append("\n".join(lines))
+    return "\n\n".join(entries)
 
 
 def _describe(finding: Finding) -> str:

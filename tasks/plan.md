@@ -70,10 +70,10 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 ### Phase 2: The agent
 - [x] Task 5: Pipeline draft
 - [x] Task 6: Review round
-- [ ] Task 7: Revise and discuss
+- [x] Task 7: Revise and discuss
 
 ### Checkpoint B: after Tasks 5–7
-- [ ] AC 1, 2, 6, 7, 8 covered (ScriptedLLM)
+- [x] AC 1, 2, 6, 7, 8 covered (ScriptedLLM)
 - [ ] Review with human before continuing
 
 ### Phase 3: Integration and evaluation
