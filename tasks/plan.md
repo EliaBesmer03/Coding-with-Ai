@@ -70,10 +70,10 @@ Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exi
 - [x] Task 3: Edit operations and apply
 - [x] Task 4: Rename propagation and cascades
 - [x] Task 5: New checks and element index
-- [ ] Task 6: Impact of a change
+- [x] Task 6: Impact of a change
 
 ### Checkpoint A: after Tasks 1–6
-- [ ] AC 1, 2, 3, 8 and the check part of 9 covered; `ruff`, `mypy` clean
+- [x] AC 1, 2, 3, 8 and the check part of 9 covered; `ruff`, `mypy` clean
 - [ ] Review with human before continuing
 
 ### Phase 2: The agent

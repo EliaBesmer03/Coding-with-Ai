@@ -3,5 +3,6 @@
 
 from aise.phases.refinement.apply import Applied, EditError, apply
 from aise.phases.refinement.edits import Edit, EditList
+from aise.phases.refinement.impact import Impact, impact
 
-__all__ = ["Applied", "Edit", "EditError", "EditList", "apply"]
+__all__ = ["Applied", "Edit", "EditError", "EditList", "Impact", "apply", "impact"]
