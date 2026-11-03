@@ -1,8 +1,9 @@
+import re
 from pathlib import Path
 
 import pytest
 
-from aise.phases.design import render
+from aise.phases.design import element_index, render
 from aise.phases.design.model import (
     Actor,
     Attribute,
@@ -267,3 +268,41 @@ def test_saved_views_are_reachable_through_the_trace_index(tmp_path: Path) -> No
     assert "sequence-complete-task:complete-task" in {r.element for r in index.where("UC-2")}
     assert index.issues == []
     assert index.dangling() == []
+
+
+def test_element_index_maps_mermaid_ids_to_element_addresses() -> None:
+    model = todo_model()
+    index = element_index(model)
+    assert sorted(index) == sorted(render(model))
+    assert index["design/use-case.mmd"] == {
+        "a_User": "actor:User",
+        "UC_1": "UC-1",
+        "UC_2": "UC-2",
+    }
+    assert index["design/class.mmd"] == {
+        "Task": "class:Task",
+        "TaskRepository": "class:TaskRepository",
+        "TaskService": "class:TaskService",
+    }
+    assert index["design/sequence-add-task.mmd"] == {
+        "User": "actor:User",
+        "TaskService": "class:TaskService",
+        "TaskRepository": "class:TaskRepository",
+    }
+    assert index["design/component.mmd"] == {
+        "c_Storage": "component:Storage",
+        "c_TodoCli": "component:TodoCli",
+    }
+    assert index["design/deployment.mmd"] == {
+        "n_Laptop": "node:Laptop",
+        "n_Laptop__Storage": "component:Storage",
+        "n_Laptop__TodoCli": "component:TodoCli",
+    }
+
+
+def test_every_index_id_appears_in_its_view() -> None:
+    model = todo_model()
+    views = render(model)
+    for path, ids in element_index(model).items():
+        for mermaid_id in ids:
+            assert re.search(rf"\b{re.escape(mermaid_id)}\b", views[path]), (path, mermaid_id)

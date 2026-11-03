@@ -93,8 +93,8 @@ relations and component memberships only; references elsewhere stay and become f
 (the click targets of Task 10). SPEC-design updated.
 
 **Acceptance criteria:**
-- [ ] AC 9 (checks): each new rule flags a crafted model; the clean todo model has no findings
-- [ ] The element index covers actors, use cases, classes, sequence participants, components and nodes of every view
+- [x] AC 9 (checks): each new rule flags a crafted model; the clean todo model has no findings
+- [x] The element index covers actors, use cases, classes, sequence participants, components and nodes of every view
 
 **Verification:** `uv run pytest tests/phases/design -q`
 

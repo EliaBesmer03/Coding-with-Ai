@@ -5,6 +5,7 @@ import pytest
 from aise.phases.design import check, render
 from aise.phases.design.checks import Finding
 from aise.phases.design.model import (
+    Actor,
     Attribute,
     Component,
     Decision,
@@ -215,3 +216,36 @@ def test_decision_elements_may_name_any_model_element() -> None:
         )
     )  # fmt: skip
     assert check(model, REQUIREMENTS) == []
+
+
+def test_duplicate_decisions() -> None:
+    model = todo_model()
+    model.decisions += [
+        Decision(id="D-2", title="Task is an Entity!", decision="Other wording"),
+        Decision(
+            id="D-3",
+            title="Entity for tasks",
+            decision="Model Task as an entity with an id.",
+            elements=["class:Task"],
+        ),
+        Decision(id="D-4", title="Store tasks in JSON", decision="Use a JSON file"),
+    ]
+    found = findings(model, "duplicate-decision")
+    assert [(f.element, f.severity, f.stage) for f in found] == [
+        ("D-2", "warning", None),
+        ("D-3", "warning", None),
+    ]
+    assert "D-1" in found[0].message
+
+
+def test_orphan_elements() -> None:
+    model = todo_model()
+    model.actors.append(Actor(name="Admin"))
+    model.components.append(Component(name="Mailer", kind="external"))
+    found = findings(model, "orphan-element")
+    assert [(f.element, f.severity, f.stage) for f in found] == [
+        ("actor:Admin", "warning", "usecases"),
+        ("component:Mailer", "warning", "architecture"),
+    ]
+    model.nodes = []
+    assert [f.element for f in findings(model, "orphan-element")] == ["actor:Admin"]

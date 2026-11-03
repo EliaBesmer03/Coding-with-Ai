@@ -7,11 +7,12 @@ import keyword
 import re
 from collections import Counter
 from collections.abc import Iterator, Mapping
+from difflib import SequenceMatcher
 from typing import Literal
 
 from pydantic import BaseModel
 
-from aise.phases.design.model import DesignClass, DesignModel, Sequence
+from aise.phases.design.model import Decision, DesignClass, DesignModel, Sequence
 from aise.phases.design.render import render
 from aise.store.requirements import RequirementsDoc
 
@@ -51,6 +52,8 @@ def check(
         *_invalid_identifiers(model),
         *_use_cases_without_sequence(model),
         *_unassigned_classes(model),
+        *_duplicate_decisions(model),
+        *_orphans(model),
     ]
     if files is not None:
         found += _hand_edits(model, files)
@@ -270,6 +273,55 @@ def _unassigned_classes(model: DesignModel) -> Iterator[Finding]:
                 rule="unassigned-class",
                 element=f"class:{cls.name}",
                 message=f"{cls.name} belongs to no component",
+                stage="architecture",
+            )
+
+
+def _normalise(text: str) -> str:
+    return " ".join(re.sub(r"[^\w]+", " ", text.lower()).split())
+
+
+def _duplicate_decisions(model: DesignModel) -> Iterator[Finding]:
+    """Same title, or the same elements with a near-identical decision text."""
+    seen: list[Decision] = []
+    for decision in model.decisions:
+        title = _normalise(decision.title)
+        text = _normalise(decision.decision)
+        for earlier in seen:
+            same_title = title == _normalise(earlier.title)
+            same_elements = bool(decision.elements) and set(decision.elements) == set(
+                earlier.elements
+            )
+            similar = SequenceMatcher(None, text, _normalise(earlier.decision)).ratio() > 0.8
+            if same_title or (same_elements and similar):
+                yield Finding(
+                    rule="duplicate-decision",
+                    element=decision.id,
+                    message=f"{decision.id} repeats {earlier.id} ({earlier.title})",
+                )
+                break
+        seen.append(decision)
+
+
+def _orphans(model: DesignModel) -> Iterator[Finding]:
+    in_use_cases = {a for use_case in model.use_cases for a in use_case.actors}
+    for actor in model.actors:
+        if actor.name not in in_use_cases:
+            yield Finding(
+                rule="orphan-element",
+                element=f"actor:{actor.name}",
+                message=f"actor {actor.name} takes part in no use case",
+                stage="usecases",
+            )
+    if not model.nodes:
+        return
+    hosted = {h for node in model.nodes for h in node.hosts}
+    for component in model.components:
+        if component.name not in hosted:
+            yield Finding(
+                rule="orphan-element",
+                element=f"component:{component.name}",
+                message=f"component {component.name} runs on no deployment node",
                 stage="architecture",
             )
 
