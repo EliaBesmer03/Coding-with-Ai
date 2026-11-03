@@ -1,3 +1,16 @@
+import json
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from aise.adapters.python import PythonAdapter
+from aise.core import AgentRunner, Completion, Message, ScriptedLLM
+from aise.phases.design.agent import (
+    ArchitectureOutput,
+    BehaviourOutput,
+    DomainOutput,
+    UseCasesOutput,
+)
 from aise.phases.design.model import (
     Actor,
     Attribute,
@@ -14,8 +27,9 @@ from aise.phases.design.model import (
     Step,
     UseCase,
 )
-from aise.store import Author
+from aise.store import Author, Workspace
 from aise.store.requirements import Requirement, RequirementsDoc
+from aise.workflow import PhaseContext
 
 AGENT = Author(kind="agent", name="design-agent")
 
@@ -157,4 +171,40 @@ def todo_model() -> DesignModel:
     )
 
 
-__all__ = ["AGENT", "REQUIREMENTS", "Link", "todo_model"]
+def says(model: BaseModel) -> Completion:
+    return Completion(
+        message=Message(role="assistant", content=json.dumps(model.model_dump())), model="scripted"
+    )
+
+
+def stage_outputs(model: DesignModel) -> list[BaseModel]:
+    """The four stage outputs a scripted pipeline returns to build `model` (new use cases get
+    placeholder IDs; the decisions go with the domain stage)."""
+    use_cases = [u.model_copy(update={"id": f"new-{n}"}) for n, u in enumerate(model.use_cases)]
+    return [
+        UseCasesOutput(actors=model.actors, use_cases=use_cases),
+        DomainOutput(classes=model.classes, relations=model.relations, decisions=model.decisions),
+        BehaviourOutput(sequences=model.sequences),
+        ArchitectureOutput(components=model.components, nodes=model.nodes),
+    ]
+
+
+def context(
+    tmp_path: Path, llm: ScriptedLLM, requirements: RequirementsDoc = REQUIREMENTS
+) -> PhaseContext:
+    root = tmp_path / "todo"
+    if root.exists():
+        workspace = Workspace.open(root)
+    else:
+        workspace = Workspace.create(root, name="Todo", description="A todo app")
+        workspace.save_requirements(requirements, Author(kind="developer", name="dev"), "approved")
+    return PhaseContext(
+        workspace=workspace,
+        runner=AgentRunner(llm),
+        adapter=PythonAdapter(),
+        conversation=[],
+        author=AGENT,
+    )
+
+
+__all__ = ["AGENT", "REQUIREMENTS", "Link", "context", "says", "stage_outputs", "todo_model"]

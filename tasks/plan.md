@@ -68,7 +68,7 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 - [ ] Review with human before continuing
 
 ### Phase 2: The agent
-- [ ] Task 5: Pipeline draft
+- [x] Task 5: Pipeline draft
 - [ ] Task 6: Review round
 - [ ] Task 7: Revise and discuss
 
