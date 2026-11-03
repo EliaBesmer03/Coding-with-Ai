@@ -56,9 +56,9 @@ developer"; no accept/discard tool. Spec updated.
 edit; new use cases/decisions get IDs via `assign_design_ids`.
 
 **Acceptance criteria:**
-- [ ] AC 1: one before/after test per edit type
-- [ ] An edit on a missing element (or an add that duplicates a name) is an error and changes nothing
-- [ ] `apply(model, [])` returns an equal model; `effects` names what each edit did
+- [x] AC 1: one before/after test per edit type
+- [x] An edit on a missing element (or an add that duplicates a name) is an error and changes nothing
+- [x] `apply(model, [])` returns an equal model; `effects` names what each edit did
 
 **Verification:** `uv run pytest tests/phases/refinement/test_apply.py -q`
 
