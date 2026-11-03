@@ -176,8 +176,8 @@ Ask before running (free-tier quota).
 
 **Acceptance criteria:**
 - [ ] AC 11: no error findings after review for the three cases (or documented failures)
-- [ ] Report written before asserting; `AISE_EVAL_CASES` filter works
-- [ ] Coverage of `src/aise/phases/design/` ≥ 90 % in the default run
+- [x] Report written before asserting; `AISE_EVAL_CASES` filter works
+- [x] Coverage of `src/aise/phases/design/` ≥ 90 % in the default run (99 %)
 
 **Verification:** `uv run pytest -m live tests/phases/design/test_eval.py -q`
 
