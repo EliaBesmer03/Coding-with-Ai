@@ -1,193 +1,244 @@
-# Tasks: design (P2)
+# Tasks: design-refinement (P3)
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-design.md](../SPEC-design.md)
+Plan: [plan.md](plan.md) · Spec: [SPEC-design-refinement.md](../SPEC-design-refinement.md)
 Every task also clears the project-wide bar: tests pass, `ruff` and `mypy --strict` clean (gates
 and commit in **one** chained command; task-list updates as a separate step), no unrelated
 changes. Default tests use `ScriptedLLM`; live runs only with `-m live`.
 
 ---
 
-## Task 1: Allow `design/design.json`
+## Task 1: Proposal storage and models
 
-**Description:** `artifact-store` accepts `design/design.json` as kind `DIAGRAM` (so it belongs to
-the design phase for stale/drift); other JSON files in `design/` stay rejected. Spec updated.
+**Description:** `workflow/proposals.py`: `Proposal{id, phase, summary, created, base_sha,
+options}` and `ProposalOption{title, explanation, impact_text, payload: dict}`;
+`save_proposal`/`load_proposal`/`delete_proposal` via `save_system`. `artifact-store` accepts
+the system path `.aise/proposals/<phase>.json`; spec updated.
 
 **Acceptance criteria:**
-- [x] `save` accepts `design/design.json`; `kind_of` → `DIAGRAM`
-- [x] `design/other.json`, `design/sub/design.json` stay rejected
+- [ ] A proposal round-trips through `.aise/proposals/design.json` (one commit by the system author)
+- [ ] Other paths under `.aise/proposals/` (sub-folders, other names, `..`) are rejected
+- [ ] Deleting a proposal removes the file in one commit; loading a missing one gives `None`
 
-**Verification:** `uv run pytest tests/store -q`
+**Verification:** `uv run pytest tests/store tests/workflow/test_proposals.py -q`
 
-**Dependencies:** None · **Files:** `src/aise/store/paths.py`, `tests/store/test_paths.py`,
-`SPEC-artifact-store.md` · **Scope:** XS
+**Dependencies:** None · **Files:** `src/aise/store/paths.py`, `src/aise/workflow/proposals.py`,
+`tests/store/test_system_files.py`, `tests/workflow/test_proposals.py`,
+`SPEC-artifact-store.md` · **Scope:** S
 
 ---
 
-## Task 2: Design model and ID policy
+## Task 2: Proposals in the workflow
 
-**Description:** `phases/design/model.py`: the Pydantic `DesignModel` from the spec plus
-`load_model(workspace)` / `model_text(model)` (stable JSON). `ids.py`: `assign_design_ids(model,
-previous, highest)` for `UC-n` and `D-n` (keep valid existing IDs, number new ones above the
-highest ever used in `design.json`'s history, never reuse).
+**Description:** `PhaseOutcome.proposal`; when an agent returns one, the workflow stores it and
+sets `PhaseState.proposal_id`. New UI actions `accept_proposal(phase, option)` (calls the
+agent's `accept`, then applies stale rules, removes the accepted option and deletes the
+proposal when none remain) and `discard_proposal(phase)`. `approve` is refused while a
+proposal is pending. Orchestrator: `change_phase` reports "proposal ready, waiting for the
+developer"; no accept/discard tool. Spec updated.
 
 **Acceptance criteria:**
-- [x] Model round-trips through `design/design.json`; `load_model` is `None` without the file and raises a readable error for an invalid one
-- [x] New use cases/decisions get the next IDs above the highest ever used; existing IDs stay; invented ones become new
-- [x] References to renumbered use cases inside the model (sequences, decisions) follow the new IDs
+- [ ] AC 8: approve refused while a proposal is pending; the orchestrator has no accept/discard tool
+- [ ] Accept commits through the agent and marks approved later phases stale; discard changes no artefact
+- [ ] The pending proposal survives `Workflow.open`; an agent without `accept` makes accept fail with a clear error
 
-**Verification:** `uv run pytest tests/phases/design/test_model.py -q`
+**Verification:** `uv run pytest tests/workflow -q`
 
-**Dependencies:** None · **Files:** `src/aise/phases/design/{__init__,model,ids}.py`,
-`tests/phases/design/test_model.py` · **Scope:** M
+**Dependencies:** Task 1 · **Files:** `src/aise/workflow/{workflow,phases,state,orchestrator}.py`,
+`tests/workflow/test_proposals.py`, `SPEC-workflow.md` · **Scope:** M
 
 ---
 
-## Task 3: Rendering the five views
+## Task 3: Edit operations and apply
 
-**Description:** `render.py`: `render(model) -> {path: text}` for `design/use-case.mmd`,
-`design/class.mmd`, `design/sequence-<name>.mmd` per sequence, `design/component.mmd`,
-`design/deployment.mmd`, each with `@trace` tags as in the spec; deterministic; identifiers
-sanitised, labels quoted/escaped, directives impossible.
+**Description:** `phases/refinement/edits.py`: every edit model of the spec (discriminated by
+`op`). `apply.py`: `apply(model, edits) -> Applied(model, effects, errors)`, pure and atomic per
+edit; new use cases/decisions get IDs via `assign_design_ids`.
 
 **Acceptance criteria:**
-- [x] Golden snippets for each view type of a small todo model; rendering twice gives identical text
-- [x] Names with spaces, quotes, `%%{init}`, `click x call evil()`, `classDef` end up as harmless text or sanitised identifiers
-- [x] A workspace saved with these views: `where("REQ-1")` reaches use case and class, `where("UC-1")` reaches the sequence
+- [ ] AC 1: one before/after test per edit type
+- [ ] An edit on a missing element (or an add that duplicates a name) is an error and changes nothing
+- [ ] `apply(model, [])` returns an equal model; `effects` names what each edit did
 
-**Verification:** `uv run pytest tests/phases/design/test_render.py -q`
+**Verification:** `uv run pytest tests/phases/refinement/test_apply.py -q`
 
-**Dependencies:** Task 2 · **Files:** `src/aise/phases/design/render.py`,
-`tests/phases/design/test_render.py` · **Scope:** M
+**Dependencies:** None · **Files:** `src/aise/phases/refinement/{__init__,edits,apply}.py`,
+`tests/phases/refinement/{__init__,conftest,test_apply}.py` · **Scope:** M
 
 ---
 
-## Task 4: Consistency checks
+## Task 4: Rename propagation and cascades
 
-**Description:** `checks.py`: `check(model, requirements, files=None) -> list[Finding]` with the
-nine rules of the spec; every finding carries its `stage` (use cases, domain, behaviour,
-architecture).
+**Description:** `RenameClass`, `RenameActor`, `RenameComponent` and operation renames through
+`UpdateOperation` propagate to relations, sequences (participants, step ends, constructor and
+call messages), components, nodes, decisions and types (whole word). `RemoveClass` drops its
+relations and component memberships only; references elsewhere stay and become findings.
 
 **Acceptance criteria:**
-- [x] Each rule flags a crafted model and a clean model has no findings
-- [x] `hand-edited-view` compares given files with `render(model)`
-- [x] Findings name the stage that must fix them
+- [ ] AC 2: after `RenameClass("Task", "TodoItem")` no view contains the identifier `Task`; trace index has no dangling refs
+- [ ] AC 3: editing one class leaves the other views byte-identical
+- [ ] Removing a class used in a sequence leaves the sequence as it is and `check` reports it
 
-**Verification:** `uv run pytest tests/phases/design/test_checks.py -q`
+**Verification:** `uv run pytest tests/phases/refinement/test_propagation.py -q`
 
-**Dependencies:** Task 2 (Task 3 for `hand-edited-view`) · **Files:**
-`src/aise/phases/design/checks.py`, `tests/phases/design/test_checks.py` · **Scope:** M
+**Dependencies:** Task 3 · **Files:** `src/aise/phases/refinement/apply.py`,
+`tests/phases/refinement/test_propagation.py` · **Scope:** M
 
 ---
 
-## Checkpoint A: after Tasks 1–4
-- [x] AC 3, 4 (render/trace), 5 and 9 covered; all tests pass, `ruff` + `mypy` clean
+## Task 5: New checks and element index
+
+**Description:** In `design`: rules `duplicate-decision` and `orphan-element`;
+`element_index(model) -> {view path: {mermaid identifier: element address}}` next to `render`
+(the click targets of Task 10). SPEC-design updated.
+
+**Acceptance criteria:**
+- [ ] AC 9 (checks): each new rule flags a crafted model; the clean todo model has no findings
+- [ ] The element index covers actors, use cases, classes, sequence participants, components and nodes of every view
+
+**Verification:** `uv run pytest tests/phases/design -q`
+
+**Dependencies:** None · **Files:** `src/aise/phases/design/{checks,render,__init__}.py`,
+`tests/phases/design/{test_checks,test_render}.py`, `SPEC-design.md` · **Scope:** S
+
+---
+
+## Task 6: Impact of a change
+
+**Description:** `impact.py`: `impact(before, after, requirements, states) -> Impact` with added
+/ changed / renamed / removed element addresses, changed view paths, affected requirements and
+the phases that become stale on accept; `Impact.text()` for the proposal.
+
+**Acceptance criteria:**
+- [ ] A rename is reported as renamed (not removed + added) and lists every changed view
+- [ ] Requirements of changed use cases and classes are listed; approved later phases are listed as becoming stale
+- [ ] No change → empty impact
+
+**Verification:** `uv run pytest tests/phases/refinement/test_impact.py -q`
+
+**Dependencies:** Task 3 · **Files:** `src/aise/phases/refinement/impact.py`,
+`tests/phases/refinement/test_impact.py` · **Scope:** S
+
+---
+
+## Checkpoint A: after Tasks 1–6
+- [ ] AC 1, 2, 3, 8 and the check part of 9 covered; all tests pass, `ruff` + `mypy` clean
 - [ ] Review with human before proceeding
 
 ---
 
-## Task 5: Pipeline draft
+## Task 7: Refine and accept
 
-**Description:** `agent.py`: `DesignAgent.draft` reads the approved requirements, runs the four
-stage agents (prompts `design/{usecases,domain,behaviour,architecture}.md`), each with the
-requirements and the earlier stages' output; merges (operations the behaviour stage needs are
-added to their classes), assigns IDs, renders, saves `design.json` + views in one commit.
+**Description:** `agent.py`: `RefiningDesignAgent(DesignAgent)`. `revise(ctx, instruction)`
+(focus element optional, passed in the instruction as `[focus: class:Task]`): planner
+(`refinement/plan.md`) → apply → checks; errors or new error findings → planner once more with
+them → proposal with one option (edits, explanation, impact, remaining findings); no commit.
+`accept` re-applies the option's edits to the current model and saves `design.json` + views in
+one commit (refuses with a reason when they no longer apply).
 
 **Acceptance criteria:**
-- [x] AC 1: scripted stages → one commit with `design.json` and all views; summary counts use cases, classes, sequences, components, decisions
-- [x] AC 2: use cases list requirement IDs; `UC-n` assigned by code
-- [x] Each stage's task contains the requirements and the earlier stages' output
+- [ ] AC 4: revise returns a proposal and commits nothing; the proposal text shows edits, explanation, impact
+- [ ] AC 5: apply errors / new error findings → exactly one more planner call; remaining ones listed
+- [ ] AC 6: accept commits one commit; through the workflow an approved code phase becomes stale
 
-**Verification:** `uv run pytest tests/phases/design/test_agent_draft.py -q`
+**Verification:** `uv run pytest tests/phases/refinement/test_agent_refine.py -q`
 
-**Dependencies:** Tasks 1–3 · **Files:** `src/aise/phases/design/agent.py`,
-`src/aise/prompts/design/{usecases,domain,behaviour,architecture}.md`,
-`tests/phases/design/{conftest,test_agent_draft}.py` · **Scope:** M
+**Dependencies:** Tasks 2, 4, 5, 6 · **Files:** `src/aise/phases/refinement/agent.py`,
+`src/aise/prompts/refinement/plan.md`, `tests/phases/refinement/test_agent_refine.py` ·
+**Scope:** M
 
 ---
 
-## Task 6: Review round
+## Task 8: Review suggestions
 
-**Description:** After merging: `check` + critic (`design/critic.md`); findings grouped by stage;
-the earliest affected stage and every later stage are regenerated once with their findings;
-re-check; remaining findings in the summary.
+**Description:** `review(ctx)`: reviewer (`refinement/review.md`) gets model, requirements,
+decision log and check findings; returns ≤ 5 suggestions; each is applied to a copy, invalid
+ones dropped and reported; valid ones become the options of one proposal. Workflow action
+`review(phase)` (UI only) runs it.
 
 **Acceptance criteria:**
-- [x] AC 6: an `unknown-operation` finding regenerates behaviour (and architecture) but not use cases/domain; the saved model is the improved one
-- [x] Clean model → no regeneration (call count)
-- [x] Remaining findings are listed with rule and element
+- [ ] AC 9: ≤ 5 options; an invalid suggestion is dropped and named in the summary
+- [ ] AC 7: two suggestions accepted one after another both land; one that no longer applies is refused with a reason
+- [ ] A review without suggestions creates no proposal
 
-**Verification:** `uv run pytest tests/phases/design/test_agent_review.py -q`
+**Verification:** `uv run pytest tests/phases/refinement/test_agent_review.py -q`
 
-**Dependencies:** Tasks 4, 5 · **Files:** `src/aise/phases/design/agent.py`,
-`src/aise/prompts/design/critic.md`, `tests/phases/design/test_agent_review.py` · **Scope:** M
+**Dependencies:** Task 7 · **Files:** `src/aise/phases/refinement/agent.py`,
+`src/aise/prompts/refinement/review.md`, `src/aise/workflow/workflow.py`,
+`tests/phases/refinement/test_agent_review.py` · **Scope:** M
 
 ---
 
-## Task 7: Revise and discuss
-
-**Description:** `revise`: the stages get the current model and the instruction; names and IDs
-of unchanged elements stay (`assign_design_ids` with the previous model). `discuss`
-(`design/discuss.md`): answers from the decision log, model and requirements; no commit.
-
-**Acceptance criteria:**
-- [x] AC 8: revising keeps `UC-n`/`D-n` and class names of unchanged elements
-- [x] AC 7: decisions have `D-n` and elements; `discuss` receives the decision log and changes nothing
-- [x] Model failures propagate (workflow shows `last_error`)
-
-**Verification:** `uv run pytest tests/phases/design/test_agent_revise.py -q`
-
-**Dependencies:** Task 6 · **Files:** `src/aise/phases/design/agent.py`,
-`src/aise/prompts/design/discuss.md`, `tests/phases/design/test_agent_revise.py` · **Scope:** M
-
----
-
-## Checkpoint B: after Tasks 5–7
-- [x] AC 1, 2, 6, 7, 8 covered (ScriptedLLM)
+## Checkpoint B: after Tasks 7–8
+- [ ] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
 - [ ] Review with human before proceeding
 
 ---
 
-## Task 8: Workflow, trace and web integration
+## Task 9: Proposal panel and review button
 
-**Description:** Through the workflow: approved requirements → design phase in review; trace
-index reaches use cases, classes and sequences. Web: `agents.py` uses `DesignAgent`; the
-Diagrams tab lists decisions (title, decision, alternatives, elements as trace links); banner
-lists code, tests, deployment as stand-ins.
+**Description:** Web: `agents.py` uses `RefiningDesignAgent`. Proposal panel in the Diagrams
+tab (and the rail shows "proposal pending"): summary, per option explanation, impact and one
+MergeView per changed view (before = current rendering, after = rendering with the edits);
+*Accept* / *Discard* buttons; *Review design* button. Routes: `POST
+/p/{slug}/phases/{phase}/proposal/accept/{option}`, `…/proposal/discard`,
+`…/phases/design/review`.
 
 **Acceptance criteria:**
-- [x] AC 9–10: workflow integration test; Diagrams tab shows decisions; banner updated
-- [x] HTTP story: requirements approved → design started (scripted) → five views listed → approve
-- [x] Decision text is escaped
+- [ ] HTTP story: request change (chat) → proposal panel with diffs → accept → views changed, proposal gone
+- [ ] Discard leaves every file unchanged; approve button disabled while a proposal is pending
+- [ ] All proposal text is escaped
 
-**Verification:** `uv run pytest tests/phases/design tests/web -q`
+**Verification:** `uv run pytest tests/web -q`
 
-**Dependencies:** Task 7 · **Files:** `src/aise/web/{agents.py,routes/files.py}`,
-`src/aise/web/templates/partials/diagrams.html`, `tests/phases/design/test_integration.py`,
-`tests/web/test_design_story.py` · **Scope:** M
+**Dependencies:** Task 8 · **Files:** `src/aise/web/{agents.py,routes/phases.py,routes/files.py}`,
+`src/aise/web/templates/partials/{proposal,diagrams,rail}.html`,
+`tests/web/test_refinement_story.py` · **Scope:** M
 
 ---
 
-## Task 9: Live eval
+## Task 10: Click-to-comment on diagram elements
 
-**Description:** Eval on the three showcase requirement sets (fixtures written from the P1 eval
-runs, so the design eval does not depend on P1's model calls): run `draft`, record classes, use
-cases, sequences, decisions, findings after review, calls, time → `docs/eval/design-<date>-<model>.md`.
-Ask before running (free-tier quota).
+**Description:** The Diagrams tab embeds the element index as JSON; `app.js` attaches click
+listeners to rendered SVG nodes whose ids contain a known identifier and opens a comment box
+with the address and two buttons: *Ask* (`discuss`) and *Request change* (`revise` with
+`[focus: …]`). No Mermaid `click` directives. Browser checklist items added.
 
 **Acceptance criteria:**
-- [x] AC 11: no error findings after review for the three cases (or documented failures) — 3/3, docs/eval/design-2026-11-03-gemini-gemini-3-flash-preview.md
-- [x] Report written before asserting; `AISE_EVAL_CASES` filter works
-- [x] Coverage of `src/aise/phases/design/` ≥ 90 % in the default run (99 %)
+- [ ] AC 10: the tab contains the index for every view; the comment routes accept only valid element addresses
+- [ ] *Request change* with a focus creates a proposal; *Ask* answers in the chat without a commit
+- [ ] Browser checklist: clicking `Task` in the class diagram opens the box with `class:Task`
 
-**Verification:** `uv run pytest -m live tests/phases/design/test_eval.py -q`
+**Verification:** `uv run pytest tests/web -q` + browser checklist
 
-**Dependencies:** Tasks 5–7 · **Files:** `tests/phases/design/eval/{__init__,cases}.py`,
-`tests/phases/design/test_eval.py`, `docs/eval/` · **Scope:** M
+**Dependencies:** Task 8 (Task 5 for the index) · **Files:** `src/aise/web/static/app.js`,
+`src/aise/web/templates/partials/{diagrams,comment}.html`, `src/aise/web/routes/chat.py`,
+`tests/web/test_comment.py`, `docs/web-checklist.md` · **Scope:** M
+
+---
+
+## Task 11: Live eval
+
+**Description:** Store the three showcase designs once (todo, library, chat) as fixtures from a
+P2 run (`tests/phases/refinement/eval/designs/*.json`, recorded with the requirements of the
+P2 eval), then one change request each: todo "rename Task to TodoItem and add a priority",
+library "members can reserve a book that is currently lent", chat "show who has read a
+message". Report edits, changed views, findings, calls, time →
+`docs/eval/refinement-<date>-<model>.md`. Ask before running (free-tier quota).
+
+**Acceptance criteria:**
+- [ ] AC 11: each change gives an applicable proposal without error findings (or documented failures)
+- [ ] Report written before asserting; `AISE_EVAL_CASES` filter works
+- [ ] Coverage of `src/aise/phases/refinement/` ≥ 90 % in the default run
+
+**Verification:** `uv run pytest -m live tests/phases/refinement/test_eval.py -q`
+
+**Dependencies:** Tasks 7–8 · **Files:** `tests/phases/refinement/eval/`,
+`tests/phases/refinement/test_eval.py`, `docs/eval/` · **Scope:** M
 
 ---
 
 ## Checkpoint C: module complete
-- [x] All 11 acceptance criteria covered
-- [x] Coverage `src/aise/phases/design/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; `design-refinement` spec written
+- [ ] All 11 acceptance criteria covered
+- [ ] Coverage `src/aise/phases/refinement/` ≥ 90 %
+- [ ] CAPABILITY-MAP updated; `codegen` spec written
 - [ ] Human review
