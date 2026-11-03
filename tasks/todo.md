@@ -31,9 +31,9 @@ previous, highest)` for `UC-n` and `D-n` (keep valid existing IDs, number new on
 highest ever used in `design.json`'s history, never reuse).
 
 **Acceptance criteria:**
-- [ ] Model round-trips through `design/design.json`; `load_model` is `None` without the file and raises a readable error for an invalid one
-- [ ] New use cases/decisions get the next IDs above the highest ever used; existing IDs stay; invented ones become new
-- [ ] References to renumbered use cases inside the model (sequences, decisions) follow the new IDs
+- [x] Model round-trips through `design/design.json`; `load_model` is `None` without the file and raises a readable error for an invalid one
+- [x] New use cases/decisions get the next IDs above the highest ever used; existing IDs stay; invented ones become new
+- [x] References to renumbered use cases inside the model (sequences, decisions) follow the new IDs
 
 **Verification:** `uv run pytest tests/phases/design/test_model.py -q`
 
