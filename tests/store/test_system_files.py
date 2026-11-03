@@ -39,6 +39,10 @@ def test_state_and_conversation_are_committed_together(tmp_path: Path) -> None:
         ".aise/conversations/Design.jsonl",
         ".aise/conversations/design.json",
         ".aise/conversations/sub/design.jsonl",
+        ".aise/proposals/Design.json",
+        ".aise/proposals/sub/design.json",
+        ".aise/proposals/../workflow.json",
+        ".aise/proposals/design.jsonl",
         ".git/config",
         "src/x.py",
         "requirements.md",
@@ -70,3 +74,14 @@ def test_symlinked_conversation_directory_is_rejected(tmp_path: Path) -> None:
         )
 
     assert list(outside.iterdir()) == []
+
+
+def test_proposals_are_system_files(tmp_path: Path) -> None:
+    ws = new_workspace(tmp_path)
+    path = ".aise/proposals/design.json"
+
+    ws.save_system([FileChange(path=path, content="{}\n")], SYSTEM, "proposal")
+    commit = ws.save_system([FileChange(path=path, content=None)], SYSTEM, "accepted")
+
+    assert commit.files == [path]
+    assert not (ws.root / path).exists()

@@ -57,7 +57,9 @@ def resolve(root: Path, path: str) -> Path:
     return target
 
 
-_SYSTEM_PATHS = re.compile(r"^\.aise/(workflow\.json|conversations/[a-z0-9-]+\.jsonl)$")
+_SYSTEM_PATHS = re.compile(
+    r"^\.aise/(workflow\.json|conversations/[a-z0-9-]+\.jsonl|proposals/[a-z0-9-]+\.json)$"
+)
 
 
 def resolve_system(root: Path, path: str) -> Path:
