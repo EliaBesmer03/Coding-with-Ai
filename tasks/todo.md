@@ -220,17 +220,16 @@ with the address and two buttons: *Ask* (`discuss`) and *Request change* (`revis
 
 ## Task 11: Live eval
 
-**Description:** Store the three showcase designs once (todo, library, chat) as fixtures from a
-P2 run (`tests/phases/refinement/eval/designs/*.json`, recorded with the requirements of the
-P2 eval), then one change request each: todo "rename Task to TodoItem and add a priority",
+**Description:** The three showcase designs are fixtures (`tests/phases/refinement/eval/designs/*.json`);
+a missing one is recorded once by a P2 draft on the P2 eval requirements, then one change request each: todo "rename Task to TodoItem and add a priority",
 library "members can reserve a book that is currently lent", chat "show who has read a
 message". Report edits, changed views, findings, calls, time →
 `docs/eval/refinement-<date>-<model>.md`. Ask before running (free-tier quota).
 
 **Acceptance criteria:**
 - [ ] AC 11: each change gives an applicable proposal without error findings (or documented failures)
-- [ ] Report written before asserting; `AISE_EVAL_CASES` filter works
-- [ ] Coverage of `src/aise/phases/refinement/` ≥ 90 % in the default run
+- [x] Report written before asserting; `AISE_EVAL_CASES` filter works
+- [x] Coverage of `src/aise/phases/refinement/` ≥ 90 % in the default run (98 %)
 
 **Verification:** `uv run pytest -m live tests/phases/refinement/test_eval.py -q`
 
