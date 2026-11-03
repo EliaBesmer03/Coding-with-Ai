@@ -137,9 +137,9 @@ them → proposal with one option (edits, explanation, impact, remaining finding
 one commit (refuses with a reason when they no longer apply).
 
 **Acceptance criteria:**
-- [ ] AC 4: revise returns a proposal and commits nothing; the proposal text shows edits, explanation, impact
-- [ ] AC 5: apply errors / new error findings → exactly one more planner call; remaining ones listed
-- [ ] AC 6: accept commits one commit; through the workflow an approved code phase becomes stale
+- [x] AC 4: revise returns a proposal and commits nothing; the proposal text shows edits, explanation, impact
+- [x] AC 5: apply errors / new error findings → exactly one more planner call; remaining ones listed
+- [x] AC 6: accept commits one commit; through the workflow an approved code phase becomes stale
 
 **Verification:** `uv run pytest tests/phases/refinement/test_agent_refine.py -q`
 

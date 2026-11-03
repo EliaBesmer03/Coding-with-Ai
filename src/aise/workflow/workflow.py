@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -64,6 +64,7 @@ class PhaseContext:
     adapter: LanguageAdapter
     conversation: list[Message]  # this phase's history before the current request
     author: Author  # who the agent commits as, e.g. "design-agent"
+    phases: Mapping[Phase, PhaseState] = field(default_factory=dict)  # read-only snapshot
 
 
 class PhaseOutcome(BaseModel):
@@ -384,6 +385,7 @@ class Workflow:
             adapter=self.adapter,
             conversation=self.conversations.read(phase),
             author=Author(kind="agent", name=f"{phase}-agent"),
+            phases={p: s.model_copy(deep=True) for p, s in self.state.phases.items()},
         )
 
     def _set_status(self, phase: Phase, status: Status) -> None:

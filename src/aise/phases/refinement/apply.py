@@ -51,6 +51,7 @@ class Applied(BaseModel):
     model: DesignModel
     effects: list[str] = []  # what each successful edit did, for the developer
     errors: list[str] = []  # edits that could not be applied (nothing of them was applied)
+    succeeded: list[int] = []  # indices of the edits that were applied
 
 
 def apply(model: DesignModel, edits: list[Edit], highest: dict[str, int] | None = None) -> Applied:
@@ -58,8 +59,9 @@ def apply(model: DesignModel, edits: list[Edit], highest: dict[str, int] | None 
     current = model.model_copy(deep=True)
     effects: list[str] = []
     errors: list[str] = []
+    succeeded: list[int] = []
     counters = _counters(model, highest or {})
-    for edit in edits:
+    for index, edit in enumerate(edits):
         candidate = current.model_copy(deep=True)
         try:
             effects.append(_apply_one(candidate, edit, counters))
@@ -67,7 +69,8 @@ def apply(model: DesignModel, edits: list[Edit], highest: dict[str, int] | None 
             errors.append(f"{edit.op}: {exc}")
             continue
         current = candidate
-    return Applied(model=current, effects=effects, errors=errors)
+        succeeded.append(index)
+    return Applied(model=current, effects=effects, errors=errors, succeeded=succeeded)
 
 
 def _counters(model: DesignModel, highest: dict[str, int]) -> dict[str, int]:

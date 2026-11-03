@@ -77,7 +77,7 @@ Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exi
 - [ ] Review with human before continuing
 
 ### Phase 2: The agent
-- [ ] Task 7: Refine and accept
+- [x] Task 7: Refine and accept
 - [ ] Task 8: Review suggestions
 
 ### Checkpoint B: after Tasks 7–8
