@@ -112,9 +112,9 @@ the earliest affected stage and every later stage are regenerated once with thei
 re-check; remaining findings in the summary.
 
 **Acceptance criteria:**
-- [ ] AC 6: an `unknown-operation` finding regenerates behaviour (and architecture) but not use cases/domain; the saved model is the improved one
-- [ ] Clean model → no regeneration (call count)
-- [ ] Remaining findings are listed with rule and element
+- [x] AC 6: an `unknown-operation` finding regenerates behaviour (and architecture) but not use cases/domain; the saved model is the improved one
+- [x] Clean model → no regeneration (call count)
+- [x] Remaining findings are listed with rule and element
 
 **Verification:** `uv run pytest tests/phases/design/test_agent_review.py -q`
 

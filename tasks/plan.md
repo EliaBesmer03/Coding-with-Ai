@@ -69,7 +69,7 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 
 ### Phase 2: The agent
 - [x] Task 5: Pipeline draft
-- [ ] Task 6: Review round
+- [x] Task 6: Review round
 - [ ] Task 7: Revise and discuss
 
 ### Checkpoint B: after Tasks 5–7

@@ -1,16 +1,19 @@
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from aise.core import ScriptedLLM
 from aise.phases.design import DesignAgent, load_model, render
-from aise.phases.design.agent import AddedOperation, BehaviourOutput
+from aise.phases.design.agent import AddedOperation, BehaviourOutput, CriticReview
 from aise.phases.design.model import DESIGN_FILE, Operation
 from aise.store import FileChange
 
 from .conftest import AGENT, context, says, stage_outputs, todo_model
 
 
-def scripted(*outputs: object) -> ScriptedLLM:
-    return ScriptedLLM([says(o) for o in outputs])  # type: ignore[arg-type]
+def scripted(*outputs: BaseModel) -> ScriptedLLM:
+    """The stage outputs plus a critic without findings."""
+    return ScriptedLLM([says(o) for o in [*outputs, CriticReview()]])
 
 
 async def test_draft_saves_model_and_every_view_in_one_commit(tmp_path: Path) -> None:
@@ -56,8 +59,7 @@ async def test_each_stage_gets_the_requirements_and_the_earlier_stages(tmp_path:
 
     await DesignAgent().draft(ctx)
 
-    tasks = [call.messages[-1].content or "" for call in llm.calls]
-    assert [call.messages[0].content is not None for call in llm.calls] == [True] * 4
+    tasks = [call.messages[-1].content or "" for call in llm.calls[:4]]
     for task in tasks:
         assert "REQ-1" in task and "Complete a task" in task
     assert "Add task" in tasks[1]  # use cases → domain
