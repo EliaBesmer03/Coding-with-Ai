@@ -78,10 +78,10 @@ Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exi
 
 ### Phase 2: The agent
 - [x] Task 7: Refine and accept
-- [ ] Task 8: Review suggestions
+- [x] Task 8: Review suggestions
 
 ### Checkpoint B: after Tasks 7–8
-- [ ] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
+- [x] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
 - [ ] Review with human before continuing
 
 ### Phase 3: Web and evaluation

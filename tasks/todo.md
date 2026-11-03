@@ -157,9 +157,9 @@ ones dropped and reported; valid ones become the options of one proposal. Workfl
 `review(phase)` (UI only) runs it.
 
 **Acceptance criteria:**
-- [ ] AC 9: ≤ 5 options; an invalid suggestion is dropped and named in the summary
-- [ ] AC 7: two suggestions accepted one after another both land; one that no longer applies is refused with a reason
-- [ ] A review without suggestions creates no proposal
+- [x] AC 9: ≤ 5 options; an invalid suggestion is dropped and named in the summary
+- [x] AC 7: two suggestions accepted one after another both land; one that no longer applies is refused with a reason
+- [x] A review without suggestions creates no proposal
 
 **Verification:** `uv run pytest tests/phases/refinement/test_agent_review.py -q`
 
@@ -170,7 +170,7 @@ ones dropped and reported; valid ones become the options of one proposal. Workfl
 ---
 
 ## Checkpoint B: after Tasks 7–8
-- [ ] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
+- [x] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
 - [ ] Review with human before proceeding
 
 ---

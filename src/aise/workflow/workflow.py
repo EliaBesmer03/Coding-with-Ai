@@ -83,6 +83,13 @@ class PhaseAgent(Protocol):
 
 
 @runtime_checkable
+class Reviews(Protocol):
+    """Phase agents that can review their own artefacts and propose improvements."""
+
+    async def review(self, ctx: PhaseContext) -> PhaseOutcome: ...
+
+
+@runtime_checkable
 class AcceptsProposals(Protocol):
     """Phase agents whose revisions are proposals implement this too."""
 
@@ -225,6 +232,17 @@ class Workflow:
             )
             self._store_proposal(phase, remaining if remaining.options else None, "accepted")
             return outcome
+
+    async def review(self, phase: Phase) -> PhaseOutcome:
+        """The developer asks the phase agent to review its artefacts (UI action)."""
+        async with self._operation():
+            _refuse_if(can_revise(self.state.phases, phase))
+            reviewer = self.agents[phase]
+            if not isinstance(reviewer, Reviews):
+                raise WorkflowError(f"the {phase} agent cannot review its artefacts")
+            return await self._run(
+                phase, "Review your artefacts.", lambda _, ctx: reviewer.review(ctx)
+            )
 
     async def discard_proposal(self, phase: Phase) -> None:
         """Only the developer discards (UI action); no artefact changes."""
