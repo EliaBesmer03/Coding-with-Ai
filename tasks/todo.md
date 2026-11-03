@@ -93,9 +93,9 @@ requirements and the earlier stages' output; merges (operations the behaviour st
 added to their classes), assigns IDs, renders, saves `design.json` + views in one commit.
 
 **Acceptance criteria:**
-- [ ] AC 1: scripted stages → one commit with `design.json` and all views; summary counts use cases, classes, sequences, components, decisions
-- [ ] AC 2: use cases list requirement IDs; `UC-n` assigned by code
-- [ ] Each stage's task contains the requirements and the earlier stages' output
+- [x] AC 1: scripted stages → one commit with `design.json` and all views; summary counts use cases, classes, sequences, components, decisions
+- [x] AC 2: use cases list requirement IDs; `UC-n` assigned by code
+- [x] Each stage's task contains the requirements and the earlier stages' output
 
 **Verification:** `uv run pytest tests/phases/design/test_agent_draft.py -q`
 
