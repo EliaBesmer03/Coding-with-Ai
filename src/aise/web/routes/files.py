@@ -3,8 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import PlainTextResponse, Response
 
+from aise.phases.design import DesignModelError, load_model
 from aise.store import ArtifactKind, FileChange
 from aise.store.errors import ArtifactFormatError, NothingToCommitError
+from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 
@@ -35,8 +37,35 @@ async def requirements_tab(request: Request, slug: str) -> Response:
 async def diagrams_tab(request: Request, slug: str) -> Response:
     project = project_of(request, slug)
     workspace = project.workflow.workspace
-    diagrams = [(path, workspace.read(path)) for path in workspace.files(ArtifactKind.DIAGRAM)]
-    return render(request, "partials/diagrams.html", project=project, diagrams=diagrams)
+    paths = [p for p in workspace.files(ArtifactKind.DIAGRAM) if p.endswith(".mmd")]
+    diagrams = [(path, workspace.read(path)) for path in sorted(paths, key=_view_order)]
+    try:
+        model, problem = load_model(workspace), None
+    except DesignModelError as exc:
+        model, problem = None, str(exc)
+    return render(
+        request,
+        "partials/diagrams.html",
+        project=project,
+        diagrams=diagrams,
+        decisions=model.decisions if model else [],
+        model_problem=problem,
+        is_trace_link=is_trace_link,
+    )
+
+
+_VIEWS = ("design/use-case", "design/class", "design/sequence-", "design/component",
+          "design/deployment")  # fmt: skip
+
+
+def _view_order(path: str) -> tuple[int, str]:
+    """Use cases → classes → sequences → components → deployment, then anything else."""
+    rank = next((i for i, view in enumerate(_VIEWS) if path.startswith(view)), len(_VIEWS))
+    return rank, path
+
+
+def is_trace_link(value: str) -> bool:
+    return bool(TRACE_ID.match(value) or ELEMENT_ADDRESS.match(value))
 
 
 @router.get("/tabs/code")

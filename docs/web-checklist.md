@@ -43,6 +43,14 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 - [ ] Start page → **Export** → notice with the target folder.
 - [ ] Turn off Wi-Fi and reload: everything above still works (no CDN).
 
+**Design phase (P2, real agent: `aise serve` without `--stand-in`)**
+- [ ] After approving the requirements, start the design phase → the Diagrams tab shows the
+      use case, class, one sequence per use case, component and deployment diagrams, in that
+      order, each rendered by Mermaid without an error box.
+- [ ] Below the diagrams the decision log lists D-1, D-2, …; clicking an affected element
+      (e.g. `class:Task`) opens the trace panel.
+- [ ] In the chat, "Why is Task an entity?" gets an answer that cites a decision (D-n).
+
 ## Runs
 
 | Date | Browser | Who | Result / notes |

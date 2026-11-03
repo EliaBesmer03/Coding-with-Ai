@@ -6,3 +6,22 @@
   <details><summary>source</summary><pre class="source">{{ source }}</pre></details>
 </figure>
 {% endfor %}
+{% if model_problem %}<p class="error">{{ model_problem }}</p>{% endif %}
+{% if decisions %}
+<section class="decisions">
+  <h3>Decisions</h3>
+  {% for d in decisions %}
+  <article class="decision">
+    <h4>{{ d.id }} · {{ d.title }}</h4>
+    {% if d.context %}<p><strong>Context:</strong> {{ d.context }}</p>{% endif %}
+    <p><strong>Decision:</strong> {{ d.decision }}</p>
+    {% if d.alternatives %}<p><strong>Alternatives:</strong></p>
+    <ul>{% for a in d.alternatives %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+    {% if d.consequences %}<p><strong>Consequences:</strong> {{ d.consequences }}</p>{% endif %}
+    {% if d.elements or d.requirements %}<p class="muted">Affects:
+      {% for e in d.elements + d.requirements %}{% if is_trace_link(e) %}<a class="trace-id" href="#" hx-get="/p/{{ project.slug }}/trace/{{ e }}" hx-target="#trace-panel">{{ e }}</a>{% else %}<span class="trace-id">{{ e }}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+    </p>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}

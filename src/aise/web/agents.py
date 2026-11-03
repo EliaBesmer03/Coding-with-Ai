@@ -1,10 +1,14 @@
 """Which phase agents the UI uses: real phase modules where they exist, stand-ins otherwise."""
 
+from aise.phases.design import DesignAgent
 from aise.phases.requirements import RequirementsAgent
 from aise.web.standin import stand_in_agents
 from aise.workflow import Phase, PhaseAgent
 
-REAL_AGENTS: dict[Phase, type[PhaseAgent]] = {Phase.REQUIREMENTS: RequirementsAgent}
+REAL_AGENTS: dict[Phase, type[PhaseAgent]] = {
+    Phase.REQUIREMENTS: RequirementsAgent,
+    Phase.DESIGN: DesignAgent,
+}
 
 
 def phase_agents(stand_in: bool) -> tuple[dict[Phase, PhaseAgent], list[Phase]]:
