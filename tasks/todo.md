@@ -50,9 +50,9 @@ highest ever used in `design.json`'s history, never reuse).
 sanitised, labels quoted/escaped, directives impossible.
 
 **Acceptance criteria:**
-- [ ] Golden snippets for each view type of a small todo model; rendering twice gives identical text
-- [ ] Names with spaces, quotes, `%%{init}`, `click x call evil()`, `classDef` end up as harmless text or sanitised identifiers
-- [ ] A workspace saved with these views: `where("REQ-1")` reaches use case and class, `where("UC-1")` reaches the sequence
+- [x] Golden snippets for each view type of a small todo model; rendering twice gives identical text
+- [x] Names with spaces, quotes, `%%{init}`, `click x call evil()`, `classDef` end up as harmless text or sanitised identifiers
+- [x] A workspace saved with these views: `where("REQ-1")` reaches use case and class, `where("UC-1")` reaches the sequence
 
 **Verification:** `uv run pytest tests/phases/design/test_render.py -q`
 
