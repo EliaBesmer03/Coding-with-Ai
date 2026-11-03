@@ -68,9 +68,9 @@ nine rules of the spec; every finding carries its `stage` (use cases, domain, be
 architecture).
 
 **Acceptance criteria:**
-- [ ] Each rule flags a crafted model and a clean model has no findings
-- [ ] `hand-edited-view` compares given files with `render(model)`
-- [ ] Findings name the stage that must fix them
+- [x] Each rule flags a crafted model and a clean model has no findings
+- [x] `hand-edited-view` compares given files with `render(model)`
+- [x] Findings name the stage that must fix them
 
 **Verification:** `uv run pytest tests/phases/design/test_checks.py -q`
 
@@ -80,7 +80,7 @@ architecture).
 ---
 
 ## Checkpoint A: after Tasks 1–4
-- [ ] AC 3, 4 (render/trace), 5 and 9 covered; all tests pass, `ruff` + `mypy` clean
+- [x] AC 3, 4 (render/trace), 5 and 9 covered; all tests pass, `ruff` + `mypy` clean
 - [ ] Review with human before proceeding
 
 ---

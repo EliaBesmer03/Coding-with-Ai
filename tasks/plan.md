@@ -61,10 +61,10 @@ Tasks 3 and 4 are independent (parallel) once Task 2 exists.
 - [x] Task 1: Allow `design/design.json`
 - [x] Task 2: Design model and ID policy
 - [x] Task 3: Rendering the five views
-- [ ] Task 4: Consistency checks
+- [x] Task 4: Consistency checks
 
 ### Checkpoint A: after Tasks 1–4
-- [ ] AC 3, 4 (render/trace), 5 and 9 covered; `ruff`, `mypy` clean
+- [x] AC 3, 4 (render/trace), 5 and 9 covered; `ruff`, `mypy` clean
 - [ ] Review with human before continuing
 
 ### Phase 2: The agent
