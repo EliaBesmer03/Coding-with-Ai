@@ -16,22 +16,22 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 ## Checklist
 
 **Start page and live workflow (Checkpoint A)**
-- [ ] The page loads without errors in the console; the "stand-in agents" banner is visible.
-- [ ] Create a project "Todo" → you land on its page with five phases in the rail.
-- [ ] Click **Start** on Requirements → the activity log shows "requirements → working", then a
+- [x] The page loads without errors in the console; the "stand-in agents" banner is visible.
+- [x] Create a project "Todo" → you land on its page with five phases in the rail.
+- [x] Click **Start** on Requirements → the activity log shows "requirements → working", then a
       commit, then "requirements → in review"; the rail updates without a page reload.
-- [ ] Click **Approve** → Design gets a **Start** button.
-- [ ] Send a chat message → it appears with "thinking…", then the reply (or a readable error if no
+- [x] Click **Approve** → Design gets a **Start** button.
+- [x] Send a chat message → it appears with "thinking…", then the reply (or a readable error if no
       model is configured).
 
 **Artefacts (Checkpoint B)**
-- [ ] Requirements tab shows a card for REQ-1; clicking **REQ-1** opens the trace panel.
-- [ ] After approving Design, the Diagrams tab shows the class diagram **rendered** (not only the
+- [x] Requirements tab shows a card for REQ-1; clicking **REQ-1** opens the trace panel.
+- [x] After approving Design, the Diagrams tab shows the class diagram **rendered** (not only the
       source text). No CSP errors about `eval`/`Function` in the console.
-- [ ] Click **edit** on the diagram → CodeMirror opens on the left, preview on the right; typing
+- [x] Click **edit** on the diagram → CodeMirror opens on the left, preview on the right; typing
       `+due: date` into the class re-renders the preview within a second.
-- [ ] Save → a notice "Saved … as commit …"; the rail shows later approved phases as stale.
-- [ ] Open `src/app/task.py` in the Code tab → Python highlighting and line numbers; the trace tags
+- [x] Save → a notice "Saved … as commit …"; the rail shows later approved phases as stale.
+- [x] Open `src/app/task.py` in the Code tab → Python highlighting and line numbers; the trace tags
       under the editor link to the trace panel.
 - [ ] Edit `src/app/task.py` in VS Code, switch back to the browser → the sync notice reports the
       file and the design shows "drift suspected".
@@ -62,6 +62,11 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 - [ ] *Accept* updates all affected diagrams; an approved code phase turns stale.
       *Discard* leaves everything as it was.
 - [ ] *Review design* lists up to five suggestions; accepting two one after another works.
+
+**Errors are visible**
+- [ ] Stop the server and click a button → a toast says the server cannot be reached.
+- [ ] Click *Approve* on a phase whose predecessor is not approved (e.g. via a stale tab) →
+      a toast shows the refusal instead of nothing happening.
 
 ## Runs
 
