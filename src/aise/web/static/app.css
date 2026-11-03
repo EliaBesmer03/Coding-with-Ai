@@ -95,3 +95,9 @@ pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
 .diff-block { margin-bottom: 1rem; } .diff-block.unchanged .diff { opacity: .6; }
 .diff { border: 1px solid var(--line); border-radius: 6px; max-height: 60vh; overflow: auto; }
 .row-actions { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+
+.proposal { border: 1px solid var(--warn); border-radius: 6px; padding: .6rem .9rem; margin-bottom: 1rem; }
+.proposal-option { border-top: 1px solid var(--line); padding-top: .6rem; margin-top: .6rem; }
+.proposal-option h4 { margin: 0 0 .3rem; }
+.impact { white-space: pre-wrap; font-size: .85rem; background: var(--panel, transparent); }
+.tab-actions { display: flex; justify-content: flex-end; margin-bottom: .5rem; }

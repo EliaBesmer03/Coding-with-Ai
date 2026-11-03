@@ -182,12 +182,13 @@ tab (and the rail shows "proposal pending"): summary, per option explanation, im
 MergeView per changed view (before = current rendering, after = rendering with the edits);
 *Accept* / *Discard* buttons; *Review design* button. Routes: `POST
 /p/{slug}/phases/{phase}/proposal/accept/{option}`, `…/proposal/discard`,
-`…/phases/design/review`.
+`…/phases/{phase}/self-review` (`GET …/review` is already "Review changes"); before/after texts
+for the MergeView at `…/proposal/{option}/{before|after}/{path}`.
 
 **Acceptance criteria:**
-- [ ] HTTP story: request change (chat) → proposal panel with diffs → accept → views changed, proposal gone
-- [ ] Discard leaves every file unchanged; approve button disabled while a proposal is pending
-- [ ] All proposal text is escaped
+- [x] HTTP story: request change (chat) → proposal panel with diffs → accept → views changed, proposal gone
+- [x] Discard leaves every file unchanged; approve button disabled while a proposal is pending
+- [x] All proposal text is escaped
 
 **Verification:** `uv run pytest tests/web -q`
 

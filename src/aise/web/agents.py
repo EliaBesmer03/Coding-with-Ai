@@ -1,13 +1,13 @@
 """Which phase agents the UI uses: real phase modules where they exist, stand-ins otherwise."""
 
-from aise.phases.design import DesignAgent
+from aise.phases.refinement import RefiningDesignAgent
 from aise.phases.requirements import RequirementsAgent
 from aise.web.standin import stand_in_agents
 from aise.workflow import Phase, PhaseAgent
 
 REAL_AGENTS: dict[Phase, type[PhaseAgent]] = {
     Phase.REQUIREMENTS: RequirementsAgent,
-    Phase.DESIGN: DesignAgent,
+    Phase.DESIGN: RefiningDesignAgent,  # P2 draft/discuss + P3 proposals
 }
 
 

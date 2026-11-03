@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from aise.web.projects import Project
-from aise.workflow import Phase, PhaseState, WorkflowEvent
+from aise.workflow import Phase, PhaseState, Reviews, WorkflowEvent
 from aise.workflow.phases import can_approve, can_revise, can_start
 
 LABELS = {
@@ -26,6 +26,8 @@ class PhaseView:
     can_revise: bool
     can_approve: bool
     blocked_by: str | None
+    has_proposal: bool = False
+    can_self_review: bool = False
 
 
 def rail(project: Project) -> list[PhaseView]:
@@ -47,6 +49,10 @@ def rail(project: Project) -> list[PhaseView]:
                 can_revise=revise is None and not busy,
                 can_approve=approve is None and not busy,
                 blocked_by=start if states[phase].status.value == "not_started" else None,
+                has_proposal=states[phase].proposal_id is not None,
+                can_self_review=revise is None
+                and not busy
+                and isinstance(project.workflow.agents.get(phase), Reviews),
             )
         )
     return views

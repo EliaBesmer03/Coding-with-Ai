@@ -14,6 +14,7 @@ from aise.phases.design.agent import DesignAgent, decision_log, design_json
 from aise.phases.design.checks import Finding, check
 from aise.phases.design.ids import highest_design_ids
 from aise.phases.design.model import DesignModel, load_model
+from aise.phases.design.render import render
 from aise.phases.refinement.apply import Applied, apply
 from aise.phases.refinement.edits import (
     Edit,
@@ -23,6 +24,7 @@ from aise.phases.refinement.edits import (
     RenameComponent,
 )
 from aise.phases.refinement.impact import elements, impact
+from aise.store import Workspace
 from aise.store.requirements import RequirementsDoc
 from aise.store.requirements import render as render_requirements
 from aise.workflow import (
@@ -153,6 +155,11 @@ class RefiningDesignAgent(DesignAgent):
         proposal = new_proposal(ctx.workspace, Phase.DESIGN, summary + note, options)
         return PhaseOutcome(summary=summary + note, proposal=proposal)
 
+    def preview(
+        self, workspace: Workspace, proposal: Proposal, option: int
+    ) -> list[tuple[str, str, str]]:
+        return preview(workspace, proposal.options[option])
+
     async def accept(self, ctx: PhaseContext, proposal: Proposal, option: int) -> PhaseOutcome:
         """Apply the option's edits to the CURRENT model; refuse if they no longer fit."""
         model = load_model(ctx.workspace)
@@ -169,6 +176,24 @@ class RefiningDesignAgent(DesignAgent):
         commit = self._save(ctx, applied.model, model, f"Refine design: {chosen.title[:60]}")
         summary = "Applied: " + "; ".join(applied.effects)
         return PhaseOutcome(summary=summary, commit=commit)
+
+
+def preview(workspace: Workspace, option: ProposalOption) -> list[tuple[str, str, str]]:
+    """(view path, current text, text after accepting) for every view the option changes.
+    Empty if the edits no longer apply."""
+    model = load_model(workspace)
+    if model is None:
+        return []
+    edits = EditList.model_validate({"edits": option.payload.get("edits", [])}).edits
+    applied = apply(model, edits, highest_design_ids(workspace))
+    if applied.errors:
+        return []
+    before, after = render(model), render(applied.model)
+    return [
+        (path, before.get(path, ""), after.get(path, ""))
+        for path in [*before, *(p for p in after if p not in before)]
+        if before.get(path) != after.get(path)
+    ]
 
 
 def _focus(instruction: str) -> tuple[str | None, str]:

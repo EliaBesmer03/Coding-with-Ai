@@ -1,3 +1,7 @@
+<div class="tab-actions">
+  {% if can_self_review %}<button class="secondary" hx-post="/p/{{ project.slug }}/phases/design/self-review" hx-target="#rail">Review design</button>{% endif %}
+</div>
+{% if proposal %}{% include "partials/proposal.html" %}{% endif %}
 {% if not diagrams %}<p class="muted">No diagrams yet. The design phase creates them.</p>{% endif %}
 {% for path, source in diagrams %}
 <figure class="diagram">

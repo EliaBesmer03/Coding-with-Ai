@@ -165,3 +165,25 @@ async def test_through_the_workflow_accepting_makes_approved_code_stale(tmp_path
 
     assert workflow.status().phases[Phase.CODE].status is Status.STALE
     assert workflow.proposal(Phase.DESIGN) is None
+
+
+async def test_preview_shows_current_and_accepted_text_of_each_changed_view(
+    tmp_path: Path,
+) -> None:
+    ctx = designed(tmp_path, ScriptedLLM([says(RENAME)]))
+    agent = RefiningDesignAgent()
+    proposal = (await agent.revise(ctx, "Call it TodoItem")).proposal
+    assert proposal is not None
+
+    views = {
+        path: (before, after) for path, before, after in agent.preview(ctx.workspace, proposal, 0)
+    }
+
+    assert sorted(views) == [
+        "design/class.mmd",
+        "design/component.mmd",
+        "design/sequence-complete-task.mmd",
+    ]
+    before, after = views["design/class.mmd"]
+    assert "class Task {" in before and "class TodoItem {" in after
+    assert "+priority: int" in after

@@ -21,6 +21,10 @@
     <div class="questions"><p class="small">Open questions:</p>
       <ul>{% for q in view.state.questions %}<li>{{ q }}</li>{% endfor %}</ul></div>
     {% endif %}
+    {% if view.has_proposal %}
+    <p class="small warn">proposal pending:
+      <a href="#" hx-get="/p/{{ project.slug }}/phases/{{ view.phase }}/proposal" hx-target="#tab-content">show</a></p>
+    {% endif %}
     {% if view.state.last_error %}<p class="small error">{{ view.state.last_error }}</p>{% endif %}
     <div class="actions">
       {% if view.can_start %}
@@ -33,6 +37,9 @@
       {% endif %}
       {% if view.can_approve %}
       <button class="approve" hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/approve" hx-target="#rail">Approve</button>
+      {% endif %}
+      {% if view.can_self_review %}
+      <button class="secondary" hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/self-review" hx-target="#rail">Review {{ view.phase }}</button>
       {% endif %}
       {% if view.can_revise %}
       <form hx-post="/p/{{ project.slug }}/phases/{{ view.phase }}/revise" hx-target="#rail" class="revise">
