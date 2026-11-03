@@ -135,7 +135,7 @@ UI shows a "stand-in agents" banner. The orchestrator always uses the real model
 - **Mermaid runs with `securityLevel: "strict"`** (no click handlers, no HTML labels) because
   diagrams are LLM-written; the source is passed as text, never as HTML.
 - **Content-Security-Policy** `default-src 'self'` (possible because the JS is vendored; no
-  inline scripts), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
+  inline scripts), `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` (no-referrer made browsers send `Origin: null` on plain form posts, which the same-origin check refused; a `null` Origin now falls back to the Referer).
 - **Editor content travels as plain text**: CodeMirror loads files from `/raw/...`
   (`text/plain`, nosniff) and saves via POST; file content is never embedded into HTML or JS.
 - **Paths and slugs** go through the store's allowlist / an existing-workspace lookup; unsafe
