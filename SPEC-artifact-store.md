@@ -159,7 +159,8 @@ class Workspace:
     def uncommitted_changes(self) -> list[str]: ...         # hand edits since last commit
     def adopt_changes(self, author: Author, reason: str) -> Adoption: ...  # commit + ignored paths
     def save_system(self, changes: list[FileChange], author: Author, reason: str) -> Commit: ...
-    # only .aise/workflow.json and .aise/conversations/<name>.jsonl (for workflow, never agents)
+    # only .aise/workflow.json, .aise/conversations/<name>.jsonl and
+    # .aise/proposals/<phase>.json (for workflow, never agents)
 
     def trace_index(self) -> TraceIndex: ...
     def export(self, target: Path) -> None: ...             # artefacts + history.bundle

@@ -11,13 +11,14 @@ changes. Default tests use `ScriptedLLM`; live runs only with `-m live`.
 
 **Description:** `workflow/proposals.py`: `Proposal{id, phase, summary, created, base_sha,
 options}` and `ProposalOption{title, explanation, impact_text, payload: dict}`;
-`save_proposal`/`load_proposal`/`delete_proposal` via `save_system`. `artifact-store` accepts
+`proposal_change`/`discard_change` (file changes committed with the workflow state) and
+`load_proposal`. `artifact-store` accepts
 the system path `.aise/proposals/<phase>.json`; spec updated.
 
 **Acceptance criteria:**
-- [ ] A proposal round-trips through `.aise/proposals/design.json` (one commit by the system author)
-- [ ] Other paths under `.aise/proposals/` (sub-folders, other names, `..`) are rejected
-- [ ] Deleting a proposal removes the file in one commit; loading a missing one gives `None`
+- [x] A proposal round-trips through `.aise/proposals/design.json` (one commit by the system author)
+- [x] Other paths under `.aise/proposals/` (sub-folders, other names, `..`) are rejected
+- [x] Deleting a proposal removes the file in one commit; loading a missing one gives `None`
 
 **Verification:** `uv run pytest tests/store tests/workflow/test_proposals.py -q`
 
