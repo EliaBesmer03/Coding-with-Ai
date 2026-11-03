@@ -15,7 +15,7 @@ design refinement, code generation, testing, deployment and maintenance (P1–P7
 | `web-shell` | FastAPI backend + HTMX frontend: chat, artefact tabs, Mermaid rendering, approve buttons, live agent activity | workflow | [SPEC-web-shell.md](SPEC-web-shell.md) · **done** (browser checklist pending) |
 | `requirements` | **P1** vague description → structured requirements with IDs; asks clarifying questions instead of guessing | workflow | [SPEC-requirements.md](SPEC-requirements.md) · **done** (eval: 4/6 green, rerun pending) |
 | `design` | **P2** Mermaid UML (use case, class, sequence/activity, component/deployment); discuss diagrams ("why?", alternatives) | requirements | [SPEC-design.md](SPEC-design.md) · **done** (eval: 3/3 green; browser checklist pending) |
-| `design-refinement` | **P3** change request → consistent update across all diagrams; self-review (missing classes, uncovered requirements) | design | _pending_ |
+| `design-refinement` | **P3** change request → consistent update across all diagrams; self-review (missing classes, uncovered requirements) | design | [SPEC-design-refinement.md](SPEC-design-refinement.md) · approved |
 | `codegen` | **P4** code from the approved design; classes and calls mirror the diagrams (kept lean on purpose) | design, python-adapter | _pending_ |
 | `testing` | **P5** tests derived from use cases / sequences; run, report, explain failures, propose fix, re-run | codegen | _pending_ |
 | `deployment` | **P6** Dockerfile / docker-compose / start script consistent with the component/deployment diagram; verify build + start | codegen | _pending_ |
