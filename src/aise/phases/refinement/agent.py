@@ -36,12 +36,25 @@ from aise.workflow import (
 )
 
 PLANNER = AgentSpec(name="design-planner", prompt="refinement/plan", role=ModelRole.REASONING)
+REVIEWER = AgentSpec(name="design-reviewer", prompt="refinement/review", role=ModelRole.REASONING)
+MAX_SUGGESTIONS = 5
 _FOCUS = re.compile(r"^\s*\[focus:\s*(?P<address>[^\]\s]+)\s*\]\s*")
 
 
 class EditPlan(BaseModel):
     edits: list[Edit] = []
     explanation: str = ""  # why these edits, for the developer
+
+
+class Suggestion(BaseModel):
+    title: str
+    rationale: str  # why this improves the design, for the developer
+    finding: str = ""  # the problem it fixes (rule or short description)
+    edits: list[Edit] = []
+
+
+class Suggestions(BaseModel):
+    suggestions: list[Suggestion] = []
 
 
 class RefiningDesignAgent(DesignAgent):
@@ -89,6 +102,57 @@ class RefiningDesignAgent(DesignAgent):
         proposal = new_proposal(ctx.workspace, Phase.DESIGN, summary, [option])
         return PhaseOutcome(summary=summary, proposal=proposal)
 
+    async def review(self, ctx: PhaseContext) -> PhaseOutcome:
+        """Self-review: up to five improvement suggestions, each an option of one proposal."""
+        model = load_model(ctx.workspace)
+        if model is None:
+            return PhaseOutcome(summary="There is no design to review yet.")
+        requirements = ctx.workspace.requirements()
+        highest = highest_design_ids(ctx.workspace)
+        task = _context_task(requirements, model)
+        result = await ctx.runner.run_structured(
+            REVIEWER, task, Suggestions, project_name=ctx.workspace.info.name
+        )
+        options: list[ProposalOption] = []
+        dropped: list[str] = []
+        for suggestion in result.suggestions[:MAX_SUGGESTIONS]:
+            applied = apply(model, suggestion.edits, highest)
+            problems = _problems(model, applied, requirements)
+            if problems or not applied.succeeded:
+                dropped.append(f"{suggestion.title} ({'; '.join(problems) or 'no edits'})")
+                continue
+            change = impact(
+                model, applied.model, requirements, ctx.phases, _renames(suggestion.edits)
+            )
+            explanation = suggestion.rationale
+            if suggestion.finding:
+                explanation = f"{suggestion.finding}: {explanation}"
+            options.append(
+                ProposalOption(
+                    title=suggestion.title,
+                    explanation=explanation,
+                    impact_text="\n".join(
+                        [change.text(), "Edits:", *(f"- {e}" for e in applied.effects)]
+                    ),
+                    payload={
+                        "edits": EditList(edits=suggestion.edits).model_dump(mode="json")["edits"]
+                    },
+                )
+            )
+        note = ""
+        if dropped:
+            noun = "suggestion" if len(dropped) == 1 else "suggestions"
+            note = f"\nDropped {len(dropped)} {noun} that did not apply cleanly:\n" + "\n".join(
+                f"- {d}" for d in dropped
+            )
+        if not options:
+            return PhaseOutcome(summary="Review found no improvements to propose." + note)
+        summary = f"Review: {len(options)} suggestions, each can be accepted on its own:\n" + (
+            "\n".join(f"- {o.title}: {o.explanation}" for o in options)
+        )
+        proposal = new_proposal(ctx.workspace, Phase.DESIGN, summary + note, options)
+        return PhaseOutcome(summary=summary + note, proposal=proposal)
+
     async def accept(self, ctx: PhaseContext, proposal: Proposal, option: int) -> PhaseOutcome:
         """Apply the option's edits to the CURRENT model; refuse if they no longer fit."""
         model = load_model(ctx.workspace)
@@ -114,9 +178,8 @@ def _focus(instruction: str) -> tuple[str | None, str]:
     return match["address"], instruction[match.end() :].strip()
 
 
-def _plan_task(
-    requirements: RequirementsDoc, model: DesignModel, request: str, focus: str | None
-) -> str:
+def _context_task(requirements: RequirementsDoc, model: DesignModel) -> str:
+    """Requirements, design, decision log and known problems."""
     rest = model.model_copy(update={"decisions": []})
     parts = [
         f"Approved requirements:\n{render_requirements(requirements)}",
@@ -126,6 +189,13 @@ def _plan_task(
     findings = check(model, requirements)
     if findings:
         parts.append("Known problems of the current design:\n" + _lines(findings))
+    return "\n\n".join(parts)
+
+
+def _plan_task(
+    requirements: RequirementsDoc, model: DesignModel, request: str, focus: str | None
+) -> str:
+    parts = [_context_task(requirements, model)]
     if focus:
         element = elements(model).get(focus)
         detail = f":\n{element}" if element else " (not found in the model)"
