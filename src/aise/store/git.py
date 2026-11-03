@@ -44,7 +44,7 @@ def commit(root: Path, author: Author, reason: str) -> None:
 
 
 def log(root: Path, path: str | None = None, limit: int = 50) -> list[Commit]:
-    args = ["log", f"--max-count={limit}", f"--format={_LOG_FORMAT}", "--name-only"]
+    args = ["log", f"--max-count={limit}", f"--format={_LOG_FORMAT}", "--name-only", "--no-renames"]
     if path is not None:
         args += ["--", path]
     raw = run_git(root, *args)
