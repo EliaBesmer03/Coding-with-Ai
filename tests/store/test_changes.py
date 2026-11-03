@@ -137,3 +137,17 @@ def test_developer_author_falls_back_without_git_identity(
     assert developer_author() == Author(
         kind="developer", name="developer", email="developer@aise.local"
     )
+
+
+def test_a_commit_lists_both_paths_of_a_move(tmp_path: Path) -> None:
+    ws = workspace_with_code(tmp_path)
+    text = ws.read("src/todo/service.py")
+    commit = ws.save(
+        [
+            FileChange(path="src/todo/service.py", content=None),
+            FileChange(path="src/todo/services.py", content=text),
+        ],
+        AGENT,
+        "Rename module",
+    )
+    assert sorted(commit.files) == ["src/todo/service.py", "src/todo/services.py"]
