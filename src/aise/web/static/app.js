@@ -133,6 +133,34 @@ document.addEventListener("DOMContentLoaded", () => {
   mountDiffs(document);
 });
 
+// Failed requests must not look like "nothing happened": htmx drops 4xx/5xx responses, so show
+// the server's message (refused gate, busy project, cross-origin check, crash) in a toast.
+function showError(text) {
+  let toast = document.getElementById("error-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "error-toast";
+    toast.className = "error toast";
+    toast.setAttribute("role", "alert");
+    toast.addEventListener("click", () => toast.remove());
+    document.body.appendChild(toast);
+  }
+  toast.textContent = text;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => toast.remove(), 10000);
+}
+
+document.addEventListener("htmx:responseError", (event) => {
+  const xhr = event.detail.xhr;
+  const body = new DOMParser().parseFromString(xhr.responseText || "", "text/html");
+  const message = (body.body.textContent || "").trim() || `Request failed (${xhr.status}).`;
+  showError(message);
+});
+
+document.addEventListener("htmx:sendError", () => {
+  showError("The aise server cannot be reached. Is it still running?");
+});
+
 document.addEventListener("htmx:afterSwap", (event) => {
   renderDiagrams(event.target);
   mountEditors(event.target);
