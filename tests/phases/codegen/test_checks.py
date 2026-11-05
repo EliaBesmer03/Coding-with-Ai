@@ -13,75 +13,7 @@ from aise.phases.design.model import (
     Relation,
 )
 
-from .conftest import REQUIREMENTS, todo_model, todo_plan
-
-
-def clean_files() -> dict[str, str]:
-    return {
-        "src/todo/__init__.py": '"""Todo application."""\n',
-        "src/todo/domain.py": """\
-from dataclasses import dataclass
-
-
-# @trace -> class:Task
-@dataclass(slots=True)
-class Task:
-    id: int
-    title: str
-    __done: bool = False
-
-    # @trace -> UC-2, REQ-2
-    def complete(self) -> None:
-        self.__done = True
-""",
-        "src/todo/repository.py": """\
-from todo.domain import Task
-
-
-# @trace -> class:TaskRepository
-class TaskRepository:
-    def __init__(self) -> None:
-        self._tasks: dict[int, Task] = {}
-
-    # @trace -> UC-1, REQ-1
-    def save(self, task: Task) -> None:
-        self._tasks[task.id] = task
-
-    # @trace -> UC-2, REQ-2
-    def get(self, task_id: int) -> Task:
-        return self._tasks[task_id]
-""",
-        "src/todo/service.py": """\
-from todo.domain import Task
-from todo.repository import TaskRepository
-
-
-# @trace -> class:TaskService
-class TaskService:
-    def __init__(self, repository: TaskRepository) -> None:
-        self._repository = repository
-
-    # @trace -> UC-1, REQ-1
-    def add(self, title: str) -> Task:
-        task = Task(id=1, title=title)
-        self._repository.save(task)
-        return task
-
-    # @trace -> UC-2, REQ-2
-    def complete(self, task_id: int) -> None:
-        task = self._repository.get(task_id)
-        task.complete()
-""",
-        "src/todo/cli.py": """\
-from todo.repository import TaskRepository
-from todo.service import TaskService
-
-
-def main() -> int:
-    TaskService(TaskRepository())
-    return 0
-""",
-    }
+from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
 
 
 def findings(
