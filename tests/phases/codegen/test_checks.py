@@ -23,12 +23,14 @@ def clean_files() -> dict[str, str]:
 from dataclasses import dataclass
 
 
+# @trace -> class:Task
 @dataclass(slots=True)
 class Task:
     id: int
     title: str
     __done: bool = False
 
+    # @trace -> UC-2, REQ-2
     def complete(self) -> None:
         self.__done = True
 """,
@@ -36,13 +38,16 @@ class Task:
 from todo.domain import Task
 
 
+# @trace -> class:TaskRepository
 class TaskRepository:
     def __init__(self) -> None:
         self._tasks: dict[int, Task] = {}
 
+    # @trace -> UC-1, REQ-1
     def save(self, task: Task) -> None:
         self._tasks[task.id] = task
 
+    # @trace -> UC-2, REQ-2
     def get(self, task_id: int) -> Task:
         return self._tasks[task_id]
 """,
@@ -51,15 +56,18 @@ from todo.domain import Task
 from todo.repository import TaskRepository
 
 
+# @trace -> class:TaskService
 class TaskService:
     def __init__(self, repository: TaskRepository) -> None:
         self._repository = repository
 
+    # @trace -> UC-1, REQ-1
     def add(self, title: str) -> Task:
         task = Task(id=1, title=title)
         self._repository.save(task)
         return task
 
+    # @trace -> UC-2, REQ-2
     def complete(self, task_id: int) -> None:
         task = self._repository.get(task_id)
         task.complete()
@@ -499,3 +507,86 @@ class PaymentPort(Protocol):
     with_boundary = findings(files, design=design)
 
     assert not any(item.rule == "external-boundary" for item in with_boundary)
+
+
+def test_call_clean_shared_fixture_matches_every_class_to_class_sequence_step() -> None:
+    assert not any(
+        item.rule.startswith(("sequence-", "async-", "dynamic-call")) for item in findings()
+    )
+
+
+def test_call_missing_names_sequence_source_target_and_operation() -> None:
+    files = clean_files()
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "        self._repository.save(task)\n", "        return task\n"
+    )
+
+    found = findings(files)
+
+    [missing] = [
+        item
+        for item in found
+        if item.rule == "sequence-call" and item.design_ref == "sequence:add-task"
+    ]
+    assert missing.element == "TaskService->TaskRepository.save"
+    assert all(
+        name in missing.message for name in ("add-task", "TaskService", "TaskRepository", "save")
+    )
+
+
+def test_call_async_step_requires_an_async_target_operation() -> None:
+    design = todo_model()
+    save_step = next(
+        step
+        for sequence in design.sequences
+        for step in sequence.steps
+        if step.source == "TaskService"
+        and step.target == "TaskRepository"
+        and "save" in step.message
+    )
+    save_step.kind = "async"
+
+    found = findings(design=design)
+
+    assert any(
+        item.rule == "async-target" and item.element == "TaskRepository.save" for item in found
+    )
+
+
+def test_call_actor_external_note_and_return_steps_are_not_required_as_local_calls() -> None:
+    design = todo_model()
+    design.sequences[0].steps.extend(
+        [
+            type(design.sequences[0].steps[0])(
+                source="User", target="TaskService", message="open()", kind="note"
+            ),
+            type(design.sequences[0].steps[0])(
+                source="TaskService", target="User", message="done", kind="return"
+            ),
+        ]
+    )
+
+    found = findings(design=design)
+
+    assert not any(item.rule == "sequence-call" and "User" in item.message for item in found)
+
+
+def test_call_unresolved_dynamic_dispatch_with_relation_evidence_is_a_warning() -> None:
+    files = clean_files()
+    files["src/todo/service.py"] = (
+        files["src/todo/service.py"]
+        .replace(
+            "        self._repository.save(task)\n",
+            "        cast(Any, self._repository).save(task)\n",
+        )
+        .replace(
+            "from todo.domain import Task\n",
+            "from typing import Any, cast\n\nfrom todo.domain import Task\n",
+        )
+    )
+
+    found = findings(files)
+
+    [warning] = [item for item in found if item.rule == "dynamic-call"]
+    assert warning.severity == "warning"
+    assert warning.element == "TaskService->TaskRepository.save"
