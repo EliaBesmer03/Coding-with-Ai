@@ -101,6 +101,71 @@ async def test_plan_gets_exactly_one_semantic_retry_with_focused_feedback(tmp_pa
 
 
 @pytest.mark.asyncio
+async def test_plan_adds_missing_package_initialisers_without_another_model_call(
+    tmp_path: Path,
+) -> None:
+    plan = todo_plan()
+    plan.units[0].files = [
+        file for file in plan.units[0].files if file.path != "src/todo/__init__.py"
+    ]
+    llm = ScriptedLLM([says(plan)])
+
+    completed = await CodeAgent()._plan(context(tmp_path, llm))
+
+    assert len(llm.calls) == 1
+    package_init = next(
+        file
+        for unit in completed.units
+        for file in unit.files
+        if file.path == "src/todo/__init__.py"
+    )
+    assert package_init.component == "Storage"
+    assert package_init.kind == "python"
+    assert package_init.design_elements == []
+
+
+@pytest.mark.asyncio
+async def test_plan_adds_nested_package_initialiser_to_its_owning_component(
+    tmp_path: Path,
+) -> None:
+    plan = todo_plan()
+    service = next(
+        file for unit in plan.units for file in unit.files if file.path == "src/todo/service.py"
+    )
+    service.path = "src/todo/application/service.py"
+    llm = ScriptedLLM([says(plan)])
+
+    completed = await CodeAgent()._plan(context(tmp_path, llm))
+
+    application_init = next(
+        file
+        for unit in completed.units
+        for file in unit.files
+        if file.path == "src/todo/application/__init__.py"
+    )
+    assert application_init.component == "TodoCli"
+    assert len(llm.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_planner_and_writer_prompts_state_phase_and_exact_path_boundaries(
+    tmp_path: Path,
+) -> None:
+    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+
+    await CodeAgent()._generate(context(tmp_path, llm))
+
+    planner_prompt = prompt(llm, 0)
+    writer_prompt = prompt(llm, 1)
+    assert "Do not plan tests, deployment files, documentation" in planner_prompt
+    assert "`README.md` and `pyproject.toml`" in planner_prompt
+    assert "generated deterministically" in planner_prompt
+    assert "Every Python package directory needs an `__init__.py`" in planner_prompt
+    assert "Mandatory output paths (3)" in writer_prompt
+    assert "src/todo/__init__.py" in writer_prompt
+
+
+@pytest.mark.asyncio
 async def test_plan_second_semantic_failure_stops_after_two_calls(tmp_path: Path) -> None:
     llm = ScriptedLLM([says(invalid_plan()), says(invalid_plan())])
 

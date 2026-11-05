@@ -38,6 +38,29 @@ def test_files_must_stay_inside_the_planned_package(path: str, rule: str) -> Non
     assert any(item.rule == rule and item.path == path for item in found)
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "src/todo/tests/test_acceptance.py",
+        "src/todo/docs/architecture.md",
+        "src/todo/deploy/service.yaml",
+        "src/todo/Dockerfile",
+        "src/todo/compose.yaml",
+        "src/todo/docker-compose.yml",
+        "src/todo/README.md",
+        "src/todo/pyproject.toml",
+    ],
+)
+def test_plan_rejects_later_phase_and_deterministic_metadata_files(path: str) -> None:
+    plan = todo_plan()
+    plan.units[1].files[1].path = path
+    plan.units[1].files[1].kind = "resource"
+
+    found = check_plan(plan, todo_model(), REQUIREMENTS)
+
+    assert any(item.rule == "phase-owned-file" and item.path == path for item in found)
+
+
 def test_duplicate_paths_are_reported_once_per_path() -> None:
     plan = todo_plan()
     plan.units[1].files.append(plan.units[0].files[1].model_copy())
