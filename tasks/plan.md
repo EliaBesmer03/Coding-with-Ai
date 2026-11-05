@@ -107,7 +107,7 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 ### Phase 2: Deterministic artefacts and static proof
 
 - [x] Task 4: Deterministic metadata rendering and runtime loading
-- [ ] Task 5: Source inventory, syntax, completeness and safety checks
+- [x] Task 5: Source inventory, syntax, completeness and safety checks
 - [ ] Task 6: Class, operation, relation and component alignment
 
 ### Checkpoint B: after Tasks 4–6

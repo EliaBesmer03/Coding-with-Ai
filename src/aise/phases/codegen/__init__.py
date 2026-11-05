@@ -1,5 +1,6 @@
 """P4 code generation: public contracts shared with testing, deployment and maintenance."""
 
+from aise.phases.codegen.checks import check_code
 from aise.phases.codegen.models import (
     AddFile,
     CodeContract,
@@ -30,6 +31,7 @@ __all__ = [
     "PlannedFile",
     "ReplaceFile",
     "RuntimeSpec",
+    "check_code",
     "check_plan",
     "load_runtime",
     "render_pyproject",
