@@ -534,6 +534,64 @@ def test_call_actor_external_note_and_return_steps_are_not_required_as_local_cal
     assert not any(item.rule == "sequence-call" and "User" in item.message for item in found)
 
 
+def test_call_actor_steps_are_not_local_calls_when_an_actor_shares_a_class_name() -> None:
+    design = todo_model()
+    design.classes.append(DesignClass(name="User", stereotype="entity"))
+    design.sequences[0].steps.append(
+        type(design.sequences[0].steps[0])(
+            source="TaskService",
+            target="User",
+            message="notify()",
+        )
+    )
+
+    found = findings(design=design)
+
+    assert not any(
+        item.rule == "sequence-call"
+        and item.element
+        in {
+            "User->TaskService.add",
+            "User->TaskService.complete",
+            "TaskService->User.notify",
+        }
+        for item in found
+    )
+
+
+def test_call_matches_a_protected_method_by_its_visible_design_name() -> None:
+    design = todo_model()
+    task_service = next(item for item in design.classes if item.name == "TaskService")
+    task_service.operations.append(Operation(name="authorize"))
+    design.sequences[0].steps.insert(
+        1,
+        type(design.sequences[0].steps[0])(
+            source="TaskService",
+            target="TaskService",
+            message="authorize()",
+        ),
+    )
+    files = clean_files()
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "    # @trace -> UC-1, REQ-1\n"
+        "    def add(self, title: str) -> Task:\n"
+        "        task = Task(id=1, title=title)\n",
+        "    def _authorize(self) -> None:\n"
+        "        return None\n\n"
+        "    # @trace -> UC-1, REQ-1\n"
+        "    def add(self, title: str) -> Task:\n"
+        "        self._authorize()\n"
+        "        task = Task(id=1, title=title)\n",
+    )
+
+    found = findings(files, design=design)
+
+    assert not any(
+        item.rule == "sequence-call" and item.element == "TaskService->TaskService.authorize"
+        for item in found
+    )
+
+
 def test_call_unresolved_dynamic_dispatch_with_relation_evidence_is_a_warning() -> None:
     files = clean_files()
     files["src/todo/service.py"] = (

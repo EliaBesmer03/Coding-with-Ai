@@ -505,6 +505,7 @@ def _component_findings(plan: CodePlan, design: DesignModel, model: CodeModel) -
 def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFinding]:
     found: list[CodeFinding] = []
     local_names = {item.name for item in design.classes if item.stereotype != "external"}
+    actor_names = {item.name for item in design.actors}
     classes = {item.name: item for item in model.classes()}
     relation_pairs = {
         (item.source.split(".")[-1], item.target.split(".")[-1]) for item in model.relations
@@ -515,12 +516,13 @@ def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFindin
                 step.kind not in {"call", "async"}
                 or step.source not in local_names
                 or step.target not in local_names
+                or step.source in actor_names
+                or step.target in actor_names
             ):
                 continue
             operation = _message_operation(step.message)
             element = f"{step.source}->{step.target}.{operation}"
             source_class = classes.get(step.source)
-            expected_suffix = f".{step.target}.{operation}"
             calls = (
                 [
                     call
@@ -531,7 +533,7 @@ def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFindin
                 if source_class is not None
                 else []
             )
-            resolved = any(call.target and call.target.endswith(expected_suffix) for call in calls)
+            resolved = any(_call_matches(call.target, step.target, operation) for call in calls)
             dynamic = (step.source, step.target) in relation_pairs and any(
                 call.target is None
                 and re.search(rf"\.{re.escape(operation)}\s*\(", call.expression)
@@ -586,6 +588,13 @@ def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFindin
 
 def _message_operation(message: str) -> str:
     return message.partition("(")[0].strip()
+
+
+def _call_matches(target: str | None, class_name: str, operation: str) -> bool:
+    if target is None:
+        return False
+    owner, _, method = target.rpartition(".")
+    return owner.rsplit(".", 1)[-1] == class_name and _visible_name(method) == operation
 
 
 def _class_path(code_class: ClassModel, model: CodeModel) -> str:
