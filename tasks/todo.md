@@ -177,7 +177,7 @@ associations/dependencies and approved component ownership/import direction.
 - [x] ProjectSpec compatibility and spec change reviewed
 - [x] `uv run pytest tests/adapters tests/phases/codegen -q`
 - [x] Ruff checks/format and strict mypy are green
-- [ ] Human review of finding severity and type normalisation
+- [x] Human review of finding severity and type normalisation
 
 ---
 
