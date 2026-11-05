@@ -1,0 +1,2233 @@
+{
+  "version": 1,
+  "actors": [
+    {
+      "name": "User",
+      "description": "A person who signs up, creates or joins groups, and sends and reads messages in groups they belong to."
+    },
+    {
+      "name": "Translation API",
+      "description": "An external service called over HTTPS to translate messages into a reader's language."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Sign up",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "CON-2"
+      ],
+      "description": "The user supplies a name and chooses a language in the browser. An already-taken name is rejected. Successful sign-up logs the user in and saves their language."
+    },
+    {
+      "id": "UC-2",
+      "name": "Create a group",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-2",
+        "CON-2"
+      ],
+      "description": "The user creates a group, becomes a member, and sees the new group in their group list."
+    },
+    {
+      "id": "UC-3",
+      "name": "Join a group",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-3",
+        "CON-2"
+      ],
+      "description": "The user joins an existing group and is shown its messages."
+    },
+    {
+      "id": "UC-4",
+      "name": "Send a message",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-4",
+        "NFR-1",
+        "CON-2"
+      ],
+      "description": "A user who belongs to a group writes and sends a message in their own language. The message appears for all group members within 2 seconds, with online members receiving it without reloading the page."
+    },
+    {
+      "id": "UC-5",
+      "name": "Read group messages",
+      "actors": [
+        "User",
+        "Translation API"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1",
+        "CON-1",
+        "CON-2"
+      ],
+      "description": "A member opens a group and sees its last 100 retained messages in their chosen language. Messages already in that language remain unchanged; other messages are translated using an external translation API over HTTPS, with no translation model inside the application. New messages arrive without reloading, subject to the 2-second visibility requirement. If the API returns an error or does not answer within 3 seconds, the original text is shown with the note \"not translated\". All browser interactions work in current Firefox and Chrome."
+    }
+  ],
+  "classes": [
+    {
+      "name": "User",
+      "stereotype": "entity",
+      "description": "A registered person with a unique name and a saved preferred language.",
+      "attributes": [
+        {
+          "name": "user_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "language",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "operations": [],
+      "requirements": [
+        "REQ-1",
+        "REQ-5"
+      ]
+    },
+    {
+      "name": "Group",
+      "stereotype": "entity",
+      "description": "An identifiable chat group that controls membership.",
+      "attributes": [
+        {
+          "name": "group_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "member_ids",
+          "type": "set[str]",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add_member",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "require_member",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "name": "Message",
+      "stereotype": "entity",
+      "description": "An immutable, retained message with stable identity, original text, and the sender's language at sending time.",
+      "attributes": [
+        {
+          "name": "message_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "group_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "sender_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "source_language",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "sent_at",
+          "type": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "operations": [],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "DisplayedMessage",
+      "stereotype": "value",
+      "description": "An immutable reader-specific presentation. Language identifies the displayed text's language; note is exactly 'not translated' on translation failure and otherwise absent.",
+      "attributes": [
+        {
+          "name": "message",
+          "type": "Message",
+          "visibility": "public"
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "language",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "note",
+          "type": "str | None",
+          "visibility": "public"
+        }
+      ],
+      "operations": [],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "Session",
+      "stereotype": "entity",
+      "description": "Framework-managed browser session identifying the logged-in user across requests.",
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "user",
+          "type": "User | None",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "log_in",
+          "parameters": [
+            {
+              "name": "user",
+              "type": "User"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "require_user",
+          "parameters": [],
+          "returns": "User",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "CON-2"
+      ]
+    },
+    {
+      "name": "UserRepository",
+      "stereotype": "repository",
+      "description": "Persists users and their language preferences. Creation atomically rejects an already-taken name.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "language",
+              "type": "str"
+            }
+          ],
+          "returns": "User",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1"
+      ]
+    },
+    {
+      "name": "GroupRepository",
+      "stereotype": "repository",
+      "description": "Persists groups and membership and retrieves a user's group list. Creation includes the creator as a member.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "creator_id",
+              "type": "str"
+            }
+          ],
+          "returns": "Group",
+          "visibility": "public"
+        },
+        {
+          "name": "get",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "str"
+            }
+          ],
+          "returns": "Group",
+          "visibility": "public"
+        },
+        {
+          "name": "save",
+          "parameters": [
+            {
+              "name": "group",
+              "type": "Group"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "list_for_user",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "str"
+            }
+          ],
+          "returns": "list[Group]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "name": "MessageRepository",
+      "stereotype": "repository",
+      "description": "Durably retains original messages and retrieves the latest messages in chronological display order.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "append",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "str"
+            },
+            {
+              "name": "sender_id",
+              "type": "str"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "source_language",
+              "type": "str"
+            }
+          ],
+          "returns": "Message",
+          "visibility": "public"
+        },
+        {
+          "name": "get_recent",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "str"
+            },
+            {
+              "name": "limit",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Message]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "name": "TranslationApi",
+      "stereotype": "external",
+      "description": "External translation API accessed over HTTPS. Errors and requests exceeding the supplied timeout raise an exception.",
+      "attributes": [
+        {
+          "name": "endpoint_url",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "translate",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "source_language",
+              "type": "str"
+            },
+            {
+              "name": "target_language",
+              "type": "str"
+            },
+            {
+              "name": "timeout_seconds",
+              "type": "float"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
+      "name": "TranslationService",
+      "stereotype": "service",
+      "description": "Applies the shared translation policy to history and live messages: preserve matching-language text, otherwise translate with a three-second timeout and fall back to original text with the required note.",
+      "attributes": [
+        {
+          "name": "api",
+          "type": "TranslationApi",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "render",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "Message"
+            },
+            {
+              "name": "target_language",
+              "type": "str"
+            }
+          ],
+          "returns": "DisplayedMessage",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
+      "name": "MessageStream",
+      "stereotype": "service",
+      "description": "Maintains active reader subscriptions, indexed by group and reader language, and asynchronously delivers persisted messages using the shared translation policy. Disconnected readers use retained history.",
+      "attributes": [
+        {
+          "name": "translation_service",
+          "type": "TranslationService",
+          "visibility": "private"
+        },
+        {
+          "name": "subscriptions",
+          "type": "dict[str, dict[str, list[Queue[DisplayedMessage]]]]",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "subscribe",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "str"
+            },
+            {
+              "name": "reader",
+              "type": "User"
+            }
+          ],
+          "returns": "AsyncIterator[DisplayedMessage]",
+          "visibility": "public"
+        },
+        {
+          "name": "publish",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "Message"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "name": "ChatController",
+      "stereotype": "controller",
+      "description": "Browser-facing HTTP and server-sent-event endpoints. Resolves the session user, checks membership before reading or sending, and coordinates persistence, translation, and live delivery.",
+      "attributes": [
+        {
+          "name": "user_repository",
+          "type": "UserRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "group_repository",
+          "type": "GroupRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "message_repository",
+          "type": "MessageRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "translation_service",
+          "type": "TranslationService",
+          "visibility": "private"
+        },
+        {
+          "name": "message_stream",
+          "type": "MessageStream",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "sign_up",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "language",
+              "type": "str"
+            }
+          ],
+          "returns": "User",
+          "visibility": "public"
+        },
+        {
+          "name": "create_group",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            }
+          ],
+          "returns": "Group",
+          "visibility": "public"
+        },
+        {
+          "name": "list_groups",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            }
+          ],
+          "returns": "list[Group]",
+          "visibility": "public"
+        },
+        {
+          "name": "join_group",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            },
+            {
+              "name": "group_id",
+              "type": "str"
+            }
+          ],
+          "returns": "list[DisplayedMessage]",
+          "visibility": "public"
+        },
+        {
+          "name": "open_group",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            },
+            {
+              "name": "group_id",
+              "type": "str"
+            }
+          ],
+          "returns": "list[DisplayedMessage]",
+          "visibility": "public"
+        },
+        {
+          "name": "send_message",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            },
+            {
+              "name": "group_id",
+              "type": "str"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": "Message",
+          "visibility": "public"
+        },
+        {
+          "name": "subscribe_messages",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "Session"
+            },
+            {
+              "name": "group_id",
+              "type": "str"
+            }
+          ],
+          "returns": "AsyncIterator[DisplayedMessage]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1",
+        "CON-2"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "association",
+      "source": "Group",
+      "target": "User",
+      "label": "members",
+      "source_multiplicity": "*",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "composition",
+      "source": "Group",
+      "target": "Message",
+      "label": "retained history",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "association",
+      "source": "Message",
+      "target": "User",
+      "label": "sender",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "DisplayedMessage",
+      "target": "Message",
+      "label": "presentation of",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "Session",
+      "target": "User",
+      "label": "logged-in user",
+      "source_multiplicity": "*",
+      "target_multiplicity": "0..1"
+    },
+    {
+      "kind": "dependency",
+      "source": "UserRepository",
+      "target": "User",
+      "label": "creates and persists",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "GroupRepository",
+      "target": "Group",
+      "label": "creates and persists",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "MessageRepository",
+      "target": "Message",
+      "label": "retains and retrieves",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "association",
+      "source": "TranslationService",
+      "target": "TranslationApi",
+      "label": "HTTPS translation",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "TranslationService",
+      "target": "Message",
+      "label": "reads original text and language",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "TranslationService",
+      "target": "DisplayedMessage",
+      "label": "produces",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "association",
+      "source": "MessageStream",
+      "target": "TranslationService",
+      "label": "renders for each reader language",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "MessageStream",
+      "target": "User",
+      "label": "reader language",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "MessageStream",
+      "target": "Message",
+      "label": "publishes persisted messages",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "MessageStream",
+      "target": "DisplayedMessage",
+      "label": "streams reader-specific presentations",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "UserRepository",
+      "label": "",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "GroupRepository",
+      "label": "",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "MessageRepository",
+      "label": "",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "TranslationService",
+      "label": "",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "MessageStream",
+      "label": "",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "ChatController",
+      "target": "Session",
+      "label": "authenticates requests",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "ChatController",
+      "target": "Group",
+      "label": "enforces membership",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    }
+  ],
+  "sequences": [
+    {
+      "name": "sign-up",
+      "use_case": "UC-1",
+      "participants": [
+        "User",
+        "ChatController",
+        "UserRepository",
+        "Session"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "sign_up(session, name, language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "create(name, language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "Duplicate-name error; no user created",
+          "kind": "return",
+          "condition": "name is already taken"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Name already taken; terminate sign-up without logging in",
+          "kind": "return",
+          "condition": "name is already taken"
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user with name and language durably saved",
+          "kind": "return",
+          "condition": "name is available"
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "log_in(user)",
+          "kind": "call",
+          "condition": "user creation succeeded"
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "Session identifies the new user",
+          "kind": "return",
+          "condition": "user creation succeeded"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "user; logged-in browser session established",
+          "kind": "return",
+          "condition": "user creation succeeded"
+        }
+      ]
+    },
+    {
+      "name": "create-group",
+      "use_case": "UC-2",
+      "participants": [
+        "User",
+        "ChatController",
+        "Session",
+        "GroupRepository",
+        "Group"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "create_group(session)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "create(user.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "GroupRepository",
+          "message": "Allocate a new group with stable identity",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "Group",
+          "message": "add_member(user.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "GroupRepository",
+          "message": "Persist the new group and creator membership atomically",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "list_groups(session)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "list_for_user(user.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "groups including the new group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Updated group list containing the new group",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "join-group",
+      "use_case": "UC-3",
+      "participants": [
+        "User",
+        "ChatController",
+        "Session",
+        "GroupRepository",
+        "Group",
+        "MessageRepository",
+        "TranslationService"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "join_group(session, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "get(group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Group",
+          "message": "add_member(user.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "save(group)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "Membership committed",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "open_group(session, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "get(group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Group",
+          "message": "require_member(user.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageRepository",
+          "message": "get_recent(group_id, 100)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "MessageRepository",
+          "target": "ChatController",
+          "message": "Last 100 messages, or all if fewer, in chronological order",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "TranslationService",
+          "message": "render(message, user.language)",
+          "kind": "call",
+          "condition": "for each retained message"
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "DisplayedMessage using the unchanged, translated, or failure branch detailed in read-group-messages",
+          "kind": "return",
+          "condition": "for each retained message"
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "open_group result: reader-specific history",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "join_group result: display reader-specific history",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "Continue with read-group-messages: establish the subscription, then request a fresh history snapshot and merge by message_id. The fresh snapshot recovers messages sent between joining and subscribing.",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "send-message",
+      "use_case": "UC-4",
+      "participants": [
+        "User",
+        "ChatController",
+        "Session",
+        "GroupRepository",
+        "Group",
+        "MessageRepository",
+        "MessageStream",
+        "TranslationService"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "send_message(session, group_id, text)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "get(group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Group",
+          "message": "require_member(user.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Group",
+          "target": "ChatController",
+          "message": "Membership error",
+          "kind": "return",
+          "condition": "user is not a member"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Send rejected; terminate without appending or publishing",
+          "kind": "return",
+          "condition": "user is not a member"
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageRepository",
+          "message": "append(group_id, user.user_id, text, user.language)",
+          "kind": "call",
+          "condition": "membership check succeeded"
+        },
+        {
+          "source": "MessageRepository",
+          "target": "ChatController",
+          "message": "message durably retained with original text, source language, identity, and timestamp",
+          "kind": "return",
+          "condition": "membership check succeeded"
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageStream",
+          "message": "publish(message)",
+          "kind": "call",
+          "condition": "message persistence succeeded"
+        },
+        {
+          "source": "MessageStream",
+          "target": "MessageStream",
+          "message": "Immediately enqueue an original-text DisplayedMessage for every active subscription, without waiting for translation. Schedule independent translation work for each differing reader language. Initial and final events for a message are ordered.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "ChatController",
+          "message": "Publication scheduled",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "message; send acknowledged",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "ChatController",
+          "message": "Initial DisplayedMessage(message, message.text, message.source_language, note absent) yielded on each active subscription iterator",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Initial SSE event on each online member's established stream; show original text without reload within 2 seconds of sending",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "MessageStream",
+          "message": "Matching-language presentations are already final. For other languages the initial presentation is provisional; translation runs after initial enqueue and never gates initial delivery. User denotes both sender and receiving members in their respective sessions.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "TranslationService",
+          "message": "render(message, reader.language)",
+          "kind": "call",
+          "condition": "for each subscribed reader language differing from message.source_language, concurrently across languages"
+        },
+        {
+          "source": "TranslationService",
+          "target": "MessageStream",
+          "message": "Final DisplayedMessage using the success or error/3-second-timeout branch detailed in read-group-messages",
+          "kind": "return",
+          "condition": "reader language differs from message.source_language"
+        },
+        {
+          "source": "MessageStream",
+          "target": "ChatController",
+          "message": "Final DisplayedMessage yielded on the corresponding active subscription iterators, after their initial event",
+          "kind": "return",
+          "condition": "reader language differs from message.source_language"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Final SSE event; replace the provisional presentation by message_id with translated text, or original text and the note \"not translated\" on failure",
+          "kind": "return",
+          "condition": "reader language differs from message.source_language"
+        },
+        {
+          "source": "MessageRepository",
+          "target": "MessageRepository",
+          "message": "Disconnected members obtain the retained message through translated history when they next open the group",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "read-group-messages",
+      "use_case": "UC-5",
+      "participants": [
+        "User",
+        "ChatController",
+        "Session",
+        "GroupRepository",
+        "Group",
+        "MessageStream",
+        "MessageRepository",
+        "TranslationService",
+        "TranslationApi"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "subscribe_messages(session, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "reader",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "get(group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Group",
+          "message": "require_member(reader.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageStream",
+          "message": "subscribe(group_id, reader)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "ChatController",
+          "message": "Active reader iterator; subscription registered",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "SSE connection ready; subscription is active before the history request",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "User",
+          "message": "In the browser, retain live events while history loads and display new live messages immediately. Do not delay their visibility until history translation finishes.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "open_group(session, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Session",
+          "message": "require_user()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Session",
+          "target": "ChatController",
+          "message": "reader",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "get(group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "Group",
+          "message": "require_member(reader.user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageRepository",
+          "message": "get_recent(group_id, 100)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "MessageRepository",
+          "target": "ChatController",
+          "message": "Last 100 retained messages, or all if fewer, in chronological order",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "TranslationService",
+          "message": "render(message, reader.language)",
+          "kind": "call",
+          "condition": "for each history message"
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "DisplayedMessage containing unchanged original text, source language, and no note; no API call",
+          "kind": "return",
+          "condition": "message.source_language equals reader.language"
+        },
+        {
+          "source": "TranslationService",
+          "target": "TranslationApi",
+          "message": "translate(message.text, message.source_language, reader.language, 3.0)",
+          "kind": "call",
+          "condition": "message.source_language differs from reader.language"
+        },
+        {
+          "source": "TranslationApi",
+          "target": "TranslationApi",
+          "message": "Translate through the external HTTPS API only; no translation model runs inside the application. Enforce a 3-second request deadline.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TranslationApi",
+          "target": "TranslationService",
+          "message": "Translated text",
+          "kind": "return",
+          "condition": "languages differ and API succeeds within 3 seconds"
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "DisplayedMessage containing translated text, reader.language, and no note; German text is English for an English reader",
+          "kind": "return",
+          "condition": "languages differ and API succeeds within 3 seconds"
+        },
+        {
+          "source": "TranslationApi",
+          "target": "TranslationService",
+          "message": "API error or local timeout exception",
+          "kind": "return",
+          "condition": "languages differ and API returns an error or does not answer within 3 seconds"
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "DisplayedMessage containing original text, source language, and note=\"not translated\"",
+          "kind": "return",
+          "condition": "languages differ and API returns an error or does not answer within 3 seconds"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Reader-specific chronological history; merge by message_id with live events, preserving final presentations over provisional ones",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "MessageStream",
+          "message": "For every new persisted message published as in send-message, immediately enqueue its original-text presentation before any translation. The live steps below may interleave with all history-loading steps above.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "ChatController",
+          "message": "Initial DisplayedMessage containing original text, source language, and no note, yielded on the active iterator",
+          "kind": "return",
+          "condition": "a new message is published"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Initial SSE event; display without reload within 2 seconds of sending, even while history is loading",
+          "kind": "return",
+          "condition": "a new message is published"
+        },
+        {
+          "source": "User",
+          "target": "User",
+          "message": "Matching-language text is final and unchanged. Other-language text is provisional pending a final event for the same message_id.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "TranslationService",
+          "message": "render(message, reader.language)",
+          "kind": "call",
+          "condition": "new message source language differs from reader.language"
+        },
+        {
+          "source": "TranslationService",
+          "target": "TranslationApi",
+          "message": "translate(message.text, message.source_language, reader.language, 3.0)",
+          "kind": "call",
+          "condition": "new message source language differs from reader.language"
+        },
+        {
+          "source": "TranslationApi",
+          "target": "TranslationService",
+          "message": "Translated text over HTTPS",
+          "kind": "return",
+          "condition": "languages differ and API succeeds within 3 seconds"
+        },
+        {
+          "source": "TranslationService",
+          "target": "MessageStream",
+          "message": "Final DisplayedMessage containing translated text, reader.language, and no note",
+          "kind": "return",
+          "condition": "languages differ and API succeeds within 3 seconds"
+        },
+        {
+          "source": "TranslationApi",
+          "target": "TranslationService",
+          "message": "API error or local timeout exception",
+          "kind": "return",
+          "condition": "languages differ and API returns an error or does not answer within 3 seconds"
+        },
+        {
+          "source": "TranslationService",
+          "target": "MessageStream",
+          "message": "Final DisplayedMessage containing original text, source language, and note=\"not translated\"",
+          "kind": "return",
+          "condition": "languages differ and API returns an error or does not answer within 3 seconds"
+        },
+        {
+          "source": "MessageStream",
+          "target": "ChatController",
+          "message": "Final DisplayedMessage yielded after the initial presentation on the active iterator",
+          "kind": "return",
+          "condition": "a differing-language rendering completes successfully or with fallback"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "Final SSE event; replace provisional text by message_id with translated text or original text and the exact note \"not translated\"",
+          "kind": "return",
+          "condition": "a differing-language rendering completes successfully or with fallback"
+        },
+        {
+          "source": "User",
+          "target": "User",
+          "message": "Merge history and SSE events by message_id without duplicates. Final events and history presentations outrank provisional events; a delayed provisional event must never overwrite a final presentation.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "MessageStream",
+          "target": "MessageStream",
+          "message": "Close the iterator and remove its subscription; retained history remains available on reopening",
+          "kind": "note",
+          "condition": "browser disconnects"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "ChatUi",
+      "kind": "ui",
+      "description": "Browser interface for sign-up, groups, message composition, translated history, and immediate live display followed by translation updates.",
+      "classes": [],
+      "depends_on": [
+        "ChatApplication"
+      ],
+      "technology": "HTML5, CSS, JavaScript, Fetch API, EventSource"
+    },
+    {
+      "name": "ChatApplication",
+      "kind": "service",
+      "description": "Single application serving browser assets, authenticated endpoints, membership checks, persistence, external translation orchestration, and two-phase SSE delivery.",
+      "classes": [
+        "User",
+        "Group",
+        "Message",
+        "DisplayedMessage",
+        "Session",
+        "UserRepository",
+        "GroupRepository",
+        "MessageRepository",
+        "TranslationService",
+        "MessageStream",
+        "ChatController"
+      ],
+      "depends_on": [
+        "Storage",
+        "TranslationProvider"
+      ],
+      "technology": "Python 3.12, FastAPI, Starlette sessions, Uvicorn, HTTPX, sqlite3"
+    },
+    {
+      "name": "Storage",
+      "kind": "database",
+      "description": "Durable users, language preferences, groups, memberships, and immutable original message history.",
+      "classes": [],
+      "depends_on": [],
+      "technology": "SQLite, WAL mode, Docker named volume"
+    },
+    {
+      "name": "TranslationProvider",
+      "kind": "external",
+      "description": "External HTTPS translation service; TranslationApi represents its boundary contract, with outbound calls executed by ChatApplication.",
+      "classes": [
+        "TranslationApi"
+      ],
+      "depends_on": [],
+      "technology": "External HTTPS translation API"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Browser",
+      "kind": "browser",
+      "hosts": [
+        "ChatUi"
+      ],
+      "technology": "Current Chrome or Firefox; Docker-provided browsers via selenium/standalone-chrome or selenium/standalone-firefox",
+      "connects_to": [
+        {
+          "node": "ApplicationContainer",
+          "protocol": "HTTPS, including server-sent events"
+        }
+      ]
+    },
+    {
+      "name": "ApplicationContainer",
+      "kind": "container",
+      "hosts": [
+        "ChatApplication",
+        "Storage"
+      ],
+      "technology": "Docker, python:3.12-slim, single Uvicorn worker with TLS, SQLite file on a named volume, mounted certificates and secrets",
+      "connects_to": [
+        {
+          "node": "TranslationApiEndpoint",
+          "protocol": "HTTPS"
+        }
+      ]
+    },
+    {
+      "name": "TranslationApiEndpoint",
+      "kind": "external",
+      "hosts": [
+        "TranslationProvider"
+      ],
+      "technology": "Provider-managed HTTPS/TLS API accessible through Docker container outbound networking; no local translation model",
+      "connects_to": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "Combine live reading, history, and translation fallback",
+      "context": "Translated live messages and retained messages serve the same reader goal. Translation failure is an alternate outcome while reading, rather than a separate user goal.",
+      "decision": "Use one Read group messages use case for live reading, opening the last 100 messages, and displaying original text when translation fails.",
+      "alternatives": [
+        "Separate live reading and message history into distinct use cases.",
+        "Model translation failure as a standalone use case."
+      ],
+      "consequences": "Translation and fallback behavior apply consistently to both live messages and history. The requirements leave the relationship between the 2-second visibility target and the 3-second translation timeout unspecified; this grouping does not introduce an interim display policy.",
+      "elements": [
+        "UC-5"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Separate retained identity from reader-specific presentation",
+      "context": "",
+      "decision": "User, Group, and Message are entities because subsequent requests and live/history merging refer to their stable identities. DisplayedMessage is an immutable value without independent identity. Translation never modifies the retained Message.",
+      "alternatives": [],
+      "consequences": "Original text and source language remain available for every reader and for fallback. A presentation references the same message identity whether translated or unchanged.",
+      "elements": [
+        "class:User",
+        "class:Group",
+        "class:Message",
+        "class:DisplayedMessage"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Keep membership lightweight and owned by the group",
+      "context": "",
+      "decision": "Represent membership as user IDs on Group, without a separate membership entity that has no required independent behavior. Group.add_member is idempotent and require_member rejects nonmembers. GroupRepository.create adds the creator before atomically saving the group.",
+      "alternatives": [],
+      "consequences": "Group-to-user membership is an association because users exist independently. Group-to-message is composition because each message belongs exclusively to one group's retained history; separate persistence does not change that ownership.",
+      "elements": [
+        "class:Group",
+        "class:GroupRepository",
+        "class:User",
+        "class:Message"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Use concrete repositories for required retained state",
+      "context": "",
+      "decision": "Use concrete repositories for users, groups, and messages without speculative interfaces or base classes. UserRepository.create enforces name uniqueness atomically and raises on a duplicate. MessageRepository retains original messages; open_group calls get_recent with limit 100 and renders the results in chronological order. join_group saves membership and then uses the same history-reading flow.",
+      "alternatives": [],
+      "consequences": "The latest-100 limit controls the displayed window, not retention. Missing groups are rejected rather than implicitly created. Concurrent membership saves must preserve independently added members.",
+      "elements": [
+        "class:UserRepository",
+        "class:GroupRepository",
+        "class:MessageRepository",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Reuse one translation policy for history and live reading",
+      "context": "UC-5 combines translated history, live reading, and translation failure into one reader goal.",
+      "decision": "TranslationService.render returns original text unchanged without an API call when languages match. Otherwise it calls TranslationApi over HTTPS with timeout_seconds set to 3.0. API errors or timeout return the original text, its source language, and the exact note 'not translated'. Successful translation returns the target language and no note. No translation model runs inside the application.",
+      "alternatives": [],
+      "consequences": "History and live delivery use identical translation and fallback behavior without introducing a separate failure workflow.",
+      "elements": [
+        "class:TranslationService",
+        "class:TranslationApi",
+        "class:DisplayedMessage",
+        "class:MessageStream",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "Use browser sessions and server-sent events without extra layers",
+      "context": "",
+      "decision": "ChatController exposes HTTP endpoints and a server-sent-event stream supported by current Firefox and Chrome. Successful sign-up calls Session.log_in only after UserRepository.create succeeds. All remaining endpoints require a session user; reading, subscribing, and sending also require group membership. send_message takes the source language from the session user, persists the message, and then calls MessageStream.publish.",
+      "alternatives": [],
+      "consequences": "A framework supplies session-cookie handling and HTTP/SSE serialization. Session has stable identity because login persists across requests. Duplicate-name rejection does not log in the session. No separate authentication service or frontend class hierarchy is needed.",
+      "elements": [
+        "class:Session",
+        "class:ChatController",
+        "class:MessageStream"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Separate asynchronous live delivery from persistence and history",
+      "context": "",
+      "decision": "MessageStream.publish schedules delivery without blocking the sender on external translation. Reader-language deliveries run concurrently so one slow translation does not delay other languages. subscribe registers an active queue and returns an asynchronous iterator; closing the iterator removes the subscription. The browser establishes the subscription before requesting history, buffers live arrivals during history loading, and merges by message_id.",
+      "alternatives": [],
+      "consequences": "Online members receive updates without reloading. Original messages remain available through history after disconnection. History and live overlap does not create duplicate displayed messages or a gap between subscription and history loading.",
+      "elements": [
+        "class:MessageStream",
+        "class:MessageRepository",
+        "class:ChatController",
+        "class:Message"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Keep the unresolved visibility and translation deadlines explicit",
+      "context": "REQ-4 and NFR-1 require visibility within two seconds, while REQ-7 permits a translation request to remain unanswered for three seconds before fallback. The approved UC-5 decision explicitly leaves their interaction unspecified.",
+      "decision": "Do not invent an interim original-text display policy or silently shorten the three-second timeout. Preserve asynchronous delivery and the required fallback policy, and flag slow-translation live visibility for requirement clarification.",
+      "alternatives": [],
+      "consequences": "Fast translations can meet the two-second target, but this design cannot guarantee that target when translation takes longer. Resolving the worst case requires approval of an interim-display policy or a revised timing requirement; concurrency alone does not resolve the conflict.",
+      "elements": [
+        "class:MessageStream",
+        "class:TranslationService",
+        "class:TranslationApi"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "Adopt immediate provisional display followed by a final translation event",
+      "context": "The requested correction authorizes resolving the conflict between mandatory 2-second visibility and the external API's 3-second timeout. Waiting for render before initial SSE delivery cannot satisfy both deadlines.",
+      "decision": "Adopt the proposed two-phase live-delivery policy in place of the earlier no-interim-display decision. MessageStream.publish immediately enqueues original-text presentations for all active subscriptions without awaiting translation. Online browsers display these within 2 seconds of sending. Matching-language presentations are final. For differing languages, independently render and then emit a final presentation with translated text or, on API error or the 3-second request timeout, original text and the exact note \"not translated\".",
+      "alternatives": [
+        "Wait for translation before initial delivery, which violates the 2-second visibility requirement on slow requests.",
+        "Shorten the API timeout, which changes the specified translation timeout."
+      ],
+      "consequences": "Visibility no longer depends on translation latency. Differing-language messages may temporarily appear in their original language before their final reader-language presentation. Initial events must be delivered before corresponding final events, and browser rendering and transport must stay within the end-to-end 2-second delivery budget. Translation failure updates the already-visible message rather than inserting a duplicate.",
+      "elements": [
+        "sequence:send-message",
+        "sequence:read-group-messages",
+        "class:MessageStream",
+        "class:TranslationService",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Represent iterator yields and SSE payloads as streamed returns",
+      "context": "",
+      "decision": "Model subscription readiness, iterator yields, and SSE payloads as return messages on established subscription requests, not asynchronous calls to invented receiver operations. Use notes for internal queueing and browser presentation. Existing publish, subscribe, and controller operations suffice.",
+      "alternatives": [],
+      "consequences": "No operations are added to the User entity or ChatController merely to represent transport events. Repeated streamed returns describe an ongoing SSE response, not repeated endpoint completion.",
+      "elements": [
+        "sequence:send-message",
+        "sequence:read-group-messages",
+        "class:MessageStream",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "Keep uniqueness and authorization at existing owners",
+      "context": "",
+      "decision": "UserRepository.create atomically enforces name uniqueness and saves the chosen language before Session.log_in. GroupRepository.create atomically persists creator membership. ChatController requires the session user and checks Group.require_member before reading, subscribing, or sending. Sending persists original text with the session user's language before publication.",
+      "alternatives": [],
+      "consequences": "",
+      "elements": [
+        "sequence:sign-up",
+        "sequence:create-group",
+        "sequence:join-group",
+        "sequence:send-message",
+        "sequence:read-group-messages",
+        "class:UserRepository",
+        "class:Group",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "Subscribe before the live-reading history snapshot",
+      "context": "",
+      "decision": "Ordinary live reading registers its subscription before requesting history. join_group commits membership and returns history through open_group without requiring a hidden concurrent browser handshake. After joining, the browser starts the normal reading flow: subscribe, request a fresh history snapshot, and merge it with live events.",
+      "alternatives": [],
+      "consequences": "The fresh snapshot recovers messages sent during the transition from joining to subscribing. Live events are retained and displayed immediately during history loading rather than buffered invisibly. Merge by message_id, with final presentations taking precedence over provisional ones, prevents duplicate messages and stale overwrites.",
+      "elements": [
+        "sequence:join-group",
+        "sequence:read-group-messages",
+        "class:MessageStream",
+        "class:ChatController",
+        "class:MessageRepository"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Reuse final translation policy without modifying retained messages",
+      "context": "",
+      "decision": "History and final live presentations use TranslationService.render. Matching languages bypass the API and preserve original text. Differing languages use the external TranslationApi over HTTPS with timeout_seconds=3.0. Success produces target-language text without a note; API error or local timeout produces source-language original text with note exactly \"not translated\". No translation model runs inside the application.",
+      "alternatives": [],
+      "consequences": "Provisional live presentation is a MessageStream delivery policy, not a change to render's final-result contract. Original Message values remain immutable and durably retained. The latest-100 query limits the history display window, not message retention.",
+      "elements": [
+        "sequence:join-group",
+        "sequence:send-message",
+        "sequence:read-group-messages",
+        "class:TranslationService",
+        "class:TranslationApi",
+        "class:MessageRepository",
+        "class:DisplayedMessage"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Deploy a single application with embedded storage",
+      "context": "The requirements describe a small browser chat application without a specified large-scale deployment or high-availability target.",
+      "decision": "Deploy one Python application container with one asynchronous Uvicorn worker. Serve browser assets and endpoints from the same origin and keep SQLite on a persistent named volume. Keep application classes together rather than introducing independent services.",
+      "alternatives": [
+        "Separate frontend and backend deployments.",
+        "Microservices with a message broker and database server."
+      ],
+      "consequences": "No internal network services are required. In-memory subscriptions work because all readers connect to one process. Horizontal scaling would require shared event distribution and reconsideration of storage. Container replacement preserves the database volume, while process restart disconnects streams. SQLite access and outbound HTTP must not block the event loop.",
+      "elements": [
+        "component:ChatUi",
+        "component:ChatApplication",
+        "component:Storage",
+        "node:ApplicationContainer"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "Persist original messages and enforce invariants transactionally",
+      "context": "Names must be unique, creator membership must be saved with group creation, and original message history must survive restarts.",
+      "decision": "Use SQLite tables for users, groups, memberships, and messages with foreign keys, a unique user-name constraint, and a unique group/user membership constraint. Create groups and creator memberships in one transaction. Persist messages with source language and stable identity before publication. Save membership additions idempotently without overwriting concurrent additions. Index history by group and a stable chronological ordering key; fetch the latest 100 and return them chronologically without deleting older messages.",
+      "alternatives": [
+        "In-memory storage.",
+        "PostgreSQL in a separate container.",
+        "Retain only the latest 100 messages."
+      ],
+      "consequences": "Duplicate names are rejected atomically and concurrent joins preserve all memberships. Translation never modifies original messages. The latest-100 limit controls display rather than retention. SQLite simplifies deployment but limits concurrent write throughput and requires volume backups.",
+      "elements": [
+        "component:Storage",
+        "component:ChatApplication",
+        "class:UserRepository",
+        "class:GroupRepository",
+        "class:MessageRepository",
+        "class:Message"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "Use same-origin browser requests and authenticated SSE",
+      "context": "Current Firefox and Chrome must support every function, including live arrivals without page reloads.",
+      "decision": "Use HTTPS JSON endpoints for commands and history and EventSource over HTTPS for live delivery. After successful user creation, establish a signed Secure, HttpOnly, SameSite session cookie containing only the user identifier. Resolve the saved user on requests. Require authentication for group operations and verify membership before reading, subscribing, or sending. Derive a sent message's source language from the saved user. Protect state-changing requests against CSRF.",
+      "alternatives": [
+        "WebSockets for commands and delivery.",
+        "Periodic polling.",
+        "Browser-stored bearer tokens."
+      ],
+      "consequences": "Standard browser APIs suffice without a frontend framework. Duplicate-name rejection does not establish a new login. The signing secret must remain stable across restarts. SSE responses require prompt flushing, disabled buffering, and connection keepalives.",
+      "elements": [
+        "component:ChatUi",
+        "component:ChatApplication",
+        "class:Session",
+        "class:ChatController",
+        "class:MessageStream",
+        "node:Browser",
+        "node:ApplicationContainer"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Deliver originals immediately and update them after translation",
+      "context": "Live visibility is required within two seconds, while the external translation request may remain unanswered for three seconds. The revised design explicitly authorizes provisional original-text display.",
+      "decision": "After durable persistence, MessageStream.publish immediately enqueues an original-text presentation for every active subscription without awaiting translation. Matching-language presentations are final. For differing reader languages, schedule independent translation work and emit a final presentation containing translated text or the required failure fallback. Preserve initial-before-final ordering for each message and subscription. Include message_id and provisional/final status in the SSE envelope without adding identity or transport concerns to DisplayedMessage.",
+      "alternatives": [
+        "Wait for translation before initial delivery, which can violate the two-second deadline.",
+        "Shorten the translation deadline, changing the specified timeout.",
+        "Leave slow-translation visibility unresolved."
+      ],
+      "consequences": "Translation latency does not gate initial visibility or sender acknowledgement. Differing-language messages temporarily show original text without a failure note; the final event replaces that presentation rather than inserting a duplicate. On failure, the final presentation shows the exact note \"not translated\". Persistence, enqueueing, transport, and browser rendering must together meet the two-second budget and be tested under expected load.",
+      "elements": [
+        "component:ChatUi",
+        "component:ChatApplication",
+        "class:MessageStream",
+        "class:TranslationService",
+        "class:DisplayedMessage",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Coordinate history and live delivery using message identity",
+      "context": "Messages may arrive while a member joins, opens a group, or waits for history translation. History loading must not delay live visibility or overwrite final presentations.",
+      "decision": "join_group commits membership and returns history through open_group. The browser then starts the normal reading flow: establish an authorized SSE subscription, wait for subscription readiness, and request a fresh latest-100 history snapshot. Retain and display live events immediately while history loads. Merge history and events by message_id in chronological order, with final events and history presentations taking precedence over provisional events. Repeat subscription and snapshot coordination on reconnect, and remove subscriptions on disconnect.",
+      "alternatives": [
+        "Fetch history before subscribing without a recovery snapshot.",
+        "Buffer live arrivals invisibly until history translation finishes.",
+        "Introduce a durable broker and replayable event log."
+      ],
+      "consequences": "The fresh snapshot recovers messages sent during the join-to-subscribe transition within the required history window. Overlap creates neither duplicate messages nor stale provisional overwrites. Reconnection restores the latest 100 messages rather than unlimited missed-event replay. Bound slow-client queues and disconnect clients that cannot keep up so they can recover through history.",
+      "elements": [
+        "component:ChatUi",
+        "component:ChatApplication",
+        "class:ChatController",
+        "class:MessageStream",
+        "class:MessageRepository"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "NFR-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "Keep translation external and reuse one final rendering policy",
+      "context": "History and final live presentations need identical reader-language behavior, including unchanged same-language text and predictable failure fallback.",
+      "decision": "Use TranslationService.render for history and final live presentations. Bypass the API when source and reader languages match. Otherwise call the configurable external HTTPS endpoint with a three-second total request deadline. On API error or timeout, return the original text, source language, and note exactly \"not translated\"; on success return target-language text without a note. Run live translation independently across reader languages, sharing work among active readers of the same language. Use bounded asynchronous concurrency for history. Keep provider credentials in the application container and run no local translation model.",
+      "alternatives": [
+        "Translate in the browser.",
+        "Run a local translation model.",
+        "Use separate history and live translation policies.",
+        "Translate history sequentially."
+      ],
+      "consequences": "Original messages remain immutable and matching-language messages are unchanged. Provisional live delivery remains a MessageStream policy rather than changing render's final-result contract. Provider latency, quotas, availability, and cost affect final translations but not initial live visibility. Timeout enforcement must cover the complete outbound request rather than only individual network phases.",
+      "elements": [
+        "component:ChatApplication",
+        "component:TranslationProvider",
+        "class:TranslationService",
+        "class:TranslationApi",
+        "class:DisplayedMessage",
+        "class:MessageStream",
+        "node:TranslationApiEndpoint"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1",
+        "CON-1"
+      ]
+    }
+  ]
+}
