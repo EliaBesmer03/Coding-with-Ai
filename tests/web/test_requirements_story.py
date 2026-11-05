@@ -87,7 +87,7 @@ def test_banner_names_only_the_phases_that_are_still_stand_ins(tmp_path: Path) -
     with make_client(settings(tmp_path, ScriptedLLM([]))) as client:
         page = client.get("/").text
 
-    assert "stand-in agents: code, tests, deployment" in page
+    assert "stand-in agents: tests, deployment" in page
 
 
 def test_stand_in_mode_keeps_every_phase_on_stand_ins(tmp_path: Path) -> None:

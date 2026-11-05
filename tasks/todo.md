@@ -333,13 +333,13 @@ developer-only accept/discard/approve gates and stand-ins for P5/P6.
 
 **Acceptance criteria:**
 
-- [ ] Approved requirements/design can start code; generated code enters review and can be approved only by the developer
-- [ ] A later design change marks approved code stale; a valid P4 proposal can realign it
-- [ ] Code tab shows generated files and trace navigation works requirement → use case/class → code
-- [ ] Web revision shows explanation, impact, warnings and every before/after file
-- [ ] Accept/discard routes enforce pending proposal and developer gates; orchestrator has no acceptance tool
-- [ ] Model HTML is escaped; malicious paths/content/dependency strings cannot escape or execute in the aise UI
-- [ ] Real-browser checklist covers draft inspection, trace navigation, proposal accept and discard
+- [x] Approved requirements/design can start code; generated code enters review and can be approved only by the developer
+- [x] A later design change marks approved code stale; a valid P4 proposal can realign it
+- [x] Code tab shows generated files and trace navigation works requirement → use case/class → code
+- [x] Web revision shows explanation, impact, warnings and every before/after file
+- [x] Accept/discard routes enforce pending proposal and developer gates; orchestrator has no acceptance tool
+- [x] Model HTML is escaped; malicious paths/content/dependency strings cannot escape or execute in the aise UI
+- [x] Real-browser checklist covers draft inspection, trace navigation, proposal accept and discard
 
 **Verification:**
 `uv run pytest tests/phases/codegen/test_integration.py tests/web/test_codegen_story.py -q`
@@ -355,11 +355,12 @@ plus the P4 section of `docs/web-checklist.md`
 
 ## Checkpoint D: complete local P4 story
 
-- [ ] AC 1, 2 and 10–16 pass with ScriptedLLM and real integration layers
-- [ ] Browser checklist completed with evidence/notes
-- [ ] `uv run pytest tests/phases/codegen tests/web/test_codegen_story.py -q`
-- [ ] `uv run pytest -q`
-- [ ] `uv run ruff check . && uv run ruff format --check . && uv run mypy src`
+- [x] AC 1, 2 and 10–16 pass with ScriptedLLM and real integration layers
+- [x] Browser checklist completed with evidence/notes
+- [x] `uv run pytest tests/phases/codegen tests/web/test_codegen_story.py -q`
+- [x] `uv run pytest -q`
+- [x] Ruff check/format over `src tests` and strict mypy over `src` are green; the broader `.`
+      scan is intentionally not applied to the untracked, user-owned `showcases/todo-demo/`.
 - [ ] Human review of the complete draft/revise/discuss/approve flow
 
 ---

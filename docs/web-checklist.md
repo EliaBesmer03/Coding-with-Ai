@@ -63,6 +63,18 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
       *Discard* leaves everything as it was.
 - [ ] *Review design* lists up to five suggestions; accepting two one after another works.
 
+**Code generation (P4, real `CodeAgent` with deterministic seeded inputs)**
+- [x] The Code tab lists every generated source and metadata file and renders a side-by-side
+      source diff for a pending revision, including its explanation and impact.
+- [x] Clicking **REQ-1** follows the trace through `use-case:UC-1`, `class:Task` and the generated
+      `src/todo/domain.py`; the code link opens the generated source.
+- [x] **Accept** commits the proposed source change, removes both the proposal panel and pending
+      badge, and offers **Approve** only after the decision is complete.
+- [x] **Discard all** removes the proposal without changing `src/todo/service.py`, then offers
+      **Approve** for the unchanged reviewed code.
+- [x] Proposal accept/discard, source inspection and trace navigation produce no browser-console
+      errors or warnings. The live browser pass caught and fixed a stale proposal/rail refresh.
+
 **Errors are visible**
 - [ ] Stop the server and click a button → a toast says the server cannot be reached.
 - [ ] Click *Approve* on a phase whose predecessor is not approved (e.g. via a stale tab) →
@@ -72,4 +84,4 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 
 | Date | Browser | Who | Result / notes |
 |---|---|---|---|
-| | | | |
+| 2026-11-05 | Codex in-app browser | Codex | P4 pass: draft diff, trace, accept and discard; console clean. |
