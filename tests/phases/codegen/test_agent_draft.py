@@ -6,7 +6,14 @@ from pydantic import BaseModel
 
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentRunner, Completion, Message, ScriptedLLM
-from aise.phases.codegen import CodeAgent, CodeFinding, CodePlan, render_pyproject, render_readme
+from aise.phases.codegen import (
+    CodeAgent,
+    CodeFinding,
+    CodePlan,
+    load_plan,
+    render_pyproject,
+    render_readme,
+)
 from aise.phases.codegen.agent import (
     CodeAssessment,
     CodeDraft,
@@ -317,6 +324,7 @@ async def test_clean_draft_saves_every_file_once_and_records_warnings(tmp_path: 
     assert warning.message in outcome.summary
     assert warning.message in ctx.workspace.read("README.md")
     assert ctx.workspace.read("pyproject.toml") == render_pyproject(todo_plan())
+    assert load_plan(ctx.workspace) == todo_plan()
     assert ctx.workspace.uncommitted_changes() == []
 
 

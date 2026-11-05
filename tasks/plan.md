@@ -75,6 +75,10 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 - **Runtime metadata remains lossless.** The approved AC 4 requires environment-variable names
   to survive `load_runtime()`. Therefore `ProjectSpec` receives the backward-compatible field
   `required_env: list[str] = []`; no existing adapter method changes.
+- **Revision checks reuse the approved generation plan.** The complete validated `CodePlan` is
+  persisted as deterministic JSON under `[tool.aise.codegen]` in the initial code commit and
+  reloaded through `load_plan()`. Runtime consumers remain compatible with older metadata;
+  revisions never replan or infer the plan from generated source.
 - **Agents propose; deterministic code decides.** Models may return plans, source files,
   findings or edits. Path checks, TOML/README rendering, source parsing, alignment checks,
   hash checks and commits remain deterministic.
@@ -168,5 +172,6 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 ## Open Questions
 
-None. The approved spec and this plan define the P4 boundary. The only discovered consistency
-correction is the backward-compatible `ProjectSpec.required_env` field required by approved AC 4.
+None. The approved spec and this plan define the P4 boundary. The discovered consistency
+corrections are the backward-compatible `ProjectSpec.required_env` field required by AC 4 and
+the approved persistence of the validated `CodePlan` required for Task 11 restart safety.

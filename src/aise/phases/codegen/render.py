@@ -18,11 +18,16 @@ from aise.store import Workspace
 
 _PYTHON_REQUIREMENT = re.compile(r"^>=(3\.[0-9]{1,2})$")
 _PROJECT_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$")
-_RUNTIME_FIELDS = {"entrypoint", "port", "required_env"}
+_RUNTIME_FIELDS = {"entrypoint", "port", "required_env", "codegen"}
+_CODEGEN_FIELDS = {"plan"}
 
 
 class RuntimeContractError(ValueError):
     """The generated pyproject exists but does not satisfy the documented runtime contract."""
+
+
+class CodePlanContractError(ValueError):
+    """The generated pyproject cannot reproduce its validated generation plan."""
 
 
 def render_pyproject(plan: CodePlan) -> str:
@@ -49,6 +54,11 @@ def render_pyproject(plan: CodePlan) -> str:
     ]
     if plan.runtime.port is not None:
         lines.append(f"port = {plan.runtime.port}")
+    lines += [
+        "",
+        "[tool.aise.codegen]",
+        f"plan = {_toml_string(plan.model_dump_json())}",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -101,14 +111,7 @@ def render_readme(plan: CodePlan, findings: list[CodeFinding]) -> str:
 
 def load_runtime(workspace: Workspace) -> ProjectSpec:
     """Load documented runtime metadata as data; never import or execute generated code."""
-    try:
-        text = workspace.read("pyproject.toml")
-    except FileNotFoundError as exc:
-        raise RuntimeContractError("pyproject.toml is missing") from exc
-    try:
-        document = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as exc:
-        raise RuntimeContractError(f"pyproject.toml is invalid TOML: {exc}") from exc
+    document = _load_document(workspace, RuntimeContractError)
 
     project = _table(document, "project", "[project]")
     tool_value = document.get("tool")
@@ -180,6 +183,24 @@ def load_runtime(workspace: Workspace) -> ProjectSpec:
         raise RuntimeContractError(f"invalid tool.aise runtime contract: {exc}") from exc
 
 
+def load_plan(workspace: Workspace) -> CodePlan:
+    """Reload the exact validated plan persisted with the generated code."""
+    document = _load_document(workspace, CodePlanContractError)
+    tool = _table(document, "tool", "[tool.aise]", CodePlanContractError)
+    runtime_table = _table(tool, "aise", "[tool.aise]", CodePlanContractError)
+    codegen_table = _table(runtime_table, "codegen", "[tool.aise.codegen]", CodePlanContractError)
+    unknown = sorted(set(codegen_table) - _CODEGEN_FIELDS)
+    if unknown:
+        raise CodePlanContractError("unknown tool.aise.codegen fields: " + ", ".join(unknown))
+    plan_json = codegen_table.get("plan")
+    if not isinstance(plan_json, str):
+        raise CodePlanContractError("tool.aise.codegen.plan must be a JSON string")
+    try:
+        return CodePlan.model_validate_json(plan_json)
+    except ValidationError as exc:
+        raise CodePlanContractError(f"invalid tool.aise.codegen plan: {exc}") from exc
+
+
 def _toml_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
@@ -226,10 +247,26 @@ def _finding_key(finding: CodeFinding) -> tuple[str, str, str, str, str]:
     )
 
 
-def _table(document: Mapping[str, object], key: str, label: str) -> Mapping[str, object]:
+def _load_document(workspace: Workspace, error_type: type[ValueError]) -> Mapping[str, object]:
+    try:
+        text = workspace.read("pyproject.toml")
+    except FileNotFoundError as exc:
+        raise error_type("pyproject.toml is missing") from exc
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise error_type(f"pyproject.toml is invalid TOML: {exc}") from exc
+
+
+def _table(
+    document: Mapping[str, object],
+    key: str,
+    label: str,
+    error_type: type[ValueError] = RuntimeContractError,
+) -> Mapping[str, object]:
     value = document.get(key)
     if not isinstance(value, dict):
-        raise RuntimeContractError(f"pyproject.toml is missing {label}")
+        raise error_type(f"pyproject.toml is missing {label}")
     return value
 
 

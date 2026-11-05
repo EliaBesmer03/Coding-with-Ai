@@ -18,7 +18,13 @@ from aise.phases.codegen.models import (
     RuntimeSpec,
 )
 from aise.phases.codegen.planning import check_plan
-from aise.phases.codegen.render import load_runtime, render_pyproject, render_readme
+from aise.phases.codegen.render import (
+    CodePlanContractError,
+    load_plan,
+    load_runtime,
+    render_pyproject,
+    render_readme,
+)
 
 __all__ = [
     "AddFile",
@@ -27,6 +33,7 @@ __all__ = [
     "CodeContract",
     "CodeFinding",
     "CodePlan",
+    "CodePlanContractError",
     "DeleteFile",
     "Dependency",
     "EditConflictError",
@@ -39,6 +46,7 @@ __all__ = [
     "apply_edits",
     "check_code",
     "check_plan",
+    "load_plan",
     "load_runtime",
     "render_pyproject",
     "render_readme",

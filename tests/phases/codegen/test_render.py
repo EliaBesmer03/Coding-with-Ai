@@ -1,3 +1,4 @@
+import json
 import tomllib
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from aise.phases.codegen import (
     CodeFinding,
     CodePlan,
     Dependency,
+    load_plan,
     load_runtime,
     render_pyproject,
     render_readme,
@@ -121,6 +123,14 @@ def test_rendered_runtime_round_trips_through_workspace(tmp_path: Path) -> None:
     )
 
 
+def test_rendered_generation_plan_round_trips_through_workspace(tmp_path: Path) -> None:
+    plan = configured_plan()
+    target = workspace(tmp_path)
+    save_pyproject(target, render_pyproject(plan))
+
+    assert load_plan(target) == plan
+
+
 def base_pyproject(tool_lines: list[str]) -> str:
     return "\n".join(
         [
@@ -232,3 +242,31 @@ def test_runtime_loader_does_not_import_project_code(tmp_path: Path) -> None:
 
     assert runtime.entrypoint == ["python", "-m", "todo"]
     assert not marker.exists()
+
+
+@pytest.mark.parametrize(
+    ("codegen_lines", "message"),
+    [
+        ([], "tool.aise.codegen"),
+        (["plan = 42"], "JSON string"),
+        (['plan = "{}"'], "invalid tool.aise.codegen plan"),
+        (
+            [
+                f"plan = {json.dumps(todo_plan().model_dump_json())}",
+                "unexpected = true",
+            ],
+            "unknown tool.aise.codegen",
+        ),
+    ],
+)
+def test_plan_loader_rejects_missing_or_malformed_metadata(
+    tmp_path: Path, codegen_lines: list[str], message: str
+) -> None:
+    target = workspace(tmp_path)
+    text = base_pyproject(['entrypoint = ["python"]', "required_env = []"])
+    if codegen_lines:
+        text += "\n[tool.aise.codegen]\n" + "\n".join(codegen_lines) + "\n"
+    save_pyproject(target, text)
+
+    with pytest.raises(ValueError, match=message):
+        load_plan(target)
