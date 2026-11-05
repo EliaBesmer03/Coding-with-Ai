@@ -593,6 +593,8 @@ def _class_path(code_class: ClassModel, model: CodeModel) -> str:
 
 
 def _visible_name(name: str) -> str:
+    if name.startswith("__") and name.endswith("__"):
+        return name
     return name.lstrip("_")
 
 
