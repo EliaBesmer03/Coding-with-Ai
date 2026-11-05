@@ -8,7 +8,9 @@ from fastapi.testclient import TestClient
 from aise.phases.codegen import (
     AddFile,
     CodeAgent,
+    CodeFinding,
     CodeProposalPayload,
+    Dependency,
     ReplaceFile,
     render_pyproject,
     render_readme,
@@ -108,15 +110,45 @@ def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
         project = registry(client).create("Todo", "A todo app.")
         project.workflow.agents[Phase.CODE] = CodeAgent()
         source = "VALUE = 1\n"
+        base_plan = todo_plan()
+        readme = render_readme(base_plan, [])
+        pyproject = render_pyproject(base_plan)
         project.workflow.workspace.save(
-            [FileChange(path="src/todo/app.py", content=source)],
+            [
+                FileChange(path="src/todo/app.py", content=source),
+                FileChange(path="README.md", content=readme),
+                FileChange(path="pyproject.toml", content=pyproject),
+            ],
             Author(kind="agent", name="code-agent"),
             "seed code",
         )
         malicious_path = f"src/todo/{HOSTILE}.py"
+        plan = todo_plan()
+        plan.dependencies = [
+            Dependency(
+                requirement='requests>=2; python_version < "4"',
+                reason=HOSTILE,
+                design_refs=["D-1"],
+            )
+        ]
+        warning = CodeFinding(
+            rule="model-warning",
+            severity="warning",
+            message=f"Review warning: {HOSTILE}",
+        )
         payload = CodeProposalPayload(
-            plan=todo_plan(),
+            plan=plan,
             edits=[
+                ReplaceFile(
+                    path="README.md",
+                    content=render_readme(plan, [warning]),
+                    expected_sha256=digest(readme),
+                ),
+                ReplaceFile(
+                    path="pyproject.toml",
+                    content=render_pyproject(plan),
+                    expected_sha256=digest(pyproject),
+                ),
                 ReplaceFile(
                     path="src/todo/app.py",
                     content=f"# {HOSTILE}\nVALUE = 2\n",
@@ -126,6 +158,7 @@ def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
             ],
             design_sha256="a" * 64,
             impact=f"Review impact: {HOSTILE}",
+            findings=[warning],
         )
         proposal = new_proposal(
             project.workflow.workspace,
@@ -135,7 +168,7 @@ def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
                 ProposalOption(
                     title=f"Safe title {HOSTILE}",
                     explanation=f"Safe explanation {HOSTILE}",
-                    impact_text=payload.impact,
+                    impact_text=f"{payload.impact}\nWarnings:\n- {warning.message}",
                     payload=payload.model_dump(mode="json"),
                 )
             ],
@@ -145,17 +178,22 @@ def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
         tab = client.get("/p/todo/tabs/code")
         before = client.get("/p/todo/phases/code/proposal/0/before/src/todo/app.py")
         after = client.get("/p/todo/phases/code/proposal/0/after/src/todo/app.py")
+        readme_after = client.get("/p/todo/phases/code/proposal/0/after/README.md")
 
     assert tab.status_code == 200
     assert "Proposal for code" in tab.text
     assert "Safe title" in tab.text and "Safe explanation" in tab.text
+    assert "Warnings:" in tab.text and "Review warning:" in tab.text
     assert "src/todo/app.py" in tab.text
+    assert "README.md" in tab.text and "pyproject.toml" in tab.text
     assert "&lt;img src=x onerror=&#34;alert(1)&#34;&gt;.py" in tab.text
     assert HOSTILE not in tab.text
     assert before.headers["content-type"].startswith("text/plain")
     assert before.text == source
     assert after.headers["content-type"].startswith("text/plain")
     assert after.text == f"# {HOSTILE}\nVALUE = 2\n"
+    assert readme_after.headers["content-type"].startswith("text/plain")
+    assert HOSTILE in readme_after.text
 
 
 def test_developer_accepts_a_pending_code_proposal_before_approval(tmp_path: Path) -> None:
@@ -182,11 +220,15 @@ def test_developer_discards_a_code_proposal_without_changing_code(tmp_path: Path
         before, _ = store_service_proposal(project)
 
         discarded = client.post("/p/todo/phases/code/proposal/discard")
+        missing_discard = client.post("/p/todo/phases/code/proposal/discard")
+        missing_accept = client.post("/p/todo/phases/code/proposal/accept/0")
 
     assert discarded.status_code == 200
     assert project.workflow.workspace.read("src/todo/service.py") == before
     assert project.workflow.proposal(Phase.CODE) is None
     assert project.workflow.status().phases[Phase.CODE].status is Status.IN_REVIEW
+    assert missing_discard.status_code == 409
+    assert missing_accept.status_code == 409
 
 
 def test_generated_files_and_requirement_design_code_trace_are_navigable(tmp_path: Path) -> None:
