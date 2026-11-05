@@ -111,7 +111,7 @@ def write_report(
             "",
         ]
 
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines).rstrip() + "\n")
     return path
 
 

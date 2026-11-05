@@ -32,6 +32,7 @@ def test_report_records_complete_success_evidence(tmp_path: Path) -> None:
     )
 
     text = report.read_text()
+    assert text.endswith("\n") and not text.endswith("\n\n")
     assert report.name == "codegen-2026-11-05-provider-model.md"
     assert "src/todo/service.py" in text
     assert "pydantic>=2" in text
@@ -64,6 +65,7 @@ def test_report_preserves_partial_failure_evidence(tmp_path: Path) -> None:
     )
 
     text = report.read_text()
+    assert text.endswith("\n") and not text.endswith("\n\n")
     assert report.name == "codegen-2026-11-05-unknown-partial-group-chat.md"
     assert "writer" in text
     assert "quota exhausted" in text
