@@ -1,110 +1,171 @@
-# Implementation Plan: design-refinement (P3)
+# Implementation Plan: codegen (P4)
 
-Module: `design-refinement` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), spec
-[SPEC-design-refinement.md](../SPEC-design-refinement.md)). Tasks with full acceptance criteria
-and verification steps: [todo.md](todo.md). Finished plans: [archive/](archive/).
+Status: **approved for implementation** (2026-11-05)
+
+Module: `codegen` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), approved spec
+[SPEC-codegen.md](../SPEC-codegen.md)). Full task acceptance criteria and verification:
+[todo.md](todo.md). The previous P3 plan is preserved in
+[archive/design-refinement/](archive/design-refinement/).
 
 ## Carried over
 
-- [ ] design: human review of the module; browser checklist items for P2 in
-  `docs/web-checklist.md` ([archive](archive/design/todo.md)).
-- [ ] requirements: rerun the two eval cases blocked by Gemini overload/quota
-  (`AISE_EVAL_CASES=vague-todo,todo-de`) ([archive](archive/requirements/todo.md)).
-- [ ] Human review of artifact-store, python-adapter, workflow, web-shell and requirements
-  ([archive](archive/)).
-- [ ] web-shell: browser checklist `docs/web-checklist.md` (needs a human in a real browser).
+These items remain visible and are not silently treated as P4 implementation work:
+
+- [ ] design-refinement: human review and browser check that clicking `Task` in the class
+  diagram opens the comment box for `class:Task`
+  ([archive](archive/design-refinement/todo.md)).
+- [ ] requirements: rerun the two live-eval cases previously blocked by provider quota
+  (`AISE_EVAL_CASES=vague-todo,todo-de`)
+  ([archive](archive/requirements/todo.md)).
+- [ ] Human review of artifact-store, python-adapter, workflow, web-shell, requirements,
+  design and design-refinement ([archive](archive/)).
+- [ ] Complete the general real-browser checklist in `docs/web-checklist.md`.
 - [ ] UI polish at the end of the project (developer feedback 2026-10-15).
-- [ ] Optional: a second free provider (Groq) in the model chains, to survive Gemini overloads.
-- [ ] Untracked `showcases/todo-demo/` (created 2026-11-03 via the web app): commit or ignore?
+- [ ] Optional resilience: evaluate a second free provider only if the current course provider
+  remains unreliable.
+- [ ] Decide whether the untracked `showcases/todo-demo/` generated through the web app belongs
+  in version control; P4 must not modify or delete it.
 
 ## Overview
 
-P3 lets the developer change the design in small, explained steps: a planner agent returns
-typed edit operations, code applies them to `design.json` (renames propagate everywhere), the
-checks run, and the result is a **proposal** with impact and before/after diagrams. Only the
-developer's *Accept* commits it. A *Review design* button asks a reviewer agent for up to five
-improvement suggestions, each acceptable on its own. Proposals are a workflow concept so P7
-can reuse them.
+P4 replaces the code stand-in with a real multi-agent code phase. It consumes only approved
+requirements and the approved `DesignModel`, plans a Python package, generates one design
+component at a time, checks the complete result against the design and trace graph, asks a
+reviewer for semantic omissions, permits one targeted repair, and commits only a warning-only
+or clean result. Later changes are hash-safe proposals that the developer previews and accepts
+or discards. Generated code is parsed but never imported or executed on the host.
+
+The implementation is deliberately split at stable contracts: models and path ownership first,
+then pure planning/rendering/checking/edit logic, then agent orchestration, and finally workflow,
+web and live evaluation. Every task is independently testable and sized to touch at most about
+five files.
 
 ## Dependency Graph
 
-```
-Task 1  store path .aise/proposals/<phase>.json + Proposal models (workflow/proposals.py)
-   └── Task 2  workflow: PhaseOutcome.proposal, pending state, accept/discard, approve refused
-Task 3  edit operations + apply (add/update/remove, atomic, errors)           (pure)
-   └── Task 4  rename propagation and structural cascades                      (pure)
-Task 5  design: new checks (duplicate-decision, orphan-element) + element index (pure)
-Task 6  impact: changed elements, views, requirements, stale phases             (needs 3)
-          │
-Task 7  refine: planner → apply → checks → once more → proposal; accept re-applies
-   │        (needs 2, 4, 5, 6; RefiningDesignAgent replaces DesignAgent.revise)
-   └── Task 8  review: reviewer → suggestions as options; sequential accepts
-          ├── Task 9   web: proposal panel (impact, MergeView per view, accept/discard), review button
-          ├── Task 10  web: click-to-comment on SVG elements (Ask / Request change)
-          └── Task 11  live eval: one change per showcase design
+```text
+Task 1  pyproject.toml belongs to CODE; stale propagation follows code ownership
+Task 2  public CodePlan/RuntimeSpec/finding/file/edit contracts
+   └── Task 3  plan validation, component order and public dependency contracts
+          ├── Task 4  deterministic pyproject/README + load_runtime
+          └── Task 5  code checks: inventory, syntax, completeness, safety
+                 └── Task 6  class/relation/component alignment
+                        └── Task 7  sequence calls and trace coverage
+Task 2  ── Task 8  hash-safe add/replace/delete edits and previews
+
+Tasks 3, 4, 7
+   └── Task 9  planner + component writers produce an in-memory draft
+          └── Task 10 reviewer + one repair + atomic initial save
+Task 8, Task 10
+   └── Task 11 revision proposals, conflict-safe accept and discussion
+          └── Task 12 workflow/web integration and browser proof
+                 └── Task 13 three-case live evaluation and final quality gates
 ```
 
-Tasks 1, 3 and 5 are independent; Tasks 9 and 10 are independent once Task 8 exists.
+Tasks 1 and 2 can proceed independently. Task 4 can proceed after Task 2 while Task 3 is being
+finished. Task 8 is independent of the static-check chain after Task 2.
 
 ## Architecture Decisions
 
-- **Edits are the only way an agent changes the design.** The planner returns typed edits; code
-  applies them atomically (an edit applies completely or not at all) and reports effects and
-  errors. No agent writes `design.json` or Mermaid.
-- **Proposals store edits, not files.** `ProposalOption.payload` holds the edits; accepting
-  re-applies them to the *current* model and refuses with a reason if they no longer apply.
-  Sequential review suggestions therefore never go stale just because another was accepted.
-- **The workflow owns proposals, the phase agent owns their meaning.** Workflow: storage,
-  pending state, accept/discard actions, gating. Agent: `accept(ctx, proposal, option)` turns
-  a payload into a commit. Accept/discard are UI actions only (like approve).
-- **Package `src/aise/phases/refinement/`** depends on `design`; `RefiningDesignAgent`
-  subclasses `DesignAgent` (draft and discuss unchanged). The web app switches to it.
-- **Budget:** ≤ 2 planner calls per change, 1 reviewer call per review; tests use
-  `ScriptedLLM`; the live eval is the only real-model run (ask before running).
+- **Approved design is the generation boundary.** Code-agent prompts receive approved
+  requirements, approved design slices and decisions; they never receive the initial workspace
+  description. A design error or missing essential runtime decision stops generation.
+- **Public contracts precede orchestration.** `CodePlan`, `RuntimeSpec`, `CodeFinding`, edits,
+  `check_plan`, `check_code` and `load_runtime` are implemented as stable module boundaries
+  before the agent uses them.
+- **Runtime metadata remains lossless.** The approved AC 4 requires environment-variable names
+  to survive `load_runtime()`. Therefore `ProjectSpec` receives the backward-compatible field
+  `required_env: list[str] = []`; no existing adapter method changes.
+- **Agents propose; deterministic code decides.** Models may return plans, source files,
+  findings or edits. Path checks, TOML/README rendering, source parsing, alignment checks,
+  hash checks and commits remain deterministic.
+- **One bounded repair pass.** Every component with an error receives at most one targeted
+  editor call. Remaining errors abort without an artefact commit; warnings are recorded in the
+  summary and generated README.
+- **No host execution in P4.** `PythonAdapter.code_model()` parses in-memory files. Importing,
+  executing and behaviourally testing generated code belongs to P5's Docker boundary.
+- **Revisions are optimistic and atomic.** Full-file edits carry expected SHA-256 values and a
+  design fingerprint. Accept revalidates both, reruns all checks and commits all changes once.
+- **Tests prove the contracts at each layer.** Pure tests cover models, planning, rendering,
+  checking and edits; `ScriptedLLM` tests exact agent calls; integration tests use real git,
+  workflow, adapter and web routes; only the marked eval uses real models.
 
 ## Task List
 
-### Phase 1: Foundations
-- [x] Task 1: Proposal storage and models
-- [x] Task 2: Proposals in the workflow
-- [x] Task 3: Edit operations and apply
-- [x] Task 4: Rename propagation and cascades
-- [x] Task 5: New checks and element index
-- [x] Task 6: Impact of a change
+### Phase 1: Contracts and generation plan
 
-### Checkpoint A: after Tasks 1–6
-- [x] AC 1, 2, 3, 8 and the check part of 9 covered; `ruff`, `mypy` clean
-- [ ] Review with human before continuing
+- [ ] Task 1: Correct artefact ownership and stale propagation
+- [ ] Task 2: Public codegen models and boundary validation
+- [ ] Task 3: Plan validation, ordering and component contracts
 
-### Phase 2: The agent
-- [x] Task 7: Refine and accept
-- [x] Task 8: Review suggestions
+### Checkpoint A: after Tasks 1–3
 
-### Checkpoint B: after Tasks 7–8
-- [x] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
-- [ ] Review with human before continuing
+- [ ] AC 3 path/reference/coverage/dependency failures are focused and deterministic
+- [ ] `pyproject.toml` changes behave as code changes in workflow state
+- [ ] Focused tests, Ruff and strict mypy are green; human reviews the public contracts
 
-### Phase 3: Web and evaluation
-- [x] Task 9: Proposal panel and review button
-- [x] Task 10: Click-to-comment on diagram elements
-- [ ] Task 11: Live eval
+### Phase 2: Deterministic artefacts and static proof
 
-### Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered (10 partly in the browser checklist, 11 live)
-- [ ] Coverage of `src/aise/phases/refinement/` ≥ 90 %
-- [ ] CAPABILITY-MAP updated; next spec (`codegen`) written
-- [ ] Human review
+- [ ] Task 4: Deterministic metadata rendering and runtime loading
+- [ ] Task 5: Source inventory, syntax, completeness and safety checks
+- [ ] Task 6: Class, operation, relation and component alignment
+
+### Checkpoint B: after Tasks 4–6
+
+- [ ] AC 4, 5, 7 and the non-behavioural parts of AC 9 are covered without an LLM
+- [ ] `ProjectSpec.required_env` is backward-compatible and documented
+- [ ] Focused tests, Ruff and strict mypy are green; human reviews finding semantics
+
+### Phase 3: Behaviour, traceability and in-memory generation
+
+- [ ] Task 7: Sequence-call and traceability checks
+- [ ] Task 8: Hash-safe file edits and proposal previews
+- [ ] Task 9: Planner and component-writer pipeline
+
+### Checkpoint C: after Tasks 7–9
+
+- [ ] AC 6, 8 and the pure conflict/security parts of AC 12 and 16 are covered
+- [ ] In-memory generation uses approved inputs and exact dependency contracts only
+- [ ] Focused tests, Ruff and strict mypy are green; human reviews prompts and call budgets
+
+### Phase 4: Agent completion and developer control
+
+- [ ] Task 10: Reviewer, one repair pass and atomic initial draft
+- [ ] Task 11: Revision proposals, safe accept and code discussion
+- [ ] Task 12: Workflow, trace and web integration
+
+### Checkpoint D: after Tasks 10–12
+
+- [ ] AC 1, 2 and 10–16 pass with `ScriptedLLM` and real workspace/workflow/web integration
+- [ ] Browser checklist proves source inspection, trace navigation and proposal accept/discard
+- [ ] Default suite, Ruff and strict mypy are green; human reviews the complete P4 story
+
+### Phase 5: Evaluation and completion
+
+- [ ] Task 13: Live evaluation, coverage and final evidence
+
+### Checkpoint E: module complete
+
+- [ ] All 18 P4 acceptance criteria are covered
+- [ ] Coverage of `src/aise/phases/codegen/` is at least 90%
+- [ ] `todo-cli`, `library-web` and `group-chat` have honest recorded P4 results
+- [ ] Project-wide pytest, Ruff formatting/checks and strict mypy are green
+- [ ] CAPABILITY-MAP marks P4 done; P5 spec is the next approved planning boundary
+- [ ] Human review completed; carried-over items remain visible until separately closed
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| The planner returns edits in the wrong shape or for missing elements | High | Discriminated union with small models; repair retries in agent-core; apply errors go back to the planner once |
-| Rename propagation misses a place (e.g. a type string, a decision) | High | One test per propagation path; render-based test that no old identifier remains; trace index must stay without dangling refs |
-| Mermaid SVG ids change between Mermaid versions, so clicks find no element | Med | Element index from our own identifiers; match on the id prefix Mermaid uses per diagram type; pinned Mermaid version; browser checklist |
-| Proposals and hand edits interleave (developer edits while a proposal is pending) | Med | Accept re-applies edits to the current model; errors refuse the accept with a reason |
-| Free-tier quota during the eval | Med | Eval reuses stored showcase designs (no P2 calls); `AISE_EVAL_CASES` filter; ask before running |
+| Static type/relation comparison rejects valid Python spellings or accepts incompatible ones | High | Central normalisation helpers; one positive and one negative fixture per supported form; warnings only for explicitly best-effort call resolution |
+| Large component prompts leak unrelated internals or exceed context | High | Generate in dependency order; pass one design slice plus public `CodeContract`s only; prompt-content assertions |
+| Generated source is syntactically valid but semantically a placeholder | High | Deterministic placeholder rules plus reviewer focused on acceptance behaviour; one bounded repair; errors block save |
+| A revision overwrites a hand edit or a newer design | High | Expected hashes plus proposal base/design fingerprint; revalidate current files and rerun checks immediately before save |
+| `pyproject.toml` ownership change creates wrong stale state | Med | Dedicated store/workflow regression tests before codegen orchestration |
+| Proposal preview assumes diagrams instead of arbitrary text files | Med | Keep the existing `Previews` protocol and test source, resource, README and TOML paths through the generic route |
+| Real-model quota or malformed outputs make the eval incomplete | Med | Stored P2 fixtures, per-case filter, report written before assertions, honest failure evidence |
+| P4 grows into P5/P6/P7 | Med | Never execute code, generate tests/deploy files or repair arbitrary hand drift; enforce path/kind boundaries in tests |
 
 ## Open Questions
 
-None.
+None. The approved spec and this plan define the P4 boundary. The only discovered consistency
+correction is the backward-compatible `ProjectSpec.required_env` field required by approved AC 4.
