@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -6,14 +7,14 @@ from pydantic import BaseModel
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentRunner, Completion, Message, ScriptedLLM
 from aise.phases.codegen import CodeAgent, CodeFinding, CodePlan, render_pyproject, render_readme
-from aise.phases.codegen.agent import CodeReview, GeneratedUnit
-from aise.phases.codegen.models import GeneratedFile
+from aise.phases.codegen.agent import CodeEdits, CodeReview, GeneratedUnit
+from aise.phases.codegen.models import GeneratedFile, ReplaceFile
 from aise.phases.design.model import DESIGN_FILE, Component, Decision, DesignModel, model_text
 from aise.phases.design.render import render as render_design
 from aise.store import ArtifactKind, Author, FileChange, Workspace
 from aise.workflow import GateError, PhaseContext
 
-from .conftest import REQUIREMENTS, todo_model, todo_plan
+from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
 
 AUTHOR = Author(kind="agent", name="code-agent")
 SECRET_DESCRIPTION = "PRIVATE INITIAL IDEA THAT MUST NEVER REACH CODE AGENTS"
@@ -180,6 +181,15 @@ def cli_output() -> GeneratedUnit:
     )
 
 
+def clean_unit(component: str) -> GeneratedUnit:
+    sources = clean_files()
+    unit = next(item for item in todo_plan().units if item.component == component)
+    return GeneratedUnit(
+        component=component,
+        files=[GeneratedFile(path=item.path, content=sources[item.path]) for item in unit.files],
+    )
+
+
 @pytest.mark.asyncio
 async def test_writer_runs_once_per_unit_in_dependency_order_and_renders_metadata(
     tmp_path: Path,
@@ -320,3 +330,99 @@ async def test_reviewer_runs_once_per_component_with_scoped_source_and_deduplica
     assert "STORAGE_PRIVATE" not in cli_prompt
     semantic = [item for item in assessment.findings if item.rule == "semantic-boundary"]
     assert semantic == [warning]
+
+
+@pytest.mark.asyncio
+async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
+    tmp_path: Path,
+) -> None:
+    sources = clean_files()
+    broken_domain = sources["src/todo/domain.py"].replace("self.__done = True", "pass")
+    storage = clean_unit("Storage")
+    domain = next(item for item in storage.files if item.path == "src/todo/domain.py")
+    domain.content = broken_domain
+    repair = CodeEdits(
+        edits=[
+            ReplaceFile(
+                path="src/todo/domain.py",
+                content=sources["src/todo/domain.py"],
+                expected_sha256=hashlib.sha256(broken_domain.encode()).hexdigest(),
+            )
+        ]
+    )
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(storage),
+            says(clean_unit("TodoCli")),
+            says(CodeReview()),
+            says(CodeReview()),
+            says(repair),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    agent = CodeAgent()
+    draft = await agent._generate(ctx)
+    assessment = await agent._review(ctx, draft)
+
+    repaired = await agent._repair(ctx, draft, assessment)
+
+    assert len(llm.calls) == 6
+    assert llm.calls[5].role.value == "coding"
+    assert "Repair component: Storage" in prompt(llm, 5)
+    assert "placeholder" in prompt(llm, 5)
+    assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
+    assert "self._repository = repository" not in prompt(llm, 5)
+    assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]
+    assert not [item for item in repaired.assessment.findings if item.severity == "error"]
+
+
+@pytest.mark.asyncio
+async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
+    tmp_path: Path,
+) -> None:
+    sources = clean_files()
+    storage_error = CodeFinding(
+        rule="semantic-storage",
+        severity="error",
+        message="Handle missing records explicitly",
+        path="src/todo/repository.py",
+    )
+    cli_error = CodeFinding(
+        rule="semantic-cli",
+        severity="error",
+        message="Validate titles at the application boundary",
+        path="src/todo/service.py",
+    )
+    repairs = [
+        CodeEdits(
+            edits=[
+                ReplaceFile(
+                    path=path,
+                    content=sources[path] + "\n",
+                    expected_sha256=hashlib.sha256(sources[path].encode()).hexdigest(),
+                )
+            ]
+        )
+        for path in ("src/todo/repository.py", "src/todo/service.py")
+    ]
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(clean_unit("Storage")),
+            says(clean_unit("TodoCli")),
+            says(CodeReview(findings=[storage_error])),
+            says(CodeReview(findings=[cli_error])),
+            *(says(item) for item in repairs),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    agent = CodeAgent()
+    draft = await agent._generate(ctx)
+
+    repaired = await agent._repair(ctx, draft, await agent._review(ctx, draft))
+
+    assert len(llm.calls) == 7
+    assert "Repair component: Storage" in prompt(llm, 5)
+    assert "Repair component: TodoCli" in prompt(llm, 6)
+    assert not [item for item in repaired.assessment.findings if item.severity == "error"]
