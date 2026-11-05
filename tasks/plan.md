@@ -120,12 +120,12 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 - [x] Task 7: Sequence-call and traceability checks
 - [x] Task 8: Hash-safe file edits and proposal previews
-- [ ] Task 9: Planner and component-writer pipeline
+- [x] Task 9: Planner and component-writer pipeline
 
 ### Checkpoint C: after Tasks 7–9
 
-- [ ] AC 6, 8 and the pure conflict/security parts of AC 12 and 16 are covered
-- [ ] In-memory generation uses approved inputs and exact dependency contracts only
+- [x] AC 6, 8 and the pure conflict/security parts of AC 12 and 16 are covered
+- [x] In-memory generation uses approved inputs and exact dependency contracts only
 - [ ] Focused tests, Ruff and strict mypy are green; human reviews prompts and call budgets
 
 ### Phase 4: Agent completion and developer control

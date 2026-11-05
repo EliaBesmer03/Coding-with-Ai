@@ -1,8 +1,13 @@
 """P4 code agent orchestration: approved design to an in-memory generated project."""
 
+from dataclasses import dataclass
+
+from pydantic import BaseModel, ConfigDict, Field
+
 from aise.core import AgentSpec, ModelRole
-from aise.phases.codegen.models import CodePlan
-from aise.phases.codegen.planning import check_plan
+from aise.phases.codegen.models import CodeContract, CodePlan, GeneratedFile, GenerationUnit
+from aise.phases.codegen.planning import check_plan, code_contract, ordered_units
+from aise.phases.codegen.render import render_pyproject, render_readme
 from aise.phases.design.agent import decision_log, design_json
 from aise.phases.design.checks import check as check_design
 from aise.phases.design.model import DesignModel, DesignModelError, load_model
@@ -12,16 +17,52 @@ from aise.store.requirements import render as render_requirements
 from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome
 
 PLANNER = AgentSpec(name="code-planner", prompt="codegen/plan", role=ModelRole.REASONING)
+WRITER = AgentSpec(name="code-writer", prompt="codegen/write", role=ModelRole.CODING)
+
+
+class GeneratedUnit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    component: str
+    files: list[GeneratedFile] = Field(min_length=1)
+
+
+@dataclass(frozen=True)
+class CodeDraft:
+    plan: CodePlan
+    files: dict[str, str]
 
 
 class CodeAgent:
     phase = Phase.CODE
 
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
+        draft = await self._generate(ctx)
+        return PhaseOutcome(summary=f"Generated {len(draft.files)} files in memory; nothing saved.")
+
+    async def _generate(self, ctx: PhaseContext) -> CodeDraft:
         plan = await self._plan(ctx)
-        return PhaseOutcome(
-            summary=f"Planned {len(plan.units)} code generation units in memory; nothing saved."
-        )
+        requirements = ctx.workspace.requirements()
+        design = load_model(ctx.workspace)
+        if design is None:
+            raise GateError("approved design disappeared during code planning")
+        files: dict[str, str] = {}
+        contracts: dict[str, CodeContract] = {}
+        for unit in ordered_units(plan):
+            task = _writer_task(plan, unit, requirements, design, contracts)
+            generated = await ctx.runner.run_structured(
+                WRITER, task, GeneratedUnit, project_name=ctx.workspace.info.name
+            )
+            _validate_generated_unit(unit, generated)
+            generated_by_path = {item.path: item for item in generated.files}
+            for planned_file in unit.files:
+                generated_file = generated_by_path[planned_file.path]
+                files[generated_file.path] = generated_file.content
+            model = ctx.adapter.code_model(files)
+            contracts[unit.component] = code_contract(unit, model)
+        files["pyproject.toml"] = render_pyproject(plan)
+        files["README.md"] = render_readme(plan, [])
+        return CodeDraft(plan=plan, files=files)
 
     async def _plan(self, ctx: PhaseContext) -> CodePlan:
         requirements, design = _approved_inputs(ctx)
@@ -99,3 +140,62 @@ def _plan_task(requirements: RequirementsDoc, design: DesignModel) -> str:
             f"Approved decision log:\n{decision_log(design.decisions)}",
         ]
     )
+
+
+def _writer_task(
+    plan: CodePlan,
+    unit: GenerationUnit,
+    requirements: RequirementsDoc,
+    design: DesignModel,
+    contracts: dict[str, CodeContract],
+) -> str:
+    component = next(item for item in design.components if item.name == unit.component)
+    class_names = set(component.classes)
+    use_case_ids = {use_case for file in unit.files for use_case in file.use_cases}
+    requirement_ids = {requirement for file in unit.files for requirement in file.requirements}
+    relevant_refs = {
+        *(f"class:{name}" for name in class_names),
+        f"component:{unit.component}",
+        *use_case_ids,
+        *(f"use-case:{use_case}" for use_case in use_case_ids),
+    }
+    design_slice = DesignModel(
+        use_cases=[item for item in design.use_cases if item.id in use_case_ids],
+        classes=[item for item in design.classes if item.name in class_names],
+        relations=[item for item in design.relations if item.source in class_names],
+        sequences=[item for item in design.sequences if item.use_case in use_case_ids],
+        components=[component],
+        decisions=[
+            item
+            for item in design.decisions
+            if (set(item.requirements) & requirement_ids) or (set(item.elements) & relevant_refs)
+        ],
+    )
+    dependency_contracts = [contracts[name] for name in unit.depends_on if name in contracts]
+    return "\n\n".join(
+        [
+            f"Generation unit: {unit.component}",
+            f"Complete approved requirements:\n{render_requirements(requirements)}",
+            f"Relevant approved design slice:\n{design_json(design_slice)}",
+            f"Exact generation unit:\n{unit.model_dump_json(indent=2)}",
+            "Public contracts of generated dependencies:\n"
+            + CodeContractList(contracts=dependency_contracts).model_dump_json(indent=2),
+            f"Project package: {plan.package}",
+        ]
+    )
+
+
+class CodeContractList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    contracts: list[CodeContract]
+
+
+def _validate_generated_unit(unit: GenerationUnit, generated: GeneratedUnit) -> None:
+    expected = sorted(file.path for file in unit.files)
+    actual = sorted(file.path for file in generated.files)
+    if generated.component != unit.component or actual != expected:
+        raise GateError(
+            f"writer for {unit.component} returned invalid paths/component: "
+            f"expected {expected}, found {actual} for {generated.component}"
+        )
