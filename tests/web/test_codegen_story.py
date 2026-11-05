@@ -5,12 +5,21 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from aise.phases.codegen import AddFile, CodeAgent, CodeProposalPayload, ReplaceFile
+from aise.phases.codegen import (
+    AddFile,
+    CodeAgent,
+    CodeProposalPayload,
+    ReplaceFile,
+    render_pyproject,
+    render_readme,
+)
+from aise.phases.design.model import DESIGN_FILE, model_text
+from aise.phases.design.render import render as render_design
 from aise.store import Author, FileChange
-from aise.web.projects import ProjectRegistry
-from aise.workflow import Phase, ProposalOption, new_proposal
+from aise.web.projects import Project, ProjectRegistry
+from aise.workflow import Phase, ProposalOption, Status, new_proposal
 
-from ..phases.codegen.conftest import todo_plan
+from ..phases.codegen.conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
 from .conftest import make_client, make_settings
 
 HOSTILE = '<img src=x onerror="alert(1)">'
@@ -22,6 +31,74 @@ def digest(text: str) -> str:
 
 def registry(client: TestClient) -> ProjectRegistry:
     return client.app.state.projects  # type: ignore[attr-defined,no-any-return]
+
+
+def project_with_reviewed_code(client: TestClient) -> Project:
+    project = registry(client).create("Todo", "A todo app.")
+    project.workflow.agents[Phase.CODE] = CodeAgent()
+    workspace = project.workflow.workspace
+    author = Author(kind="agent", name="code-agent")
+    workspace.save_requirements(REQUIREMENTS, author, "approved requirements")
+    design = todo_model()
+    views = render_design(design)
+    workspace.save(
+        [FileChange(path=DESIGN_FILE, content=model_text(design))]
+        + [FileChange(path=path, content=text) for path, text in views.items()],
+        author,
+        "approved design",
+    )
+    files = {
+        **clean_files(),
+        "pyproject.toml": render_pyproject(todo_plan()),
+        "README.md": render_readme(todo_plan(), []),
+    }
+    workspace.save(
+        [FileChange(path=path, content=content) for path, content in sorted(files.items())],
+        author,
+        "reviewed code",
+    )
+    head = workspace.history(limit=1)[0].sha
+    for phase in (Phase.REQUIREMENTS, Phase.DESIGN):
+        project.workflow.state.phases[phase].status = Status.APPROVED
+        project.workflow.state.phases[phase].approved_sha = head
+    project.workflow.state.phases[Phase.CODE].status = Status.IN_REVIEW
+    project.workflow.state.last_seen_sha = head
+    return project
+
+
+def store_service_proposal(project: Project) -> tuple[str, str]:
+    workspace = project.workflow.workspace
+    before = workspace.read("src/todo/service.py")
+    after = before.replace(
+        "class TaskService:", 'class TaskService:\n    """Coordinate todo operations."""'
+    )
+    payload = CodeProposalPayload(
+        plan=todo_plan(),
+        edits=[
+            ReplaceFile(
+                path="src/todo/service.py",
+                content=after,
+                expected_sha256=digest(before),
+            )
+        ],
+        design_sha256=digest(workspace.read(DESIGN_FILE)),
+        impact="Documents the approved application service.",
+    )
+    proposal = new_proposal(
+        workspace,
+        Phase.CODE,
+        "Code revision",
+        [
+            ProposalOption(
+                title="Document TaskService",
+                explanation="Makes the service responsibility explicit.",
+                impact_text=payload.impact,
+                payload=payload.model_dump(mode="json"),
+            )
+        ],
+    )
+    project.workflow._store_proposal(Phase.CODE, proposal, "ready")
+    return before, after
 
 
 def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
@@ -79,3 +156,34 @@ def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
     assert before.text == source
     assert after.headers["content-type"].startswith("text/plain")
     assert after.text == f"# {HOSTILE}\nVALUE = 2\n"
+
+
+def test_developer_accepts_a_pending_code_proposal_before_approval(tmp_path: Path) -> None:
+    with make_client(make_settings(tmp_path)) as client:
+        project = project_with_reviewed_code(client)
+        _, expected = store_service_proposal(project)
+
+        blocked_approval = client.post("/p/todo/phases/code/approve")
+        accepted = client.post("/p/todo/phases/code/proposal/accept/0")
+        client.portal.call(project.wait)  # type: ignore[union-attr]
+        approved = client.post("/p/todo/phases/code/approve")
+
+    assert blocked_approval.status_code == 409
+    assert accepted.status_code == 202
+    assert project.workflow.workspace.read("src/todo/service.py") == expected
+    assert project.workflow.proposal(Phase.CODE) is None
+    assert approved.status_code == 200
+    assert project.workflow.status().phases[Phase.CODE].status is Status.APPROVED
+
+
+def test_developer_discards_a_code_proposal_without_changing_code(tmp_path: Path) -> None:
+    with make_client(make_settings(tmp_path)) as client:
+        project = project_with_reviewed_code(client)
+        before, _ = store_service_proposal(project)
+
+        discarded = client.post("/p/todo/phases/code/proposal/discard")
+
+    assert discarded.status_code == 200
+    assert project.workflow.workspace.read("src/todo/service.py") == before
+    assert project.workflow.proposal(Phase.CODE) is None
+    assert project.workflow.status().phases[Phase.CODE].status is Status.IN_REVIEW
