@@ -187,3 +187,22 @@ def test_developer_discards_a_code_proposal_without_changing_code(tmp_path: Path
     assert project.workflow.workspace.read("src/todo/service.py") == before
     assert project.workflow.proposal(Phase.CODE) is None
     assert project.workflow.status().phases[Phase.CODE].status is Status.IN_REVIEW
+
+
+def test_generated_files_and_requirement_design_code_trace_are_navigable(tmp_path: Path) -> None:
+    with make_client(make_settings(tmp_path)) as client:
+        project_with_reviewed_code(client)
+
+        code_tab = client.get("/p/todo/tabs/code").text
+        requirement_trace = client.get("/p/todo/trace/REQ-1").text
+        class_trace = client.get("/p/todo/trace/class:Task").text
+
+    assert "src/todo/domain.py" in code_tab
+    assert "src/todo/service.py" in code_tab
+    positions = [
+        requirement_trace.index(text)
+        for text in ("use-case:UC-1", "class:Task", "src/todo/domain.py")
+    ]
+    assert positions == sorted(positions)
+    assert 'hx-get="/p/todo/edit/src/todo/domain.py"' in requirement_trace
+    assert "src/todo/domain.py" in class_trace
