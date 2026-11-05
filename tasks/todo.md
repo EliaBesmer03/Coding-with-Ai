@@ -67,12 +67,12 @@ dependency justification/source and generation order. Report cycles with the com
 
 **Acceptance criteria:**
 
-- [ ] Every non-external design class is assigned to exactly one planned Python file and its approved component
-- [ ] Unsafe/duplicate/cross-package paths and missing package/runtime files are errors
-- [ ] Unknown requirement/use-case/design refs and locally planned external components are errors
-- [ ] Component cycles and dependency-order violations name the involved components
-- [ ] Registry PEP 508 dependencies pass; URL, VCS, path, option and duplicate dependencies fail
-- [ ] Contracts expose only modules/classes/public functions required by dependent units
+- [x] Every non-external design class is assigned to exactly one planned Python file and its approved component
+- [x] Unsafe/duplicate/cross-package paths and missing package/runtime files are errors
+- [x] Unknown requirement/use-case/design refs and locally planned external components are errors
+- [x] Component cycles and dependency-order violations name the involved components
+- [x] Registry PEP 508 dependencies pass; URL, VCS, path, option and duplicate dependencies fail
+- [x] Contracts expose only modules/classes/public functions required by dependent units
 
 **Verification:** `uv run pytest tests/phases/codegen/test_planning.py -q`
 
@@ -85,11 +85,11 @@ dependency justification/source and generation order. Report cycles with the com
 
 ## Checkpoint A: contracts and plan
 
-- [ ] AC 3 is covered by focused positive and negative tests
-- [ ] Task 1 ownership/stale regression is green
-- [ ] `uv run ruff check src/aise/phases/codegen tests/phases/codegen`
-- [ ] `uv run ruff format --check src/aise/phases/codegen tests/phases/codegen`
-- [ ] `uv run mypy src`
+- [x] AC 3 is covered by focused positive and negative tests
+- [x] Task 1 ownership/stale regression is green
+- [x] `uv run ruff check src/aise/phases/codegen tests/phases/codegen`
+- [x] `uv run ruff format --check src/aise/phases/codegen tests/phases/codegen`
+- [x] `uv run mypy src`
 - [ ] Human review of public fields, error semantics and module boundary
 
 ---

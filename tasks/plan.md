@@ -95,13 +95,14 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 - [x] Task 1: Correct artefact ownership and stale propagation
 - [x] Task 2: Public codegen models and boundary validation
-- [ ] Task 3: Plan validation, ordering and component contracts
+- [x] Task 3: Plan validation, ordering and component contracts
 
 ### Checkpoint A: after Tasks 1–3
 
-- [ ] AC 3 path/reference/coverage/dependency failures are focused and deterministic
-- [ ] `pyproject.toml` changes behave as code changes in workflow state
-- [ ] Focused tests, Ruff and strict mypy are green; human reviews the public contracts
+- [x] AC 3 path/reference/coverage/dependency failures are focused and deterministic
+- [x] `pyproject.toml` changes behave as code changes in workflow state
+- [x] Focused tests, Ruff and strict mypy are green
+- [ ] Human reviews the public contracts
 
 ### Phase 2: Deterministic artefacts and static proof
 
