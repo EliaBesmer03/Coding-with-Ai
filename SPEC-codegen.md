@@ -298,6 +298,7 @@ class CodeAgent(PhaseAgent):
 
 def render_pyproject(plan: CodePlan) -> str: ...
 def render_readme(plan: CodePlan, findings: list[CodeFinding]) -> str: ...
+def load_plan(workspace: Workspace) -> CodePlan: ...             # P4 revision consumer
 def load_runtime(workspace: Workspace) -> ProjectSpec: ...       # P6 consumer
 def check_plan(plan: CodePlan, design: DesignModel,
                requirements: RequirementsDoc) -> list[CodeFinding]: ...
@@ -327,11 +328,19 @@ todo = "todo.cli:main"
 [tool.aise]
 entrypoint = ["python", "-m", "todo.cli"]
 required_env = []
+
+[tool.aise.codegen]
+plan = "{\"package\":\"todo\",...}"
 ```
 
 `port` is present in `[tool.aise]` only for a network service. `[project.scripts]` is present
 only when both `script_name` and `script_callable` are set. P6 calls `load_runtime()` rather
-than parsing undocumented fields itself.
+than parsing undocumented fields itself. P4 stores the complete validated `CodePlan` as a JSON
+string in `[tool.aise.codegen].plan` in the same atomic commit as the initial draft. Task 11
+reloads it through `load_plan()` before every revision check and acceptance check; it never
+replans or reconstructs the approved plan from source code. Older generated projects without
+the optional `codegen` table remain valid inputs to `load_runtime()`, while `load_plan()` fails
+with a focused contract error when the table is missing or malformed.
 
 Validation at this boundary:
 
@@ -517,7 +526,8 @@ class Task:
    uncovered class, unsafe dependency and invalid entrypoint has a focused failing test.
 4. `render_pyproject(plan)` and `render_readme(plan, findings)` are deterministic. Parsing the
    rendered runtime through `load_runtime()` reproduces entrypoint, port, dependencies,
-   Python version and required environment names.
+   Python version and required environment names; `load_plan()` reproduces the exact validated
+   `CodePlan` needed by revisions after a process restart.
 5. For the clean todo design, the generated `CodeModel` contains every design class,
    attribute, operation and relation exactly once with compatible types and visibility.
 6. Every class-to-class call in the todo sequences is visible as a resolved call in the
@@ -666,5 +676,6 @@ tests/web/test_codegen_story.py
 
 ## Open Questions
 
-None after approval. Approving this spec explicitly approves the proposed cross-module change
-that `pyproject.toml` belongs to `ArtifactKind.CODE` rather than `DEPLOYMENT`.
+None after approval. Approval includes two discovered consistency corrections: `pyproject.toml`
+belongs to `ArtifactKind.CODE` rather than `DEPLOYMENT`, and the validated `CodePlan` is stored
+under `[tool.aise.codegen]` so Task 11 can deterministically recheck revisions after restart.

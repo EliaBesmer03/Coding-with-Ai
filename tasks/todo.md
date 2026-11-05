@@ -301,7 +301,8 @@ in one commit. Warning-only results are recorded in the summary and README.
 **Description:** Implement `revise`, `preview`, `accept` and `discuss`. A revision request is
 classified against the approved design; valid code-level changes become one hash-guarded proposal
 with current design fingerprint, impact, warnings and text previews. Accept reloads current files
-and design, applies atomically, reruns every check and commits once. Discussion is read-only.
+and design plus the persisted validated `CodePlan`, applies atomically, reruns every check and
+commits once. Discussion is read-only; revisions never replan or infer the plan from source.
 
 **Acceptance criteria:**
 
