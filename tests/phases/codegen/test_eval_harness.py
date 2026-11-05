@@ -48,6 +48,36 @@ def test_eval_recorder_tracks_stage_models_calls_and_tokens() -> None:
     assert models == {"provider/model": 1}
 
 
+def test_eval_recorder_preserves_repair_findings_without_source_text() -> None:
+    result = EvalResult(case=_fixture_case())
+    recorder = EvalRecorder(result, Counter())
+    task = """\
+Repair component: Storage
+
+Errors to repair:
+[{"rule":"semantic-storage","severity":"error","message":"Handle missing records",\
+"path":"src/todo/repository.py","element":null,"design_ref":null}]
+
+Current component source files:
+{"src/todo/repository.py":"PRIVATE SOURCE"}
+"""
+
+    recorder(
+        AgentEvent(
+            run_id="1",
+            agent="code-editor",
+            kind="start",
+            payload={"task": task},
+        )
+    )
+
+    assert result.stage == "repair"
+    assert result.error_findings == [
+        "semantic-storage (src/todo/repository.py): Handle missing records"
+    ]
+    assert all("PRIVATE SOURCE" not in finding for finding in result.error_findings)
+
+
 def test_static_inspection_proves_alignment_and_complete_traces(tmp_path: Path) -> None:
     adapter = PythonAdapter()
     workspace = Workspace.create(
