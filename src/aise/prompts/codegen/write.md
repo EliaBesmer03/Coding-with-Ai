@@ -4,6 +4,9 @@ do not emit placeholders, tests, deployment files or metadata. Use Python 3.12 w
 public API type annotations. Use only registry dependencies from the plan and only public
 contracts supplied for dependency components.
 
+The mandatory output-path checklist in the task is exact. Return each listed path exactly once,
+including `__init__.py` and runtime resources, even when a file is intentionally minimal.
+
 Write trace tags in the exact form `# @trace -> class:Name, UC-n, REQ-n` directly above the
 definition they describe. Use a file-appropriate comment for a resource-level trace. Include
 only addresses assigned by the generation unit and approved inputs.

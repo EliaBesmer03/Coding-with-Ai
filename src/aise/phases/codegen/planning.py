@@ -8,6 +8,17 @@ from aise.phases.codegen.models import CodeContract, CodeFinding, CodePlan, Gene
 from aise.phases.design.model import DesignModel
 from aise.store.requirements import RequirementsDoc
 
+_LATER_PHASE_DIRECTORIES = {"deploy", "docs", "tests"}
+_NON_GENERATED_NAMES = {
+    "docker-compose.yaml",
+    "docker-compose.yml",
+    "dockerfile",
+    "compose.yaml",
+    "compose.yml",
+    "pyproject.toml",
+    "readme.md",
+}
+
 
 def check_plan(
     plan: CodePlan, design: DesignModel, requirements: RequirementsDoc
@@ -104,6 +115,23 @@ def _check_paths(plan: CodePlan) -> list[CodeFinding]:
                 _error(
                     "path-outside-package",
                     f"planned files must stay under {prefix}",
+                    path=file.path,
+                )
+            )
+            continue
+        relative = PurePosixPath(file.path).relative_to(PurePosixPath(prefix))
+        lowered_parts = {part.casefold() for part in relative.parts[:-1]}
+        filename = relative.name.casefold()
+        if (
+            lowered_parts & _LATER_PHASE_DIRECTORIES
+            or filename in _NON_GENERATED_NAMES
+            or (filename.startswith("test_") and filename.endswith(".py"))
+        ):
+            found.append(
+                _error(
+                    "phase-owned-file",
+                    "P4 plans only runtime source/resources; tests, documentation, deployment "
+                    "and deterministic project metadata belong to their owning phase",
                     path=file.path,
                 )
             )

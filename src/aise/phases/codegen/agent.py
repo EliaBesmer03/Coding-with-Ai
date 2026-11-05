@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -22,6 +23,7 @@ from aise.phases.codegen.models import (
     FileEdit,
     GeneratedFile,
     GenerationUnit,
+    PlannedFile,
     ReplaceFile,
     RevisionDecision,
 )
@@ -412,6 +414,7 @@ class CodeAgent:
         plan = await ctx.runner.run_structured(
             PLANNER, task, CodePlan, project_name=ctx.workspace.info.name
         )
+        plan = _complete_package_initialisers(plan)
         problems = check_plan(plan, design, requirements)
         if problems:
             feedback = "\n".join(
@@ -427,11 +430,45 @@ class CodeAgent:
             plan = await ctx.runner.run_structured(
                 PLANNER, retry, CodePlan, project_name=ctx.workspace.info.name
             )
+            plan = _complete_package_initialisers(plan)
             problems = check_plan(plan, design, requirements)
         if problems:
             details = "; ".join(f"{item.rule}: {item.message}" for item in problems)
             raise GateError(f"code plan remains invalid after one correction: {details}")
         return plan
+
+
+def _complete_package_initialisers(plan: CodePlan) -> CodePlan:
+    """Add mechanical package markers so model planning cannot omit import infrastructure."""
+    completed = plan.model_copy(deep=True)
+    existing = {file.path for unit in completed.units for file in unit.files}
+    owners: dict[str, int] = {}
+    root = PurePosixPath("src") / completed.package
+    for index, unit in enumerate(completed.units):
+        for file in unit.files:
+            path = PurePosixPath(file.path)
+            if file.kind != "python" or not path.is_relative_to(root):
+                continue
+            parent = path.parent
+            while parent.is_relative_to(root):
+                owners.setdefault((parent / "__init__.py").as_posix(), index)
+                if parent == root:
+                    break
+                parent = parent.parent
+    for init_path, owner in sorted(owners.items()):
+        if init_path in existing:
+            continue
+        unit = completed.units[owner]
+        unit.files.append(
+            PlannedFile(
+                path=init_path,
+                component=unit.component,
+                purpose="Python package initialiser",
+                kind="python",
+            )
+        )
+        existing.add(init_path)
+    return completed
 
 
 def _approved_inputs(ctx: PhaseContext) -> tuple[RequirementsDoc, DesignModel]:
@@ -650,6 +687,7 @@ def _writer_task(
 ) -> str:
     design_slice = _component_design_slice(unit, design)
     dependency_contracts = [contracts[name] for name in unit.depends_on if name in contracts]
+    mandatory_paths = "\n".join(f"- {file.path}" for file in unit.files)
     return "\n\n".join(
         [
             f"Generation unit: {unit.component}",
@@ -659,6 +697,9 @@ def _writer_task(
             "Public contracts of generated dependencies:\n"
             + CodeContractList(contracts=dependency_contracts).model_dump_json(indent=2),
             f"Project package: {plan.package}",
+            f"Mandatory output paths ({len(unit.files)}):\n{mandatory_paths}\n"
+            "Return every path exactly once. Before responding, compare your files against "
+            "this checklist; do not omit package initialisers or runtime resources.",
         ]
     )
 
