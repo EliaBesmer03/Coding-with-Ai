@@ -7,12 +7,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from aise.core import AgentSpec, ModelRole
 from aise.phases.codegen.checks import check_code
+from aise.phases.codegen.edits import EditConflictError, apply_edits
 from aise.phases.codegen.models import (
     CodeContract,
     CodeFinding,
     CodePlan,
+    FileEdit,
     GeneratedFile,
     GenerationUnit,
+    ReplaceFile,
 )
 from aise.phases.codegen.planning import check_plan, code_contract, ordered_units
 from aise.phases.codegen.render import render_pyproject, render_readme
@@ -27,6 +30,7 @@ from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome
 PLANNER = AgentSpec(name="code-planner", prompt="codegen/plan", role=ModelRole.REASONING)
 WRITER = AgentSpec(name="code-writer", prompt="codegen/write", role=ModelRole.CODING)
 REVIEWER = AgentSpec(name="code-reviewer", prompt="codegen/review", role=ModelRole.REASONING)
+EDITOR = AgentSpec(name="code-editor", prompt="codegen/edit", role=ModelRole.CODING)
 
 
 class GeneratedUnit(BaseModel):
@@ -40,6 +44,12 @@ class CodeReview(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     findings: list[CodeFinding] = Field(default_factory=list)
+
+
+class CodeEdits(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    edits: list[FileEdit] = Field(min_length=1)
 
 
 @dataclass(frozen=True)
@@ -58,6 +68,12 @@ class CodeAssessment:
         return _merge_findings(
             [*self.deterministic, *(item for items in self.reviews.values() for item in items)]
         )
+
+
+@dataclass(frozen=True)
+class RepairedCode:
+    draft: CodeDraft
+    assessment: CodeAssessment
 
 
 class CodeAgent:
@@ -97,13 +113,48 @@ class CodeAgent:
         deterministic = check_code(draft.plan, design, requirements, draft.files, model)
         reviews: dict[str, list[CodeFinding]] = {}
         for unit in ordered_units(draft.plan):
-            task = _review_task(draft, unit, requirements, deterministic)
+            task = _review_task(draft, unit, requirements, design, deterministic)
             review = await ctx.runner.run_structured(
                 REVIEWER, task, CodeReview, project_name=ctx.workspace.info.name
             )
             _validate_review(unit, review)
             reviews[unit.component] = review.findings
         return CodeAssessment(deterministic=deterministic, reviews=reviews)
+
+    async def _repair(
+        self, ctx: PhaseContext, draft: CodeDraft, assessment: CodeAssessment
+    ) -> RepairedCode:
+        requirements, design = _approved_inputs(ctx)
+        errors = _errors_by_component(draft.plan, assessment)
+        files = dict(draft.files)
+        for unit in ordered_units(draft.plan):
+            unit_errors = errors.get(unit.component, [])
+            if not unit_errors:
+                continue
+            task = _edit_task(draft.plan, unit, requirements, design, files, unit_errors)
+            response = await ctx.runner.run_structured(
+                EDITOR, task, CodeEdits, project_name=ctx.workspace.info.name
+            )
+            _validate_repair(unit, response)
+            try:
+                applied = apply_edits(files, response.edits)
+            except EditConflictError as exc:
+                raise GateError(f"repair for {unit.component} conflicts: {exc}") from exc
+            if not applied.changed_paths:
+                raise GateError(f"repair for {unit.component} changed no source file")
+            files = applied.files
+
+        repaired = CodeDraft(plan=draft.plan, files=files)
+        model = ctx.adapter.code_model(files)
+        deterministic = check_code(draft.plan, design, requirements, files, model)
+        warnings = {
+            component: [item for item in findings if item.severity == "warning"]
+            for component, findings in assessment.reviews.items()
+        }
+        return RepairedCode(
+            draft=repaired,
+            assessment=CodeAssessment(deterministic=deterministic, reviews=warnings),
+        )
 
     async def _plan(self, ctx: PhaseContext) -> CodePlan:
         requirements, design = _approved_inputs(ctx)
@@ -190,28 +241,7 @@ def _writer_task(
     design: DesignModel,
     contracts: dict[str, CodeContract],
 ) -> str:
-    component = next(item for item in design.components if item.name == unit.component)
-    class_names = set(component.classes)
-    use_case_ids = {use_case for file in unit.files for use_case in file.use_cases}
-    requirement_ids = {requirement for file in unit.files for requirement in file.requirements}
-    relevant_refs = {
-        *(f"class:{name}" for name in class_names),
-        f"component:{unit.component}",
-        *use_case_ids,
-        *(f"use-case:{use_case}" for use_case in use_case_ids),
-    }
-    design_slice = DesignModel(
-        use_cases=[item for item in design.use_cases if item.id in use_case_ids],
-        classes=[item for item in design.classes if item.name in class_names],
-        relations=[item for item in design.relations if item.source in class_names],
-        sequences=[item for item in design.sequences if item.use_case in use_case_ids],
-        components=[component],
-        decisions=[
-            item
-            for item in design.decisions
-            if (set(item.requirements) & requirement_ids) or (set(item.elements) & relevant_refs)
-        ],
-    )
+    design_slice = _component_design_slice(unit, design)
     dependency_contracts = [contracts[name] for name in unit.depends_on if name in contracts]
     return "\n\n".join(
         [
@@ -223,6 +253,31 @@ def _writer_task(
             + CodeContractList(contracts=dependency_contracts).model_dump_json(indent=2),
             f"Project package: {plan.package}",
         ]
+    )
+
+
+def _component_design_slice(unit: GenerationUnit, design: DesignModel) -> DesignModel:
+    component = next(item for item in design.components if item.name == unit.component)
+    class_names = set(component.classes)
+    use_case_ids = {use_case for file in unit.files for use_case in file.use_cases}
+    requirement_ids = {requirement for file in unit.files for requirement in file.requirements}
+    relevant_refs = {
+        *(f"class:{name}" for name in class_names),
+        f"component:{unit.component}",
+        *use_case_ids,
+        *(f"use-case:{use_case}" for use_case in use_case_ids),
+    }
+    return DesignModel(
+        use_cases=[item for item in design.use_cases if item.id in use_case_ids],
+        classes=[item for item in design.classes if item.name in class_names],
+        relations=[item for item in design.relations if item.source in class_names],
+        sequences=[item for item in design.sequences if item.use_case in use_case_ids],
+        components=[component],
+        decisions=[
+            item
+            for item in design.decisions
+            if (set(item.requirements) & requirement_ids) or (set(item.elements) & relevant_refs)
+        ],
     )
 
 
@@ -246,19 +301,47 @@ def _review_task(
     draft: CodeDraft,
     unit: GenerationUnit,
     requirements: RequirementsDoc,
+    design: DesignModel,
     deterministic: list[CodeFinding],
 ) -> str:
     unit_paths = {file.path for file in unit.files}
     source = {path: content for path, content in draft.files.items() if path in unit_paths}
+    design_slice = design_json(_component_design_slice(unit, design))
     return "\n\n".join(
         [
             f"Review component: {unit.component}",
             f"Complete approved requirements:\n{render_requirements(requirements)}",
+            f"Relevant approved design slice:\n{design_slice}",
             f"Global code plan:\n{draft.plan.model_dump_json(indent=2)}",
             "Deterministic check summary:\n"
             + json.dumps([item.model_dump(mode="json") for item in deterministic], indent=2),
             f"Exact generation unit:\n{unit.model_dump_json(indent=2)}",
             "Component source files:\n" + json.dumps(source, indent=2),
+        ]
+    )
+
+
+def _edit_task(
+    plan: CodePlan,
+    unit: GenerationUnit,
+    requirements: RequirementsDoc,
+    design: DesignModel,
+    files: dict[str, str],
+    errors: list[CodeFinding],
+) -> str:
+    unit_paths = {file.path for file in unit.files}
+    source = {path: content for path, content in files.items() if path in unit_paths}
+    design_slice = design_json(_component_design_slice(unit, design))
+    return "\n\n".join(
+        [
+            f"Repair component: {unit.component}",
+            f"Complete approved requirements:\n{render_requirements(requirements)}",
+            f"Relevant approved design slice:\n{design_slice}",
+            f"Global code plan:\n{plan.model_dump_json(indent=2)}",
+            f"Exact generation unit:\n{unit.model_dump_json(indent=2)}",
+            "Errors to repair:\n"
+            + json.dumps([item.model_dump(mode="json") for item in errors], indent=2),
+            "Current component source files:\n" + json.dumps(source, indent=2),
         ]
     )
 
@@ -276,6 +359,57 @@ def _validate_review(unit: GenerationUnit, review: CodeReview) -> None:
         raise GateError(
             f"reviewer for {unit.component} returned findings for other paths: {invalid}"
         )
+
+
+def _validate_repair(unit: GenerationUnit, response: CodeEdits) -> None:
+    allowed = {file.path for file in unit.files}
+    invalid = sorted({item.path for item in response.edits if item.path not in allowed})
+    if invalid:
+        raise GateError(f"editor for {unit.component} returned edits for other paths: {invalid}")
+    non_replacements = [item.path for item in response.edits if not isinstance(item, ReplaceFile)]
+    if non_replacements:
+        raise GateError(
+            f"editor for {unit.component} must replace existing generated files: "
+            f"{sorted(non_replacements)}"
+        )
+
+
+def _errors_by_component(
+    plan: CodePlan, assessment: CodeAssessment
+) -> dict[str, list[CodeFinding]]:
+    errors: dict[str, list[CodeFinding]] = {}
+    for component, findings in assessment.reviews.items():
+        errors[component] = [item for item in findings if item.severity == "error"]
+    for finding in assessment.deterministic:
+        if finding.severity != "error":
+            continue
+        for component in _finding_components(plan, finding):
+            errors.setdefault(component, []).append(finding)
+    return {
+        component: _merge_findings(findings) for component, findings in errors.items() if findings
+    }
+
+
+def _finding_components(plan: CodePlan, finding: CodeFinding) -> set[str]:
+    if finding.path is not None:
+        direct = {
+            unit.component
+            for unit in plan.units
+            if finding.path in {file.path for file in unit.files}
+        }
+        if direct:
+            return direct
+    references = {finding.design_ref} if finding.design_ref is not None else set()
+    if finding.element:
+        class_name = finding.element.split("->", 1)[0].split(".", 1)[0]
+        references.add(f"class:{class_name}")
+    matched = {
+        unit.component
+        for unit in plan.units
+        for file in unit.files
+        if references & ({*file.design_elements, *file.requirements, *file.use_cases})
+    }
+    return matched or {unit.component for unit in plan.units}
 
 
 def _merge_findings(findings: list[CodeFinding]) -> list[CodeFinding]:
