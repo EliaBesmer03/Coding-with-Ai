@@ -287,11 +287,42 @@ class DeleteFile(BaseModel):
 FileEdit = Annotated[AddFile | ReplaceFile | DeleteFile, Field(discriminator="op")]
 
 
+class CodeRevision(BaseModel):
+    kind: Literal["code"]
+    explanation: str
+    impact: str
+    plan: CodePlan                     # complete candidate plan; unchanged when source-only
+    edits: list[FileEdit]
+
+
+class DesignRevisionRequired(BaseModel):
+    kind: Literal["design"]
+    explanation: str
+    blocking_ref: str                 # REQ/NFR/CON, UC, class, component or D reference
+
+
+Revision = Annotated[CodeRevision | DesignRevisionRequired, Field(discriminator="kind")]
+
+
+class RevisionDecision(BaseModel):
+    decision: Revision
+
+
+class CodeProposalPayload(BaseModel):
+    plan: CodePlan
+    edits: list[FileEdit]
+    design_sha256: str
+    impact: str
+    findings: list[CodeFinding]
+
+
 class CodeAgent(PhaseAgent):
     phase = Phase.CODE
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome: ...
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome: ...
     async def discuss(self, ctx: PhaseContext, message: str) -> str: ...
+    def preview(self, workspace: Workspace, proposal: Proposal,
+                option: int) -> list[tuple[str, str, str]]: ...
     async def accept(self, ctx: PhaseContext, proposal: Proposal,
                      option: int) -> PhaseOutcome: ...
 
@@ -341,6 +372,12 @@ reloads it through `load_plan()` before every revision check and acceptance chec
 replans or reconstructs the approved plan from source code. Older generated projects without
 the optional `codegen` table remain valid inputs to `load_runtime()`, while `load_plan()` fails
 with a focused contract error when the table is missing or malformed.
+
+Revision model output may change the validated `CodePlan` and source/resource files, but it may
+not author `pyproject.toml` or `README.md` directly. P4 deterministically rerenders both metadata
+files from the candidate plan and final warning set, then stores their hash-guarded replacements
+alongside source edits in the proposal. This preserves the no-model-written-TOML boundary while
+still allowing dependency, runtime and documentation changes to appear in preview.
 
 Validation at this boundary:
 
