@@ -114,7 +114,7 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 - [x] AC 4, 5, 7 and the non-behavioural parts of AC 9 are covered without an LLM
 - [x] `ProjectSpec.required_env` is backward-compatible and documented
-- [ ] Focused tests, Ruff and strict mypy are green; human reviews finding semantics
+- [x] Focused tests, Ruff and strict mypy are green; human reviews finding semantics
 
 ### Phase 3: Behaviour, traceability and in-memory generation
 
