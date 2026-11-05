@@ -70,8 +70,9 @@ async def proposal_view(
 async def accept(request: Request, slug: str, name: str, option: int) -> Response:
     project, phase = project_of(request, slug), phase_of(name)
     _pending(project, phase)
-    project.run(lambda: project.workflow.accept_proposal(phase, option))
-    return rail_response(request, project, 202)
+    project.ensure_idle()
+    await project.workflow.accept_proposal(phase, option)
+    return rail_response(request, project)
 
 
 @router.post("/proposal/discard")

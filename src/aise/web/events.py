@@ -8,7 +8,7 @@ from aise.web.projects import Item, Project
 from aise.web.views import activity
 from aise.workflow import WorkflowEvent
 
-RAIL_EVENTS = {"phase", "stale", "error"}
+RAIL_EVENTS = {"phase", "stale", "error", "proposal"}
 
 
 async def sse_messages(

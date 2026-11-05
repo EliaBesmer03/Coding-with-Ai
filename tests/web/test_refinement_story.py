@@ -58,7 +58,6 @@ def test_a_requested_change_is_shown_as_a_proposal_and_accepted(tmp_path: Path) 
         after = client.get("/p/todo/phases/design/proposal/0/after/design/class.mmd").text
         before = client.get("/p/todo/phases/design/proposal/0/before/design/class.mmd").text
         accepted = client.post("/p/todo/phases/design/proposal/accept/0")
-        wait(client)
         workflow = registry(client).get("todo").workflow
         class_view = workflow.workspace.read("design/class.mmd")
         tab_after = client.get("/p/todo/tabs/diagrams").text
@@ -70,7 +69,8 @@ def test_a_requested_change_is_shown_as_a_proposal_and_accepted(tmp_path: Path) 
     assert 'data-after="/p/todo/phases/design/proposal/0/after/design/class.mmd"' in tab
     assert 'hx-post="/p/todo/phases/design/proposal/accept/0"' in tab
     assert "class Task {" in before and "class TodoItem {" in after
-    assert accepted.status_code == 202
+    assert accepted.status_code == 200
+    assert "proposal pending" not in accepted.text
     assert "class TodoItem {" in class_view
     assert workflow.proposal(Phase.DESIGN) is None
     assert "proposal/accept" not in tab_after

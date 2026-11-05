@@ -182,6 +182,8 @@ def test_code_tab_shows_every_proposed_file_without_rendering_model_html(
 
     assert tab.status_code == 200
     assert "Proposal for code" in tab.text
+    assert 'hx-trigger="sse:rail delay:50ms"' in tab.text
+    assert 'hx-swap="outerHTML"' in tab.text
     assert "Safe title" in tab.text and "Safe explanation" in tab.text
     assert "Warnings:" in tab.text and "Review warning:" in tab.text
     assert "src/todo/app.py" in tab.text
@@ -203,11 +205,12 @@ def test_developer_accepts_a_pending_code_proposal_before_approval(tmp_path: Pat
 
         blocked_approval = client.post("/p/todo/phases/code/approve")
         accepted = client.post("/p/todo/phases/code/proposal/accept/0")
-        client.portal.call(project.wait)  # type: ignore[union-attr]
         approved = client.post("/p/todo/phases/code/approve")
 
     assert blocked_approval.status_code == 409
-    assert accepted.status_code == 202
+    assert accepted.status_code == 200
+    assert "proposal pending" not in accepted.text
+    assert "/phases/code/approve" in accepted.text
     assert project.workflow.workspace.read("src/todo/service.py") == expected
     assert project.workflow.proposal(Phase.CODE) is None
     assert approved.status_code == 200

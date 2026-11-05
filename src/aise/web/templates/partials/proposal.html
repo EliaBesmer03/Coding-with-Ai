@@ -1,5 +1,7 @@
 {% if not proposal %}<p class="muted">No proposal is waiting.</p>{% else %}
-<section class="proposal" id="proposal-{{ phase }}">
+<section class="proposal" id="proposal-{{ phase }}"
+  hx-get="/p/{{ project.slug }}/phases/{{ phase }}/proposal"
+  hx-trigger="sse:rail delay:50ms" hx-swap="outerHTML">
   <h3>Proposal for {{ phase }}</h3>
   <p class="small muted">Nothing is changed until you accept an option.
     <button class="secondary" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/discard" hx-target="#rail">Discard all</button></p>
