@@ -6,7 +6,7 @@
   <p class="muted">{{ info.description }}</p>
 </div>
 <div class="layout" data-project="{{ project.slug }}" hx-ext="sse" sse-connect="/p/{{ project.slug }}/events">
-  <aside id="rail" class="rail" hx-get="/p/{{ project.slug }}/rail" hx-trigger="sse:rail" hx-swap="innerHTML">{% include "partials/rail.html" %}</aside>
+  <aside id="rail" class="rail" hx-get="/p/{{ project.slug }}/rail" hx-trigger="sse:rail delay:50ms" hx-swap="innerHTML">{% include "partials/rail.html" %}</aside>
   <section id="artefacts" class="artefacts card">
     <nav class="tabs" role="tablist">
       <button class="tab" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-target="#tab-content">Requirements</button>

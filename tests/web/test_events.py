@@ -78,6 +78,28 @@ async def test_event_text_is_escaped(tmp_path: Path) -> None:
     assert "&lt;script&gt;" in message
 
 
+async def test_proposal_decisions_refresh_the_rail_and_open_proposal_panel(
+    tmp_path: Path,
+) -> None:
+    project = new_project(tmp_path)
+    stream = sse_messages(project)
+    await anext(stream)
+
+    project.publish(
+        WorkflowEvent(
+            kind="proposal",
+            phase=Phase.CODE,
+            payload={"status": "accepted", "id": None},
+        )
+    )
+    activity_message = await anext(stream)
+    rail_message = await anext(stream)
+    await stream.aclose()
+
+    assert activity_message.startswith("event: activity\n")
+    assert rail_message == "event: rail\ndata: refresh\n\n"
+
+
 async def test_heartbeats_keep_the_connection_alive(tmp_path: Path) -> None:
     project = new_project(tmp_path)
     stream = sse_messages(project, heartbeat_s=0.05)
@@ -138,4 +160,4 @@ def test_project_page_subscribes_to_its_event_stream(client: TestClient) -> None
 
     assert f'sse-connect="/p/{slug}/events"' in page
     assert 'sse-swap="activity"' in page
-    assert 'hx-trigger="sse:rail"' in page
+    assert 'hx-trigger="sse:rail delay:50ms"' in page
