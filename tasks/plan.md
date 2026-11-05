@@ -94,7 +94,7 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 ### Phase 1: Contracts and generation plan
 
 - [x] Task 1: Correct artefact ownership and stale propagation
-- [ ] Task 2: Public codegen models and boundary validation
+- [x] Task 2: Public codegen models and boundary validation
 - [ ] Task 3: Plan validation, ordering and component contracts
 
 ### Checkpoint A: after Tasks 1–3
