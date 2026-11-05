@@ -102,11 +102,11 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 - [x] AC 3 path/reference/coverage/dependency failures are focused and deterministic
 - [x] `pyproject.toml` changes behave as code changes in workflow state
 - [x] Focused tests, Ruff and strict mypy are green
-- [ ] Human reviews the public contracts
+- [x] Human reviews the public contracts
 
 ### Phase 2: Deterministic artefacts and static proof
 
-- [ ] Task 4: Deterministic metadata rendering and runtime loading
+- [x] Task 4: Deterministic metadata rendering and runtime loading
 - [ ] Task 5: Source inventory, syntax, completeness and safety checks
 - [ ] Task 6: Class, operation, relation and component alignment
 
