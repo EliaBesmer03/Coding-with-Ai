@@ -1,43 +1,40 @@
 # P4 eval: code generation (2026-11-06)
 
-Models used (answers per model): openai/gpt-6.1-sol x13
+Models used (answers per model): openai/gpt-6.1-sol x12
 
 Generated code was inspected statically and was not executed.
 
 | Case | Stage | Files | Dependencies | Class alignment | Requirement traces | Use-case traces | Class traces | Errors | Warnings | Calls | Tokens (in + out) | Seconds |
 |---|---|---:|---:|---|---|---|---|---:|---:|---:|---:|---:|
-| todo-cli | repair | 0 | 0 | 0/0 (n/a) | 0/0 (n/a) | 0/0 (n/a) | 0/0 (n/a) | 13 | 0 | 13 | 115,498 + 8,443 | 102.1 |
+| todo-cli | complete | 7 | 0 | 4/4 (100%) | 4/4 (100%) | 4/4 (100%) | 4/4 (100%) | 0 | 5 | 12 | 104,558 + 7,580 | 90.3 |
 
 ## Details
 
 ### todo-cli
 
-- stage: repair
-- failure: GateError("generated code remains invalid after one repair pass: operation-missing (src/todo_cli/domain.py): approved design operation has no source definition; trace-dangling (src/todo_cli/domain.py): trace tag points to unknown id or design address operation:Task.__init__; trace-tag (src/todo_cli/domain.py): invalid trace tag at line 8: @trace tag has invalid ids ['dependency:TodoController->Task'] (expected REQ-n, UC-n or diagram:Element)")
-- model calls: 13 (design-generation calls: 0)
-- tokens: 115,498 + 8,443
-- duration: 102.1 seconds
-- class alignment: 0/0 (n/a)
-- functional requirement traces: 0/0 (n/a)
-- use-case traces: 0/0 (n/a)
-- class traces: 0/0 (n/a)
+- stage: complete
+- model calls: 12 (design-generation calls: 0)
+- tokens: 104,558 + 7,580
+- duration: 90.3 seconds
+- class alignment: 4/4 (100%)
+- functional requirement traces: 4/4 (100%)
+- use-case traces: 4/4 (100%)
+- class traces: 4/4 (100%)
 - files:
-  - none
+  - `README.md`
+  - `pyproject.toml`
+  - `src/todo_cli/__init__.py`
+  - `src/todo_cli/application.py`
+  - `src/todo_cli/cli.py`
+  - `src/todo_cli/domain.py`
+  - `src/todo_cli/storage.py`
 - dependencies:
   - none
 - error findings:
-  - operation-missing (src/todo_cli/domain.py): approved design operation has no source definition
-  - relation-missing (dependency): approved dependency relation is not represented in source
-  - attribute-visibility (src/todo_cli/storage.py): expected private, found protected
-  - relation-missing (dependency): approved dependency relation is not represented in source
-  - attribute-visibility (src/todo_cli/application.py): expected private, found protected
-  - relation-missing (dependency): approved dependency relation is not represented in source
-  - trace-interaction (src/todo_cli/application.py): interaction method is missing trace ids ['REQ-2', 'REQ-3', 'REQ-4', 'UC-2', 'UC-3', 'UC-4']
-  - trace-interaction (src/todo_cli/application.py): interaction method is missing trace ids ['REQ-1', 'REQ-2', 'REQ-3', 'UC-1', 'UC-2', 'UC-3']
-  - trace-interaction (src/todo_cli/application.py): interaction method is missing trace ids ['REQ-1', 'REQ-3', 'REQ-4', 'UC-1', 'UC-3', 'UC-4']
-  - trace-interaction (src/todo_cli/application.py): interaction method is missing trace ids ['REQ-1', 'REQ-2', 'REQ-4', 'UC-1', 'UC-2', 'UC-4']
-  - attribute-visibility (src/todo_cli/controller.py): expected private, found protected
-  - relation-missing (dependency): approved dependency relation is not represented in source
-  - run-failure (repair): GateError: generated code remains invalid after one repair pass: operation-missing (src/todo_cli/domain.py): approved design operation has no source definition; trace-dangling (src/todo_cli/domain.py): trace tag points to unknown id or design address operation:Task.__init__; trace-tag (src/todo_cli/domain.py): invalid trace tag at line 8: @trace tag has invalid ids ['dependency:TodoController->Task'] (expected REQ-n, UC-n or diagram:Element)
-- warning findings:
   - none
+- warning findings:
+  - **dynamic-call**: sequence complete-task uses best-effort dynamic dispatch for TaskService -> Task.mark_done (TaskService->Task.mark_done; sequence:complete-task)
+  - **non-atomic-persistence**: save uses write_text directly on the existing data file, truncating it before the write completes. A full disk, interrupted process, or write failure can therefore destroy previously persisted tasks and leave invalid JSON. Persistence needs a failure-safe commit that preserves the previous file until the replacement has been written successfully; this does not require coordinating simultaneous writers. (src/todo_cli/storage.py; JsonTaskRepository.save; D-8)
+  - **storage-record-validation**: load validates only the top-level array before indexing each record. Valid JSON such as [{}] or [null] therefore raises KeyError or TypeError rather than a consistent storage-validation error. Record shapes, required fields, field types, and unique task numbers need validation at this boundary so malformed persisted data cannot cause unexpected exceptions or ambiguous task identity. (src/todo_cli/storage.py; JsonTaskRepository.load; D-3)
+  - **unhandled-storage-errors**: TodoController.run handles only ValueError. Expected persistence failures such as PermissionError when reading the task file or OSError when saving propagate to the console entry point as tracebacks instead of controlled terminal errors. These failures lack the CLI error presentation and explicit failure status provided for validation errors. (src/todo_cli/cli.py; TodoController.run; component:TodoCli)
+  - dynamic-call (TaskService->Task.mark_done): sequence complete-task uses best-effort dynamic dispatch for TaskService -> Task.mark_done
