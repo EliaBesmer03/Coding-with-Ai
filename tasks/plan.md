@@ -20,7 +20,9 @@ These items remain visible and are not silently treated as P4 implementation wor
 - [ ] Human review of artifact-store, python-adapter, workflow, web-shell, requirements,
   design and design-refinement ([archive](archive/)).
 - [ ] Complete the general real-browser checklist in `docs/web-checklist.md`.
-- [ ] UI polish at the end of the project (developer feedback 2026-10-15).
+- [ ] Full UI redesign and polish at the end of the project: the current functional shell is not
+  presentation-quality and must become a coherent, high-end software product (developer
+  reconfirmed 2026-11-05).
 - [ ] Optional resilience: evaluate a second free provider only if the current course provider
   remains unreliable.
 - [ ] Decide whether the untracked `showcases/todo-demo/` generated through the web app belongs
@@ -136,13 +138,14 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 - [x] Task 10: Reviewer, one repair pass and atomic initial draft
 - [x] Task 11: Revision proposals, safe accept and code discussion
-- [ ] Task 12: Workflow, trace and web integration
+- [x] Task 12: Workflow, trace and web integration
 
 ### Checkpoint D: after Tasks 10–12
 
-- [ ] AC 1, 2 and 10–16 pass with `ScriptedLLM` and real workspace/workflow/web integration
-- [ ] Browser checklist proves source inspection, trace navigation and proposal accept/discard
-- [ ] Default suite, Ruff and strict mypy are green; human reviews the complete P4 story
+- [x] AC 1, 2 and 10–16 pass with `ScriptedLLM` and real workspace/workflow/web integration
+- [x] Browser checklist proves source inspection, trace navigation and proposal accept/discard
+- [x] Default suite, scoped Ruff and strict mypy are green
+- [ ] Human reviews the complete P4 story
 
 ### Phase 5: Evaluation and completion
 
