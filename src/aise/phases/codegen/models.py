@@ -284,3 +284,45 @@ class DeleteFile(HashedFileEdit):
 
 
 FileEdit = Annotated[AddFile | ReplaceFile | DeleteFile, Field(discriminator="op")]
+
+
+class CodeRevision(ContractModel):
+    kind: Literal["code"] = "code"
+    explanation: str = Field(min_length=1, max_length=4_000)
+    impact: str = Field(min_length=1, max_length=4_000)
+    plan: CodePlan
+    edits: list[FileEdit] = Field(default_factory=list, max_length=200)
+
+
+class DesignRevisionRequired(ContractModel):
+    kind: Literal["design"] = "design"
+    explanation: str = Field(min_length=1, max_length=4_000)
+    blocking_ref: str
+
+    @field_validator("blocking_ref")
+    @classmethod
+    def _blocking_ref(cls, value: str) -> str:
+        return _single_line(value, "blocking reference")
+
+
+Revision = Annotated[CodeRevision | DesignRevisionRequired, Field(discriminator="kind")]
+
+
+class RevisionDecision(ContractModel):
+    decision: Revision
+
+
+class CodeProposalPayload(ContractModel):
+    plan: CodePlan
+    edits: list[FileEdit] = Field(min_length=1, max_length=200)
+    design_sha256: str
+    impact: str = Field(min_length=1, max_length=4_000)
+    findings: list[CodeFinding] = Field(default_factory=list)
+
+    @field_validator("design_sha256")
+    @classmethod
+    def _design_sha256(cls, value: str) -> str:
+        normalized = value.lower()
+        if not _SHA256.fullmatch(normalized):
+            raise ValueError("design_sha256 must contain exactly 64 hexadecimal characters")
+        return normalized
