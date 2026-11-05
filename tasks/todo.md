@@ -227,7 +227,8 @@ message". Report edits, changed views, findings, calls, time →
 `docs/eval/refinement-<date>-<model>.md`. Ask before running (free-tier quota).
 
 **Acceptance criteria:**
-- [ ] AC 11: each change gives an applicable proposal without error findings (or documented failures)
+- [x] AC 11: each change gives an applicable proposal without error findings (or documented failures)
+  (3/3 with openai/gpt-6.1-sol, 2026-11-05, 1 P3 call each; `docs/eval/refinement-2026-11-05-*`)
 - [x] Report written before asserting; `AISE_EVAL_CASES` filter works
 - [x] Coverage of `src/aise/phases/refinement/` ≥ 90 % in the default run (98 %)
 
@@ -239,7 +240,7 @@ message". Report edits, changed views, findings, calls, time →
 ---
 
 ## Checkpoint C: module complete
-- [ ] All 11 acceptance criteria covered
-- [ ] Coverage `src/aise/phases/refinement/` ≥ 90 %
+- [x] All 11 acceptance criteria covered
+- [x] Coverage `src/aise/phases/refinement/` ≥ 90 % (98 %)
 - [ ] CAPABILITY-MAP updated; `codegen` spec written
 - [ ] Human review
