@@ -265,7 +265,7 @@ the complete in-memory draft without saving yet.
 - [x] Agent prompt assertions prove approved-input and least-context boundaries
 - [x] `uv run pytest tests/phases/codegen tests/store/test_trace_code.py -q`
 - [x] Ruff checks/format and strict mypy are green
-- [ ] Human review of prompts, generation order and call budgets
+- [x] Human review of prompts, generation order and call budgets
 
 ---
 
@@ -278,13 +278,13 @@ in one commit. Warning-only results are recorded in the summary and README.
 
 **Acceptance criteria:**
 
-- [ ] Reviewer receives component source, global plan and check summary, and returns findings only
-- [ ] Deterministic/reviewer errors cause exactly one editor call for each affected unit
-- [ ] Repaired output is fully reparsed and globally rechecked; no local-only shortcut exists
-- [ ] Remaining errors return a readable failure and leave HEAD/artifacts unchanged
-- [ ] Clean/warning-only output saves `src/**`, `pyproject.toml` and `README.md` in exactly one commit
-- [ ] Warnings appear in both phase summary and rendered README
-- [ ] Successful workflow draft ends with `Phase.CODE` in review, never approved
+- [x] Reviewer receives component source, global plan and check summary, and returns findings only
+- [x] Deterministic/reviewer errors cause exactly one editor call for each affected unit
+- [x] Repaired output is fully reparsed and globally rechecked; no local-only shortcut exists
+- [x] Remaining errors return a readable failure and leave HEAD/artifacts unchanged
+- [x] Clean/warning-only output saves `src/**`, `pyproject.toml` and `README.md` in exactly one commit
+- [x] Warnings appear in both phase summary and rendered README
+- [x] Successful workflow draft ends with `Phase.CODE` in review, never approved
 
 **Verification:** `uv run pytest tests/phases/codegen/test_agent_draft.py -q`
 

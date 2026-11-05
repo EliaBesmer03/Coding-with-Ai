@@ -7,12 +7,19 @@ from pydantic import BaseModel
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentRunner, Completion, Message, ScriptedLLM
 from aise.phases.codegen import CodeAgent, CodeFinding, CodePlan, render_pyproject, render_readme
-from aise.phases.codegen.agent import CodeEdits, CodeReview, GeneratedUnit
+from aise.phases.codegen.agent import (
+    CodeAssessment,
+    CodeDraft,
+    CodeEdits,
+    CodeReview,
+    GeneratedUnit,
+    RepairedCode,
+)
 from aise.phases.codegen.models import GeneratedFile, ReplaceFile
 from aise.phases.design.model import DESIGN_FILE, Component, Decision, DesignModel, model_text
 from aise.phases.design.render import render as render_design
 from aise.store import ArtifactKind, Author, FileChange, Workspace
-from aise.workflow import GateError, PhaseContext
+from aise.workflow import GateError, Phase, PhaseContext, Status, Workflow
 
 from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
 
@@ -280,17 +287,152 @@ async def test_writer_rejects_files_outside_its_exact_generation_unit(tmp_path: 
 
 
 @pytest.mark.asyncio
-async def test_writer_pipeline_keeps_the_complete_draft_in_memory(tmp_path: Path) -> None:
-    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+async def test_clean_draft_saves_every_file_once_and_records_warnings(tmp_path: Path) -> None:
+    warning = CodeFinding(
+        rule="semantic-boundary",
+        severity="warning",
+        message="Consider a domain-specific missing-record error",
+        path="src/todo/repository.py",
+    )
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(clean_unit("Storage")),
+            says(clean_unit("TodoCli")),
+            says(CodeReview(findings=[warning])),
+            says(CodeReview()),
+        ]
+    )
     ctx = context(tmp_path, llm)
     before = ctx.workspace.history()[0].sha
 
     outcome = await CodeAgent().draft(ctx)
 
-    assert "7 files" in outcome.summary
-    assert outcome.commit is None
-    assert ctx.workspace.history()[0].sha == before
+    assert len(llm.calls) == 5
+    assert outcome.commit is not None
+    assert outcome.commit.sha != before
+    assert sorted(outcome.commit.files) == sorted([*clean_files(), "pyproject.toml", "README.md"])
+    assert ctx.workspace.history()[0].sha == outcome.commit.sha
+    assert "1 warning" in outcome.summary
+    assert warning.message in outcome.summary
+    assert warning.message in ctx.workspace.read("README.md")
+    assert ctx.workspace.read("pyproject.toml") == render_pyproject(todo_plan())
     assert ctx.workspace.uncommitted_changes() == []
+
+
+@pytest.mark.asyncio
+async def test_remaining_error_after_one_repair_preserves_head_and_all_artifacts(
+    tmp_path: Path,
+) -> None:
+    sources = clean_files()
+    broken_domain = sources["src/todo/domain.py"].replace("self.__done = True", "pass")
+    still_broken = broken_domain.replace("pass", "...")
+    storage = clean_unit("Storage")
+    domain = next(item for item in storage.files if item.path == "src/todo/domain.py")
+    domain.content = broken_domain
+    repair = CodeEdits(
+        edits=[
+            ReplaceFile(
+                path="src/todo/domain.py",
+                content=still_broken,
+                expected_sha256=hashlib.sha256(broken_domain.encode()).hexdigest(),
+            )
+        ]
+    )
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(storage),
+            says(clean_unit("TodoCli")),
+            says(CodeReview()),
+            says(CodeReview()),
+            says(repair),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history()[0].sha
+
+    with pytest.raises(GateError, match=r"placeholder.*src/todo/domain.py"):
+        await CodeAgent().draft(ctx)
+
+    assert len(llm.calls) == 6
+    assert ctx.workspace.history()[0].sha == before
+    assert ctx.workspace.files(ArtifactKind.CODE) == []
+    assert ctx.workspace.uncommitted_changes() == []
+
+
+@pytest.mark.asyncio
+async def test_concurrent_workspace_commit_blocks_stale_generated_save(tmp_path: Path) -> None:
+    class ConcurrentChangeAgent(CodeAgent):
+        async def _repair(
+            self, ctx: PhaseContext, draft: CodeDraft, assessment: CodeAssessment
+        ) -> RepairedCode:
+            repaired = await super()._repair(ctx, draft, assessment)
+            ctx.workspace.save(
+                [FileChange(path="design/concurrent.mmd", content="flowchart LR\n  A --> B\n")],
+                AUTHOR,
+                "concurrent design note",
+            )
+            return repaired
+
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(clean_unit("Storage")),
+            says(clean_unit("TodoCli")),
+            says(CodeReview()),
+            says(CodeReview()),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+
+    with pytest.raises(GateError, match="workspace changed during code generation"):
+        await ConcurrentChangeAgent().draft(ctx)
+
+    assert (ctx.workspace.root / "design/concurrent.mmd").is_file()
+    assert ctx.workspace.files(ArtifactKind.CODE) == []
+
+
+@pytest.mark.asyncio
+async def test_successful_workflow_draft_ends_code_in_review_never_approved(
+    tmp_path: Path,
+) -> None:
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(clean_unit("Storage")),
+            says(clean_unit("TodoCli")),
+            says(CodeReview()),
+            says(CodeReview()),
+        ]
+    )
+    workflow = Workflow.create(
+        tmp_path / "workflow",
+        name="Todo",
+        description=SECRET_DESCRIPTION,
+        agents={Phase.CODE: CodeAgent()},
+        runner=AgentRunner(llm),
+        developer=Author(kind="developer", name="Ada"),
+    )
+    workflow.workspace.save_requirements(REQUIREMENTS, AUTHOR, "approved requirements")
+    design = todo_model()
+    views = render_design(design)
+    workflow.workspace.save(
+        [FileChange(path=DESIGN_FILE, content=model_text(design))]
+        + [FileChange(path=path, content=text) for path, text in views.items()],
+        AUTHOR,
+        "approved design",
+    )
+    head = workflow.workspace.history(limit=1)[0].sha
+    for phase in (Phase.REQUIREMENTS, Phase.DESIGN):
+        workflow.state.phases[phase].status = Status.APPROVED
+        workflow.state.phases[phase].approved_sha = head
+    workflow.state.last_seen_sha = head
+
+    outcome = await workflow.start(Phase.CODE)
+
+    assert outcome.commit is not None
+    assert workflow.status().phases[Phase.CODE].status is Status.IN_REVIEW
 
 
 @pytest.mark.asyncio

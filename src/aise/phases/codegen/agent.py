@@ -22,7 +22,7 @@ from aise.phases.codegen.render import render_pyproject, render_readme
 from aise.phases.design.agent import decision_log, design_json
 from aise.phases.design.checks import check as check_design
 from aise.phases.design.model import DesignModel, DesignModelError, load_model
-from aise.store import ArtifactKind
+from aise.store import ArtifactKind, FileChange
 from aise.store.requirements import RequirementsDoc
 from aise.store.requirements import render as render_requirements
 from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome
@@ -54,6 +54,7 @@ class CodeEdits(BaseModel):
 
 @dataclass(frozen=True)
 class CodeDraft:
+    base_sha: str
     plan: CodePlan
     files: dict[str, str]
 
@@ -81,9 +82,34 @@ class CodeAgent:
 
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
         draft = await self._generate(ctx)
-        return PhaseOutcome(summary=f"Generated {len(draft.files)} files in memory; nothing saved.")
+        repaired = await self._repair(ctx, draft, await self._review(ctx, draft))
+        errors = [item for item in repaired.assessment.findings if item.severity == "error"]
+        if errors:
+            details = "; ".join(_finding_text(item) for item in errors)
+            raise GateError(f"generated code remains invalid after one repair pass: {details}")
+
+        warnings = [item for item in repaired.assessment.findings if item.severity == "warning"]
+        files = dict(repaired.draft.files)
+        files["README.md"] = render_readme(repaired.draft.plan, warnings)
+        current_sha = ctx.workspace.history(limit=1)[0].sha
+        pending = ctx.workspace.uncommitted_changes()
+        if current_sha != repaired.draft.base_sha or pending:
+            raise GateError(
+                "workspace changed during code generation; refusing stale save "
+                f"(base {repaired.draft.base_sha}, current {current_sha}, pending {pending})"
+            )
+        changes = [FileChange(path=path, content=files[path]) for path in sorted(files)]
+        commit = ctx.workspace.save(changes, ctx.author, "Draft code")
+        summary = f"Generated and reviewed {len(files)} files in one commit."
+        if warnings:
+            label = "warning" if len(warnings) == 1 else "warnings"
+            summary += f" {len(warnings)} {label} remain:\n" + "\n".join(
+                f"- {_finding_text(item)}" for item in warnings
+            )
+        return PhaseOutcome(summary=summary, commit=commit)
 
     async def _generate(self, ctx: PhaseContext) -> CodeDraft:
+        base_sha = ctx.workspace.history(limit=1)[0].sha
         plan = await self._plan(ctx)
         requirements = ctx.workspace.requirements()
         design = load_model(ctx.workspace)
@@ -105,7 +131,7 @@ class CodeAgent:
             contracts[unit.component] = code_contract(unit, model)
         files["pyproject.toml"] = render_pyproject(plan)
         files["README.md"] = render_readme(plan, [])
-        return CodeDraft(plan=plan, files=files)
+        return CodeDraft(base_sha=base_sha, plan=plan, files=files)
 
     async def _review(self, ctx: PhaseContext, draft: CodeDraft) -> CodeAssessment:
         requirements, design = _approved_inputs(ctx)
@@ -144,7 +170,7 @@ class CodeAgent:
                 raise GateError(f"repair for {unit.component} changed no source file")
             files = applied.files
 
-        repaired = CodeDraft(plan=draft.plan, files=files)
+        repaired = CodeDraft(base_sha=draft.base_sha, plan=draft.plan, files=files)
         model = ctx.adapter.code_model(files)
         deterministic = check_code(draft.plan, design, requirements, files, model)
         warnings = {
@@ -425,3 +451,8 @@ def _merge_findings(findings: list[CodeFinding]) -> list[CodeFinding]:
             item.severity,
         ),
     )
+
+
+def _finding_text(finding: CodeFinding) -> str:
+    location = finding.path or finding.element or finding.design_ref or "generated project"
+    return f"{finding.rule} ({location}): {finding.message}"

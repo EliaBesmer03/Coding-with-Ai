@@ -126,11 +126,11 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 - [x] AC 6, 8 and the pure conflict/security parts of AC 12 and 16 are covered
 - [x] In-memory generation uses approved inputs and exact dependency contracts only
-- [ ] Focused tests, Ruff and strict mypy are green; human reviews prompts and call budgets
+- [x] Focused tests, Ruff and strict mypy are green; human reviews prompts and call budgets
 
 ### Phase 4: Agent completion and developer control
 
-- [ ] Task 10: Reviewer, one repair pass and atomic initial draft
+- [x] Task 10: Reviewer, one repair pass and atomic initial draft
 - [ ] Task 11: Revision proposals, safe accept and code discussion
 - [ ] Task 12: Workflow, trace and web integration
 
