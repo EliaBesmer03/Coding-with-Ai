@@ -3,8 +3,15 @@ from collections.abc import Mapping
 import pytest
 
 from aise.adapters.python import PythonAdapter
-from aise.phases.codegen import CodeFinding, check_code
-from aise.phases.design.model import DesignClass, Operation
+from aise.phases.codegen import CodeFinding, CodePlan, check_code
+from aise.phases.design.model import (
+    Attribute,
+    Component,
+    DesignClass,
+    DesignModel,
+    Operation,
+    Relation,
+)
 
 from .conftest import REQUIREMENTS, todo_model, todo_plan
 
@@ -70,14 +77,18 @@ def main() -> int:
 
 
 def findings(
-    files: Mapping[str, str] | None = None, *, design_classes: list[DesignClass] | None = None
+    files: Mapping[str, str] | None = None,
+    *,
+    design_classes: list[DesignClass] | None = None,
+    design: DesignModel | None = None,
+    plan: CodePlan | None = None,
 ) -> list[CodeFinding]:
     sources = dict(files or clean_files())
-    design = todo_model()
+    approved_design = design or todo_model()
     if design_classes:
-        design.classes.extend(design_classes)
+        approved_design.classes.extend(design_classes)
     model = PythonAdapter().code_model(sources)
-    return check_code(todo_plan(), design, REQUIREMENTS, sources, model)
+    return check_code(plan or todo_plan(), approved_design, REQUIREMENTS, sources, model)
 
 
 def rules(found: list[CodeFinding]) -> set[str]:
@@ -257,3 +268,234 @@ def main() -> int:
     found = findings(files)
 
     assert not any(item.rule == "embedded-secret" for item in found)
+
+
+def test_alignment_clean_shared_fixture_matches_the_design() -> None:
+    assert not any(
+        item.rule.startswith(("class-", "attribute-", "operation-", "stereotype-", "relation-"))
+        for item in findings()
+    )
+
+
+def test_alignment_reports_missing_classes_attributes_and_operations() -> None:
+    files = clean_files()
+    files["src/todo/domain.py"] = files["src/todo/domain.py"].replace(
+        "    title: str\n", "    title: int\n"
+    )
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "    def add(self, title: str) -> Task:\n", "    def create(self, title: str) -> Task:\n"
+    )
+    files["src/todo/repository.py"] = files["src/todo/repository.py"].replace(
+        "class TaskRepository:", "class Repository:"
+    )
+
+    found = findings(files)
+
+    assert "class-missing" in rules(found)
+    assert any(item.rule == "attribute-type" and item.element == "Task.title" for item in found)
+    assert any(
+        item.rule == "operation-missing" and item.element == "TaskService.add" for item in found
+    )
+
+
+def test_alignment_normalises_qualified_optional_and_collection_types() -> None:
+    design = todo_model()
+    task = next(item for item in design.classes if item.name == "Task")
+    task.attributes[1].type = "typing.Optional[builtins.str]"
+    repository = next(item for item in design.classes if item.name == "TaskRepository")
+    repository.attributes.append(
+        Attribute(name="tasks", type="typing.List[todo.domain.Task]", visibility="protected")
+    )
+    files = clean_files()
+    files["src/todo/domain.py"] = files["src/todo/domain.py"].replace(
+        "    title: str\n", "    title: str | None\n"
+    )
+    files["src/todo/repository.py"] = files["src/todo/repository.py"].replace(
+        "self._tasks: dict[int, Task] = {}", "self._tasks: list[Task] = []"
+    )
+
+    found = findings(files, design=design)
+
+    assert not any(item.rule == "attribute-type" and item.element == "Task.title" for item in found)
+    assert not any(
+        item.rule == "attribute-type" and item.element == "TaskRepository.tasks" for item in found
+    )
+
+
+def test_alignment_rejects_incompatible_visibility_parameters_and_return_types() -> None:
+    files = clean_files()
+    files["src/todo/domain.py"] = files["src/todo/domain.py"].replace(
+        "    __done: bool = False", "    done: bool = False"
+    )
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "def add(self, title: str) -> Task:", "def add(self, name: int) -> str:"
+    )
+
+    found = findings(files)
+
+    assert any(
+        item.rule == "attribute-visibility" and item.element == "Task.done" for item in found
+    )
+    assert any(
+        item.rule == "operation-signature" and item.element == "TaskService.add" for item in found
+    )
+
+
+def test_alignment_rejects_duplicate_approved_operations() -> None:
+    files = clean_files()
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "    def complete(self, task_id: int) -> None:\n",
+        "    def add(self, title: str) -> Task:\n"
+        "        return Task(id=2, title=title)\n\n"
+        "    def complete(self, task_id: int) -> None:\n",
+    )
+
+    found = findings(files)
+
+    assert any(
+        item.rule == "operation-duplicate" and item.element == "TaskService.add" for item in found
+    )
+
+
+def test_alignment_rejects_duplicate_approved_attribute_declarations() -> None:
+    files = clean_files()
+    files["src/todo/domain.py"] = files["src/todo/domain.py"].replace(
+        "    title: str\n", "    title: str\n    title: str\n"
+    )
+
+    found = findings(files)
+
+    assert any(
+        item.rule == "attribute-duplicate" and item.element == "Task.title" for item in found
+    )
+
+
+def test_alignment_enforces_enum_interface_and_concrete_stereotypes() -> None:
+    design = todo_model()
+    next(item for item in design.classes if item.name == "Task").stereotype = "enum"
+    next(item for item in design.classes if item.name == "TaskRepository").stereotype = "interface"
+
+    found = findings(design=design)
+
+    assert {item.element for item in found if item.rule == "stereotype-mismatch"} == {
+        "Task",
+        "TaskRepository",
+    }
+
+
+def test_relation_requires_approved_associations_and_dependencies() -> None:
+    files = clean_files()
+    files["src/todo/repository.py"] = files["src/todo/repository.py"].replace(
+        "self._tasks: dict[int, Task] = {}", "self._tasks = {}"
+    )
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "repository: TaskRepository", "repository: object"
+    )
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "from todo.repository import TaskRepository\n", ""
+    )
+
+    found = findings(files)
+
+    missing = {item.design_ref for item in found if item.rule == "relation-missing"}
+    assert "TaskRepository->Task" in missing
+    assert "TaskService->TaskRepository" in missing
+
+
+def test_relation_accepts_approved_inheritance_and_reports_when_missing() -> None:
+    design = todo_model()
+    design.relations.append(
+        Relation(kind="inheritance", source="TaskService", target="TaskRepository")
+    )
+
+    missing = findings(design=design)
+    inherited_files = clean_files()
+    inherited_files["src/todo/service.py"] = inherited_files["src/todo/service.py"].replace(
+        "class TaskService:", "class TaskService(TaskRepository):"
+    )
+    present = findings(inherited_files, design=design)
+
+    assert any(
+        item.rule == "relation-missing" and item.design_ref == "TaskService->TaskRepository"
+        for item in missing
+    )
+    assert not any(
+        item.rule == "relation-missing" and item.design_ref == "TaskService->TaskRepository"
+        for item in present
+    )
+
+
+def test_relation_accepts_an_explicit_import_as_dependency_evidence() -> None:
+    design = todo_model()
+    design.relations.append(Relation(kind="dependency", source="Task", target="TaskService"))
+    files = clean_files()
+    files["src/todo/domain.py"] = (
+        "from todo.service import TaskService\n" + files["src/todo/domain.py"]
+    )
+
+    found = findings(files, design=design)
+
+    assert not any(
+        item.rule == "relation-missing" and item.design_ref == "Task->TaskService" for item in found
+    )
+
+
+def test_component_reports_wrong_class_ownership_and_provider_to_consumer_imports() -> None:
+    plan = todo_plan()
+    service_file = next(
+        file for unit in plan.units for file in unit.files if file.path == "src/todo/service.py"
+    )
+    service_file.component = "Storage"
+    files = clean_files()
+    files["src/todo/domain.py"] = "from todo.cli import main\n" + files["src/todo/domain.py"]
+
+    found = findings(files, plan=plan)
+
+    assert any(item.rule == "class-component" and item.element == "TaskService" for item in found)
+    assert any(
+        item.rule == "component-import" and item.design_ref == "Storage->TodoCli" for item in found
+    )
+
+
+def test_component_external_dependency_requires_a_local_interface_boundary() -> None:
+    design = todo_model()
+    design.components.append(Component(name="Payments", kind="external"))
+    todo_component = next(item for item in design.components if item.name == "TodoCli")
+    todo_component.depends_on.append("Payments")
+
+    found = findings(design=design)
+
+    assert any(
+        item.rule == "external-boundary" and item.design_ref == "component:Payments"
+        for item in found
+    )
+
+    payments = next(item for item in design.components if item.name == "Payments")
+    payments.classes.append("PaymentGateway")
+    design.classes.extend(
+        [
+            DesignClass(name="PaymentGateway", stereotype="external"),
+            DesignClass(
+                name="PaymentPort",
+                stereotype="interface",
+                operations=[Operation(name="charge", parameters=[], returns="bool")],
+            ),
+        ]
+    )
+    todo_component.classes.append("PaymentPort")
+    design.relations.append(
+        Relation(kind="dependency", source="PaymentPort", target="PaymentGateway")
+    )
+    files = clean_files()
+    files["src/todo/service.py"] += """\
+
+from typing import Protocol
+
+
+class PaymentPort(Protocol):
+    def charge(self) -> bool: ...
+"""
+
+    with_boundary = findings(files, design=design)
+
+    assert not any(item.rule == "external-boundary" for item in with_boundary)
