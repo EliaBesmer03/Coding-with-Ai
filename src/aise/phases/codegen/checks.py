@@ -61,6 +61,7 @@ def check_code(
         *_alignment_findings(design, model),
         *_relation_findings(design, model),
         *_component_findings(plan, design, model),
+        *_sequence_findings(design, model),
     ]
     interface_names = {item.name for item in design.classes if item.stereotype == "interface"}
     parse_error_paths = {issue.path for issue in model.issues}
@@ -500,6 +501,92 @@ def _component_findings(plan: CodePlan, design: DesignModel, model: CodeModel) -
     return found
 
 
+def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFinding]:
+    found: list[CodeFinding] = []
+    local_names = {item.name for item in design.classes if item.stereotype != "external"}
+    classes = {item.name: item for item in model.classes()}
+    relation_pairs = {
+        (item.source.split(".")[-1], item.target.split(".")[-1]) for item in model.relations
+    }
+    for sequence in design.sequences:
+        for step in sequence.steps:
+            if (
+                step.kind not in {"call", "async"}
+                or step.source not in local_names
+                or step.target not in local_names
+            ):
+                continue
+            operation = _message_operation(step.message)
+            element = f"{step.source}->{step.target}.{operation}"
+            source_class = classes.get(step.source)
+            expected_suffix = f".{step.target}.{operation}"
+            calls = (
+                [
+                    call
+                    for method in source_class.methods
+                    if source_class is not None
+                    for call in method.calls
+                ]
+                if source_class is not None
+                else []
+            )
+            resolved = any(call.target and call.target.endswith(expected_suffix) for call in calls)
+            dynamic = (step.source, step.target) in relation_pairs and any(
+                call.target is None
+                and re.search(rf"\.{re.escape(operation)}\s*\(", call.expression)
+                for call in calls
+            )
+            if not resolved and dynamic:
+                found.append(
+                    _warning(
+                        "dynamic-call",
+                        f"sequence {sequence.name} uses best-effort dynamic dispatch for "
+                        f"{step.source} -> {step.target}.{operation}",
+                        element=element,
+                        design_ref=f"sequence:{sequence.name}",
+                    )
+                )
+            elif not resolved:
+                found.append(
+                    _error(
+                        "sequence-call",
+                        f"sequence {sequence.name} requires {step.source} to call "
+                        f"{step.target}.{operation}",
+                        element=element,
+                        design_ref=f"sequence:{sequence.name}",
+                    )
+                )
+            if step.kind == "async":
+                target_class = classes.get(step.target)
+                target_method = (
+                    next(
+                        (
+                            method
+                            for method in target_class.methods
+                            if target_class is not None and _visible_name(method.name) == operation
+                        ),
+                        None,
+                    )
+                    if target_class is not None
+                    else None
+                )
+                if target_method is None or not target_method.is_async:
+                    found.append(
+                        _error(
+                            "async-target",
+                            f"async sequence {sequence.name} requires async target "
+                            f"{step.target}.{operation}",
+                            element=f"{step.target}.{operation}",
+                            design_ref=f"sequence:{sequence.name}",
+                        )
+                    )
+    return found
+
+
+def _message_operation(message: str) -> str:
+    return message.partition("(")[0].strip()
+
+
 def _class_path(code_class: ClassModel, model: CodeModel) -> str:
     return next(module.path for module in model.modules if module.name == code_class.module)
 
@@ -888,6 +975,24 @@ def _error(
     return CodeFinding(
         rule=rule,
         severity="error",
+        message=message,
+        path=path,
+        element=element,
+        design_ref=design_ref,
+    )
+
+
+def _warning(
+    rule: str,
+    message: str,
+    *,
+    path: str | None = None,
+    element: str | None = None,
+    design_ref: str | None = None,
+) -> CodeFinding:
+    return CodeFinding(
+        rule=rule,
+        severity="warning",
         message=message,
         path=path,
         element=element,
