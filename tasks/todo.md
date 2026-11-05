@@ -1,246 +1,420 @@
-# Tasks: design-refinement (P3)
+# Tasks: codegen (P4)
 
-Plan: [plan.md](plan.md) · Spec: [SPEC-design-refinement.md](../SPEC-design-refinement.md)
-Every task also clears the project-wide bar: tests pass, `ruff` and `mypy --strict` clean (gates
-and commit in **one** chained command; task-list updates as a separate step), no unrelated
-changes. Default tests use `ScriptedLLM`; live runs only with `-m live`.
+Plan: [plan.md](plan.md) · Approved spec: [SPEC-codegen.md](../SPEC-codegen.md)
+
+Every task also clears the project-wide bar: focused tests pass, project tests remain green,
+`ruff check`, `ruff format --check` and strict `mypy` pass for changed code, no suppressions or
+skipped tests are introduced, and unrelated changes (especially `showcases/`) are untouched.
+Default agent tests use `ScriptedLLM`; real-model runs are marked `live` and require approval.
 
 ---
 
-## Task 1: Proposal storage and models
+## Task 1: Correct artefact ownership and stale propagation
 
-**Description:** `workflow/proposals.py`: `Proposal{id, phase, summary, created, base_sha,
-options}` and `ProposalOption{title, explanation, impact_text, payload: dict}`;
-`proposal_change`/`discard_change` (file changes committed with the workflow state) and
-`load_proposal`. `artifact-store` accepts
-the system path `.aise/proposals/<phase>.json`; spec updated.
+**Description:** Reclassify `pyproject.toml` from `DEPLOYMENT` to `CODE`. Prove that a metadata
+change is handled as a code change: approved tests/deployment become stale, a hand edit can mark
+approved design as drift-suspected under the existing rule, and deployment is not treated as the
+originating phase. Update the provider specification.
 
 **Acceptance criteria:**
-- [x] A proposal round-trips through `.aise/proposals/design.json` (one commit by the system author)
-- [x] Other paths under `.aise/proposals/` (sub-folders, other names, `..`) are rejected
-- [x] Deleting a proposal removes the file in one commit; loading a missing one gives `None`
 
-**Verification:** `uv run pytest tests/store tests/workflow/test_proposals.py -q`
+- [ ] `classify("pyproject.toml")` returns `ArtifactKind.CODE`; the allowlist is otherwise unchanged
+- [ ] Store tests reject the same unsafe and unsupported paths as before
+- [ ] Workflow stale tests prove downstream propagation from `Phase.CODE`
+- [ ] `SPEC-artifact-store.md` records ownership and rationale
 
-**Dependencies:** None · **Files:** `src/aise/store/paths.py`, `src/aise/workflow/proposals.py`,
-`tests/store/test_system_files.py`, `tests/workflow/test_proposals.py`,
-`SPEC-artifact-store.md` · **Scope:** S
+**Verification:**
+`uv run pytest tests/store/test_paths.py tests/workflow/test_stale.py -q`
+
+**Dependencies:** None
+
+**Files:** `src/aise/store/paths.py`, `tests/store/test_paths.py`,
+`tests/workflow/test_stale.py`, `SPEC-artifact-store.md` · **Scope:** S
 
 ---
 
-## Task 2: Proposals in the workflow
+## Task 2: Public codegen models and boundary validation
 
-**Description:** `PhaseOutcome.proposal`; when an agent returns one, the workflow stores it and
-sets `PhaseState.proposal_id`. New UI actions `accept_proposal(phase, option)` (calls the
-agent's `accept`, then applies stale rules, removes the accepted option and deletes the
-proposal when none remain) and `discard_proposal(phase)`. `approve` is refused while a
-proposal is pending. Orchestrator: `change_phase` reports "proposal ready, waiting for the
-developer"; no accept/discard tool. Spec updated.
+**Description:** Create the public Pydantic contracts from the spec: plan/runtime/dependency,
+planned files and generation units, contracts/generated files/findings, and discriminated
+add/replace/delete edits. Validate names, single-line runtime values, environment names, PEP 508
+registry dependencies, hashes and basic relative POSIX shape at model boundaries. Export only the
+public contracts through `aise.phases.codegen`.
 
 **Acceptance criteria:**
-- [x] AC 8: approve refused while a proposal is pending; the orchestrator has no accept/discard tool
-- [x] Accept commits through the agent and marks approved later phases stale; discard changes no artefact
-- [x] The pending proposal survives `Workflow.open`; an agent without `accept` makes accept fail with a clear error
 
-**Verification:** `uv run pytest tests/workflow -q`
+- [ ] A valid `CodePlan` round-trips without data loss and preserves stable field ordering
+- [ ] Invalid package/project/script/env/runtime/dependency/hash values fail with focused messages
+- [ ] `FileEdit` discriminates all three operations and rejects ambiguous payloads
+- [ ] Mutable defaults do not leak between model instances
+- [ ] Downstream modules can import public contracts only from `aise.phases.codegen`
 
-**Dependencies:** Task 1 · **Files:** `src/aise/workflow/{workflow,phases,state,orchestrator}.py`,
-`tests/workflow/test_proposals.py`, `SPEC-workflow.md` · **Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_models.py -q`
+
+**Dependencies:** None
+
+**Files:** `src/aise/phases/codegen/__init__.py`, `src/aise/phases/codegen/models.py`,
+`tests/phases/codegen/__init__.py`, `tests/phases/codegen/test_models.py` · **Scope:** M
 
 ---
 
-## Task 3: Edit operations and apply
+## Task 3: Plan validation, ordering and component contracts
 
-**Description:** `phases/refinement/edits.py`: every edit model of the spec (discriminated by
-`op`). `apply.py`: `apply(model, edits) -> Applied(model, effects, errors)`, pure and atomic per
-edit; new use cases/decisions get IDs via `assign_design_ids`.
+**Description:** Implement pure `check_plan`, topological component ordering and derivation of
+public `CodeContract`s. Validate workspace paths, package containment, duplicate/unknown
+references, exact class coverage, component ownership, external components, import/runtime files,
+dependency justification/source and generation order. Report cycles with the complete cycle.
 
 **Acceptance criteria:**
-- [x] AC 1: one before/after test per edit type
-- [x] An edit on a missing element (or an add that duplicates a name) is an error and changes nothing
-- [x] `apply(model, [])` returns an equal model; `effects` names what each edit did
 
-**Verification:** `uv run pytest tests/phases/refinement/test_apply.py -q`
+- [ ] Every non-external design class is assigned to exactly one planned Python file and its approved component
+- [ ] Unsafe/duplicate/cross-package paths and missing package/runtime files are errors
+- [ ] Unknown requirement/use-case/design refs and locally planned external components are errors
+- [ ] Component cycles and dependency-order violations name the involved components
+- [ ] Registry PEP 508 dependencies pass; URL, VCS, path, option and duplicate dependencies fail
+- [ ] Contracts expose only modules/classes/public functions required by dependent units
 
-**Dependencies:** None · **Files:** `src/aise/phases/refinement/{__init__,edits,apply}.py`,
-`tests/phases/refinement/{__init__,conftest,test_apply}.py` · **Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_planning.py -q`
+
+**Dependencies:** Task 2
+
+**Files:** `src/aise/phases/codegen/planning.py`,
+`tests/phases/codegen/conftest.py`, `tests/phases/codegen/test_planning.py` · **Scope:** M
 
 ---
 
-## Task 4: Rename propagation and cascades
+## Checkpoint A: contracts and plan
 
-**Description:** `RenameClass`, `RenameActor`, `RenameComponent` and operation renames through
-`UpdateOperation` propagate to relations, sequences (participants, step ends, constructor and
-call messages), components, nodes, decisions and types (whole word). `RemoveClass` drops its
-relations and component memberships only; references elsewhere stay and become findings.
+- [ ] AC 3 is covered by focused positive and negative tests
+- [ ] Task 1 ownership/stale regression is green
+- [ ] `uv run ruff check src/aise/phases/codegen tests/phases/codegen`
+- [ ] `uv run ruff format --check src/aise/phases/codegen tests/phases/codegen`
+- [ ] `uv run mypy src`
+- [ ] Human review of public fields, error semantics and module boundary
+
+---
+
+## Task 4: Deterministic metadata rendering and runtime loading
+
+**Description:** Render stable `pyproject.toml` and generated-project `README.md` from a validated
+plan and findings. Parse `[project]` and `[tool.aise]` back through `load_runtime()` without
+executing project code. Add backward-compatible `required_env: list[str] = []` to `ProjectSpec`
+so approved runtime metadata remains lossless.
 
 **Acceptance criteria:**
-- [x] AC 2: after `RenameClass("Task", "TodoItem")` no view contains the identifier `Task`; trace index has no dangling refs
-- [x] AC 3: editing one class leaves the other views byte-identical
-- [x] Removing a class used in a sequence leaves the sequence as it is and `check` reports it
 
-**Verification:** `uv run pytest tests/phases/refinement/test_propagation.py -q`
+- [ ] Rendering the same input twice is byte-identical with stable dependency/env ordering
+- [ ] Optional script and port sections appear only when configured
+- [ ] README lists entrypoint, env names, component/module mapping, dependencies and warnings
+- [ ] `load_runtime()` reproduces entrypoint, port, dependencies, Python version and required env names
+- [ ] Malformed TOML, undocumented/missing runtime fields and unsafe values fail readably
+- [ ] Existing `ProjectSpec` construction remains compatible because the new field defaults empty
 
-**Dependencies:** Task 3 · **Files:** `src/aise/phases/refinement/apply.py`,
-`tests/phases/refinement/test_propagation.py` · **Scope:** M
+**Verification:**
+`uv run pytest tests/phases/codegen/test_render.py tests/adapters/test_project_spec.py -q`
+
+**Dependencies:** Task 2
+
+**Files:** `src/aise/adapters/base.py`, `src/aise/phases/codegen/render.py`,
+`tests/adapters/test_project_spec.py`, `tests/phases/codegen/test_render.py`,
+`SPEC-python-adapter.md` · **Scope:** M
 
 ---
 
-## Task 5: New checks and element index
+## Task 5: Source inventory, syntax, completeness and safety checks
 
-**Description:** In `design`: rules `duplicate-decision` and `orphan-element`;
-`element_index(model) -> {view path: {mermaid identifier: element address}}` next to `render`
-(the click targets of Task 10). SPEC-design updated.
+**Description:** Establish `check_code` over in-memory files and `CodeModel`. Cover parse issues,
+planned/generated inventory, duplicate definitions, concrete placeholders, public annotations,
+wildcard imports, dynamic execution, embedded secrets and unsafe boundary patterns. Keep findings
+stable, deduplicated and sortable by path/rule/element.
 
 **Acceptance criteria:**
-- [x] AC 9 (checks): each new rule flags a crafted model; the clean todo model has no findings
-- [x] The element index covers actors, use cases, classes, sequence participants, components and nodes of every view
 
-**Verification:** `uv run pytest tests/phases/design -q`
+- [ ] Parse issues, missing planned files and unplanned generated source files are errors
+- [ ] `pass`, ellipsis, TODO/FIXME and `NotImplementedError` block concrete implementations but allow approved abstract/interface bodies
+- [ ] Public methods/functions require parameter and return annotations
+- [ ] Wildcard imports, duplicate design-class definitions, `eval`, `exec`, dynamic source loading and `shell=True` are errors
+- [ ] Secret-looking literal values are errors while reading named environment variables is accepted
+- [ ] The clean shared fixture produces none of these findings
 
-**Dependencies:** None · **Files:** `src/aise/phases/design/{checks,render,__init__}.py`,
-`tests/phases/design/{test_checks,test_render}.py`, `SPEC-design.md` · **Scope:** S
+**Verification:** `uv run pytest tests/phases/codegen/test_checks.py -q -k 'inventory or quality or safety'`
+
+**Dependencies:** Tasks 2 and 3
+
+**Files:** `src/aise/phases/codegen/checks.py`,
+`tests/phases/codegen/test_checks.py` · **Scope:** M
 
 ---
 
-## Task 6: Impact of a change
+## Task 6: Class, operation, relation and component alignment
 
-**Description:** `impact.py`: `impact(before, after, requirements, states) -> Impact` with added
-/ changed / renamed / removed element addresses, changed view paths, affected requirements and
-the phases that become stale on accept; `Impact.text()` for the proposal.
+**Description:** Extend `check_code` with type/visibility normalisation and exact structural
+alignment. Match classes, attributes, operations, stereotypes, inheritance/realisation,
+associations/dependencies and approved component ownership/import direction.
 
 **Acceptance criteria:**
-- [x] A rename is reported as renamed (not removed + added) and lists every changed view
-- [x] Requirements of changed use cases and classes are listed; approved later phases are listed as becoming stale
-- [x] No change → empty impact
 
-**Verification:** `uv run pytest tests/phases/refinement/test_impact.py -q`
+- [ ] Every non-external design class, attribute and operation exists exactly once with compatible visibility and type
+- [ ] Type comparison normalises qualification, whitespace, common collections and optional unions without equating incompatible types
+- [ ] Enum/interface/abstract/concrete stereotypes map to compatible Python structures
+- [ ] Inheritance, realisation, association multiplicity and design dependencies are represented
+- [ ] Generated classes live in their planned component; internal imports follow `depends_on`
+- [ ] Provider-to-consumer imports and undeclared cross-component imports are errors
+- [ ] External components are reached through a local validated boundary rather than generated as local internals
 
-**Dependencies:** Task 3 · **Files:** `src/aise/phases/refinement/impact.py`,
-`tests/phases/refinement/test_impact.py` · **Scope:** S
+**Verification:** `uv run pytest tests/phases/codegen/test_checks.py -q -k 'alignment or relation or component'`
+
+**Dependencies:** Task 5
+
+**Files:** `src/aise/phases/codegen/checks.py`,
+`tests/phases/codegen/test_checks.py` · **Scope:** M
 
 ---
 
-## Checkpoint A: after Tasks 1–6
-- [x] AC 1, 2, 3, 8 and the check part of 9 covered; all tests pass, `ruff` + `mypy` clean
-- [ ] Review with human before proceeding
+## Checkpoint B: metadata and static structure
+
+- [ ] AC 4, 5 and 7 plus structural parts of AC 9 are covered
+- [ ] ProjectSpec compatibility and spec change reviewed
+- [ ] `uv run pytest tests/adapters tests/phases/codegen -q`
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human review of finding severity and type normalisation
 
 ---
 
-## Task 7: Refine and accept
+## Task 7: Sequence-call and traceability checks
 
-**Description:** `agent.py`: `RefiningDesignAgent(DesignAgent)`. `revise(ctx, instruction)`
-(focus element optional, passed in the instruction as `[focus: class:Task]`): planner
-(`refinement/plan.md`) → apply → checks; errors or new error findings → planner once more with
-them → proposal with one option (edits, explanation, impact, remaining findings); no commit.
-`accept` re-applies the option's edits to the current model and saves `design.json` + views in
-one commit (refuses with a reason when they no longer apply).
+**Description:** Complete `check_code` with behaviour and trace proof. Match class-to-class call
+and async sequence steps to resolved adapter calls, and verify code trace tags against known
+requirements, use cases and design addresses through the real `TraceIndex` semantics.
 
 **Acceptance criteria:**
-- [x] AC 4: revise returns a proposal and commits nothing; the proposal text shows edits, explanation, impact
-- [x] AC 5: apply errors / new error findings → exactly one more planner call; remaining ones listed
-- [x] AC 6: accept commits one commit; through the workflow an approved code phase becomes stale
 
-**Verification:** `uv run pytest tests/phases/refinement/test_agent_refine.py -q`
+- [ ] Every class-to-class call/async step in the clean fixture resolves to the intended method
+- [ ] Missing/wrong calls name sequence, source, target and operation as an error
+- [ ] Async sequence calls require an async target; actor/external/note/return steps are excluded correctly
+- [ ] Every generated class has an adjacent class trace; interaction methods carry use-case and functional requirement IDs
+- [ ] Every functional requirement, use case and design class reaches at least one code definition
+- [ ] Unknown, malformed, dangling or missing tags are errors; resource file-level tags work
+- [ ] Best-effort dynamic dispatch is only a warning when source expression and evidence identify the intended target
 
-**Dependencies:** Tasks 2, 4, 5, 6 · **Files:** `src/aise/phases/refinement/agent.py`,
-`src/aise/prompts/refinement/plan.md`, `tests/phases/refinement/test_agent_refine.py` ·
-**Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_checks.py tests/store/test_trace_code.py -q -k 'call or trace'`
+
+**Dependencies:** Task 6
+
+**Files:** `src/aise/phases/codegen/checks.py`,
+`tests/phases/codegen/test_checks.py`, `tests/store/test_trace_code.py` · **Scope:** M
 
 ---
 
-## Task 8: Review suggestions
+## Task 8: Hash-safe file edits and proposal previews
 
-**Description:** `review(ctx)`: reviewer (`refinement/review.md`) gets model, requirements,
-decision log and check findings; returns ≤ 5 suggestions; each is applied to a copy, invalid
-ones dropped and reported; valid ones become the options of one proposal. Workflow action
-`review(phase)` (UI only) runs it.
+**Description:** Implement pure, atomic full-file add/replace/delete application over a current
+file mapping. Validate every path through the workspace allowlist, verify absence or SHA-256,
+reject duplicate/conflicting operations, and produce deterministic before/after preview plus
+changed-file impact without writing.
 
 **Acceptance criteria:**
-- [x] AC 9: ≤ 5 options; an invalid suggestion is dropped and named in the summary
-- [x] AC 7: two suggestions accepted one after another both land; one that no longer applies is refused with a reason
-- [x] A review without suggestions creates no proposal
 
-**Verification:** `uv run pytest tests/phases/refinement/test_agent_review.py -q`
+- [ ] Add, replace and delete each have positive, no-op and conflict tests
+- [ ] One invalid edit makes the complete edit set fail without partial output
+- [ ] Expected hashes are checked against exact current bytes; conflicts name the path
+- [ ] Traversal, absolute, backslash, `.git`, tests/deploy/design and unsupported root paths are rejected
+- [ ] Preview order is deterministic and includes empty before/after for adds/deletes
+- [ ] Applying an edit list never mutates the caller's mapping
 
-**Dependencies:** Task 7 · **Files:** `src/aise/phases/refinement/agent.py`,
-`src/aise/prompts/refinement/review.md`, `src/aise/workflow/workflow.py`,
-`tests/phases/refinement/test_agent_review.py` · **Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_edits.py -q`
+
+**Dependencies:** Task 2
+
+**Files:** `src/aise/phases/codegen/edits.py`,
+`tests/phases/codegen/test_edits.py` · **Scope:** M
 
 ---
 
-## Checkpoint B: after Tasks 7–8
-- [x] AC 4, 5, 6, 7, 9 covered (ScriptedLLM)
-- [ ] Review with human before proceeding
+## Task 9: Planner and component-writer pipeline
 
----
-
-## Task 9: Proposal panel and review button
-
-**Description:** Web: `agents.py` uses `RefiningDesignAgent`. Proposal panel in the Diagrams
-tab (and the rail shows "proposal pending"): summary, per option explanation, impact and one
-MergeView per changed view (before = current rendering, after = rendering with the edits);
-*Accept* / *Discard* buttons; *Review design* button. Routes: `POST
-/p/{slug}/phases/{phase}/proposal/accept/{option}`, `…/proposal/discard`,
-`…/phases/{phase}/self-review` (`GET …/review` is already "Review changes"); before/after texts
-for the MergeView at `…/proposal/{option}/{before|after}/{path}`.
+**Description:** Implement the first half of `CodeAgent.draft`: load and validate approved
+requirements/design, refuse dirty/pre-existing source, call the planner with one semantic retry,
+then call one writer per internal component in dependency order. Writers receive only their
+design slice, requirements/use cases and public dependency contracts. Render metadata and return
+the complete in-memory draft without saving yet.
 
 **Acceptance criteria:**
-- [x] HTTP story: request change (chat) → proposal panel with diffs → accept → views changed, proposal gone
-- [x] Discard leaves every file unchanged; approve button disabled while a proposal is pending
-- [x] All proposal text is escaped
 
-**Verification:** `uv run pytest tests/web -q`
+- [ ] Design errors, cycles, missing runtime data and existing non-placeholder source fail before any save
+- [ ] Planner receives approved requirements/design/decisions but never the initial project description
+- [ ] One invalid plan gets exactly one corrective planner call; a second invalid plan fails
+- [ ] Writers run once per internal unit in dependency order; external components get no writer call
+- [ ] Consumer prompts include dependency public contracts and omit dependency internals/unrelated components
+- [ ] Generated paths/content are model-validated and metadata is rendered deterministically
+- [ ] The task writes no workspace artefact
 
-**Dependencies:** Task 8 · **Files:** `src/aise/web/{agents.py,routes/phases.py,routes/files.py}`,
-`src/aise/web/templates/partials/{proposal,diagrams,rail}.html`,
-`tests/web/test_refinement_story.py` · **Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_agent_draft.py -q -k 'plan or writer'`
+
+**Dependencies:** Tasks 3, 4 and 7
+
+**Files:** `src/aise/phases/codegen/agent.py`,
+`src/aise/prompts/codegen/plan.md`, `src/aise/prompts/codegen/write.md`,
+`tests/phases/codegen/test_agent_draft.py` · **Scope:** M
 
 ---
 
-## Task 10: Click-to-comment on diagram elements
+## Checkpoint C: behaviour, edits and in-memory generation
 
-**Description:** The Diagrams tab embeds the element index as JSON; `app.js` attaches click
-listeners to rendered SVG nodes whose ids contain a known identifier and opens a comment box
-with the address and two buttons: *Ask* (`discuss`) and *Request change* (`revise` with
-`[focus: …]`). No Mermaid `click` directives. Browser checklist items added.
+- [ ] AC 6 and 8 plus pure conflict/security parts of AC 12 and 16 are covered
+- [ ] Agent prompt assertions prove approved-input and least-context boundaries
+- [ ] `uv run pytest tests/phases/codegen tests/store/test_trace_code.py -q`
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human review of prompts, generation order and call budgets
+
+---
+
+## Task 10: Reviewer, one repair pass and atomic initial draft
+
+**Description:** Complete initial generation: build `CodeModel`, run all deterministic checks,
+ask one reviewer per component for semantic findings, deduplicate them, call the editor exactly
+once for each unit with errors, rebuild/recheck globally, and either abort or save every artefact
+in one commit. Warning-only results are recorded in the summary and README.
 
 **Acceptance criteria:**
-- [x] AC 10: the tab contains the index for every view; the comment routes accept only valid element addresses
-- [x] *Request change* with a focus creates a proposal; *Ask* answers in the chat without a commit
-- [ ] Browser checklist: clicking `Task` in the class diagram opens the box with `class:Task`
 
-**Verification:** `uv run pytest tests/web -q` + browser checklist
+- [ ] Reviewer receives component source, global plan and check summary, and returns findings only
+- [ ] Deterministic/reviewer errors cause exactly one editor call for each affected unit
+- [ ] Repaired output is fully reparsed and globally rechecked; no local-only shortcut exists
+- [ ] Remaining errors return a readable failure and leave HEAD/artifacts unchanged
+- [ ] Clean/warning-only output saves `src/**`, `pyproject.toml` and `README.md` in exactly one commit
+- [ ] Warnings appear in both phase summary and rendered README
+- [ ] Successful workflow draft ends with `Phase.CODE` in review, never approved
 
-**Dependencies:** Task 8 (Task 5 for the index) · **Files:** `src/aise/web/static/app.js`,
-`src/aise/web/templates/partials/{diagrams,comment}.html`, `src/aise/web/routes/chat.py`,
-`tests/web/test_comment.py`, `docs/web-checklist.md` · **Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_agent_draft.py -q`
+
+**Dependencies:** Task 9
+
+**Files:** `src/aise/phases/codegen/agent.py`,
+`src/aise/prompts/codegen/review.md`, `src/aise/prompts/codegen/edit.md`,
+`tests/phases/codegen/test_agent_draft.py` · **Scope:** M
 
 ---
 
-## Task 11: Live eval
+## Task 11: Revision proposals, safe accept and code discussion
 
-**Description:** The three showcase designs are fixtures (`tests/phases/refinement/eval/designs/*.json`);
-a missing one is recorded once by a P2 draft on the P2 eval requirements, then one change request each: todo "rename Task to TodoItem and add a priority",
-library "members can reserve a book that is currently lent", chat "show who has read a
-message". Report edits, changed views, findings, calls, time →
-`docs/eval/refinement-<date>-<model>.md`. Ask before running (free-tier quota).
+**Description:** Implement `revise`, `preview`, `accept` and `discuss`. A revision request is
+classified against the approved design; valid code-level changes become one hash-guarded proposal
+with current design fingerprint, impact, warnings and text previews. Accept reloads current files
+and design, applies atomically, reruns every check and commits once. Discussion is read-only.
 
 **Acceptance criteria:**
-- [x] AC 11: each change gives an applicable proposal without error findings (or documented failures)
-  (3/3 with openai/gpt-6.1-sol, 2026-11-05, 1 P3 call each; `docs/eval/refinement-2026-11-05-*`)
-- [x] Report written before asserting; `AISE_EVAL_CASES` filter works
-- [x] Coverage of `src/aise/phases/refinement/` ≥ 90 % in the default run (98 %)
 
-**Verification:** `uv run pytest -m live tests/phases/refinement/test_eval.py -q`
+- [ ] `revise` creates a proposal and changes neither artefacts nor HEAD
+- [ ] A design-contradicting request creates no proposal and names the earliest requirement/design element to change
+- [ ] Proposal payload contains validated edits, expected hashes, design fingerprint, impact and findings
+- [ ] Preview lists every added/replaced/deleted source/resource/TOML/README file
+- [ ] Accept refuses changed source, changed design, unsafe paths or new error findings and preserves current files
+- [ ] Valid accept commits all edits once; discard changes nothing through the existing workflow
+- [ ] `discuss` uses requirements, decisions, code model and traces and leaves HEAD unchanged
 
-**Dependencies:** Tasks 7–8 · **Files:** `tests/phases/refinement/eval/`,
-`tests/phases/refinement/test_eval.py`, `docs/eval/` · **Scope:** M
+**Verification:** `uv run pytest tests/phases/codegen/test_agent_revise.py -q`
+
+**Dependencies:** Tasks 8 and 10
+
+**Files:** `src/aise/phases/codegen/agent.py`,
+`src/aise/prompts/codegen/edit.md`, `src/aise/prompts/codegen/discuss.md`,
+`tests/phases/codegen/test_agent_revise.py` · **Scope:** M
 
 ---
 
-## Checkpoint C: module complete
-- [x] All 11 acceptance criteria covered
-- [x] Coverage `src/aise/phases/refinement/` ≥ 90 % (98 %)
-- [ ] CAPABILITY-MAP updated; `codegen` spec written
-- [ ] Human review
+## Task 12: Workflow, trace and web integration
+
+**Description:** Register `CodeAgent` as the real code phase and prove the complete developer
+story with real workspace/git/workflow/adapter/trace/web layers. Generalise proposal presentation
+only where needed so arbitrary text files use the existing preview protocol. Preserve escaping,
+developer-only accept/discard/approve gates and stand-ins for P5/P6.
+
+**Acceptance criteria:**
+
+- [ ] Approved requirements/design can start code; generated code enters review and can be approved only by the developer
+- [ ] A later design change marks approved code stale; a valid P4 proposal can realign it
+- [ ] Code tab shows generated files and trace navigation works requirement → use case/class → code
+- [ ] Web revision shows explanation, impact, warnings and every before/after file
+- [ ] Accept/discard routes enforce pending proposal and developer gates; orchestrator has no acceptance tool
+- [ ] Model HTML is escaped; malicious paths/content/dependency strings cannot escape or execute in the aise UI
+- [ ] Real-browser checklist covers draft inspection, trace navigation, proposal accept and discard
+
+**Verification:**
+`uv run pytest tests/phases/codegen/test_integration.py tests/web/test_codegen_story.py -q`
+plus the P4 section of `docs/web-checklist.md`
+
+**Dependencies:** Tasks 1, 10 and 11
+
+**Files:** `src/aise/web/agents.py`, `src/aise/web/templates/partials/proposal.html`,
+`tests/phases/codegen/test_integration.py`, `tests/web/test_codegen_story.py`,
+`docs/web-checklist.md` · **Scope:** M
+
+---
+
+## Checkpoint D: complete local P4 story
+
+- [ ] AC 1, 2 and 10–16 pass with ScriptedLLM and real integration layers
+- [ ] Browser checklist completed with evidence/notes
+- [ ] `uv run pytest tests/phases/codegen tests/web/test_codegen_story.py -q`
+- [ ] `uv run pytest -q`
+- [ ] `uv run ruff check . && uv run ruff format --check . && uv run mypy src`
+- [ ] Human review of the complete draft/revise/discuss/approve flow
+
+---
+
+## Task 13: Live evaluation, coverage and final evidence
+
+**Description:** Reuse stored approved designs for `todo-cli`, `library-web` and `group-chat`.
+Run the real planner/writer/reviewer/repair flow without executing generated code. Write each
+case's report before asserting so failures remain evidence. Record files, dependencies, alignment
+coverage, traces, findings, calls, tokens and duration; support per-case recovery through
+`AISE_EVAL_CASES`.
+
+**Acceptance criteria:**
+
+- [ ] All three cases use stored approved P2 inputs and spend no design-generation calls
+- [ ] Reports are written before assertions and retain partial/error results
+- [ ] Case filter selects one or several named cases and rejects unknown names clearly
+- [ ] Each success has no error finding, no placeholder and complete class/use-case/requirement traces
+- [ ] Any failure is reported honestly with stage, findings and call/token/duration evidence
+- [ ] Default coverage of `src/aise/phases/codegen/` is at least 90%
+- [ ] Project-wide pytest, Ruff checks/format and strict mypy pass
+- [ ] CAPABILITY-MAP is changed from planned to done only after all evidence is green/reviewed
+
+**Verification:**
+
+- `uv run pytest -m live tests/phases/codegen/test_eval.py -q`
+- `uv run pytest --cov=src/aise/phases/codegen --cov-report=term-missing -q`
+- `uv run pytest -q`
+- `uv run ruff check .`
+- `uv run ruff format --check .`
+- `uv run mypy src`
+
+**Dependencies:** Task 12
+
+**Files:** `tests/phases/codegen/eval/__init__.py`,
+`tests/phases/codegen/eval/cases.py`, `tests/phases/codegen/test_eval.py`,
+`docs/eval/` · **Scope:** M
+
+---
+
+## Checkpoint E: module complete
+
+- [ ] All 18 acceptance criteria in `SPEC-codegen.md` are covered
+- [ ] P4 module coverage is at least 90%
+- [ ] Three showcase reports and browser evidence exist
+- [ ] Full project quality gates are green without suppressions, skipped tests or weakened checks
+- [ ] CAPABILITY-MAP and task status reflect evidence, not intent
+- [ ] Human review complete
+
+---
+
+## Carried-over project checks (tracked, not silently closed by P4)
+
+- [ ] P3 click-to-comment browser item and design-refinement human review
+- [ ] Previously quota-blocked P1 eval cases
+- [ ] Human review of archived P0–P3 modules
+- [ ] General browser checklist and final UI polish
+- [ ] Decision on untracked `showcases/todo-demo/`
+- [ ] Optional provider-resilience experiment only if still needed
