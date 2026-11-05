@@ -1,4 +1,3 @@
-import hashlib
 from pathlib import Path
 
 import pytest
@@ -22,7 +21,7 @@ from aise.phases.codegen.agent import (
     GeneratedUnit,
     RepairedCode,
 )
-from aise.phases.codegen.models import GeneratedFile, ReplaceFile
+from aise.phases.codegen.models import GeneratedFile
 from aise.phases.design.model import DESIGN_FILE, Component, Decision, DesignModel, model_text
 from aise.phases.design.render import render as render_design
 from aise.store import ArtifactKind, Author, FileChange, Workspace
@@ -405,10 +404,9 @@ async def test_remaining_error_after_one_repair_preserves_head_and_all_artifacts
     domain.content = broken_domain
     repair = CodeEdits(
         edits=[
-            ReplaceFile(
+            GeneratedFile(
                 path="src/todo/domain.py",
                 content=still_broken,
-                expected_sha256=hashlib.sha256(broken_domain.encode()).hexdigest(),
             )
         ]
     )
@@ -558,10 +556,9 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     domain.content = broken_domain
     repair = CodeEdits(
         edits=[
-            ReplaceFile(
+            GeneratedFile(
                 path="src/todo/domain.py",
                 content=sources["src/todo/domain.py"],
-                expected_sha256=hashlib.sha256(broken_domain.encode()).hexdigest(),
             )
         ]
     )
@@ -587,6 +584,8 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert "Repair component: Storage" in prompt(llm, 5)
     assert "placeholder" in prompt(llm, 5)
     assert "Return at least one replacement" in prompt(llm, 5)
+    assert "The platform binds the current file hash" in prompt(llm, 5)
+    assert '"expected_sha256"' not in prompt(llm, 5)
     assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
     assert "self._repository = repository" not in prompt(llm, 5)
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]
@@ -613,10 +612,9 @@ async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
     repairs = [
         CodeEdits(
             edits=[
-                ReplaceFile(
+                GeneratedFile(
                     path=path,
                     content=sources[path] + "\n",
-                    expected_sha256=hashlib.sha256(sources[path].encode()).hexdigest(),
                 )
             ]
         )

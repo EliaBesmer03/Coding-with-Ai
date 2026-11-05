@@ -68,7 +68,7 @@ class CodeReview(BaseModel):
 class CodeEdits(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    edits: list[FileEdit] = Field(min_length=1)
+    edits: list[GeneratedFile] = Field(min_length=1)
 
 
 @dataclass(frozen=True)
@@ -387,9 +387,17 @@ class CodeAgent:
             response = await ctx.runner.run_structured(
                 EDITOR, task, CodeEdits, project_name=ctx.workspace.info.name
             )
-            _validate_repair(unit, response)
+            _validate_repair(unit, response, files)
+            replacements: list[FileEdit] = [
+                ReplaceFile(
+                    path=edit.path,
+                    content=edit.content,
+                    expected_sha256=_sha256(files[edit.path]),
+                )
+                for edit in response.edits
+            ]
             try:
-                applied = apply_edits(files, response.edits)
+                applied = apply_edits(files, replacements)
             except EditConflictError as exc:
                 raise GateError(f"repair for {unit.component} conflicts: {exc}") from exc
             if not applied.changed_paths:
@@ -809,16 +817,15 @@ def _validate_review(unit: GenerationUnit, review: CodeReview) -> None:
         )
 
 
-def _validate_repair(unit: GenerationUnit, response: CodeEdits) -> None:
+def _validate_repair(unit: GenerationUnit, response: CodeEdits, files: dict[str, str]) -> None:
     allowed = {file.path for file in unit.files}
     invalid = sorted({item.path for item in response.edits if item.path not in allowed})
     if invalid:
         raise GateError(f"editor for {unit.component} returned edits for other paths: {invalid}")
-    non_replacements = [item.path for item in response.edits if not isinstance(item, ReplaceFile)]
-    if non_replacements:
+    missing = sorted({item.path for item in response.edits if item.path not in files})
+    if missing:
         raise GateError(
-            f"editor for {unit.component} must replace existing generated files: "
-            f"{sorted(non_replacements)}"
+            f"editor for {unit.component} cannot replace missing generated files: {missing}"
         )
 
 

@@ -14,6 +14,7 @@ from aise.phases.codegen import (
     DeleteFile,
     Dependency,
     DesignRevisionRequired,
+    GeneratedFile,
     ReplaceFile,
     RevisionDecision,
     load_plan,
@@ -345,10 +346,9 @@ async def test_revision_errors_receive_one_targeted_repair_before_proposal(
     )
     repair = CodeEdits(
         edits=[
-            ReplaceFile(
+            GeneratedFile(
                 path="src/todo/service.py",
                 content=repaired,
-                expected_sha256=digest(broken),
             )
         ]
     )
