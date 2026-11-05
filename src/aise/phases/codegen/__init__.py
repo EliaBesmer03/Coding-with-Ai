@@ -14,6 +14,7 @@ from aise.phases.codegen.models import (
     ReplaceFile,
     RuntimeSpec,
 )
+from aise.phases.codegen.planning import check_plan
 
 __all__ = [
     "AddFile",
@@ -28,4 +29,5 @@ __all__ = [
     "PlannedFile",
     "ReplaceFile",
     "RuntimeSpec",
+    "check_plan",
 ]

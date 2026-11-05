@@ -1,0 +1,229 @@
+import pytest
+
+from aise.adapters.python import PythonAdapter
+from aise.phases.codegen import Dependency, PlannedFile
+from aise.phases.codegen.planning import check_plan, code_contract, ordered_units
+from aise.phases.design.model import Component, DesignClass
+
+from .conftest import REQUIREMENTS, todo_model, todo_plan
+
+
+def test_clean_todo_plan_has_no_findings() -> None:
+    assert check_plan(todo_plan(), todo_model(), REQUIREMENTS) == []
+
+
+def test_units_are_ordered_provider_before_consumer() -> None:
+    plan = todo_plan()
+    plan.units.reverse()
+
+    assert [finding.rule for finding in check_plan(plan, todo_model(), REQUIREMENTS)] == [
+        "generation-order"
+    ]
+    assert [unit.component for unit in ordered_units(plan)] == ["Storage", "TodoCli"]
+
+
+@pytest.mark.parametrize(
+    ("path", "rule"),
+    [
+        ("README.md", "path-outside-package"),
+        ("src/other/domain.py", "path-outside-package"),
+    ],
+)
+def test_files_must_stay_inside_the_planned_package(path: str, rule: str) -> None:
+    plan = todo_plan()
+    plan.units[0].files[1].path = path
+
+    found = check_plan(plan, todo_model(), REQUIREMENTS)
+
+    assert any(item.rule == rule and item.path == path for item in found)
+
+
+def test_duplicate_paths_are_reported_once_per_path() -> None:
+    plan = todo_plan()
+    plan.units[1].files.append(plan.units[0].files[1].model_copy())
+
+    found = [
+        item
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule == "duplicate-path"
+    ]
+
+    assert [(item.path, item.severity) for item in found] == [("src/todo/domain.py", "error")]
+
+
+def test_duplicate_component_units_are_reported_after_internal_mutation() -> None:
+    plan = todo_plan()
+    plan.units.append(plan.units[0].model_copy(deep=True))
+
+    found = [
+        item
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule == "duplicate-component"
+    ]
+
+    assert [(item.element, item.severity) for item in found] == [("component:Storage", "error")]
+
+
+def test_unknown_and_mismatched_references_are_focused() -> None:
+    plan = todo_plan()
+    file = plan.units[1].files[0]
+    file.component = "Storage"
+    file.design_elements = ["class:Ghost"]
+    file.requirements = ["REQ-99"]
+    file.use_cases = ["UC-99"]
+
+    found = check_plan(plan, todo_model(), REQUIREMENTS)
+
+    assert {(item.rule, item.design_ref) for item in found} >= {
+        ("file-component", "component:Storage"),
+        ("unknown-design-ref", "class:Ghost"),
+        ("unknown-requirement", "REQ-99"),
+        ("unknown-use-case", "UC-99"),
+    }
+
+
+def test_every_internal_class_is_assigned_to_one_python_file() -> None:
+    plan = todo_plan()
+    plan.units[0].files[1].design_elements = []
+    plan.units[1].files[1].design_elements = ["class:TaskRepository"]
+
+    found = [
+        item
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule == "class-coverage"
+    ]
+
+    assert [(item.design_ref, item.message) for item in found] == [
+        ("class:Task", "class:Task must be assigned to exactly one planned Python file (found 0)"),
+        (
+            "class:TaskRepository",
+            "class:TaskRepository must be assigned to exactly one planned Python file (found 2)",
+        ),
+    ]
+
+
+def test_class_assignment_must_match_approved_component() -> None:
+    plan = todo_plan()
+    storage_file = plan.units[0].files[1]
+    service_file = plan.units[1].files[0]
+    storage_file.design_elements, service_file.design_elements = (
+        service_file.design_elements,
+        storage_file.design_elements,
+    )
+
+    found = [
+        item
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule == "class-component"
+    ]
+
+    assert {(item.design_ref, item.element) for item in found} == {
+        ("class:Task", "component:TodoCli"),
+        ("class:TaskService", "component:Storage"),
+    }
+
+
+def test_component_dependencies_must_match_the_design() -> None:
+    plan = todo_plan()
+    plan.units[1].depends_on = []
+
+    found = [
+        item
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule == "component-dependencies"
+    ]
+
+    assert len(found) == 1
+    assert found[0].element == "component:TodoCli"
+    assert "missing Storage" in found[0].message
+
+
+def test_component_cycle_names_the_complete_cycle() -> None:
+    design = todo_model()
+    design.components[1].depends_on = ["TodoCli"]
+
+    found = [
+        item
+        for item in check_plan(todo_plan(), design, REQUIREMENTS)
+        if item.rule == "component-cycle"
+    ]
+
+    assert len(found) == 1
+    assert "Storage -> TodoCli -> Storage" in found[0].message
+
+
+def test_package_initialisers_and_runtime_module_are_required() -> None:
+    plan = todo_plan()
+    plan.units[0].files = [
+        file for file in plan.units[0].files if not file.path.endswith("__init__.py")
+    ]
+    plan.units[1].files = [file for file in plan.units[1].files if file.path != "src/todo/cli.py"]
+
+    found = check_plan(plan, todo_model(), REQUIREMENTS)
+
+    assert {item.rule for item in found} >= {"missing-package-init", "invalid-entrypoint"}
+
+
+def test_dependency_needs_a_known_design_justification() -> None:
+    plan = todo_plan()
+    plan.dependencies = [Dependency(requirement="fastapi", reason="web", design_refs=[])]
+
+    found = [
+        item
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule == "dependency-justification"
+    ]
+
+    assert len(found) == 1
+    assert "known component or decision" in found[0].message
+
+
+def test_external_components_and_classes_are_not_generated_locally() -> None:
+    design = todo_model()
+    design.classes.append(DesignClass(name="EmailApi", stereotype="external"))
+    design.components.append(
+        Component(name="Mailer", kind="external", classes=["EmailApi"], technology="HTTP")
+    )
+    plan = todo_plan()
+    plan.units.append(
+        plan.units[0].model_copy(
+            update={
+                "component": "Mailer",
+                "files": [
+                    PlannedFile(
+                        path="src/todo/mailer.py",
+                        component="Mailer",
+                        purpose="Generated external service",
+                        kind="python",
+                        design_elements=["class:EmailApi"],
+                    )
+                ],
+            },
+            deep=True,
+        )
+    )
+
+    found = check_plan(plan, design, REQUIREMENTS)
+
+    assert {item.rule for item in found} >= {"external-component-source", "external-class-source"}
+
+
+def test_code_contract_exposes_only_the_selected_component_public_surface() -> None:
+    plan = todo_plan()
+    repository_source = "\n".join(
+        ["class TaskRepository:", "    pass", "", "def _internal() -> None:", "    pass", ""]
+    )
+    model = PythonAdapter().code_model(
+        {
+            "src/todo/domain.py": "class Task:\n    pass\n\ndef helper() -> None:\n    pass\n",
+            "src/todo/repository.py": repository_source,
+            "src/todo/service.py": "class TaskService:\n    pass\n",
+        }
+    )
+
+    contract = code_contract(plan.units[0], model)
+
+    assert contract.component == "Storage"
+    assert contract.modules == ["todo.domain", "todo.repository"]
+    assert contract.classes == ["todo.domain.Task", "todo.repository.TaskRepository"]
+    assert contract.public_functions == ["todo.domain.helper"]
