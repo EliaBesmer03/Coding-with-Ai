@@ -586,6 +586,7 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert "Return at least one replacement" in prompt(llm, 5)
     assert "The platform binds the current file hash" in prompt(llm, 5)
     assert '"expected_sha256"' not in prompt(llm, 5)
+    assert "Never invent operation: or dependency: trace addresses" in prompt(llm, 5)
     assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
     assert "self._repository = repository" not in prompt(llm, 5)
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]

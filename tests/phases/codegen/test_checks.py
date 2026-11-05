@@ -10,6 +10,7 @@ from aise.phases.design.model import (
     DesignClass,
     DesignModel,
     Operation,
+    Parameter,
     Relation,
 )
 
@@ -37,6 +38,36 @@ def rules(found: list[CodeFinding]) -> set[str]:
 
 def test_quality_clean_shared_fixture_has_no_findings() -> None:
     assert findings() == []
+
+
+def test_alignment_preserves_dunder_operation_names() -> None:
+    design = todo_model()
+    task = next(item for item in design.classes if item.name == "Task")
+    task.operations.append(
+        Operation(
+            name="__init__",
+            parameters=[
+                Parameter(name="id", type="int"),
+                Parameter(name="title", type="str"),
+                Parameter(name="done", type="bool"),
+            ],
+        )
+    )
+    sources = clean_files()
+    sources["src/todo/domain.py"] = sources["src/todo/domain.py"].replace(
+        "    # @trace -> UC-2, REQ-2\n",
+        "    def __init__(self, id: int, title: str, done: bool) -> None:\n"
+        "        self.id = id\n"
+        "        self.title = title\n"
+        "        self.__done = done\n\n"
+        "    # @trace -> UC-2, REQ-2\n",
+    )
+
+    found = findings(sources, design=design)
+
+    assert not any(
+        item.rule == "operation-missing" and item.element == "Task.__init__" for item in found
+    )
 
 
 def test_inventory_reports_parse_missing_and_unplanned_source_stably() -> None:
