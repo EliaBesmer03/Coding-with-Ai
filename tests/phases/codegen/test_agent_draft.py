@@ -5,8 +5,8 @@ from pydantic import BaseModel
 
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentRunner, Completion, Message, ScriptedLLM
-from aise.phases.codegen import CodeAgent, CodePlan, render_pyproject, render_readme
-from aise.phases.codegen.agent import GeneratedUnit
+from aise.phases.codegen import CodeAgent, CodeFinding, CodePlan, render_pyproject, render_readme
+from aise.phases.codegen.agent import CodeReview, GeneratedUnit
 from aise.phases.codegen.models import GeneratedFile
 from aise.phases.design.model import DESIGN_FILE, Component, Decision, DesignModel, model_text
 from aise.phases.design.render import render as render_design
@@ -281,3 +281,42 @@ async def test_writer_pipeline_keeps_the_complete_draft_in_memory(tmp_path: Path
     assert outcome.commit is None
     assert ctx.workspace.history()[0].sha == before
     assert ctx.workspace.uncommitted_changes() == []
+
+
+@pytest.mark.asyncio
+async def test_reviewer_runs_once_per_component_with_scoped_source_and_deduplicates_findings(
+    tmp_path: Path,
+) -> None:
+    warning = CodeFinding(
+        rule="semantic-boundary",
+        severity="warning",
+        message="Validate repository failures explicitly",
+        path="src/todo/repository.py",
+        element="TaskRepository",
+    )
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(storage_output()),
+            says(cli_output()),
+            says(CodeReview(findings=[warning, warning])),
+            says(CodeReview()),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    agent = CodeAgent()
+
+    assessment = await agent._review(ctx, await agent._generate(ctx))
+
+    assert len(llm.calls) == 5
+    storage_prompt = prompt(llm, 3)
+    cli_prompt = prompt(llm, 4)
+    assert llm.calls[3].role.value == llm.calls[4].role.value == "reasoning"
+    assert '"project_name": "todo"' in storage_prompt
+    assert "Deterministic check summary" in storage_prompt
+    assert "STORAGE_PRIVATE" in storage_prompt
+    assert "class TaskService" not in storage_prompt
+    assert "class TaskService" in cli_prompt
+    assert "STORAGE_PRIVATE" not in cli_prompt
+    semantic = [item for item in assessment.findings if item.rule == "semantic-boundary"]
+    assert semantic == [warning]
