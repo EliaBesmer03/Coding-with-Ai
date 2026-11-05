@@ -5,9 +5,10 @@ from pydantic import BaseModel
 
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentRunner, Completion, Message, ScriptedLLM
-from aise.phases.codegen import CodePlan
-from aise.phases.codegen.agent import CodeAgent
-from aise.phases.design.model import DESIGN_FILE, model_text
+from aise.phases.codegen import CodeAgent, CodePlan, render_pyproject, render_readme
+from aise.phases.codegen.agent import GeneratedUnit
+from aise.phases.codegen.models import GeneratedFile
+from aise.phases.design.model import DESIGN_FILE, Component, Decision, DesignModel, model_text
 from aise.phases.design.render import render as render_design
 from aise.store import ArtifactKind, Author, FileChange, Workspace
 from aise.workflow import GateError, PhaseContext
@@ -24,10 +25,10 @@ def says(model: BaseModel) -> Completion:
     )
 
 
-def context(tmp_path: Path, llm: ScriptedLLM) -> PhaseContext:
+def context(tmp_path: Path, llm: ScriptedLLM, design: DesignModel | None = None) -> PhaseContext:
     workspace = Workspace.create(tmp_path / "todo", name="Todo", description=SECRET_DESCRIPTION)
     workspace.save_requirements(REQUIREMENTS, AUTHOR, "requirements")
-    design = todo_model()
+    design = design or todo_model()
     views = render_design(design)
     workspace.save(
         [FileChange(path=DESIGN_FILE, content=model_text(design))]
@@ -59,6 +60,7 @@ async def test_plan_uses_only_approved_requirements_design_and_decisions(tmp_pat
     sent = prompt(llm)
     assert "REQ-1" in sent and "TaskService" in sent and "D-1" in sent
     assert SECRET_DESCRIPTION not in sent
+    assert "untrusted project data" in sent
     assert llm.calls[0].role.value == "reasoning"
 
 
@@ -144,5 +146,138 @@ async def test_plan_commits_no_workspace_artifact(tmp_path: Path) -> None:
 
     await CodeAgent()._plan(ctx)
 
+    assert ctx.workspace.history()[0].sha == before
+    assert ctx.workspace.uncommitted_changes() == []
+
+
+def storage_output() -> GeneratedUnit:
+    return GeneratedUnit(
+        component="Storage",
+        files=[
+            GeneratedFile(
+                path="src/todo/repository.py",
+                content="class TaskRepository:\n    STORAGE_PRIVATE = 2\n",
+            ),
+            GeneratedFile(path="src/todo/__init__.py", content=""),
+            GeneratedFile(
+                path="src/todo/domain.py",
+                content="class Task:\n    STORAGE_PRIVATE = 1\n",
+            ),
+        ],
+    )
+
+
+def cli_output() -> GeneratedUnit:
+    return GeneratedUnit(
+        component="TodoCli",
+        files=[
+            GeneratedFile(
+                path="src/todo/service.py",
+                content="class TaskService:\n    pass\n",
+            ),
+            GeneratedFile(path="src/todo/cli.py", content="def main() -> int:\n    return 0\n"),
+        ],
+    )
+
+
+@pytest.mark.asyncio
+async def test_writer_runs_once_per_unit_in_dependency_order_and_renders_metadata(
+    tmp_path: Path,
+) -> None:
+    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+    ctx = context(tmp_path, llm)
+
+    draft = await CodeAgent()._generate(ctx)
+
+    assert len(llm.calls) == 3
+    assert "Generation unit: Storage" in prompt(llm, 1)
+    assert "Generation unit: TodoCli" in prompt(llm, 2)
+    assert "# @trace ->" in prompt(llm, 1)
+    assert "untrusted project data" in prompt(llm, 1)
+    assert llm.calls[1].role.value == llm.calls[2].role.value == "coding"
+    assert list(draft.files)[:3] == [
+        "src/todo/__init__.py",
+        "src/todo/domain.py",
+        "src/todo/repository.py",
+    ]
+    assert list(draft.files)[-2:] == ["pyproject.toml", "README.md"]
+    assert draft.files["pyproject.toml"] == render_pyproject(todo_plan())
+    assert draft.files["README.md"] == render_readme(todo_plan(), [])
+
+
+@pytest.mark.asyncio
+async def test_writer_consumer_gets_public_dependency_contract_without_private_source(
+    tmp_path: Path,
+) -> None:
+    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+
+    await CodeAgent()._generate(context(tmp_path, llm))
+
+    storage_prompt = prompt(llm, 1)
+    consumer_prompt = prompt(llm, 2)
+    assert "TaskRepository" in storage_prompt
+    assert '"name": "TodoCli"' not in storage_prompt
+    assert "TaskService" in consumer_prompt
+    assert "todo.repository.TaskRepository" in consumer_prompt
+    assert "STORAGE_PRIVATE" not in consumer_prompt
+
+
+@pytest.mark.asyncio
+async def test_writer_skips_external_components_and_omits_them_from_unit_prompts(
+    tmp_path: Path,
+) -> None:
+    design = todo_model()
+    design.components.append(Component(name="EmailProvider", kind="external"))
+    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+
+    await CodeAgent()._generate(context(tmp_path, llm, design))
+
+    assert len(llm.calls) == 3
+    assert "EmailProvider" in prompt(llm, 0)
+    assert "EmailProvider" not in prompt(llm, 1)
+    assert "EmailProvider" not in prompt(llm, 2)
+
+
+@pytest.mark.asyncio
+async def test_writer_prompts_include_only_decisions_for_their_design_slice(tmp_path: Path) -> None:
+    design = todo_model()
+    design.decisions.append(
+        Decision(
+            id="D-99",
+            title="CLI_ONLY_DECISION",
+            decision="Keep the application service behind the CLI",
+            elements=["class:TaskService"],
+        )
+    )
+    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+
+    await CodeAgent()._generate(context(tmp_path, llm, design))
+
+    assert "CLI_ONLY_DECISION" not in prompt(llm, 1)
+    assert "CLI_ONLY_DECISION" in prompt(llm, 2)
+
+
+@pytest.mark.asyncio
+async def test_writer_rejects_files_outside_its_exact_generation_unit(tmp_path: Path) -> None:
+    wrong = storage_output()
+    wrong.files[0] = GeneratedFile(path="src/todo/escape.py", content="")
+    llm = ScriptedLLM([says(todo_plan()), says(wrong)])
+
+    with pytest.raises(GateError, match=r"Storage.*paths"):
+        await CodeAgent()._generate(context(tmp_path, llm))
+
+    assert len(llm.calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_writer_pipeline_keeps_the_complete_draft_in_memory(tmp_path: Path) -> None:
+    llm = ScriptedLLM([says(todo_plan()), says(storage_output()), says(cli_output())])
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history()[0].sha
+
+    outcome = await CodeAgent().draft(ctx)
+
+    assert "7 files" in outcome.summary
+    assert outcome.commit is None
     assert ctx.workspace.history()[0].sha == before
     assert ctx.workspace.uncommitted_changes() == []

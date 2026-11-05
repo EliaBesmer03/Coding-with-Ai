@@ -241,13 +241,13 @@ the complete in-memory draft without saving yet.
 
 **Acceptance criteria:**
 
-- [ ] Design errors, cycles, missing runtime data and existing non-placeholder source fail before any save
-- [ ] Planner receives approved requirements/design/decisions but never the initial project description
-- [ ] One invalid plan gets exactly one corrective planner call; a second invalid plan fails
-- [ ] Writers run once per internal unit in dependency order; external components get no writer call
-- [ ] Consumer prompts include dependency public contracts and omit dependency internals/unrelated components
-- [ ] Generated paths/content are model-validated and metadata is rendered deterministically
-- [ ] The task writes no workspace artefact
+- [x] Design errors, cycles, missing runtime data and existing non-placeholder source fail before any save
+- [x] Planner receives approved requirements/design/decisions but never the initial project description
+- [x] One invalid plan gets exactly one corrective planner call; a second invalid plan fails
+- [x] Writers run once per internal unit in dependency order; external components get no writer call
+- [x] Consumer prompts include dependency public contracts and omit dependency internals/unrelated components
+- [x] Generated paths/content are model-validated and metadata is rendered deterministically
+- [x] The task writes no workspace artefact
 
 **Verification:** `uv run pytest tests/phases/codegen/test_agent_draft.py -q -k 'plan or writer'`
 
@@ -261,10 +261,10 @@ the complete in-memory draft without saving yet.
 
 ## Checkpoint C: behaviour, edits and in-memory generation
 
-- [ ] AC 6 and 8 plus pure conflict/security parts of AC 12 and 16 are covered
-- [ ] Agent prompt assertions prove approved-input and least-context boundaries
-- [ ] `uv run pytest tests/phases/codegen tests/store/test_trace_code.py -q`
-- [ ] Ruff checks/format and strict mypy are green
+- [x] AC 6 and 8 plus pure conflict/security parts of AC 12 and 16 are covered
+- [x] Agent prompt assertions prove approved-input and least-context boundaries
+- [x] `uv run pytest tests/phases/codegen tests/store/test_trace_code.py -q`
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human review of prompts, generation order and call budgets
 
 ---

@@ -1,5 +1,6 @@
 """P4 code generation: public contracts shared with testing, deployment and maintenance."""
 
+from aise.phases.codegen.agent import CodeAgent
 from aise.phases.codegen.checks import check_code
 from aise.phases.codegen.edits import AppliedCode, EditConflictError, apply_edits
 from aise.phases.codegen.models import (
@@ -22,6 +23,7 @@ from aise.phases.codegen.render import load_runtime, render_pyproject, render_re
 __all__ = [
     "AddFile",
     "AppliedCode",
+    "CodeAgent",
     "CodeContract",
     "CodeFinding",
     "CodePlan",
