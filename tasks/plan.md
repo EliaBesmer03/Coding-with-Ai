@@ -135,7 +135,7 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 ### Phase 4: Agent completion and developer control
 
 - [x] Task 10: Reviewer, one repair pass and atomic initial draft
-- [ ] Task 11: Revision proposals, safe accept and code discussion
+- [x] Task 11: Revision proposals, safe accept and code discussion
 - [ ] Task 12: Workflow, trace and web integration
 
 ### Checkpoint D: after Tasks 10–12

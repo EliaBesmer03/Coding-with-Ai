@@ -306,13 +306,13 @@ commits once. Discussion is read-only; revisions never replan or infer the plan 
 
 **Acceptance criteria:**
 
-- [ ] `revise` creates a proposal and changes neither artefacts nor HEAD
-- [ ] A design-contradicting request creates no proposal and names the earliest requirement/design element to change
-- [ ] Proposal payload contains validated edits, expected hashes, design fingerprint, impact and findings
-- [ ] Preview lists every added/replaced/deleted source/resource/TOML/README file
-- [ ] Accept refuses changed source, changed design, unsafe paths or new error findings and preserves current files
-- [ ] Valid accept commits all edits once; discard changes nothing through the existing workflow
-- [ ] `discuss` uses requirements, decisions, code model and traces and leaves HEAD unchanged
+- [x] `revise` creates a proposal and changes neither artefacts nor HEAD
+- [x] A design-contradicting request creates no proposal and names the earliest requirement/design element to change
+- [x] Proposal payload contains validated edits, expected hashes, design fingerprint, impact and findings
+- [x] Preview lists every added/replaced/deleted source/resource/TOML/README file
+- [x] Accept refuses changed source, changed design, unsafe paths or new error findings and preserves current files
+- [x] Valid accept commits all edits once; discard changes nothing through the existing workflow
+- [x] `discuss` uses requirements, decisions, code model and traces and leaves HEAD unchanged
 
 **Verification:** `uv run pytest tests/phases/codegen/test_agent_revise.py -q`
 
