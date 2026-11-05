@@ -172,7 +172,7 @@ def test_reading_outside_the_allowlist_is_rejected(tmp_path: Path) -> None:
         ("tests/fixtures/data.json", ArtifactKind.TEST),
         ("deploy/Dockerfile", ArtifactKind.DEPLOYMENT),
         ("deploy/docker-compose.yml", ArtifactKind.DEPLOYMENT),
-        ("pyproject.toml", ArtifactKind.DEPLOYMENT),
+        ("pyproject.toml", ArtifactKind.CODE),
         ("src/pyproject.toml", ArtifactKind.CODE),
     ],
 )
@@ -197,3 +197,4 @@ def test_pyproject_toml_can_be_saved(tmp_path: Path) -> None:
     )
 
     assert commit.files == ["pyproject.toml"]
+    assert ws.kind_of("pyproject.toml") is ArtifactKind.CODE

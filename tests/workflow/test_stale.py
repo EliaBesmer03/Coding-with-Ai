@@ -106,6 +106,31 @@ async def test_hand_edit_of_code_is_adopted_and_marks_drift(
     assert {e.kind for e in events} >= {"commit", "stale"}
 
 
+async def test_hand_edit_of_pyproject_is_a_code_change(
+    tmp_path: Path, agents: dict[Phase, FakeAgent]
+) -> None:
+    workflow = make_workflow(tmp_path, agents)
+    await approve_up_to(workflow, Phase.DEPLOYMENT)
+    (workflow.workspace.root / "pyproject.toml").write_text(
+        '[project]\nname = "todo"\ndependencies = ["fastapi"]\n'
+    )
+
+    adoption = await workflow.sync_hand_edits()
+
+    phases = workflow.status().phases
+    assert adoption is not None and adoption.commit is not None
+    assert adoption.commit.files == ["pyproject.toml"]
+    assert phases[Phase.CODE].status is Status.APPROVED
+    for phase in (Phase.TESTS, Phase.DEPLOYMENT):
+        reason = phases[phase].stale_reason
+        assert phases[phase].status is Status.STALE
+        assert reason is not None
+        assert (reason.phase, reason.files) == (Phase.CODE, ["pyproject.toml"])
+    drift = phases[Phase.DESIGN].drift_suspected
+    assert drift is not None
+    assert (drift.phase, drift.files) == (Phase.CODE, ["pyproject.toml"])
+
+
 async def test_nothing_to_adopt_changes_nothing(
     tmp_path: Path, agents: dict[Phase, FakeAgent]
 ) -> None:
