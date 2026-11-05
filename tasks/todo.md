@@ -130,12 +130,12 @@ stable, deduplicated and sortable by path/rule/element.
 
 **Acceptance criteria:**
 
-- [ ] Parse issues, missing planned files and unplanned generated source files are errors
-- [ ] `pass`, ellipsis, TODO/FIXME and `NotImplementedError` block concrete implementations but allow approved abstract/interface bodies
-- [ ] Public methods/functions require parameter and return annotations
-- [ ] Wildcard imports, duplicate design-class definitions, `eval`, `exec`, dynamic source loading and `shell=True` are errors
-- [ ] Secret-looking literal values are errors while reading named environment variables is accepted
-- [ ] The clean shared fixture produces none of these findings
+- [x] Parse issues, missing planned files and unplanned generated source files are errors
+- [x] `pass`, ellipsis, TODO/FIXME and `NotImplementedError` block concrete implementations but allow approved abstract/interface bodies
+- [x] Public methods/functions require parameter and return annotations
+- [x] Wildcard imports, duplicate design-class definitions, `eval`, `exec`, dynamic source loading and `shell=True` are errors
+- [x] Secret-looking literal values are errors while reading named environment variables is accepted
+- [x] The clean shared fixture produces none of these findings
 
 **Verification:** `uv run pytest tests/phases/codegen/test_checks.py -q -k 'inventory or quality or safety'`
 
