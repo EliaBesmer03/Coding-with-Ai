@@ -215,12 +215,12 @@ changed-file impact without writing.
 
 **Acceptance criteria:**
 
-- [ ] Add, replace and delete each have positive, no-op and conflict tests
-- [ ] One invalid edit makes the complete edit set fail without partial output
-- [ ] Expected hashes are checked against exact current bytes; conflicts name the path
-- [ ] Traversal, absolute, backslash, `.git`, tests/deploy/design and unsupported root paths are rejected
-- [ ] Preview order is deterministic and includes empty before/after for adds/deletes
-- [ ] Applying an edit list never mutates the caller's mapping
+- [x] Add, replace and delete each have positive, no-op and conflict tests
+- [x] One invalid edit makes the complete edit set fail without partial output
+- [x] Expected hashes are checked against exact current bytes; conflicts name the path
+- [x] Traversal, absolute, backslash, `.git`, tests/deploy/design and unsupported root paths are rejected
+- [x] Preview order is deterministic and includes empty before/after for adds/deletes
+- [x] Applying an edit list never mutates the caller's mapping
 
 **Verification:** `uv run pytest tests/phases/codegen/test_edits.py -q`
 
