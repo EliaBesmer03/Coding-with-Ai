@@ -1,0 +1,108 @@
+from collections import Counter
+from pathlib import Path
+
+from aise.adapters.python import PythonAdapter
+from aise.core import AgentEvent
+from aise.phases.codegen import render_pyproject, render_readme
+from aise.phases.design import model_text, render
+from aise.phases.design.model import DESIGN_FILE
+from aise.store import ArtifactKind, Author, FileChange, Workspace
+from tests.phases.design.eval.cases import Case
+
+from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
+from .eval.cases import EvalCase
+from .eval.harness import EvalRecorder, inspect_result, run_case
+from .eval.reporting import EvalResult
+
+
+def test_eval_recorder_tracks_stage_models_calls_and_tokens() -> None:
+    result = EvalResult(case=_fixture_case())
+    models: Counter[str] = Counter()
+    recorder = EvalRecorder(result, models)
+
+    recorder(AgentEvent(run_id="1", agent="code-writer", kind="start"))
+    recorder(AgentEvent(run_id="1", agent="code-writer", kind="model_call"))
+    recorder(
+        AgentEvent(
+            run_id="1",
+            agent="code-writer",
+            kind="message",
+            payload={"model": "provider/model"},
+        )
+    )
+    recorder(
+        AgentEvent(
+            run_id="1",
+            agent="code-writer",
+            kind="finish",
+            payload={"prompt_tokens": 120, "completion_tokens": 30},
+        )
+    )
+    recorder(AgentEvent(run_id="2", agent="design-domain", kind="model_call"))
+
+    assert result.stage == "writer"
+    assert result.calls == 2
+    assert result.design_calls == 1
+    assert result.prompt_tokens == 120
+    assert result.completion_tokens == 30
+    assert models == {"provider/model": 1}
+
+
+def test_static_inspection_proves_alignment_and_complete_traces(tmp_path: Path) -> None:
+    adapter = PythonAdapter()
+    workspace = Workspace.create(
+        tmp_path / "workspace",
+        name="todo",
+        description="fixture",
+        extractors={ArtifactKind.CODE: adapter, ArtifactKind.TEST: adapter},
+    )
+    workspace.save_requirements(REQUIREMENTS, Author(kind="developer", name="eval"), "req")
+    design = todo_model()
+    design_files = {DESIGN_FILE: model_text(design), **render(design)}
+    workspace.save(
+        [FileChange(path=path, content=content) for path, content in design_files.items()],
+        Author(kind="agent", name="design-agent"),
+        "stored design",
+    )
+    plan = todo_plan()
+    generated = {
+        **clean_files(),
+        "pyproject.toml": render_pyproject(plan),
+        "README.md": render_readme(plan, []),
+    }
+    workspace.save(
+        [FileChange(path=path, content=content) for path, content in generated.items()],
+        Author(kind="agent", name="code-agent"),
+        "draft code",
+    )
+    result = EvalResult(case=_fixture_case())
+
+    inspect_result(result, workspace, adapter, design)
+
+    assert result.stage == "complete"
+    assert result.class_alignment.complete
+    assert result.requirement_traces.complete
+    assert result.use_case_traces.complete
+    assert result.class_traces.complete
+    assert result.error_findings == []
+    assert result.warning_findings == []
+    assert result.dependencies == []
+    assert result.files == sorted(generated)
+
+
+async def test_run_case_retains_fixture_failure_without_starting_models(tmp_path: Path) -> None:
+    missing = EvalCase(source=_fixture_case().source, design_fixture=tmp_path / "missing.json")
+
+    result = await run_case(missing, tmp_path / "runs", Counter())
+
+    assert result.stage == "stored-design"
+    assert "stored P2 design is missing" in (result.error or "")
+    assert result.error_findings and "run-failure (stored-design)" in result.error_findings[0]
+    assert result.calls == 0
+    assert result.design_calls == 0
+    assert result.seconds >= 0
+
+
+def _fixture_case() -> EvalCase:
+    source = Case("todo", "fixture", REQUIREMENTS, "offline test fixture")
+    return EvalCase(source=source, design_fixture=Path("unused.json"))
