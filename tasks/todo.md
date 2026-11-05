@@ -43,18 +43,18 @@ public contracts through `aise.phases.codegen`.
 
 **Acceptance criteria:**
 
-- [ ] A valid `CodePlan` round-trips without data loss and preserves stable field ordering
-- [ ] Invalid package/project/script/env/runtime/dependency/hash values fail with focused messages
-- [ ] `FileEdit` discriminates all three operations and rejects ambiguous payloads
-- [ ] Mutable defaults do not leak between model instances
-- [ ] Downstream modules can import public contracts only from `aise.phases.codegen`
+- [x] A valid `CodePlan` round-trips without data loss and preserves stable field ordering
+- [x] Invalid package/project/script/env/runtime/dependency/hash values fail with focused messages
+- [x] `FileEdit` discriminates all three operations and rejects ambiguous payloads
+- [x] Mutable defaults do not leak between model instances
+- [x] Downstream modules can import public contracts only from `aise.phases.codegen`
 
 **Verification:** `uv run pytest tests/phases/codegen/test_models.py -q`
 
 **Dependencies:** None
 
-**Files:** `src/aise/phases/codegen/__init__.py`, `src/aise/phases/codegen/models.py`,
-`tests/phases/codegen/__init__.py`, `tests/phases/codegen/test_models.py` · **Scope:** M
+**Files:** `src/aise/phases/codegen/{__init__,models}.py`, `tests/phases/codegen/{__init__,test_models}.py`,
+`pyproject.toml`, `uv.lock` · **Scope:** M
 
 ---
 
