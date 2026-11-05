@@ -1,5 +1,6 @@
 """Real-model P4 evaluation harness with static-only generated-code inspection."""
 
+import json
 import time
 from collections import Counter
 from pathlib import Path
@@ -36,6 +37,10 @@ class EvalRecorder:
     def __call__(self, event: AgentEvent) -> None:
         if event.kind == "start":
             self.result.stage = _STAGES.get(event.agent, event.agent)
+            if event.agent == "code-editor":
+                task = event.payload.get("task")
+                if isinstance(task, str):
+                    self.result.error_findings.extend(_repair_findings(task))
         elif event.kind == "model_call":
             self.result.calls += 1
             if event.agent.startswith("design-"):
@@ -150,6 +155,24 @@ def _code_coverage(index: TraceIndex, targets: list[str]) -> Coverage:
 def _finding_text(finding: CodeFinding) -> str:
     context = finding.path or finding.element or finding.design_ref or "code"
     return f"{finding.rule} ({context}): {finding.message}"
+
+
+def _repair_findings(task: str) -> list[str]:
+    """Keep only validated finding data from a repair task, never its supplied source."""
+    _, marker, tail = task.partition("Errors to repair:\n")
+    if not marker:
+        return []
+    payload, separator, _ = tail.partition("\n\nCurrent component source files:")
+    if not separator:
+        return []
+    try:
+        raw = json.loads(payload)
+        if not isinstance(raw, list):
+            return []
+        findings = [CodeFinding.model_validate(item) for item in raw]
+    except (TypeError, ValueError):
+        return []
+    return [_finding_text(finding) for finding in findings]
 
 
 def _readme_warnings(readme: str) -> list[str]:

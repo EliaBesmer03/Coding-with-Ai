@@ -586,6 +586,7 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert llm.calls[5].role.value == "coding"
     assert "Repair component: Storage" in prompt(llm, 5)
     assert "placeholder" in prompt(llm, 5)
+    assert "Return at least one replacement" in prompt(llm, 5)
     assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
     assert "self._repository = repository" not in prompt(llm, 5)
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]
