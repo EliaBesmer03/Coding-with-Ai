@@ -83,7 +83,13 @@ async def code_tab(request: Request, slug: str) -> Response:
     project = project_of(request, slug)
     workspace = project.workflow.workspace
     groups = [(title, workspace.files(kind)) for title, kind in FILE_GROUPS]
-    return render(request, "partials/files.html", project=project, groups=groups)
+    return render(
+        request,
+        "partials/files.html",
+        project=project,
+        groups=groups,
+        **proposal_context(project, Phase.CODE),
+    )
 
 
 @router.get("/raw/{path:path}")
