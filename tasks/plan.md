@@ -108,12 +108,12 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 - [x] Task 4: Deterministic metadata rendering and runtime loading
 - [x] Task 5: Source inventory, syntax, completeness and safety checks
-- [ ] Task 6: Class, operation, relation and component alignment
+- [x] Task 6: Class, operation, relation and component alignment
 
 ### Checkpoint B: after Tasks 4–6
 
-- [ ] AC 4, 5, 7 and the non-behavioural parts of AC 9 are covered without an LLM
-- [ ] `ProjectSpec.required_env` is backward-compatible and documented
+- [x] AC 4, 5, 7 and the non-behavioural parts of AC 9 are covered without an LLM
+- [x] `ProjectSpec.required_env` is backward-compatible and documented
 - [ ] Focused tests, Ruff and strict mypy are green; human reviews finding semantics
 
 ### Phase 3: Behaviour, traceability and in-memory generation

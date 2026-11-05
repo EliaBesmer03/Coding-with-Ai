@@ -154,13 +154,13 @@ associations/dependencies and approved component ownership/import direction.
 
 **Acceptance criteria:**
 
-- [ ] Every non-external design class, attribute and operation exists exactly once with compatible visibility and type
-- [ ] Type comparison normalises qualification, whitespace, common collections and optional unions without equating incompatible types
-- [ ] Enum/interface/abstract/concrete stereotypes map to compatible Python structures
-- [ ] Inheritance, realisation, association multiplicity and design dependencies are represented
-- [ ] Generated classes live in their planned component; internal imports follow `depends_on`
-- [ ] Provider-to-consumer imports and undeclared cross-component imports are errors
-- [ ] External components are reached through a local validated boundary rather than generated as local internals
+- [x] Every non-external design class, attribute and operation exists exactly once with compatible visibility and type
+- [x] Type comparison normalises qualification, whitespace, common collections and optional unions without equating incompatible types
+- [x] Enum/interface/abstract/concrete stereotypes map to compatible Python structures
+- [x] Inheritance, realisation, association multiplicity and design dependencies are represented
+- [x] Generated classes live in their planned component; internal imports follow `depends_on`
+- [x] Provider-to-consumer imports and undeclared cross-component imports are errors
+- [x] External components are reached through a local validated boundary rather than generated as local internals
 
 **Verification:** `uv run pytest tests/phases/codegen/test_checks.py -q -k 'alignment or relation or component'`
 
@@ -173,10 +173,10 @@ associations/dependencies and approved component ownership/import direction.
 
 ## Checkpoint B: metadata and static structure
 
-- [ ] AC 4, 5 and 7 plus structural parts of AC 9 are covered
-- [ ] ProjectSpec compatibility and spec change reviewed
-- [ ] `uv run pytest tests/adapters tests/phases/codegen -q`
-- [ ] Ruff checks/format and strict mypy are green
+- [x] AC 4, 5 and 7 plus structural parts of AC 9 are covered
+- [x] ProjectSpec compatibility and spec change reviewed
+- [x] `uv run pytest tests/adapters tests/phases/codegen -q`
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human review of finding severity and type normalisation
 
 ---
