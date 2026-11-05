@@ -1,11 +1,19 @@
 """P4 code agent orchestration: approved design to an in-memory generated project."""
 
+import json
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from aise.core import AgentSpec, ModelRole
-from aise.phases.codegen.models import CodeContract, CodePlan, GeneratedFile, GenerationUnit
+from aise.phases.codegen.checks import check_code
+from aise.phases.codegen.models import (
+    CodeContract,
+    CodeFinding,
+    CodePlan,
+    GeneratedFile,
+    GenerationUnit,
+)
 from aise.phases.codegen.planning import check_plan, code_contract, ordered_units
 from aise.phases.codegen.render import render_pyproject, render_readme
 from aise.phases.design.agent import decision_log, design_json
@@ -18,6 +26,7 @@ from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome
 
 PLANNER = AgentSpec(name="code-planner", prompt="codegen/plan", role=ModelRole.REASONING)
 WRITER = AgentSpec(name="code-writer", prompt="codegen/write", role=ModelRole.CODING)
+REVIEWER = AgentSpec(name="code-reviewer", prompt="codegen/review", role=ModelRole.REASONING)
 
 
 class GeneratedUnit(BaseModel):
@@ -27,10 +36,28 @@ class GeneratedUnit(BaseModel):
     files: list[GeneratedFile] = Field(min_length=1)
 
 
+class CodeReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    findings: list[CodeFinding] = Field(default_factory=list)
+
+
 @dataclass(frozen=True)
 class CodeDraft:
     plan: CodePlan
     files: dict[str, str]
+
+
+@dataclass(frozen=True)
+class CodeAssessment:
+    deterministic: list[CodeFinding]
+    reviews: dict[str, list[CodeFinding]]
+
+    @property
+    def findings(self) -> list[CodeFinding]:
+        return _merge_findings(
+            [*self.deterministic, *(item for items in self.reviews.values() for item in items)]
+        )
 
 
 class CodeAgent:
@@ -63,6 +90,20 @@ class CodeAgent:
         files["pyproject.toml"] = render_pyproject(plan)
         files["README.md"] = render_readme(plan, [])
         return CodeDraft(plan=plan, files=files)
+
+    async def _review(self, ctx: PhaseContext, draft: CodeDraft) -> CodeAssessment:
+        requirements, design = _approved_inputs(ctx)
+        model = ctx.adapter.code_model(draft.files)
+        deterministic = check_code(draft.plan, design, requirements, draft.files, model)
+        reviews: dict[str, list[CodeFinding]] = {}
+        for unit in ordered_units(draft.plan):
+            task = _review_task(draft, unit, requirements, deterministic)
+            review = await ctx.runner.run_structured(
+                REVIEWER, task, CodeReview, project_name=ctx.workspace.info.name
+            )
+            _validate_review(unit, review)
+            reviews[unit.component] = review.findings
+        return CodeAssessment(deterministic=deterministic, reviews=reviews)
 
     async def _plan(self, ctx: PhaseContext) -> CodePlan:
         requirements, design = _approved_inputs(ctx)
@@ -199,3 +240,54 @@ def _validate_generated_unit(unit: GenerationUnit, generated: GeneratedUnit) -> 
             f"writer for {unit.component} returned invalid paths/component: "
             f"expected {expected}, found {actual} for {generated.component}"
         )
+
+
+def _review_task(
+    draft: CodeDraft,
+    unit: GenerationUnit,
+    requirements: RequirementsDoc,
+    deterministic: list[CodeFinding],
+) -> str:
+    unit_paths = {file.path for file in unit.files}
+    source = {path: content for path, content in draft.files.items() if path in unit_paths}
+    return "\n\n".join(
+        [
+            f"Review component: {unit.component}",
+            f"Complete approved requirements:\n{render_requirements(requirements)}",
+            f"Global code plan:\n{draft.plan.model_dump_json(indent=2)}",
+            "Deterministic check summary:\n"
+            + json.dumps([item.model_dump(mode="json") for item in deterministic], indent=2),
+            f"Exact generation unit:\n{unit.model_dump_json(indent=2)}",
+            "Component source files:\n" + json.dumps(source, indent=2),
+        ]
+    )
+
+
+def _validate_review(unit: GenerationUnit, review: CodeReview) -> None:
+    allowed = {file.path for file in unit.files}
+    invalid = sorted(
+        {
+            item.path
+            for item in review.findings
+            if item.path is not None and item.path not in allowed
+        }
+    )
+    if invalid:
+        raise GateError(
+            f"reviewer for {unit.component} returned findings for other paths: {invalid}"
+        )
+
+
+def _merge_findings(findings: list[CodeFinding]) -> list[CodeFinding]:
+    unique = {item.model_dump_json(): item for item in findings}
+    return sorted(
+        unique.values(),
+        key=lambda item: (
+            item.rule,
+            item.path or "",
+            item.element or "",
+            item.design_ref or "",
+            item.message,
+            item.severity,
+        ),
+    )
