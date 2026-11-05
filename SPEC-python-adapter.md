@@ -32,7 +32,7 @@ The adapter does four jobs, all deterministic (no LLM):
 | Topic | Decision |
 |---|---|
 | Sandbox | Generated code runs **only in Docker**: no network during tests, CPU/memory/pid limits, timeout, read-only project mount. Without a running daemon → `SandboxUnavailableError` ("start Docker Desktop"); **no host fallback**. |
-| Dependencies of generated projects | Standard **`pyproject.toml` in the workspace root** (`[project] dependencies`). Requires adding it to the `artifact-store` allowlist (kind `DEPLOYMENT`). |
+| Dependencies of generated projects | Standard **`pyproject.toml` in the workspace root** (`[project] dependencies` and `[tool.aise]` runtime metadata). P4 owns it as kind `CODE`; P6 reads the validated contract. |
 | Structure depth | **Full**: modules + imports, module-level functions, classes, attributes, methods, inheritance, type-hint associations, calls. |
 | Test results | pytest's built-in **JUnit XML** (`junit_family=xunit1`, has file/line), coverage via **pytest-cov JSON**; both installed only inside the test image. No new host dependency. |
 
@@ -148,6 +148,13 @@ class TestReport(BaseModel):
     output_tail: str                 # last 8 KB of pytest output for the UI / LLM
     def failed(self) -> list[TestCase]: ...
 
+class ProjectSpec(BaseModel):
+    entrypoint: list[str]
+    port: int | None = None
+    dependencies: list[str] = []
+    python: str = "3.12"
+    required_env: list[str] = []       # names only, never secret values
+
 # aise.adapters.sandbox (generic, used by python adapter and deployment)
 class Sandbox:
     def __init__(self, docker: str = "docker") -> None: ...
@@ -195,7 +202,7 @@ Tags are read from comments via `tokenize`, so `"@trace"` inside strings is igno
 ## Deployment building blocks (P6)
 
 - `dockerfile_template(ProjectSpec(entrypoint=[...], port=None, dependencies=[...],
-  python="3.12"))` returns a commented, non-root, slim Dockerfile the deployment agent adapts
+  python="3.12", required_env=[...]))` returns a commented, non-root, slim Dockerfile the deployment agent adapts
   and saves to `deploy/Dockerfile`. `entrypoint` is an argument list (exec-form `CMD`), and
   dependencies are installed explicitly (no `pip install .`, so no build backend is needed);
   every instruction uses exec form.
@@ -204,8 +211,8 @@ Tags are read from comments via `tokenize`, so `"@trace"` inside strings is igno
 
 ## Changes to other modules
 
-- `artifact-store`: allow `pyproject.toml` in the workspace root, kind `DEPLOYMENT`
-  (small change to `paths.py` + tests; spec and capability map updated). Approved above.
+- `artifact-store`: `pyproject.toml` in the workspace root is kind `CODE`, because P4 owns
+  dependencies and runtime metadata; code changes correctly stale P5/P6.
 
 ## Acceptance Criteria
 
@@ -233,7 +240,7 @@ Tags are read from comments via `tokenize`, so `"@trace"` inside strings is igno
    the developer to start Docker; nothing is executed on the host.
 10. `dockerfile_template` produces a Dockerfile that builds and starts a fixture app
     (smoke run returns exit 0 / answers on its port).
-11. `pyproject.toml` is accepted by `Workspace.save` and classified as `DEPLOYMENT`.
+11. `pyproject.toml` is accepted by `Workspace.save` and classified as `CODE`.
 
 ## Project Structure
 

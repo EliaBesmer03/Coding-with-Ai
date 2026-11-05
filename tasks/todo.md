@@ -90,7 +90,7 @@ dependency justification/source and generation order. Report cycles with the com
 - [x] `uv run ruff check src/aise/phases/codegen tests/phases/codegen`
 - [x] `uv run ruff format --check src/aise/phases/codegen tests/phases/codegen`
 - [x] `uv run mypy src`
-- [ ] Human review of public fields, error semantics and module boundary
+- [x] Human review of public fields, error semantics and module boundary
 
 ---
 
@@ -103,12 +103,12 @@ so approved runtime metadata remains lossless.
 
 **Acceptance criteria:**
 
-- [ ] Rendering the same input twice is byte-identical with stable dependency/env ordering
-- [ ] Optional script and port sections appear only when configured
-- [ ] README lists entrypoint, env names, component/module mapping, dependencies and warnings
-- [ ] `load_runtime()` reproduces entrypoint, port, dependencies, Python version and required env names
-- [ ] Malformed TOML, undocumented/missing runtime fields and unsafe values fail readably
-- [ ] Existing `ProjectSpec` construction remains compatible because the new field defaults empty
+- [x] Rendering the same input twice is byte-identical with stable dependency/env ordering
+- [x] Optional script and port sections appear only when configured
+- [x] README lists entrypoint, env names, component/module mapping, dependencies and warnings
+- [x] `load_runtime()` reproduces entrypoint, port, dependencies, Python version and required env names
+- [x] Malformed TOML, undocumented/missing runtime fields and unsafe values fail readably
+- [x] Existing `ProjectSpec` construction remains compatible because the new field defaults empty
 
 **Verification:**
 `uv run pytest tests/phases/codegen/test_render.py tests/adapters/test_project_spec.py -q`

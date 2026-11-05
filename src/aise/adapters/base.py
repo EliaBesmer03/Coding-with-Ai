@@ -42,8 +42,9 @@ class ProjectSpec(BaseModel):
 
     entrypoint: list[str] = Field(min_length=1)  # exec form, e.g. ["python", "-m", "todo.cli"]
     port: int | None = Field(default=None, ge=1, le=65535)
-    dependencies: list[str] = []
+    dependencies: list[str] = Field(default_factory=list)
     python: str = "3.12"
+    required_env: list[str] = Field(default_factory=list)
 
     @field_validator("entrypoint")
     @classmethod
@@ -58,6 +59,17 @@ class ProjectSpec(BaseModel):
         if not re.fullmatch(r"3\.[0-9]{1,2}", version):
             raise ValueError(f"python must look like '3.12', not {version!r}")
         return version
+
+    @field_validator("required_env")
+    @classmethod
+    def _environment_names(cls, names: list[str]) -> list[str]:
+        if any(not re.fullmatch(r"[A-Z_][A-Z0-9_]*", name) for name in names):
+            raise ValueError(
+                "environment variable names must use uppercase letters, digits and underscores"
+            )
+        if len(names) != len(set(names)):
+            raise ValueError("required_env must not contain duplicates")
+        return names
 
 
 class LanguageAdapter(Protocol):
