@@ -3,7 +3,7 @@ from collections.abc import Mapping
 import pytest
 
 from aise.adapters.python import PythonAdapter
-from aise.phases.codegen import CodeFinding, CodePlan, check_code
+from aise.phases.codegen import CodeFinding, CodePlan, PlannedFile, check_code
 from aise.phases.design.model import (
     Attribute,
     Component,
@@ -590,3 +590,88 @@ def test_call_unresolved_dynamic_dispatch_with_relation_evidence_is_a_warning() 
     [warning] = [item for item in found if item.rule == "dynamic-call"]
     assert warning.severity == "warning"
     assert warning.element == "TaskService->TaskRepository.save"
+
+
+def test_trace_clean_shared_fixture_has_complete_traceability() -> None:
+    assert not any(item.rule.startswith("trace-") for item in findings())
+
+
+def test_trace_requires_an_adjacent_design_class_tag_on_every_generated_class() -> None:
+    files = clean_files()
+    files["src/todo/domain.py"] = files["src/todo/domain.py"].replace(
+        "# @trace -> class:Task\n", ""
+    )
+
+    found = findings(files)
+
+    assert any(item.rule == "trace-class" and item.element == "Task" for item in found)
+
+
+def test_trace_interaction_methods_require_use_case_and_functional_requirement_ids() -> None:
+    files = clean_files()
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "    # @trace -> UC-1, REQ-1\n    def add",
+        "    # @trace -> REQ-2\n    def add",
+    )
+
+    found = findings(files)
+
+    [missing] = [
+        item
+        for item in found
+        if item.rule == "trace-interaction" and item.element == "TaskService.add"
+    ]
+    assert "UC-1" in missing.message and "REQ-1" in missing.message
+
+
+def test_trace_every_functional_requirement_use_case_and_design_class_reaches_code() -> None:
+    files = clean_files()
+    for path in ("src/todo/service.py", "src/todo/repository.py"):
+        files[path] = files[path].replace("UC-1, REQ-1", "REQ-2")
+
+    found = findings(files)
+
+    assert any(item.rule == "trace-coverage" and item.element == "UC-1" for item in found)
+    assert not any(item.rule == "trace-coverage" and item.element == "REQ-1" for item in found)
+
+
+def test_trace_reports_malformed_and_dangling_code_tags() -> None:
+    files = clean_files()
+    files["src/todo/cli.py"] = (
+        "# @trace REQ-1\n# @trace -> REQ-99, class:Ghost\n" + files["src/todo/cli.py"]
+    )
+
+    found = findings(files)
+
+    assert any(item.rule == "trace-tag" and item.path == "src/todo/cli.py" for item in found)
+    dangling = [item for item in found if item.rule == "trace-dangling"]
+    assert {item.element for item in dangling} == {"REQ-99", "class:Ghost"}
+
+
+def test_trace_resource_file_level_tags_use_the_real_validation_rules() -> None:
+    plan = todo_plan()
+    plan.units[0].files.append(
+        PlannedFile(
+            path="src/todo/schema.json",
+            component="Storage",
+            purpose="Storage schema",
+            kind="resource",
+            requirements=["REQ-1"],
+        )
+    )
+    files = clean_files()
+    files["src/todo/schema.json"] = '// @trace -> REQ-1\n{"type": "object"}\n'
+
+    valid = findings(files, plan=plan)
+    files["src/todo/schema.json"] = '// @trace -> REQ-404\n{"type": "object"}\n'
+    invalid = findings(files, plan=plan)
+
+    assert not any(
+        item.rule.startswith("trace-") and item.path == "src/todo/schema.json" for item in valid
+    )
+    assert any(
+        item.rule == "trace-dangling"
+        and item.path == "src/todo/schema.json"
+        and item.element == "REQ-404"
+        for item in invalid
+    )

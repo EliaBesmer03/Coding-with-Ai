@@ -118,7 +118,7 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 ### Phase 3: Behaviour, traceability and in-memory generation
 
-- [ ] Task 7: Sequence-call and traceability checks
+- [x] Task 7: Sequence-call and traceability checks
 - [ ] Task 8: Hash-safe file edits and proposal previews
 - [ ] Task 9: Planner and component-writer pipeline
 

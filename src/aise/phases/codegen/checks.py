@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from aise.adapters import ClassModel, CodeModel
 from aise.phases.codegen.models import CodeFinding, CodePlan
+from aise.phases.codegen.trace_checks import trace_findings
 from aise.phases.design.model import DesignModel
 from aise.store.requirements import RequirementsDoc
 
@@ -53,7 +54,6 @@ def check_code(
     model: CodeModel,
 ) -> list[CodeFinding]:
     """Return stable errors for incomplete or unsafe generated source without executing it."""
-    del requirements  # reserved for the traceability checks added in Task 7
     findings = [
         *_inventory_findings(plan, files, model),
         *_model_quality_findings(design, model),
@@ -62,6 +62,7 @@ def check_code(
         *_relation_findings(design, model),
         *_component_findings(plan, design, model),
         *_sequence_findings(design, model),
+        *trace_findings(plan, design, requirements, files, model),
     ]
     interface_names = {item.name for item in design.classes if item.stereotype == "interface"}
     parse_error_paths = {issue.path for issue in model.issues}

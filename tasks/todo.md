@@ -189,13 +189,13 @@ requirements, use cases and design addresses through the real `TraceIndex` seman
 
 **Acceptance criteria:**
 
-- [ ] Every class-to-class call/async step in the clean fixture resolves to the intended method
-- [ ] Missing/wrong calls name sequence, source, target and operation as an error
-- [ ] Async sequence calls require an async target; actor/external/note/return steps are excluded correctly
-- [ ] Every generated class has an adjacent class trace; interaction methods carry use-case and functional requirement IDs
-- [ ] Every functional requirement, use case and design class reaches at least one code definition
-- [ ] Unknown, malformed, dangling or missing tags are errors; resource file-level tags work
-- [ ] Best-effort dynamic dispatch is only a warning when source expression and evidence identify the intended target
+- [x] Every class-to-class call/async step in the clean fixture resolves to the intended method
+- [x] Missing/wrong calls name sequence, source, target and operation as an error
+- [x] Async sequence calls require an async target; actor/external/note/return steps are excluded correctly
+- [x] Every generated class has an adjacent class trace; interaction methods carry use-case and functional requirement IDs
+- [x] Every functional requirement, use case and design class reaches at least one code definition
+- [x] Unknown, malformed, dangling or missing tags are errors; resource file-level tags work
+- [x] Best-effort dynamic dispatch is only a warning when source expression and evidence identify the intended target
 
 **Verification:** `uv run pytest tests/phases/codegen/test_checks.py tests/store/test_trace_code.py -q -k 'call or trace'`
 
