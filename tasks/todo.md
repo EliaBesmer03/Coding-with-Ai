@@ -18,10 +18,10 @@ originating phase. Update the provider specification.
 
 **Acceptance criteria:**
 
-- [ ] `classify("pyproject.toml")` returns `ArtifactKind.CODE`; the allowlist is otherwise unchanged
-- [ ] Store tests reject the same unsafe and unsupported paths as before
-- [ ] Workflow stale tests prove downstream propagation from `Phase.CODE`
-- [ ] `SPEC-artifact-store.md` records ownership and rationale
+- [x] `classify("pyproject.toml")` returns `ArtifactKind.CODE`; the allowlist is otherwise unchanged
+- [x] Store tests reject the same unsafe and unsupported paths as before
+- [x] Workflow stale tests prove downstream propagation from `Phase.CODE`
+- [x] `SPEC-artifact-store.md` records ownership and rationale
 
 **Verification:**
 `uv run pytest tests/store/test_paths.py tests/workflow/test_stale.py -q`

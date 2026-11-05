@@ -51,9 +51,13 @@ code/test trace extraction, see Interfaces).
 ├── tests/                    → P5
 ├── deploy/                   → P6 (Dockerfile, docker-compose.yml, start.sh, config)
 ├── README.md
-├── pyproject.toml            → dependencies of the developed project (P4/P6)
+├── pyproject.toml            → code dependencies and runtime metadata (owned by P4, read by P6)
 └── .gitignore                → created by the store (.aise/trace.json, .aise/logs/, caches)
 ```
+
+`pyproject.toml` is classified as `ArtifactKind.CODE`: P4 owns dependencies and runtime
+metadata, while P6 only consumes that contract. Consequently, changing it makes approved tests
+and deployment stale just like changing `src/**`.
 
 Workspaces live under a configurable root, `AISE_WORKSPACES` (default `./workspaces/`, which is
 gitignored in the aise repo). Showcases reach the submission repo via `export` (see Decisions).

@@ -15,7 +15,7 @@ DESIGN_MODEL = "design/design.json"  # structured design (P2); the .mmd views ar
 _FILES = {
     "requirements.md": ArtifactKind.REQUIREMENTS,
     "README.md": ArtifactKind.DOC,
-    "pyproject.toml": ArtifactKind.DEPLOYMENT,  # dependencies of the developed project
+    "pyproject.toml": ArtifactKind.CODE,  # P4 owns dependencies and runtime metadata
 }
 
 
