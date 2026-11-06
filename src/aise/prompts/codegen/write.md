@@ -9,6 +9,9 @@ Map approved visibility to Python names exactly.
 `protected` means a single-leading-underscore name (`_name`).
 `public` and `package` mean no leading underscore.
 Preserve Python dunder operations such as `__init__` exactly.
+Represent every approved association, aggregation and composition as a typed attribute on its
+source class, preserving the target type and multiplicity. Return syntactically valid Python
+with consistent indentation.
 
 The mandatory output-path checklist in the task is exact. Return each listed path exactly once,
 including `__init__.py` and runtime resources, even when a file is intentionally minimal.

@@ -164,6 +164,7 @@ async def test_planner_and_writer_prompts_state_phase_and_exact_path_boundaries(
     assert "src/todo/__init__.py" in writer_prompt
     assert "`private` means a double-leading-underscore Python name (`__name`)" in writer_prompt
     assert "`protected` means a single-leading-underscore name (`_name`)" in writer_prompt
+    assert "Represent every approved association, aggregation and composition" in writer_prompt
 
 
 @pytest.mark.asyncio
@@ -186,6 +187,20 @@ async def test_plan_design_errors_stop_before_any_model_call(tmp_path: Path) -> 
 
     with pytest.raises(GateError, match=r"design|invalid"):
         await CodeAgent()._plan(ctx)
+
+    assert llm.calls == []
+
+
+@pytest.mark.asyncio
+async def test_plan_codegen_boundary_errors_stop_before_any_model_call(tmp_path: Path) -> None:
+    design = todo_model()
+    design.components.append(Component(name="Payments", kind="external"))
+    todo_component = next(item for item in design.components if item.name == "TodoCli")
+    todo_component.depends_on.append("Payments")
+    llm = ScriptedLLM([])
+
+    with pytest.raises(GateError, match="external-boundary"):
+        await CodeAgent()._plan(context(tmp_path, llm, design))
 
     assert llm.calls == []
 
@@ -591,6 +606,8 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert "Never invent operation: or dependency: trace addresses" in prompt(llm, 5)
     assert "`private` means a double-leading-underscore Python name (`__name`)" in prompt(llm, 5)
     assert "`protected` means a single-leading-underscore name (`_name`)" in prompt(llm, 5)
+    assert "Represent every approved association, aggregation and composition" in prompt(llm, 5)
+    assert "Return syntactically valid Python with consistent indentation" in prompt(llm, 5)
     assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
     assert "self._repository = repository" not in prompt(llm, 5)
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]
