@@ -16,21 +16,25 @@ uses `-m live`. Neither marked suite is silently substituted with host execution
 ## Task 1: Preserve exact developer-conversation provenance
 
 **Description:** Extend the workflow provider contract so the current developer entry is created
-before `PhaseContext`, exposed both as the existing model-facing `Message` projection and as an
-exact `ConversationEntry` with author/time provenance, and persisted unchanged after success or
-failure. Existing phase agents must continue to work without modification.
+before `PhaseContext`, exposed as an exact `ConversationEntry` with author/time provenance, and
+persisted unchanged after success or failure. The existing model-facing `Message` projection
+remains the prior history because the current request is already passed separately. Existing
+phase agents must continue to work without modification.
 
 **Acceptance criteria:**
 
-- [ ] Revision, answer and discussion calls expose the current developer entry before the agent runs
-- [ ] Canonical entries preserve role, content, author and timestamp through restart/persistence
-- [ ] Existing agents receive the same `ctx.conversation` projection and all prior workflow tests remain compatible
+- [x] Revision, answer and discussion calls expose the current developer entry before the agent runs
+- [x] Canonical entries preserve role, content, author and timestamp through restart/persistence
+- [x] Existing agents receive the same `ctx.conversation` projection and all prior workflow tests remain compatible
 
 **Verification:**
 
 - `uv run pytest tests/workflow/test_workflow.py tests/workflow/test_state.py -q`
 - `uv run ruff check src/aise/workflow tests/workflow`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** focused workflow tests `24 passed`; full suite `911 passed,
+17 deselected`; Ruff check/format and strict mypy passed.
 
 **Dependencies:** None
 

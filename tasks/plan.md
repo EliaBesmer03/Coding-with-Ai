@@ -1,6 +1,6 @@
 # Implementation Plan: testing (P5)
 
-Status: **proposed for human review** (2026-11-06)
+Status: **approved for implementation** (2026-11-06)
 
 Module: `testing` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), specification
 [SPEC-testing.md](../SPEC-testing.md)). Full task acceptance criteria and verification live in
@@ -114,7 +114,7 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 ### Phase 1: Provider trust boundaries
 
-- [ ] Task 1: Preserve exact developer-conversation provenance
+- [x] Task 1: Preserve exact developer-conversation provenance
 - [ ] Task 2: Add deterministic phase-approval guards
 - [ ] Task 3: Expose typed test execution and branch coverage
 
