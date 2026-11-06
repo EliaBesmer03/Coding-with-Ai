@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from aise.adapters import TestExecutionError
 from aise.adapters.python import PythonAdapter
 from aise.adapters.python.testing import (
     ReportError,
@@ -20,19 +21,29 @@ REPORTS = Path(__file__).parent / "fixtures" / "reports"
 class FakeSandbox:
     """Records build/run calls; a run drops the recorded report files into the /out mount."""
 
-    def __init__(self, image_exists: bool = False, exit_code: int | None = 1) -> None:
+    def __init__(
+        self,
+        image_exists: bool = False,
+        exit_code: int | None = 1,
+        failure_stage: str | None = None,
+    ) -> None:
         self.exists = image_exists
         self.exit_code = exit_code
+        self.failure_stage = failure_stage
         self.builds: list[tuple[str, str]] = []
         self.runs: list[dict[str, object]] = []
 
     async def ensure_available(self) -> None:
+        if self.failure_stage == "daemon":
+            raise RuntimeError("same failure\n" + "x" * 1000)
         return None
 
     async def image_exists(self, tag: str) -> bool:
         return self.exists
 
     async def build(self, context: Path, dockerfile: str, tag: str, timeout_s: float = 900) -> str:
+        if self.failure_stage == "image_build":
+            raise RuntimeError("same failure\n" + "x" * 1000)
         self.builds.append((tag, dockerfile))
         return ""
 
@@ -47,6 +58,8 @@ class FakeSandbox:
         env: dict[str, str] | None = None,
         workdir: str | None = None,
     ) -> RunResult:
+        if self.failure_stage == "container_run":
+            raise RuntimeError("same failure\n" + "x" * 1000)
         self.runs.append(
             {"image": image, "command": command, "mounts": mounts, "env": env, "limits": limits}
         )
@@ -54,6 +67,8 @@ class FakeSandbox:
         if self.exit_code is not None:
             shutil.copy(REPORTS / "junit-injected-bug.xml", out / "junit.xml")
             shutil.copy(REPORTS / "coverage-injected-bug.json", out / "coverage.json")
+            if self.failure_stage == "report_parse":
+                (out / "junit.xml").write_bytes(b"<not-valid")
         return RunResult(
             name="aise-test",
             exit_code=self.exit_code,
@@ -74,7 +89,21 @@ async def test_report_combines_outcomes_coverage_and_status() -> None:
         "tests/test_service.py::test_normalise[a  b-a-b]",
     ]
     assert report.coverage["src/todo/util.py"] == 1.0
+    assert report.coverage_details["src/todo/util.py"].statements_total > 0
     assert report.output_tail == "2 failed, 3 passed"
+
+
+@pytest.mark.parametrize("stage", ["daemon", "image_build", "container_run", "report_parse"])
+async def test_execution_failures_have_an_exact_typed_stage_and_safe_message(stage: str) -> None:
+    sandbox = FakeSandbox(failure_stage=stage)
+
+    with pytest.raises(TestExecutionError) as caught:
+        await PythonAdapter(sandbox=sandbox).run_tests(FIXTURE)
+
+    assert caught.value.stage == stage
+    assert caught.value.safe_message == str(caught.value)
+    assert 0 < len(caught.value.safe_message) <= 512
+    assert "\n" not in caught.value.safe_message
 
 
 async def test_pytest_runs_read_only_without_network_and_writes_only_to_out() -> None:
@@ -99,6 +128,16 @@ async def test_pytest_runs_read_only_without_network_and_writes_only_to_out() ->
         "COVERAGE_FILE": "/tmp/.coverage",
     }
     assert run["limits"].timeout_s == 42  # type: ignore[attr-defined]
+
+
+async def test_branch_coverage_is_opt_in_and_preserves_the_existing_command() -> None:
+    regular, branched = FakeSandbox(), FakeSandbox()
+
+    await PythonAdapter(sandbox=regular).run_tests(FIXTURE)
+    await PythonAdapter(sandbox=branched).run_tests(FIXTURE, branch_coverage=True)
+
+    assert "--cov-branch" not in regular.runs[0]["command"]  # type: ignore[operator]
+    assert "--cov-branch" in branched.runs[0]["command"]  # type: ignore[operator]
 
 
 async def test_select_reruns_only_the_given_tests() -> None:

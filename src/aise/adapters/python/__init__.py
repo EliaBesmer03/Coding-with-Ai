@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 
-from aise.adapters.base import ProjectSpec, TestReport
+from aise.adapters.base import ProjectSpec, TestExecutionError, TestReport
 from aise.adapters.codemodel import CodeModel
 from aise.adapters.python.structure import build_code_model
 from aise.adapters.python.templates import dockerfile_template
@@ -27,14 +27,21 @@ class PythonAdapter:
         return extract_tags(text)
 
     async def run_tests(
-        self, root: Path, select: list[str] | None = None, timeout_s: float = 300
+        self,
+        root: Path,
+        select: list[str] | None = None,
+        timeout_s: float = 300,
+        *,
+        branch_coverage: bool = False,
     ) -> TestReport:
         """Run the workspace's tests in the Docker sandbox; nothing runs on the host."""
-        return await run_pytest(self.sandbox, root, select, timeout_s)
+        return await run_pytest(
+            self.sandbox, root, select, timeout_s, branch_coverage=branch_coverage
+        )
 
     def dockerfile_template(self, project: ProjectSpec) -> str:
         """Starting point for deploy/Dockerfile: slim, non-root, exec-form only."""
         return dockerfile_template(project)
 
 
-__all__ = ["PythonAdapter"]
+__all__ = ["PythonAdapter", "TestExecutionError"]

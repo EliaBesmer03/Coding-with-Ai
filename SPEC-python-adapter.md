@@ -128,7 +128,8 @@ class LanguageAdapter(Protocol):
     def code_model(self, files: Mapping[str, str]) -> CodeModel: ...
     def extract(self, path: str, text: str) -> list[tuple[str | None, int, list[str]]]: ...
     async def run_tests(self, root: Path, select: list[str] | None = None,
-                        timeout_s: float = 300) -> TestReport: ...
+                        timeout_s: float = 300, *,
+                        branch_coverage: bool = False) -> TestReport: ...
     def dockerfile_template(self, project: ProjectSpec) -> str: ...
 
 class TestExecutionError(AdapterError):                  # additive P5 boundary
@@ -144,12 +145,23 @@ class TestCase(BaseModel):
     message: str | None              # assertion message / exception, truncated to 4 KB
     details: str | None              # traceback, truncated to 16 KB
 
+class FileCoverage(BaseModel):
+    line_rate: float
+    branch_rate: float | None = None
+    statements_covered: int
+    statements_total: int
+    branches_covered: int | None = None
+    branches_total: int | None = None
+    missing_lines: list[int] = []
+    missing_branches: list[str] = []
+
 class TestReport(BaseModel):
     status: Literal["passed", "failed", "error", "timeout"]  # error = could not collect/run
     tests: list[TestCase]
     coverage: dict[str, float]       # workspace-relative file → line coverage 0..1
     duration_s: float
     output_tail: str                 # last 8 KB of pytest output for the UI / LLM
+    coverage_details: dict[str, FileCoverage] = {}  # additive count-backed evidence
     def failed(self) -> list[TestCase]: ...
 
 class ProjectSpec(BaseModel):

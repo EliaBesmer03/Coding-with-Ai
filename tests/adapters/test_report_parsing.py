@@ -2,11 +2,13 @@ import json
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
-from aise.adapters import TestCase
+from aise.adapters import FileCoverage, TestCase, TestReport
 from aise.adapters.python.testing import (
     ReportError,
     parse_coverage,
+    parse_coverage_details,
     parse_junit,
     validate_nodeids,
 )
@@ -44,6 +46,71 @@ def test_recorded_coverage_parses_into_ratios_per_file() -> None:
     assert 0 < coverage["src/todo/service.py"] < 1
     assert coverage["src/todo/cli.py"] == 0.0
     assert all(path.startswith("src/") for path in coverage)
+
+
+def test_coverage_details_preserve_line_and_branch_counts() -> None:
+    raw = json.dumps(
+        {
+            "files": {
+                "/work/src/app.py": {
+                    "summary": {
+                        "covered_lines": 3,
+                        "num_statements": 4,
+                        "covered_branches": 1,
+                        "num_branches": 2,
+                    },
+                    "missing_lines": [7],
+                    "missing_branches": [[3, 7]],
+                }
+            }
+        }
+    ).encode()
+
+    details = parse_coverage_details(raw)
+
+    assert details == {
+        "src/app.py": FileCoverage(
+            line_rate=0.75,
+            branch_rate=0.5,
+            statements_covered=3,
+            statements_total=4,
+            branches_covered=1,
+            branches_total=2,
+            missing_lines=[7],
+            missing_branches=["3->7"],
+        )
+    }
+    assert parse_coverage(raw) == {"src/app.py": 0.75}
+
+
+def test_old_test_reports_still_validate_without_coverage_details() -> None:
+    report = TestReport.model_validate(
+        {
+            "status": "passed",
+            "tests": [],
+            "coverage": {"src/app.py": 1.0},
+            "duration_s": 0.1,
+            "output_tail": "1 passed",
+        }
+    )
+
+    assert report.coverage_details == {}
+
+
+def test_coverage_counts_and_rates_must_be_consistent() -> None:
+    with pytest.raises(ValidationError, match="line_rate"):
+        FileCoverage(
+            line_rate=0.75,
+            statements_covered=1,
+            statements_total=2,
+        )
+    with pytest.raises(ValidationError, match="branch"):
+        FileCoverage(
+            line_rate=0.5,
+            statements_covered=1,
+            statements_total=2,
+            branches_covered=1,
+        )
 
 
 def test_errors_skips_and_test_classes() -> None:
