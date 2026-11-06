@@ -149,15 +149,15 @@ finished. Task 8 is independent of the static-check chain after Task 2.
 
 ### Phase 5: Evaluation and completion
 
-- [ ] Task 13: Live evaluation, coverage and final evidence
+- [x] Task 13: Live evaluation, coverage and final evidence
 
 ### Checkpoint E: module complete
 
-- [ ] All 18 P4 acceptance criteria are covered
-- [ ] Coverage of `src/aise/phases/codegen/` is at least 90%
-- [ ] `todo-cli`, `library-web` and `group-chat` have honest recorded P4 results
-- [ ] Project-wide pytest, Ruff formatting/checks and strict mypy are green
-- [ ] CAPABILITY-MAP marks P4 done; P5 spec is the next approved planning boundary
+- [x] All 18 P4 acceptance criteria are covered
+- [x] Coverage of `src/aise/phases/codegen/` is at least 90%
+- [x] `todo-cli`, `library-web` and `group-chat` have honest recorded P4 results
+- [x] Project-wide pytest, Ruff formatting/checks and strict mypy are green
+- [x] CAPABILITY-MAP marks P4 done; P5 spec is the next approved planning boundary
 - [ ] Human review completed; carried-over items remain visible until separately closed
 
 ## Risks and Mitigations
