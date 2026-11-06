@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from aise.adapters import CodeModel
 from aise.phases.testing import (
     DefectProof,
     MutationReport,
@@ -11,6 +12,7 @@ from aise.phases.testing import (
     RunSequence,
     TestingArtifactError,
     TestPlan,
+    check_test_run,
     load_defect_proof,
     load_mutation_report,
     load_run_sequence,
@@ -118,3 +120,27 @@ def test_loaders_round_trip_and_reject_malformed_or_oversized_content(
     (target.root / path).write_bytes(b" " * (5 * 1024 * 1024 + 1))
     with pytest.raises(TestingArtifactError, match="larger"):
         load(target)
+
+
+def test_backward_readable_report_without_counts_is_not_current_evidence(tmp_path: Path) -> None:
+    target = workspace(tmp_path)
+    plan, sequence, _, _ = evidence()
+    target.save(
+        [FileChange(path="tests/aise-report.json", content=render_run(sequence))],
+        AGENT,
+        "legacy report",
+    )
+
+    restored = load_run_sequence(target)
+    source_commit = restored.runs[0].source_commit_sha
+    assert source_commit is not None
+    found = check_test_run(
+        plan,
+        restored.runs[0],
+        CodeModel(modules=[]),
+        expected_plan_sha256=restored.runs[0].plan_sha256,
+        expected_tests_sha256=restored.runs[0].tests_sha256,
+        expected_source_commit_sha=source_commit,
+    )
+
+    assert any(item.rule == "missing-coverage-details" for item in found)

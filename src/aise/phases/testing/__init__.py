@@ -43,6 +43,11 @@ from aise.phases.testing.render import (
     render_plan,
     render_run,
 )
+from aise.phases.testing.reporting import (
+    CoverageSummary,
+    aggregate_coverage,
+    check_test_run,
+)
 from aise.phases.testing.staging import (
     canonical_sha256,
     fingerprint,
@@ -58,6 +63,7 @@ __all__ = [
     "CodeFixRequest",
     "CodeTarget",
     "CompletedExecution",
+    "CoverageSummary",
     "DefectProof",
     "DeveloperOracleSource",
     "Execution",
@@ -81,10 +87,12 @@ __all__ = [
     "TestRevision",
     "TestScenario",
     "TestingArtifactError",
+    "aggregate_coverage",
     "build_inventory",
     "canonical_sha256",
     "check_test_files",
     "check_test_plan",
+    "check_test_run",
     "fingerprint",
     "input_fingerprints",
     "load_defect_proof",
