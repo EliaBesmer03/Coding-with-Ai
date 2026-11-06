@@ -1,427 +1,686 @@
-# Tasks: codegen (P4)
+# Tasks: testing (P5)
 
-Plan: [plan.md](plan.md) · Approved spec: [SPEC-codegen.md](../SPEC-codegen.md)
+Plan: [plan.md](plan.md) · Specification: [SPEC-testing.md](../SPEC-testing.md)
 
-Every task also clears the project-wide bar: focused tests pass, project tests remain green,
-`ruff check`, `ruff format --check` and strict `mypy` pass for changed code, no suppressions or
-skipped tests are introduced, and unrelated changes (especially `showcases/`) are untouched.
-Default agent tests use `ScriptedLLM`; real-model runs are marked `live` and require approval.
+Every task also clears the standing Definition of Done: its acceptance criteria are met; new
+behaviour has red/green tests; focused and existing tests pass; runtime/error paths are verified;
+Ruff formatting/checks and strict mypy pass for changed code; public contracts and security
+implications are documented; no suppressions, skipped tests or weakened gates are introduced;
+and unrelated user-owned content—especially `showcases/`—is untouched.
+
+Default agent tests use `ScriptedLLM`. Real Docker tests use `-m docker`; real-model evaluation
+uses `-m live`. Neither marked suite is silently substituted with host execution or fake success.
 
 ---
 
-## Task 1: Correct artefact ownership and stale propagation
+## Task 1: Preserve exact developer-conversation provenance
 
-**Description:** Reclassify `pyproject.toml` from `DEPLOYMENT` to `CODE`. Prove that a metadata
-change is handled as a code change: approved tests/deployment become stale, a hand edit can mark
-approved design as drift-suspected under the existing rule, and deployment is not treated as the
-originating phase. Update the provider specification.
+**Description:** Extend the workflow provider contract so the current developer entry is created
+before `PhaseContext`, exposed both as the existing model-facing `Message` projection and as an
+exact `ConversationEntry` with author/time provenance, and persisted unchanged after success or
+failure. Existing phase agents must continue to work without modification.
 
 **Acceptance criteria:**
 
-- [x] `classify("pyproject.toml")` returns `ArtifactKind.CODE`; the allowlist is otherwise unchanged
-- [x] Store tests reject the same unsafe and unsupported paths as before
-- [x] Workflow stale tests prove downstream propagation from `Phase.CODE`
-- [x] `SPEC-artifact-store.md` records ownership and rationale
-
-**Verification:**
-`uv run pytest tests/store/test_paths.py tests/workflow/test_stale.py -q`
-
-**Dependencies:** None
-
-**Files:** `src/aise/store/paths.py`, `tests/store/test_paths.py`,
-`tests/workflow/test_stale.py`, `SPEC-artifact-store.md` · **Scope:** S
-
----
-
-## Task 2: Public codegen models and boundary validation
-
-**Description:** Create the public Pydantic contracts from the spec: plan/runtime/dependency,
-planned files and generation units, contracts/generated files/findings, and discriminated
-add/replace/delete edits. Validate names, single-line runtime values, environment names, PEP 508
-registry dependencies, hashes and basic relative POSIX shape at model boundaries. Export only the
-public contracts through `aise.phases.codegen`.
-
-**Acceptance criteria:**
-
-- [x] A valid `CodePlan` round-trips without data loss and preserves stable field ordering
-- [x] Invalid package/project/script/env/runtime/dependency/hash values fail with focused messages
-- [x] `FileEdit` discriminates all three operations and rejects ambiguous payloads
-- [x] Mutable defaults do not leak between model instances
-- [x] Downstream modules can import public contracts only from `aise.phases.codegen`
-
-**Verification:** `uv run pytest tests/phases/codegen/test_models.py -q`
-
-**Dependencies:** None
-
-**Files:** `src/aise/phases/codegen/{__init__,models}.py`, `tests/phases/codegen/{__init__,test_models}.py`,
-`pyproject.toml`, `uv.lock` · **Scope:** M
-
----
-
-## Task 3: Plan validation, ordering and component contracts
-
-**Description:** Implement pure `check_plan`, topological component ordering and derivation of
-public `CodeContract`s. Validate workspace paths, package containment, duplicate/unknown
-references, exact class coverage, component ownership, external components, import/runtime files,
-dependency justification/source and generation order. Report cycles with the complete cycle.
-
-**Acceptance criteria:**
-
-- [x] Every non-external design class is assigned to exactly one planned Python file and its approved component
-- [x] Unsafe/duplicate/cross-package paths and missing package/runtime files are errors
-- [x] Unknown requirement/use-case/design refs and locally planned external components are errors
-- [x] Component cycles and dependency-order violations name the involved components
-- [x] Registry PEP 508 dependencies pass; URL, VCS, path, option and duplicate dependencies fail
-- [x] Contracts expose only modules/classes/public functions required by dependent units
-
-**Verification:** `uv run pytest tests/phases/codegen/test_planning.py -q`
-
-**Dependencies:** Task 2
-
-**Files:** `src/aise/phases/codegen/planning.py`,
-`tests/phases/codegen/conftest.py`, `tests/phases/codegen/test_planning.py` · **Scope:** M
-
----
-
-## Checkpoint A: contracts and plan
-
-- [x] AC 3 is covered by focused positive and negative tests
-- [x] Task 1 ownership/stale regression is green
-- [x] `uv run ruff check src/aise/phases/codegen tests/phases/codegen`
-- [x] `uv run ruff format --check src/aise/phases/codegen tests/phases/codegen`
-- [x] `uv run mypy src`
-- [x] Human review of public fields, error semantics and module boundary
-
----
-
-## Task 4: Deterministic metadata rendering and runtime loading
-
-**Description:** Render stable `pyproject.toml` and generated-project `README.md` from a validated
-plan and findings. Parse `[project]` and `[tool.aise]` back through `load_runtime()` without
-executing project code. Add backward-compatible `required_env: list[str] = []` to `ProjectSpec`
-so approved runtime metadata remains lossless.
-
-**Acceptance criteria:**
-
-- [x] Rendering the same input twice is byte-identical with stable dependency/env ordering
-- [x] Optional script and port sections appear only when configured
-- [x] README lists entrypoint, env names, component/module mapping, dependencies and warnings
-- [x] `load_runtime()` reproduces entrypoint, port, dependencies, Python version and required env names
-- [x] Malformed TOML, undocumented/missing runtime fields and unsafe values fail readably
-- [x] Existing `ProjectSpec` construction remains compatible because the new field defaults empty
-
-**Verification:**
-`uv run pytest tests/phases/codegen/test_render.py tests/adapters/test_project_spec.py -q`
-
-**Dependencies:** Task 2
-
-**Files:** `src/aise/adapters/base.py`, `src/aise/phases/codegen/render.py`,
-`tests/adapters/test_project_spec.py`, `tests/phases/codegen/test_render.py`,
-`SPEC-python-adapter.md` · **Scope:** M
-
----
-
-## Task 5: Source inventory, syntax, completeness and safety checks
-
-**Description:** Establish `check_code` over in-memory files and `CodeModel`. Cover parse issues,
-planned/generated inventory, duplicate definitions, concrete placeholders, public annotations,
-wildcard imports, dynamic execution, embedded secrets and unsafe boundary patterns. Keep findings
-stable, deduplicated and sortable by path/rule/element.
-
-**Acceptance criteria:**
-
-- [x] Parse issues, missing planned files and unplanned generated source files are errors
-- [x] `pass`, ellipsis, TODO/FIXME and `NotImplementedError` block concrete implementations but allow approved abstract/interface bodies
-- [x] Public methods/functions require parameter and return annotations
-- [x] Wildcard imports, duplicate design-class definitions, `eval`, `exec`, dynamic source loading and `shell=True` are errors
-- [x] Secret-looking literal values are errors while reading named environment variables is accepted
-- [x] The clean shared fixture produces none of these findings
-
-**Verification:** `uv run pytest tests/phases/codegen/test_checks.py -q -k 'inventory or quality or safety'`
-
-**Dependencies:** Tasks 2 and 3
-
-**Files:** `src/aise/phases/codegen/checks.py`,
-`tests/phases/codegen/test_checks.py` · **Scope:** M
-
----
-
-## Task 6: Class, operation, relation and component alignment
-
-**Description:** Extend `check_code` with type/visibility normalisation and exact structural
-alignment. Match classes, attributes, operations, stereotypes, inheritance/realisation,
-associations/dependencies and approved component ownership/import direction.
-
-**Acceptance criteria:**
-
-- [x] Every non-external design class, attribute and operation exists exactly once with compatible visibility and type
-- [x] Type comparison normalises qualification, whitespace, common collections and optional unions without equating incompatible types
-- [x] Enum/interface/abstract/concrete stereotypes map to compatible Python structures
-- [x] Inheritance, realisation, association multiplicity and design dependencies are represented
-- [x] Generated classes live in their planned component; internal imports follow `depends_on`
-- [x] Provider-to-consumer imports and undeclared cross-component imports are errors
-- [x] External components are reached through a local validated boundary rather than generated as local internals
-
-**Verification:** `uv run pytest tests/phases/codegen/test_checks.py -q -k 'alignment or relation or component'`
-
-**Dependencies:** Task 5
-
-**Files:** `src/aise/phases/codegen/checks.py`,
-`tests/phases/codegen/test_checks.py` · **Scope:** M
-
----
-
-## Checkpoint B: metadata and static structure
-
-- [x] AC 4, 5 and 7 plus structural parts of AC 9 are covered
-- [x] ProjectSpec compatibility and spec change reviewed
-- [x] `uv run pytest tests/adapters tests/phases/codegen -q`
-- [x] Ruff checks/format and strict mypy are green
-- [x] Human review of finding severity and type normalisation
-
----
-
-## Task 7: Sequence-call and traceability checks
-
-**Description:** Complete `check_code` with behaviour and trace proof. Match class-to-class call
-and async sequence steps to resolved adapter calls, and verify code trace tags against known
-requirements, use cases and design addresses through the real `TraceIndex` semantics.
-
-**Acceptance criteria:**
-
-- [x] Every class-to-class call/async step in the clean fixture resolves to the intended method
-- [x] Missing/wrong calls name sequence, source, target and operation as an error
-- [x] Async sequence calls require an async target; actor/external/note/return steps are excluded correctly
-- [x] Every generated class has an adjacent class trace; interaction methods carry use-case and functional requirement IDs
-- [x] Every functional requirement, use case and design class reaches at least one code definition
-- [x] Unknown, malformed, dangling or missing tags are errors; resource file-level tags work
-- [x] Best-effort dynamic dispatch is only a warning when source expression and evidence identify the intended target
-
-**Verification:** `uv run pytest tests/phases/codegen/test_checks.py tests/store/test_trace_code.py -q -k 'call or trace'`
-
-**Dependencies:** Task 6
-
-**Files:** `src/aise/phases/codegen/checks.py`,
-`tests/phases/codegen/test_checks.py`, `tests/store/test_trace_code.py` · **Scope:** M
-
----
-
-## Task 8: Hash-safe file edits and proposal previews
-
-**Description:** Implement pure, atomic full-file add/replace/delete application over a current
-file mapping. Validate every path through the workspace allowlist, verify absence or SHA-256,
-reject duplicate/conflicting operations, and produce deterministic before/after preview plus
-changed-file impact without writing.
-
-**Acceptance criteria:**
-
-- [x] Add, replace and delete each have positive, no-op and conflict tests
-- [x] One invalid edit makes the complete edit set fail without partial output
-- [x] Expected hashes are checked against exact current bytes; conflicts name the path
-- [x] Traversal, absolute, backslash, `.git`, tests/deploy/design and unsupported root paths are rejected
-- [x] Preview order is deterministic and includes empty before/after for adds/deletes
-- [x] Applying an edit list never mutates the caller's mapping
-
-**Verification:** `uv run pytest tests/phases/codegen/test_edits.py -q`
-
-**Dependencies:** Task 2
-
-**Files:** `src/aise/phases/codegen/edits.py`,
-`tests/phases/codegen/test_edits.py` · **Scope:** M
-
----
-
-## Task 9: Planner and component-writer pipeline
-
-**Description:** Implement the first half of `CodeAgent.draft`: load and validate approved
-requirements/design, refuse dirty/pre-existing source, call the planner with one semantic retry,
-then call one writer per internal component in dependency order. Writers receive only their
-design slice, requirements/use cases and public dependency contracts. Render metadata and return
-the complete in-memory draft without saving yet.
-
-**Acceptance criteria:**
-
-- [x] Design errors, cycles, missing runtime data and existing non-placeholder source fail before any save
-- [x] Planner receives approved requirements/design/decisions but never the initial project description
-- [x] One invalid plan gets exactly one corrective planner call; a second invalid plan fails
-- [x] Writers run once per internal unit in dependency order; external components get no writer call
-- [x] Consumer prompts include dependency public contracts and omit dependency internals/unrelated components
-- [x] Generated paths/content are model-validated and metadata is rendered deterministically
-- [x] The task writes no workspace artefact
-
-**Verification:** `uv run pytest tests/phases/codegen/test_agent_draft.py -q -k 'plan or writer'`
-
-**Dependencies:** Tasks 3, 4 and 7
-
-**Files:** `src/aise/phases/codegen/agent.py`,
-`src/aise/prompts/codegen/plan.md`, `src/aise/prompts/codegen/write.md`,
-`tests/phases/codegen/test_agent_draft.py` · **Scope:** M
-
----
-
-## Checkpoint C: behaviour, edits and in-memory generation
-
-- [x] AC 6 and 8 plus pure conflict/security parts of AC 12 and 16 are covered
-- [x] Agent prompt assertions prove approved-input and least-context boundaries
-- [x] `uv run pytest tests/phases/codegen tests/store/test_trace_code.py -q`
-- [x] Ruff checks/format and strict mypy are green
-- [x] Human review of prompts, generation order and call budgets
-
----
-
-## Task 10: Reviewer, one repair pass and atomic initial draft
-
-**Description:** Complete initial generation: build `CodeModel`, run all deterministic checks,
-ask one reviewer per component for semantic findings, deduplicate them, call the editor exactly
-once for each unit with errors, rebuild/recheck globally, and either abort or save every artefact
-in one commit. Warning-only results are recorded in the summary and README.
-
-**Acceptance criteria:**
-
-- [x] Reviewer receives component source, global plan and check summary, and returns findings only
-- [x] Deterministic/reviewer errors cause exactly one editor call for each affected unit
-- [x] Repaired output is fully reparsed and globally rechecked; no local-only shortcut exists
-- [x] Remaining errors return a readable failure and leave HEAD/artifacts unchanged
-- [x] Clean/warning-only output saves `src/**`, `pyproject.toml` and `README.md` in exactly one commit
-- [x] Warnings appear in both phase summary and rendered README
-- [x] Successful workflow draft ends with `Phase.CODE` in review, never approved
-
-**Verification:** `uv run pytest tests/phases/codegen/test_agent_draft.py -q`
-
-**Dependencies:** Task 9
-
-**Files:** `src/aise/phases/codegen/agent.py`,
-`src/aise/prompts/codegen/review.md`, `src/aise/prompts/codegen/edit.md`,
-`tests/phases/codegen/test_agent_draft.py` · **Scope:** M
-
----
-
-## Task 11: Revision proposals, safe accept and code discussion
-
-**Description:** Implement `revise`, `preview`, `accept` and `discuss`. A revision request is
-classified against the approved design; valid code-level changes become one hash-guarded proposal
-with current design fingerprint, impact, warnings and text previews. Accept reloads current files
-and design plus the persisted validated `CodePlan`, applies atomically, reruns every check and
-commits once. Discussion is read-only; revisions never replan or infer the plan from source.
-
-**Acceptance criteria:**
-
-- [x] `revise` creates a proposal and changes neither artefacts nor HEAD
-- [x] A design-contradicting request creates no proposal and names the earliest requirement/design element to change
-- [x] Proposal payload contains validated edits, expected hashes, design fingerprint, impact and findings
-- [x] Preview lists every added/replaced/deleted source/resource/TOML/README file
-- [x] Accept refuses changed source, changed design, unsafe paths or new error findings and preserves current files
-- [x] Valid accept commits all edits once; discard changes nothing through the existing workflow
-- [x] `discuss` uses requirements, decisions, code model and traces and leaves HEAD unchanged
-
-**Verification:** `uv run pytest tests/phases/codegen/test_agent_revise.py -q`
-
-**Dependencies:** Tasks 8 and 10
-
-**Files:** `src/aise/phases/codegen/agent.py`,
-`src/aise/prompts/codegen/edit.md`, `src/aise/prompts/codegen/discuss.md`,
-`tests/phases/codegen/test_agent_revise.py` · **Scope:** M
-
----
-
-## Task 12: Workflow, trace and web integration
-
-**Description:** Register `CodeAgent` as the real code phase and prove the complete developer
-story with real workspace/git/workflow/adapter/trace/web layers. Generalise proposal presentation
-only where needed so arbitrary text files use the existing preview protocol. Preserve escaping,
-developer-only accept/discard/approve gates and stand-ins for P5/P6.
-
-**Acceptance criteria:**
-
-- [x] Approved requirements/design can start code; generated code enters review and can be approved only by the developer
-- [x] A later design change marks approved code stale; a valid P4 proposal can realign it
-- [x] Code tab shows generated files and trace navigation works requirement → use case/class → code
-- [x] Web revision shows explanation, impact, warnings and every before/after file
-- [x] Accept/discard routes enforce pending proposal and developer gates; orchestrator has no acceptance tool
-- [x] Model HTML is escaped; malicious paths/content/dependency strings cannot escape or execute in the aise UI
-- [x] Real-browser checklist covers draft inspection, trace navigation, proposal accept and discard
-
-**Verification:**
-`uv run pytest tests/phases/codegen/test_integration.py tests/web/test_codegen_story.py -q`
-plus the P4 section of `docs/web-checklist.md`
-
-**Dependencies:** Tasks 1, 10 and 11
-
-**Files:** `src/aise/web/agents.py`, `src/aise/web/templates/partials/proposal.html`,
-`tests/phases/codegen/test_integration.py`, `tests/web/test_codegen_story.py`,
-`docs/web-checklist.md` · **Scope:** M
-
----
-
-## Checkpoint D: complete local P4 story
-
-- [x] AC 1, 2 and 10–16 pass with ScriptedLLM and real integration layers
-- [x] Browser checklist completed with evidence/notes
-- [x] `uv run pytest tests/phases/codegen tests/web/test_codegen_story.py -q`
-- [x] `uv run pytest -q`
-- [x] Ruff check/format over `src tests` and strict mypy over `src` are green; the broader `.`
-      scan is intentionally not applied to the untracked, user-owned `showcases/todo-demo/`.
-- [ ] Human review of the complete draft/revise/discuss/approve flow
-
----
-
-## Task 13: Live evaluation, coverage and final evidence
-
-**Description:** Reuse stored approved designs for `todo-cli`, `library-web` and `group-chat`.
-Run the real planner/writer/reviewer/repair flow without executing generated code. Write each
-case's report before asserting so failures remain evidence. Record files, dependencies, alignment
-coverage, traces, findings, calls, tokens and duration; support per-case recovery through
-`AISE_EVAL_CASES`.
-
-**Acceptance criteria:**
-
-- [x] All three cases use stored approved P2 inputs and spend no design-generation calls
-- [x] Reports are written before assertions and retain partial/error results
-- [x] Case filter selects one or several named cases and rejects unknown names clearly
-- [x] Each success has no error finding, no placeholder and complete class/use-case/requirement traces
-- [x] Any failure is reported honestly with stage, findings and call/token/duration evidence
-- [x] Default coverage of `src/aise/phases/codegen/` is at least 90%
-- [x] Project-wide pytest, Ruff checks/format and strict mypy pass
-- [x] CAPABILITY-MAP is changed from planned to done only after all evidence is green/reviewed
-
-**Evidence:** Successful static-only live reports for `todo-cli`, `library-web` and
-`group-chat` are recorded in `docs/eval/`; each reports zero errors and complete class,
-use-case and requirement trace coverage. P4 line coverage is 95%. Recovery attempts and
-their failures remain recorded rather than being overwritten.
+- [ ] Revision, answer and discussion calls expose the current developer entry before the agent runs
+- [ ] Canonical entries preserve role, content, author and timestamp through restart/persistence
+- [ ] Existing agents receive the same `ctx.conversation` projection and all prior workflow tests remain compatible
 
 **Verification:**
 
-- `uv run pytest -m live tests/phases/codegen/test_eval.py -q`
-- `uv run pytest --cov=src/aise/phases/codegen --cov-report=term-missing -q`
-- `uv run pytest -q`
-- `uv run ruff check .`
-- `uv run ruff format --check .`
+- `uv run pytest tests/workflow/test_workflow.py tests/workflow/test_state.py -q`
+- `uv run ruff check src/aise/workflow tests/workflow`
 - `uv run mypy src`
 
-**Dependencies:** Task 12
+**Dependencies:** None
 
-**Files:** `tests/phases/codegen/eval/__init__.py`,
-`tests/phases/codegen/eval/cases.py`, `tests/phases/codegen/test_eval.py`,
-`docs/eval/` · **Scope:** M
-
----
-
-## Checkpoint E: module complete
-
-- [x] All 18 acceptance criteria in `SPEC-codegen.md` are covered
-- [x] P4 module coverage is at least 90%
-- [x] Three showcase reports and browser evidence exist
-- [x] Full project quality gates are green without suppressions, skipped tests or weakened checks
-- [x] CAPABILITY-MAP and task status reflect evidence, not intent
-- [ ] Human review complete
+**Files likely touched:** `src/aise/workflow/conversation.py`, `src/aise/workflow/workflow.py`,
+`src/aise/workflow/__init__.py`, `tests/workflow/test_workflow.py` · **Estimated scope:** M
 
 ---
 
-## Carried-over project checks (tracked, not silently closed by P4)
+## Task 2: Add deterministic phase-approval guards
 
+**Description:** Add the optional runtime-checkable `GuardsApproval` protocol and invoke it with a
+fresh context immediately before approval mutates state. A normal `GateError` must preserve every
+byte and status; unexpected exceptions follow the existing failure path. The orchestrator gains no
+approval capability.
+
+**Acceptance criteria:**
+
+- [ ] Agents without the protocol approve exactly as before; a returning guard permits approval
+- [ ] `GateError` refusal changes no state, metadata, artefact or commit and remains a readable conflict
+- [ ] Unexpected guard failures use existing failure handling and no approval tool reaches the orchestrator
+
+**Verification:**
+
+- `uv run pytest tests/workflow/test_workflow.py tests/workflow/test_orchestrator.py -q -k 'approve or guard'`
+- `uv run ruff check src/aise/workflow tests/workflow`
+- `uv run mypy src`
+
+**Dependencies:** Task 1
+
+**Files likely touched:** `src/aise/workflow/workflow.py`, `src/aise/workflow/__init__.py`,
+`tests/workflow/test_workflow.py`, `tests/workflow/test_orchestrator.py` · **Estimated scope:** M
+
+---
+
+## Task 3: Expose typed test execution and branch coverage
+
+**Description:** Extend the adapter additively with `TestExecutionError`, count-backed per-file
+coverage, and `branch_coverage=True`. Classify daemon, image-build, container-run and report-parse
+errors at their operation sites without parsing messages. Preserve legacy line-rate fields and
+timeout-as-report behaviour.
+
+**Acceptance criteria:**
+
+- [ ] Each infrastructure/report failure produces the exact typed stage with bounded safe text
+- [ ] Line/branch covered and total counts parse safely while old reports still validate
+- [ ] Existing isolation, dependency caching, node-ID validation and timeout semantics do not regress
+
+**Verification:**
+
+- `uv run pytest tests/adapters/test_report_parsing.py tests/adapters/test_run_tests.py -q`
+- `uv run ruff check src/aise/adapters tests/adapters`
+- `uv run mypy src`
+
+**Dependencies:** None
+
+**Files likely touched:** `src/aise/adapters/base.py`, `src/aise/adapters/python/testing.py`,
+`src/aise/adapters/python/__init__.py`, `tests/adapters/test_report_parsing.py`,
+`tests/adapters/test_run_tests.py` · **Estimated scope:** M
+
+---
+
+## Checkpoint A: provider trust boundaries
+
+- [ ] Tasks 1-3 acceptance criteria are green
+- [ ] `uv run pytest tests/workflow tests/adapters -q`
+- [ ] `uv run ruff check src tests` and `uv run ruff format --check src tests`
+- [ ] `uv run mypy src`
+- [ ] Human reviews additive workflow/adapter fields and failure semantics
+
+---
+
+## Task 4: Publish bounded testing models
+
+**Description:** Create the public Pydantic contracts for plans, scenarios, typed oracle sources,
+managed/adopted files, findings, diagnoses, executions, run sequences, revisions, mutations and
+defect proof. Apply all size/count/path/hash/discriminator invariants and export the stable P5 API.
+
+**Acceptance criteria:**
+
+- [ ] Valid examples round-trip without data loss and mutable defaults are isolated
+- [ ] Invalid bounds, discriminators, links, manual/automated combinations and mutation outcomes fail focally
+- [ ] Consumers import public contracts only through `aise.phases.testing`
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_models.py -q`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 1 and 3
+
+**Files likely touched:** `src/aise/phases/testing/__init__.py`,
+`src/aise/phases/testing/models.py`, `tests/phases/testing/__init__.py`,
+`tests/phases/testing/test_models.py` · **Estimated scope:** M
+
+---
+
+## Task 5: Render, load and fingerprint testing artefacts
+
+**Description:** Implement stable JSON/Markdown rendering and loading for plan, acceptance,
+run-sequence, mutation and defect-proof artefacts. Build exact path-bound file-set fingerprints,
+canonical model/conversation/proposal hashes and isolated staging snapshots with symlink refusal.
+
+**Acceptance criteria:**
+
+- [ ] Re-rendering identical models is byte-identical and every loader rejects malformed/oversized artefacts
+- [ ] Every approved input class changes only its defined fingerprint when bytes/path membership change
+- [ ] Staging includes the approved snapshot, excludes self-referential reports and never follows symlinks
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_render.py tests/phases/testing/test_staging.py -q`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Task 4
+
+**Files likely touched:** `src/aise/phases/testing/render.py`,
+`src/aise/phases/testing/staging.py`, `tests/phases/testing/test_render.py`,
+`tests/phases/testing/test_staging.py` · **Estimated scope:** M
+
+---
+
+## Task 6: Validate plans, oracles and adopted tests
+
+**Description:** Implement deterministic inventory and `check_test_plan`. Cover all requirement,
+acceptance, use-case, sequence/design and `CodeModel` references; typed developer-oracle
+provenance; manual boundaries; managed-file hashes; and proposal-only adoption of existing tests.
+
+**Acceptance criteria:**
+
+- [ ] Functional requirements, acceptance conditions and use cases have valid executable or justified manual coverage
+- [ ] Every oracle/reference/code target resolves against independently supplied approved inputs and exact developer entries
+- [ ] Existing tests remain untouched until a developer-accepted proposal binds exact bytes and scenario mapping
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_planning.py -q`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 1, 4 and 5
+
+**Files likely touched:** `src/aise/phases/testing/planning.py`,
+`tests/phases/testing/conftest.py`, `tests/phases/testing/test_planning.py` · **Estimated scope:** M
+
+---
+
+## Checkpoint B: canonical trustworthy plans
+
+- [ ] Tasks 4-6 acceptance criteria are green
+- [ ] `uv run pytest tests/phases/testing/test_models.py tests/phases/testing/test_render.py tests/phases/testing/test_staging.py tests/phases/testing/test_planning.py -q`
+- [ ] Canonical hashes have positive/change/tamper tests for every input class
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human reviews public model and persisted artefact contracts
+
+---
+
+## Task 7: Enforce source, trace, oracle and security checks
+
+**Description:** Implement static checks for generated/adopted pytest source without importing it
+on the host. Prove exact scenario/test mapping, safe parameter IDs, trace completeness, meaningful
+assertions, controlled nondeterminism, boundary fakes, path ownership and anti-weakening rules.
+
+**Acceptance criteria:**
+
+- [ ] Every discovered test maps exactly once to a planned scenario and all required traces/code targets resolve
+- [ ] Placeholders, tautologies, unsourced snapshots, silent skips, broad catches and unsafe edits are errors
+- [ ] Clean unit/integration/system fixtures pass without importing or executing generated tests on the host
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_checks.py tests/store/test_trace_code.py -q`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 4 and 6
+
+**Files likely touched:** `src/aise/phases/testing/checks.py`,
+`tests/phases/testing/test_checks.py`, `tests/store/test_trace_code.py` · **Estimated scope:** M
+
+---
+
+## Task 8: Plan and write an in-memory test suite
+
+**Description:** Implement the first vertical `TestAgent.draft` slice. Load approved P4 inputs,
+build the inventory and trusted IDs/fingerprints, call one planner, then one writer per planned
+file in unit→integration→system order. Give each writer only the relevant artefact/code slice and
+produce no workspace write yet.
+
+**Acceptance criteria:**
+
+- [ ] Planner prompts contain approved requirements/design/code contracts but not the initial workspace description
+- [ ] Writer calls follow deterministic file order and receive only mapped scenarios/source surfaces
+- [ ] Missing oracle/interface or invalid plan returns focused questions/findings and leaves HEAD unchanged
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_agent_draft.py -q -k 'plan or writer'`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 5-7
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`src/aise/prompts/testing/plan.md`, `src/aise/prompts/testing/write.md`,
+`tests/phases/testing/test_agent_draft.py` · **Estimated scope:** M
+
+---
+
+## Task 9: Review and repair the candidate suite
+
+**Description:** Add deterministic whole-suite checks, one reviewer per file and at most one
+test-only repair for each failing file. Rebuild and recheck globally, then either stop cleanly or
+return the fully validated in-memory candidate to the execution slice. This task still performs no
+workspace write.
+
+**Acceptance criteria:**
+
+- [ ] Reviewers return findings only and each erroneous file receives at most one editor call
+- [ ] Remaining static/security errors preserve HEAD and workspace files; clean candidates proceed to execution
+- [ ] The final candidate has refreshed managed-file hashes and passes complete plan/source checks without persistence
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_agent_draft.py -q`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Task 8
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`src/aise/prompts/testing/review.md`, `src/aise/prompts/testing/edit.md`,
+`tests/phases/testing/test_agent_draft.py` · **Estimated scope:** M
+
+---
+
+## Checkpoint C: generated suite
+
+- [ ] Tasks 7-9 acceptance criteria are green
+- [ ] Exact planner/writer/reviewer/editor call budgets are asserted
+- [ ] `uv run pytest tests/phases/testing/test_checks.py tests/phases/testing/test_agent_draft.py -q`
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human reviews prompt boundaries, generated fixture quality and no-write candidate semantics
+
+---
+
+## Task 10: Execute staged tests and persist linked run evidence
+
+**Description:** Connect `TestAgent` to the typed adapter using the isolated staged tree. Convert
+completed reports and all typed execution failures into bounded `RunEvidence`/`RunSequence`,
+preserve every attempt and enforce selected/full parent links, fingerprint equality and rollover.
+Persist the validated candidate tests, finalized plan and sanitized evidence in one atomic commit.
+
+**Acceptance criteria:**
+
+- [ ] Pass/fail/timeout and four execution-error stages persist atomically with exact candidate bytes and survive restart
+- [ ] Run IDs, parent links, fingerprints, commit provenance and 20-attempt rollover validate deterministically
+- [ ] Selected passes remain non-final; only the last completed passing full run may be final evidence
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_sandbox_flow.py tests/phases/testing/test_agent_failures.py -q -k 'run or execution or sequence'`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 3, 5 and 9
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`src/aise/phases/testing/staging.py`, `src/aise/phases/testing/render.py`,
+`tests/phases/testing/test_sandbox_flow.py`,
+`tests/phases/testing/test_agent_failures.py` · **Estimated scope:** M
+
+---
+
+## Task 11: Validate coverage, reports and current evidence
+
+**Description:** Complete report checks and deterministic aggregation. Validate node IDs,
+collection completeness, result consistency, per-file counts/rates, aggregate line/branch rates,
+trace coverage and current-vs-historical fingerprints. Keep backward-readable reports from being
+accepted as current P5 evidence when count-backed details are missing.
+
+**Acceptance criteria:**
+
+- [ ] Aggregate rates use summed counts, handle zero totals and reject inconsistent/malformed details
+- [ ] Full/selected reports match planned collected tests and sanitized size/path/text boundaries
+- [ ] Historical reports may select prior failures but cannot enter current diagnosis, mutation or approval success
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_checks.py tests/phases/testing/test_render.py -q -k 'report or coverage or stale'`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 3, 7 and 10
+
+**Files likely touched:** `src/aise/phases/testing/checks.py`,
+`src/aise/phases/testing/render.py`, `tests/phases/testing/test_checks.py`,
+`tests/phases/testing/test_render.py` · **Estimated scope:** M
+
+---
+
+## Task 12: Diagnose failures and assign phase ownership
+
+**Description:** Add deterministic failure grouping followed by one bounded diagnostician call.
+Produce evidence-citing explanations, uncertainty and typed recommendations for tests, code,
+requirements, design, environment or unknown ownership without changing any artefact.
+
+**Acceptance criteria:**
+
+- [ ] Collection, timeout, environment and related test failures are grouped before model diagnosis
+- [ ] Every diagnosis cites sanitized evidence, states uncertainty and has exactly one valid owner/action
+- [ ] Product defects include a typed `CodeFixRequest`; test/spec/environment cases cannot masquerade as one
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_agent_failures.py -q`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 10 and 11
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`src/aise/prompts/testing/diagnose.md`,
+`tests/phases/testing/test_agent_failures.py` · **Estimated scope:** M
+
+---
+
+## Checkpoint D: execution and diagnosis
+
+- [ ] Tasks 10-12 acceptance criteria are green
+- [ ] `uv run pytest tests/phases/testing/test_sandbox_flow.py tests/phases/testing/test_agent_failures.py tests/phases/testing/test_checks.py -q`
+- [ ] Restart/tamper tests prove honest persisted failures and stale evidence handling
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human reviews failure language, uncertainty and phase ownership
+
+---
+
+## Task 13: Propose and accept hash-safe test revisions
+
+**Description:** Implement P5 `revise`, preview and accept for test defects and explicit test
+strengthening. Store full-file test-only edits with expected hashes, oracle/trace impact and
+predicted node IDs; run selected then full tests in staging before one atomic accepted commit.
+
+**Acceptance criteria:**
+
+- [ ] Revision creates a reviewable proposal and changes neither tests nor HEAD before acceptance
+- [ ] Accept rejects stale inputs/hashes, unsafe paths and weakened oracles while preserving current files
+- [ ] Valid acceptance refreshes managed hashes and commits edits plus linked selected/full evidence once
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_agent_revise.py -q -k 'proposal or test_revision'`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 6, 9 and 12
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`src/aise/prompts/testing/edit.md`,
+`tests/phases/testing/test_agent_revise.py` · **Estimated scope:** M
+
+---
+
+## Task 14: Hand product defects to P4 and rerun safely
+
+**Description:** Implement the developer-only “Send to code phase” handoff using the persisted
+`CodeFixRequest`, the existing P4 revision boundary and workflow gates. After an approved P4 fix,
+authenticate the historical failure, select only safe failed node IDs, then require a complete
+run under the new source fingerprint.
+
+**Acceptance criteria:**
+
+- [ ] P5 never edits product source; only the explicit developer action invokes P4 with deterministic evidence
+- [ ] The accepted P4 commit is recorded and the old report is authenticated only as historical selection evidence
+- [ ] A passing selected rerun always leads to a linked full run; failure stops honestly without final success
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_agent_revise.py tests/phases/testing/test_integration.py -q -k 'code_fix or rerun or handoff'`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 10, 12 and 13
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`tests/phases/testing/test_agent_revise.py`,
+`tests/phases/testing/test_integration.py` · **Estimated scope:** M
+
+---
+
+## Task 15: Guard final P5 approval against stale evidence
+
+**Description:** Implement `TestAgent.validate_approval` through the workflow guard. Reload plan
+and run sequence, recompute every canonical input, verify git authorship/history and require the
+last linked record to be a current completed passing full run. The check is synchronous,
+deterministic and read-only.
+
+**Acceptance criteria:**
+
+- [ ] Valid current evidence approves; missing/error/failing/non-final evidence refuses without mutation
+- [ ] Requirement, Mermaid, code-plan, source, test, plan/report and post-run git edits each refuse focally
+- [ ] The guard invokes no model, execution, write or external tool and remains correct after restart
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_approval_guard.py tests/phases/testing/test_integration.py -q`
+- `uv run pytest tests/workflow/test_workflow.py -q -k guard`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 2, 11 and 14
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`tests/phases/testing/test_approval_guard.py`,
+`tests/phases/testing/test_integration.py` · **Estimated scope:** M
+
+---
+
+## Checkpoint E: developer-controlled correction and approval
+
+- [ ] Tasks 13-15 acceptance criteria are green
+- [ ] Proposal conflict, P4 handoff, selected/full sequence and approval tamper matrices pass
+- [ ] `uv run pytest tests/phases/testing/test_agent_revise.py tests/phases/testing/test_approval_guard.py tests/phases/testing/test_integration.py -q`
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human reviews every developer-only transition
+
+---
+
+## Task 16: Prove bounded mutations and exact restoration
+
+**Description:** Implement deterministic temporary AST mutation operators, at most five mapped
+mutants and cryptographically linked `MutationReport`/`DefectProof`. Run a passing baseline, a
+mapped injected failure and an exact-byte-restored passing full suite without changing tracked
+source or allowing evidence splicing.
+
+**Acceptance criteria:**
+
+- [ ] Every outcome is typed; killed/survived/equivalent/invalid scoring follows the approved formula
+- [ ] Tampered file/tree/plan/test hashes, killing tests, cross-mutant evidence or failed restoration are rejected
+- [ ] Tracked source is byte-identical before/after every success, timeout and error path
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_mutations.py tests/phases/testing/test_sandbox_flow.py -q -k mutation`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 4, 10 and 11
+
+**Files likely touched:** `src/aise/phases/testing/mutations.py`,
+`src/aise/phases/testing/agent.py`, `tests/phases/testing/test_mutations.py`,
+`tests/phases/testing/test_sandbox_flow.py` · **Estimated scope:** M
+
+---
+
+## Task 17: Explain testing evidence without side effects
+
+**Description:** Implement `test-discuss` so the developer can ask about scenarios, oracle
+provenance, traces, outcomes, diagnoses, coverage and mutations using only relevant sanitized
+excerpts. Discussion must never run tests, write files, create proposals or commit.
+
+**Acceptance criteria:**
+
+- [ ] Answers cite the current plan/evidence and distinguish fact, inference and limitation
+- [ ] Prompt context excludes secrets, unrelated source and unbounded raw output
+- [ ] Success and model/error paths leave workspace, reports, proposals and HEAD unchanged
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing/test_agent_revise.py -q -k discuss`
+- `uv run ruff check src/aise/phases/testing tests/phases/testing`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 11, 12 and 16
+
+**Files likely touched:** `src/aise/phases/testing/agent.py`,
+`src/aise/prompts/testing/discuss.md`,
+`tests/phases/testing/test_agent_revise.py` · **Estimated scope:** M
+
+---
+
+## Checkpoint F: strength and explainability
+
+- [ ] Tasks 16-17 acceptance criteria are green
+- [ ] Controlled-defect proof and all anti-splicing tests pass
+- [ ] Read-only discussion is verified against git/workspace state
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human reviews mutation limits and explanation quality
+
+---
+
+## Task 18: Wire P5 agents and developer actions into the web shell
+
+**Description:** Replace the tests stand-in with `TestAgent` and add explicit Run all, Re-run
+failed, Analyze test strength and Send to code phase actions through existing workflow locks and
+SSE progress. Preserve generic proposal accept/discard/approve gates and escaped errors.
+
+**Acceptance criteria:**
+
+- [ ] Approved P4 can start P5 and all new actions call only their typed workflow boundaries
+- [ ] Busy/predecessor/proposal/approval gates produce readable responses and never race a second operation
+- [ ] The orchestrator still cannot approve, accept proposals or send a product fix without the developer action
+
+**Verification:**
+
+- `uv run pytest tests/web/test_testing_story.py tests/web/test_phases.py -q -k 'action or gate or testing'`
+- `uv run ruff check src/aise/web tests/web`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 13-17
+
+**Files likely touched:** `src/aise/web/agents.py`, `src/aise/web/routes/phases.py`,
+`src/aise/web/projects.py`, `tests/web/test_testing_story.py` · **Estimated scope:** M
+
+---
+
+## Task 19: Present evidence and complete the browser story
+
+**Description:** Build the Tests tab for plans, managed files, traces, latest selected/full state,
+coverage, findings, diagnoses, proposals and mutation proof. Use accessible semantic markup,
+plain escaped model/report text and trace/source links. Record real-browser evidence for the full
+P5 developer journey without attempting the final cross-product redesign.
+
+**Acceptance criteria:**
+
+- [ ] The tab makes current/stale/error state and next action understandable without reading source
+- [ ] Malicious paths, messages, report tails and model text render only as escaped text
+- [ ] Browser proof covers generation, inspection, failure, fix/proposal, rerun, mutation and approval with a clean console
+
+**Verification:**
+
+- `uv run pytest tests/web/test_testing_story.py -q`
+- `uv run aise serve` plus the P5 section of `docs/web-checklist.md`
+- `uv run ruff check src/aise/web tests/web`
+- `uv run mypy src`
+
+**Dependencies:** Task 18
+
+**Files likely touched:** `src/aise/web/views.py`, `src/aise/web/routes/pages.py`,
+`src/aise/web/templates/partials/tests.html`, `tests/web/test_testing_story.py`,
+`docs/web-checklist.md` · **Estimated scope:** M
+
+---
+
+## Checkpoint G: complete local P5 product story
+
+- [ ] Tasks 18-19 acceptance criteria are green
+- [ ] `uv run pytest tests/phases/testing tests/web/test_testing_story.py -q`
+- [ ] Real browser evidence is recorded and the console is clean
+- [ ] Ruff checks/format and strict mypy are green
+- [ ] Human reviews functional UI quality while final visual redesign remains carried over
+
+---
+
+## Task 20: Verify the real hardened Docker path
+
+**Description:** Add marked runtime tests against a real Docker daemon for pass, assertion
+failure, collection error, timeout, no-network, read-only workspace, selected/full reruns and one
+controlled injected defect with exact restoration. Never fall back to host execution.
+
+**Acceptance criteria:**
+
+- [ ] Runtime security and cleanup hold for success, failure and timeout with no host mutation
+- [ ] Real JUnit/coverage parsing produces typed outcomes and count-backed line/branch evidence
+- [ ] A deterministic defect fails its mapped generated test and restored source passes the full suite
+
+**Verification:**
+
+- `uv run pytest -m docker tests/adapters/test_run_tests.py tests/phases/testing/test_sandbox_flow.py -q`
+- `uv run ruff check tests/adapters tests/phases/testing`
+
+**Dependencies:** Tasks 10, 11, 16 and 19
+
+**Files likely touched:** `tests/adapters/test_run_tests.py`,
+`tests/phases/testing/test_sandbox_flow.py`,
+`tests/phases/testing/conftest.py` · **Estimated scope:** M
+
+---
+
+## Task 21: Evaluate all three stored showcase cases
+
+**Description:** Reuse stored approved P2/P4 fixtures for `todo-cli`, `library-web` and
+`group-chat`. Run real P5 agents and Docker tests independently, write reports before assertions,
+support `AISE_EVAL_CASES`, and record files, scenarios, oracle/trace coverage, linked runs,
+line/branch coverage, mutations, defect proof, findings, calls, tokens and duration.
+
+**Acceptance criteria:**
+
+- [ ] All cases reuse approved upstream fixtures and spend no requirement/design/code-generation calls
+- [ ] Reports survive partial/failing runs and the case filter supports safe recovery without overwriting history
+- [ ] Successful evidence is complete and honest; any limitation remains an explicit finding rather than a weakened gate
+
+**Verification:**
+
+- `uv run pytest -m live tests/phases/testing/test_eval.py -q -s`
+- `AISE_EVAL_CASES=<case> uv run pytest -m live tests/phases/testing/test_eval.py -q -s`
+- Inspect generated `docs/eval/` P5 reports before marking the task complete
+
+**Dependencies:** Tasks 19 and 20
+
+**Files likely touched:** `tests/phases/testing/eval/cases.py`,
+`tests/phases/testing/eval/harness.py`, `tests/phases/testing/eval/reporting.py`,
+`tests/phases/testing/test_eval.py`, `docs/eval/` · **Estimated scope:** M
+
+---
+
+## Task 22: Close P5 quality gates and record final evidence
+
+**Description:** Map all 22 specification criteria to tests/evidence, run focused coverage and
+project-wide quality gates, resolve every real regression without weakening checks, and update
+status documents only after Docker, live, browser and human evidence are complete.
+
+**Acceptance criteria:**
+
+- [ ] P5 coverage is at least 90% and every AC has deterministic, integration, Docker, browser or live evidence
+- [ ] Project-wide pytest, scoped Ruff checks/format and strict mypy pass without suppressions/skips/deleted tests
+- [ ] Human review is recorded before P5 is marked done; all unrelated carried-over items remain visible
+
+**Verification:**
+
+- `uv run pytest tests/phases/testing tests/web/test_testing_story.py --cov=src/aise/phases/testing --cov-report=term-missing -q`
+- `uv run pytest -q`
+- `uv run ruff check src tests`
+- `uv run ruff format --check src tests`
+- `uv run mypy src`
+
+**Dependencies:** Tasks 20 and 21
+
+**Files likely touched:** `CAPABILITY-MAP.md`, `docs/web-checklist.md`, `docs/eval/`,
+`tasks/plan.md`, `tasks/todo.md` · **Estimated scope:** M
+
+---
+
+## Checkpoint H: P5 complete
+
+- [ ] All 22 P5 acceptance criteria have evidence and no open P5 finding remains
+- [ ] P5 line coverage is at least 90%
+- [ ] Three showcase reports, real Docker proof and browser evidence are present
+- [ ] Project-wide tests, Ruff checks/format and strict mypy are green
+- [ ] Human review is complete and `CAPABILITY-MAP.md` reflects evidence rather than intent
+
+---
+
+## Carried-over project checks (tracked, not silently closed by P5)
+
+- [ ] Human review of the complete P4 flow
 - [ ] P3 click-to-comment browser item and design-refinement human review
-- [ ] Previously quota-blocked P1 eval cases
-- [ ] Human review of archived P0–P3 modules
-- [ ] General browser checklist and final UI polish
-- [ ] Decision on untracked `showcases/todo-demo/`
+- [ ] Previously quota-blocked P1 evaluation cases
+- [ ] Human review of archived P0-P3 modules
+- [ ] Remaining general browser checklist and final cross-product UI polish
+- [ ] Decision on untracked, user-owned `showcases/`
 - [ ] Optional provider-resilience experiment only if still needed

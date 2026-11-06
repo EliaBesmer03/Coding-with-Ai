@@ -1,180 +1,246 @@
-# Implementation Plan: codegen (P4)
+# Implementation Plan: testing (P5)
 
-Status: **approved for implementation** (2026-11-05)
+Status: **proposed for human review** (2026-11-06)
 
-Module: `codegen` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), approved spec
-[SPEC-codegen.md](../SPEC-codegen.md)). Full task acceptance criteria and verification:
-[todo.md](todo.md). The previous P3 plan is preserved in
-[archive/design-refinement/](archive/design-refinement/).
+Module: `testing` (see [CAPABILITY-MAP.md](../CAPABILITY-MAP.md), specification
+[SPEC-testing.md](../SPEC-testing.md)). Full task acceptance criteria and verification live in
+[todo.md](todo.md). The completed P4 build plan and its carried-over review items are preserved in
+[archive/codegen/](archive/codegen/).
 
 ## Carried over
 
-These items remain visible and are not silently treated as P4 implementation work:
+These items remain visible and are not silently treated as P5 implementation work:
 
-- [ ] design-refinement: human review and browser check that clicking `Task` in the class
-  diagram opens the comment box for `class:Task`
+- [ ] Human review of the complete P4 draft/revise/discuss/approve flow
+  ([archive](archive/codegen/todo.md)).
+- [ ] P3 click-to-comment browser item and design-refinement human review
   ([archive](archive/design-refinement/todo.md)).
-- [ ] requirements: rerun the two live-eval cases previously blocked by provider quota
-  (`AISE_EVAL_CASES=vague-todo,todo-de`)
+- [ ] Previously quota-blocked P1 live-evaluation cases
   ([archive](archive/requirements/todo.md)).
-- [ ] Human review of artifact-store, python-adapter, workflow, web-shell, requirements,
-  design and design-refinement ([archive](archive/)).
-- [ ] Complete the general real-browser checklist in `docs/web-checklist.md`.
-- [ ] Full UI redesign and polish at the end of the project: the current functional shell is not
-  presentation-quality and must become a coherent, high-end software product (developer
-  reconfirmed 2026-11-05).
-- [ ] Optional resilience: evaluate a second free provider only if the current course provider
-  remains unreliable.
-- [ ] Decide whether the untracked `showcases/todo-demo/` generated through the web app belongs
-  in version control; P4 must not modify or delete it.
+- [ ] Human review of the archived P0-P3 modules.
+- [ ] Complete the remaining general browser checklist in `docs/web-checklist.md`.
+- [ ] Full UI redesign and polish at the end of the project. P5 makes its workflow complete and
+  usable, but the final cross-product visual redesign remains a separate project-end activity.
+- [ ] Decide whether the user-owned, untracked `showcases/` output belongs in version control;
+  P5 must not modify, stage or delete it.
+- [ ] Evaluate a second provider only if the current course provider remains unreliable.
 
 ## Overview
 
-P4 replaces the code stand-in with a real multi-agent code phase. It consumes only approved
-requirements and the approved `DesignModel`, plans a Python package, generates one design
-component at a time, checks the complete result against the design and trace graph, asks a
-reviewer for semantic omissions, permits one targeted repair, and commits only a warning-only
-or clean result. Later changes are hash-safe proposals that the developer previews and accepts
-or discards. Generated code is parsed but never imported or executed on the host.
+P5 replaces the tests stand-in with a real multi-agent testing phase. It derives reviewable
+pytest scenarios and strong oracles from approved requirements and design, binds them to the
+approved P4 code, executes generated tests only in the hardened Docker adapter, persists honest
+run/coverage/failure evidence, routes product defects back to P4, supports hash-safe test
+revisions and selective-plus-full reruns, and proves test strength with a bounded mutation flow.
 
-The implementation is deliberately split at stable contracts: models and path ownership first,
-then pure planning/rendering/checking/edit logic, then agent orchestration, and finally workflow,
-web and live evaluation. Every task is independently testable and sized to touch at most about
-five files.
+Implementation is ordered by trust boundary. Workflow and adapter provider contracts land first;
+canonical models, fingerprints and checks follow; only then do model-driven generation,
+execution, diagnosis, revisions, mutation analysis and the web story build on those foundations.
+Every task is intended for one focused session and touches at most about five files.
 
 ## Dependency Graph
 
 ```text
-Task 1  pyproject.toml belongs to CODE; stale propagation follows code ownership
-Task 2  public CodePlan/RuntimeSpec/finding/file/edit contracts
-   └── Task 3  plan validation, component order and public dependency contracts
-          ├── Task 4  deterministic pyproject/README + load_runtime
-          └── Task 5  code checks: inventory, syntax, completeness, safety
-                 └── Task 6  class/relation/component alignment
-                        └── Task 7  sequence calls and trace coverage
-Task 2  ── Task 8  hash-safe add/replace/delete edits and previews
+Task 1  workflow conversation provenance
+   └── Task 6  developer-oracle and adoption validation
 
-Tasks 3, 4, 7
-   └── Task 9  planner + component writers produce an in-memory draft
-          └── Task 10 reviewer + one repair + atomic initial save
-Task 8, Task 10
-   └── Task 11 revision proposals, conflict-safe accept and discussion
-          └── Task 12 workflow/web integration and browser proof
-                 └── Task 13 three-case live evaluation and final quality gates
+Task 2  workflow approval guard
+   └── Task 15 P5 approval integrity
+
+Task 3  typed adapter failures + branch coverage
+   ├── Task 10 sandbox execution and run sequences
+   └── Task 11 coverage/report validation
+
+Task 4  public P5 models
+   ├── Task 5  canonical artefacts and fingerprints
+   │      └── Task 6  plan/oracle/adoption validation
+   ├── Task 7  test source and trace checks
+   └── Task 16 mutation and defect proof
+
+Tasks 5-7
+   └── Task 8  planner/writer in-memory suite
+          └── Task 9  reviewer/repair of the candidate suite
+                 └── Task 10 execution and atomic persistence
+                        ├── Task 11 coverage/report checks
+                        └── Task 12 diagnosis and ownership
+
+Tasks 6, 9, 12
+   └── Task 13 test-revision proposals
+          └── Task 14 P4 fix handoff and reruns
+                 └── Task 15 approval integrity
+
+Tasks 10-12
+   ├── Task 16 mutation/defect proof
+   └── Task 17 read-only discussion
+
+Tasks 13-17
+   └── Task 18 web actions and agent wiring
+          └── Task 19 evidence UI and browser story
+                 ├── Task 20 real Docker verification
+                 └── Task 21 three-case live evaluation
+                        └── Task 22 final quality evidence
 ```
 
-Tasks 1 and 2 can proceed independently. Task 4 can proceed after Task 2 while Task 3 is being
-finished. Task 8 is independent of the static-check chain after Task 2.
+Tasks 1 and 3 can be implemented in parallel because they affect separate provider modules.
+After Task 4 fixes the public P5 contracts, Tasks 5 and 7 can proceed independently. Task 11 can
+run beside Task 12 once Task 10 is stable. Other tasks are intentionally sequential because they
+share `TestAgent` orchestration or persisted evidence contracts.
 
 ## Architecture Decisions
 
-- **Approved design is the generation boundary.** Code-agent prompts receive approved
-  requirements, approved design slices and decisions; they never receive the initial workspace
-  description. A design error or missing essential runtime decision stops generation.
-- **Public contracts precede orchestration.** `CodePlan`, `RuntimeSpec`, `CodeFinding`, edits,
-  `check_plan`, `check_code` and `load_runtime` are implemented as stable module boundaries
-  before the agent uses them.
-- **Runtime metadata remains lossless.** The approved AC 4 requires environment-variable names
-  to survive `load_runtime()`. Therefore `ProjectSpec` receives the backward-compatible field
-  `required_env: list[str] = []`; no existing adapter method changes.
-- **Revision checks reuse the approved generation plan.** The complete validated `CodePlan` is
-  persisted as deterministic JSON under `[tool.aise.codegen]` in the initial code commit and
-  reloaded through `load_plan()`. Runtime consumers remain compatible with older metadata;
-  revisions never replan or infer the plan from generated source.
-- **Agents propose; deterministic code decides.** Models may return plans, source files,
-  findings or edits. Path checks, TOML/README rendering, source parsing, alignment checks,
-  hash checks and commits remain deterministic.
-- **One bounded repair pass.** Every component with an error receives at most one targeted
-  editor call. Remaining errors abort without an artefact commit; warnings are recorded in the
-  summary and generated README.
-- **No host execution in P4.** `PythonAdapter.code_model()` parses in-memory files. Importing,
-  executing and behaviourally testing generated code belongs to P5's Docker boundary.
-- **Revisions are optimistic and atomic.** Full-file edits carry expected SHA-256 values and a
-  design fingerprint. Accept revalidates both, reruns all checks and commits all changes once.
-- **Tests prove the contracts at each layer.** Pure tests cover models, planning, rendering,
-  checking and edits; `ScriptedLLM` tests exact agent calls; integration tests use real git,
-  workflow, adapter and web routes; only the marked eval uses real models.
+- **Requirements and design define expected behaviour.** Code is invocation context, never the
+  sole oracle. Missing or contradictory expected behaviour stops generation with a question.
+- **Provider contracts land before P5 consumers.** Workflow exposes exact conversation provenance
+  and an optional deterministic approval guard; the Python adapter emits typed execution stages
+  and count-backed branch coverage.
+- **Canonical bytes make evidence auditable.** Requirement, Mermaid, plan, source, managed-test,
+  conversation, proposal and report fingerprints follow the algorithms approved in the spec.
+- **Existing tests require explicit adoption.** P5 proposes exact file hashes and scenario
+  mappings; only the developer-only proposal action can authorize them.
+- **Generated code never runs on the host.** Candidate tests run from an isolated staged snapshot
+  in Docker with no network, read-only source, resource limits and bounded reports.
+- **Failure evidence remains honest.** Failed runs and typed execution errors are persisted;
+  malformed output never becomes a fabricated `TestReport`.
+- **Phase ownership is strict.** P5 may propose test changes. Product-code fixes remain P4-owned
+  and require an explicit developer handoff and approval before P5 reruns them.
+- **Fast feedback is not final proof.** Selected reruns are linked to a required passing full run;
+  the approval guard recomputes all current fingerprints immediately before approval.
+- **Mutation is bounded evidence.** At most five deterministic temporary mutations are measured;
+  C7 requires a cryptographically linked baseline, injected failure and restored full pass.
+- **P5 UI work is functional product work, not the final redesign.** The Tests tab must make the
+  complete flow understandable and accessible; final visual polish remains carried over.
 
 ## Task List
 
-### Phase 1: Contracts and generation plan
+### Phase 1: Provider trust boundaries
 
-- [x] Task 1: Correct artefact ownership and stale propagation
-- [x] Task 2: Public codegen models and boundary validation
-- [x] Task 3: Plan validation, ordering and component contracts
+- [ ] Task 1: Preserve exact developer-conversation provenance
+- [ ] Task 2: Add deterministic phase-approval guards
+- [ ] Task 3: Expose typed test execution and branch coverage
 
-### Checkpoint A: after Tasks 1–3
+### Checkpoint A: provider contracts
 
-- [x] AC 3 path/reference/coverage/dependency failures are focused and deterministic
-- [x] `pyproject.toml` changes behave as code changes in workflow state
-- [x] Focused tests, Ruff and strict mypy are green
-- [x] Human reviews the public contracts
+- [ ] Public additions are backward-compatible and focused provider tests pass
+- [ ] Current developer input is visible before agent execution without changing old prompts
+- [ ] Approval refusal and all four execution-error stages are deterministic
+- [ ] Ruff and strict mypy are green for changed provider code
 
-### Phase 2: Deterministic artefacts and static proof
+### Phase 2: Canonical P5 contracts
 
-- [x] Task 4: Deterministic metadata rendering and runtime loading
-- [x] Task 5: Source inventory, syntax, completeness and safety checks
-- [x] Task 6: Class, operation, relation and component alignment
+- [ ] Task 4: Publish bounded testing models
+- [ ] Task 5: Render, load and fingerprint testing artefacts
+- [ ] Task 6: Validate plans, oracles and adopted tests
 
-### Checkpoint B: after Tasks 4–6
+### Checkpoint B: trustworthy plans
 
-- [x] AC 4, 5, 7 and the non-behavioural parts of AC 9 are covered without an LLM
-- [x] `ProjectSpec.required_env` is backward-compatible and documented
-- [x] Focused tests, Ruff and strict mypy are green; human reviews finding semantics
+- [ ] Valid plans round-trip byte-stably and invalid provenance/path/hash cases fail clearly
+- [ ] Requirement, design, code-plan, source and test fingerprints react to exact-byte changes
+- [ ] Existing tests cannot be run or edited before explicit proposal acceptance
+- [ ] Focused P5 model/planning tests, Ruff and strict mypy are green
 
-### Phase 3: Behaviour, traceability and in-memory generation
+### Phase 3: Generated suite
 
-- [x] Task 7: Sequence-call and traceability checks
-- [x] Task 8: Hash-safe file edits and proposal previews
-- [x] Task 9: Planner and component-writer pipeline
+- [ ] Task 7: Enforce source, trace, oracle and security checks
+- [ ] Task 8: Plan and write an in-memory test suite
+- [ ] Task 9: Review and repair the candidate suite
 
-### Checkpoint C: after Tasks 7–9
+### Checkpoint C: initial generation
 
-- [x] AC 6, 8 and the pure conflict/security parts of AC 12 and 16 are covered
-- [x] In-memory generation uses approved inputs and exact dependency contracts only
-- [x] Focused tests, Ruff and strict mypy are green; human reviews prompts and call budgets
+- [ ] Approved inputs produce a checked suite with exact scenario/trace mappings
+- [ ] Call budgets and one-repair maximum are proven with `ScriptedLLM`
+- [ ] Missing oracles and remaining errors leave the workspace unchanged; valid candidates are ready for Task 10
+- [ ] Focused P5 generation tests, Ruff and strict mypy are green
 
-### Phase 4: Agent completion and developer control
+### Phase 4: Execution and diagnosis
 
-- [x] Task 10: Reviewer, one repair pass and atomic initial draft
-- [x] Task 11: Revision proposals, safe accept and code discussion
-- [x] Task 12: Workflow, trace and web integration
+- [ ] Task 10: Execute staged tests and persist linked run evidence
+- [ ] Task 11: Validate coverage, reports and current evidence
+- [ ] Task 12: Diagnose failures and assign phase ownership
 
-### Checkpoint D: after Tasks 10–12
+### Checkpoint D: honest failure evidence
 
-- [x] AC 1, 2 and 10–16 pass with `ScriptedLLM` and real workspace/workflow/web integration
-- [x] Browser checklist proves source inspection, trace navigation and proposal accept/discard
-- [x] Default suite, scoped Ruff and strict mypy are green
-- [ ] Human reviews the complete P4 story
+- [ ] Passing, failing, timeout and every infrastructure/report error survive restart honestly
+- [ ] Aggregate coverage is recomputed from counts and stale reports cannot appear current
+- [ ] Diagnoses cite sanitized evidence and never modify artefacts
+- [ ] Focused execution/diagnosis tests, Ruff and strict mypy are green
 
-### Phase 5: Evaluation and completion
+### Phase 5: Developer-controlled correction
 
-- [x] Task 13: Live evaluation, coverage and final evidence
+- [ ] Task 13: Propose and accept hash-safe test revisions
+- [ ] Task 14: Hand product defects to P4 and rerun safely
+- [ ] Task 15: Guard final P5 approval against stale evidence
 
-### Checkpoint E: module complete
+### Checkpoint E: correction and approval
 
-- [x] All 18 P4 acceptance criteria are covered
-- [x] Coverage of `src/aise/phases/codegen/` is at least 90%
-- [x] `todo-cli`, `library-web` and `group-chat` have honest recorded P4 results
-- [x] Project-wide pytest, Ruff formatting/checks and strict mypy are green
-- [x] CAPABILITY-MAP marks P4 done; P5 spec is the next approved planning boundary
-- [ ] Human review completed; carried-over items remain visible until separately closed
+- [ ] Test-only proposals remain atomic and conflict-safe
+- [ ] P4 fixes produce linked selected/full P5 evidence without treating history as current
+- [ ] Approval refuses every post-run requirement/design/code/test change
+- [ ] Integration and workflow tests, Ruff and strict mypy are green
+
+### Phase 6: Test-strength evidence
+
+- [ ] Task 16: Prove bounded mutations and exact restoration
+- [ ] Task 17: Explain testing evidence without side effects
+
+### Checkpoint F: strength and explainability
+
+- [ ] Mutation evidence rejects cross-suite, cross-plan and cross-mutant splicing
+- [ ] The controlled defect fails a mapped test and restored bytes pass the full suite
+- [ ] Discussion changes no file, commit, run or proposal
+
+### Phase 7: Product integration
+
+- [ ] Task 18: Wire P5 agents and developer actions into the web shell
+- [ ] Task 19: Present evidence and complete the browser story
+
+### Checkpoint G: complete local P5 story
+
+- [ ] The Tests tab supports generation, inspection, diagnosis, correction, rerun and approval
+- [ ] Model/report text is escaped and actions obey workflow locks and developer-only gates
+- [ ] Automated web tests and the P5 browser checklist are green
+
+### Phase 8: Runtime and evaluation proof
+
+- [ ] Task 20: Verify the real hardened Docker path
+- [ ] Task 21: Evaluate all three stored showcase cases
+- [ ] Task 22: Close P5 quality gates and record final evidence
+
+### Checkpoint H: module complete
+
+- [ ] All 22 P5 acceptance criteria have mapped evidence
+- [ ] P5 implementation coverage is at least 90%
+- [ ] Project-wide pytest, scoped Ruff checks/format and strict mypy are green
+- [ ] Three honest live reports and real-browser evidence exist
+- [ ] Human review is complete before `CAPABILITY-MAP.md` marks P5 done
+- [ ] Carried-over project items remain open until separately completed
+
+## Acceptance-Criteria Coverage
+
+| P5 criteria | Primary tasks |
+|---|---|
+| AC 1-4: gate, typed plan, trace completeness, sourced oracles | 1, 4-8 |
+| AC 5-8: test quality, trace/code mapping, atomic generation, sandbox | 7-10 |
+| AC 9-11: reports, typed failures, diagnoses | 3, 10-12 |
+| AC 12-14: test proposals, P4 handoff, rerun sequence | 13-14 |
+| AC 15-16: coverage and mutation proof | 11, 16, 20 |
+| AC 17-20: discussion, web flow, security, approval guard | 2, 15, 17-19 |
+| AC 21-22: quality gates and three-case evaluation | 20-22 |
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Static type/relation comparison rejects valid Python spellings or accepts incompatible ones | High | Central normalisation helpers; one positive and one negative fixture per supported form; warnings only for explicitly best-effort call resolution |
-| Large component prompts leak unrelated internals or exceed context | High | Generate in dependency order; pass one design slice plus public `CodeContract`s only; prompt-content assertions |
-| Generated source is syntactically valid but semantically a placeholder | High | Deterministic placeholder rules plus reviewer focused on acceptance behaviour; one bounded repair; errors block save |
-| A revision overwrites a hand edit or a newer design | High | Expected hashes plus proposal base/design fingerprint; revalidate current files and rerun checks immediately before save |
-| `pyproject.toml` ownership change creates wrong stale state | Med | Dedicated store/workflow regression tests before codegen orchestration |
-| Proposal preview assumes diagrams instead of arbitrary text files | Med | Keep the existing `Previews` protocol and test source, resource, README and TOML paths through the generic route |
-| Real-model quota or malformed outputs make the eval incomplete | Med | Stored P2 fixtures, per-case filter, report written before assertions, honest failure evidence |
-| P4 grows into P5/P6/P7 | Med | Never execute code, generate tests/deploy files or repair arbitrary hand drift; enforce path/kind boundaries in tests |
+| Generated tests encode current implementation instead of approved behaviour | High | Typed oracle provenance, requirement/design-first prompts, deterministic oracle checks and human review |
+| Evidence is stale or can be combined from unrelated runs | High | Canonical fingerprints, linked sequences, git provenance and immediate pre-approval validation |
+| Generated tests escape the workspace or reach host/network resources | High | Staged read-only Docker execution, typed paths, no host fallback, limits and hostile fixture tests |
+| Existing developer tests are overwritten or silently claimed | High | Proposal-only adoption with exact bytes/mapping and later hash-safe revisions |
+| P5 changes product code merely to make tests pass | High | Typed ownership diagnosis and explicit developer-only P4 handoff |
+| Coverage or mutation score becomes a vanity metric | Med | Count-backed coverage, trace/oracle requirements, bounded mutation proof and honest survivor reporting |
+| Shared workflow/adapter changes regress P0-P4 | High | Provider changes first, backward-compatible contracts and full project regression checkpoints |
+| Real Docker/model availability delays final evidence | Med | Deterministic default fakes, marked Docker/live suites, per-case recovery and reports written before assertions |
+| P5 UI work expands into the final redesign | Med | Deliver complete accessible functionality now; keep cross-product visual redesign as an explicit carried-over item |
 
 ## Open Questions
 
-None. The approved spec and this plan define the P4 boundary. The discovered consistency
-corrections are the backward-compatible `ProjectSpec.required_env` field required by AC 4 and
-the approved persistence of the validated `CodePlan` required for Task 11 restart safety.
+None. The P5 specification fixes the product and technical boundary. This plan requires human
+approval before `/build` starts Task 1.
