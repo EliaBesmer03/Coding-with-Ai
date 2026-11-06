@@ -31,7 +31,7 @@ The adapter does four jobs, all deterministic (no LLM):
 
 | Topic | Decision |
 |---|---|
-| Sandbox | Generated code runs **only in Docker**: no network during tests, CPU/memory/pid limits, timeout, read-only project mount. Without a running daemon → `SandboxUnavailableError` ("start Docker Desktop"); **no host fallback**. |
+| Sandbox | Generated code runs **only in Docker**: no network during tests, CPU/memory/pid limits, timeout, read-only project mount. Without a running daemon, `run_tests` raises typed `TestExecutionError(stage="daemon")` ("start Docker Desktop"); **no host fallback**. |
 | Dependencies of generated projects | Standard **`pyproject.toml` in the workspace root** (`[project] dependencies` and `[tool.aise]` runtime metadata). P4 owns it as kind `CODE`; P6 reads the validated contract. |
 | Structure depth | **Full**: modules + imports, module-level functions, classes, attributes, methods, inheritance, type-hint associations, calls. |
 | Test results | pytest's built-in **JUnit XML** (`junit_family=xunit1`, has file/line), coverage via **pytest-cov JSON**; both installed only inside the test image. No new host dependency. |
@@ -131,6 +131,10 @@ class LanguageAdapter(Protocol):
                         timeout_s: float = 300) -> TestReport: ...
     def dockerfile_template(self, project: ProjectSpec) -> str: ...
 
+class TestExecutionError(AdapterError):                  # additive P5 boundary
+    stage: Literal["daemon", "image_build", "container_run", "report_parse"]
+    safe_message: str
+
 class TestCase(BaseModel):
     nodeid: str                      # "tests/test_tasks.py::test_add_task"
     file: str
@@ -171,6 +175,11 @@ class PythonAdapter(LanguageAdapter): ...                   # aise.adapters.pyth
 
 Errors: `AdapterError` (base), `SandboxUnavailableError`, `SandboxError` (build/run failed,
 with output tail), `TestRunTimeout` is reported as `TestReport.status == "timeout"`, not raised.
+For the public `LanguageAdapter.run_tests` boundary, P5 adds `TestExecutionError`: the Python
+adapter catches lower-level exceptions at the exact operation site and re-raises one typed,
+sanitized stage (`daemon`, `image_build`, `container_run` or `report_parse`). Consumers never
+infer a stage by parsing exception text. Direct `Sandbox` consumers retain the existing errors.
+This additive provider contract is proposed and approved together with `SPEC-testing.md`.
 
 ## Trace extraction (implements `TraceExtractor`)
 
@@ -236,11 +245,15 @@ Tags are read from comments via `tokenize`, so `"@trace"` inside strings is igno
 8. Sandbox limits: a test that opens a network connection fails; one that sleeps past the
    timeout yields `status="timeout"` and no container is left running; the workspace is
    unchanged after a run that tries to write to it.
-9. Without a Docker daemon, `run_tests` raises `SandboxUnavailableError` whose message tells
-   the developer to start Docker; nothing is executed on the host.
-10. `dockerfile_template` produces a Dockerfile that builds and starts a fixture app
+9. Without a Docker daemon, `run_tests` raises `TestExecutionError(stage="daemon")` whose safe
+   message tells the developer to start Docker; nothing is executed on the host. The underlying
+   `Sandbox.ensure_available` continues to raise `SandboxUnavailableError` for direct consumers.
+10. `run_tests` maps daemon, image-build, container-run and report-parse failures to the matching
+    typed `TestExecutionError.stage` at the operation site; messages are bounded/sanitized and no
+    consumer parses exception strings to classify them.
+11. `dockerfile_template` produces a Dockerfile that builds and starts a fixture app
     (smoke run returns exit 0 / answers on its port).
-11. `pyproject.toml` is accepted by `Workspace.save` and classified as `CODE`.
+12. `pyproject.toml` is accepted by `Workspace.save` and classified as `CODE`.
 
 ## Project Structure
 
