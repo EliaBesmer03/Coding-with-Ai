@@ -129,14 +129,14 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 - [x] Task 4: Publish bounded testing models
 - [x] Task 5: Render, load and fingerprint testing artefacts
-- [ ] Task 6: Validate plans, oracles and adopted tests
+- [x] Task 6: Validate plans, oracles and adopted tests
 
 ### Checkpoint B: trustworthy plans
 
-- [ ] Valid plans round-trip byte-stably and invalid provenance/path/hash cases fail clearly
-- [ ] Requirement, design, code-plan, source and test fingerprints react to exact-byte changes
-- [ ] Existing tests cannot be run or edited before explicit proposal acceptance
-- [ ] Focused P5 model/planning tests, Ruff and strict mypy are green
+- [x] Valid plans round-trip byte-stably and invalid provenance/path/hash cases fail clearly
+- [x] Requirement, design, code-plan, source and test fingerprints react to exact-byte changes
+- [x] Existing tests cannot be run or edited before explicit proposal acceptance
+- [x] Focused P5 model/planning tests, Ruff and strict mypy are green
 
 ### Phase 3: Generated suite
 
