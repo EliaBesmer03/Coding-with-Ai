@@ -81,15 +81,18 @@ timeout-as-report behaviour.
 
 **Acceptance criteria:**
 
-- [ ] Each infrastructure/report failure produces the exact typed stage with bounded safe text
-- [ ] Line/branch covered and total counts parse safely while old reports still validate
-- [ ] Existing isolation, dependency caching, node-ID validation and timeout semantics do not regress
+- [x] Each infrastructure/report failure produces the exact typed stage with bounded safe text
+- [x] Line/branch covered and total counts parse safely while old reports still validate
+- [x] Existing isolation, dependency caching, node-ID validation and timeout semantics do not regress
 
 **Verification:**
 
 - `uv run pytest tests/adapters/test_report_parsing.py tests/adapters/test_run_tests.py -q`
 - `uv run ruff check src/aise/adapters tests/adapters`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** focused adapter tests `49 passed, 3 deselected`; full suite
+`922 passed, 17 deselected`; Ruff check/format and strict mypy passed.
 
 **Dependencies:** None
 
@@ -101,10 +104,10 @@ timeout-as-report behaviour.
 
 ## Checkpoint A: provider trust boundaries
 
-- [ ] Tasks 1-3 acceptance criteria are green
-- [ ] `uv run pytest tests/workflow tests/adapters -q`
-- [ ] `uv run ruff check src tests` and `uv run ruff format --check src tests`
-- [ ] `uv run mypy src`
+- [x] Tasks 1-3 acceptance criteria are green
+- [x] `uv run pytest tests/workflow tests/adapters -q` (`205 passed, 9 deselected`)
+- [x] `uv run ruff check src tests` and `uv run ruff format --check src tests`
+- [x] `uv run mypy src`
 - [ ] Human reviews additive workflow/adapter fields and failure semantics
 
 ---
