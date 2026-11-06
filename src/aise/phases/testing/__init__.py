@@ -1,5 +1,6 @@
 """P5 testing: public plans, evidence, diagnosis and mutation contracts."""
 
+from aise.phases.testing.checks import check_test_files
 from aise.phases.testing.models import (
     AcceptanceRef,
     AdoptionApproval,
@@ -80,6 +81,7 @@ __all__ = [
     "TestingArtifactError",
     "build_inventory",
     "canonical_sha256",
+    "check_test_files",
     "check_test_plan",
     "fingerprint",
     "input_fingerprints",
