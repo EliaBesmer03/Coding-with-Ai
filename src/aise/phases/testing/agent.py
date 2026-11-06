@@ -4,11 +4,12 @@ import hashlib
 import json
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Annotated, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from aise.adapters import CodeModel
+from aise.adapters import CodeModel, TestExecutionError
 from aise.core import AgentSpec, ModelRole
 from aise.phases.codegen import CodePlan, load_plan
 from aise.phases.codegen import check_plan as check_code_plan
@@ -19,9 +20,13 @@ from aise.phases.testing.checks import check_test_files
 from aise.phases.testing.models import (
     AcceptanceRef,
     CodeTarget,
+    CompletedExecution,
+    ExecutionError,
     InputFingerprints,
     ManagedTestFile,
     Oracle,
+    RunEvidence,
+    RunSequence,
     Sha256,
     ShortText,
     TestFinding,
@@ -30,9 +35,20 @@ from aise.phases.testing.models import (
     TestScenario,
 )
 from aise.phases.testing.planning import build_inventory, check_test_plan
-from aise.phases.testing.render import render_acceptance
-from aise.phases.testing.staging import input_fingerprints
-from aise.store import ArtifactKind
+from aise.phases.testing.render import (
+    PLAN_FILE,
+    REPORT_FILE,
+    render_acceptance,
+    render_plan,
+    render_run,
+)
+from aise.phases.testing.staging import (
+    canonical_sha256,
+    fingerprint,
+    input_fingerprints,
+    staged_workspace,
+)
+from aise.store import ArtifactKind, FileChange
 from aise.store.requirements import RequirementsDoc
 from aise.store.requirements import render as render_requirements
 from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome, Status
@@ -109,6 +125,8 @@ class TestEdit(BaseModel):
 
 @dataclass(frozen=True)
 class TestDraft:
+    __test__: ClassVar[bool] = False
+
     base_sha: str
     plan: TestPlan | None
     files: dict[str, str]
@@ -159,11 +177,86 @@ class TestAgent:
                 summary="The proposed test plan is not yet trustworthy:\n" + details,
                 questions=["Resolve the listed test-plan findings before generation continues."],
             )
+        return await self._execute_and_persist(ctx, candidate)
+
+    async def _execute_and_persist(
+        self,
+        ctx: PhaseContext,
+        candidate: TestDraft,
+    ) -> PhaseOutcome:
+        if candidate.plan is None or not candidate.ready:
+            raise GateError("only a fully validated candidate test suite may be executed")
+
+        candidate_bytes = {
+            path: content.encode("utf-8") for path, content in candidate.files.items()
+        }
+        started_at = datetime.now(UTC)
+        try:
+            with staged_workspace(ctx.workspace, candidate_bytes) as staged:
+                report = await ctx.adapter.run_tests(staged, branch_coverage=True)
+            execution: CompletedExecution | ExecutionError = CompletedExecution(report=report)
+        except TestExecutionError as exc:
+            execution = ExecutionError(
+                stage=exc.stage,
+                error_type=type(exc).__name__,
+                message=exc.safe_message or "Test execution failed.",
+                recovery=_execution_recovery(exc.stage),
+            )
+        finished_at = datetime.now(UTC)
+
+        if ctx.workspace.history(limit=1)[0].sha != candidate.base_sha:
+            raise GateError("workspace changed while the candidate test suite was executed")
+        current_inputs = _approved_inputs(ctx)
+        if current_inputs.fingerprints != candidate.plan.inputs:
+            raise GateError("approved inputs changed while the candidate test suite was executed")
+
+        run = RunEvidence(
+            id="RUN-1",
+            kind="full",
+            started_at=started_at,
+            finished_at=finished_at,
+            plan_sha256=canonical_sha256(candidate.plan),
+            source_sha256=candidate.plan.inputs.source_sha256,
+            tests_sha256=fingerprint(candidate_bytes),
+            source_commit_sha=candidate.base_sha,
+            execution=execution,
+            findings=list(candidate.findings),
+        )
+        passed = isinstance(execution, CompletedExecution) and execution.report.status == "passed"
+        sequence = RunSequence(
+            id="SEQ-1",
+            trigger="initial",
+            trigger_commit_sha=None,
+            runs=[run],
+            final_full_run_id=run.id if passed else None,
+        )
+        changes = [
+            *(FileChange(path=path, content=content) for path, content in candidate.files.items()),
+            FileChange(path=PLAN_FILE, content=render_plan(candidate.plan)),
+            FileChange(path=REPORT_FILE, content=render_run(sequence)),
+        ]
+        commit = ctx.workspace.save(changes, ctx.author, "Generate and run test suite")
+        if passed:
+            return PhaseOutcome(
+                summary=(
+                    f"Generated, checked and isolatedly ran {len(candidate.files)} test files. "
+                    "The full test run passed and its evidence was committed atomically."
+                ),
+                commit=commit,
+            )
+        if isinstance(execution, ExecutionError):
+            detail = f"{execution.stage}: {execution.message}"
+            recovery = execution.recovery
+        else:
+            detail = f"full test run status: {execution.report.status}"
+            recovery = "Review the persisted run evidence before deciding the next correction."
         return PhaseOutcome(
             summary=(
-                f"Prepared {len(candidate.files)} candidate test files in memory. "
-                "No workspace file was changed."
-            )
+                "The candidate suite and honest non-passing run evidence were committed "
+                f"atomically ({detail})."
+            ),
+            commit=commit,
+            questions=[recovery],
         )
 
     async def _review_and_repair(self, ctx: PhaseContext, draft: TestDraft) -> TestDraft:
@@ -667,3 +760,12 @@ def _design_slice(design: DesignModel, scenarios: list[TestScenario]) -> DesignM
 def _finding_text(finding: TestFinding) -> str:
     context = finding.scenario_id or finding.path or finding.trace_ref or "plan"
     return f"{finding.rule} ({context}): {finding.message}"
+
+
+def _execution_recovery(stage: str) -> str:
+    return {
+        "daemon": "Start or restore Docker access, then retry the full test run.",
+        "image_build": "Restore the isolated test-image build, then retry the full test run.",
+        "container_run": "Restore sandbox execution, then retry the full test run.",
+        "report_parse": "Inspect the sandbox reporter configuration, then retry the full test run.",
+    }[stage]
