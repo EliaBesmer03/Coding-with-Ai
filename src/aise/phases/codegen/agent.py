@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from aise.core import AgentSpec, ModelRole
-from aise.phases.codegen.checks import check_code
+from aise.phases.codegen.checks import check_code, check_generation_design
 from aise.phases.codegen.edits import AppliedCode, EditConflictError, apply_edits
 from aise.phases.codegen.models import (
     AddFile,
@@ -511,6 +511,12 @@ def _validated_inputs(ctx: PhaseContext) -> tuple[RequirementsDoc, DesignModel]:
             f"{item.rule} ({item.element}): {item.message}" for item in design_errors
         )
         raise GateError(f"approved design is invalid: {details}")
+    generation_errors = check_generation_design(design)
+    if generation_errors:
+        details = "; ".join(
+            f"{item.rule} ({item.element}): {item.message}" for item in generation_errors
+        )
+        raise GateError(f"approved design is not code-generatable: {details}")
     pending = ctx.workspace.uncommitted_changes()
     if pending:
         raise GateError(f"workspace has uncommitted changes: {pending}")

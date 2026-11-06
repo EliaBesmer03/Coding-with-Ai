@@ -78,6 +78,37 @@ def check_code(
     return _stable_findings(findings)
 
 
+def check_generation_design(design: DesignModel) -> list[CodeFinding]:
+    """Reject approved component boundaries that source generation cannot represent."""
+    found: list[CodeFinding] = []
+    components = {item.name: item for item in design.components}
+    design_classes = {item.name: item for item in design.classes}
+    for component in design.components:
+        if component.kind == "external":
+            continue
+        local_interfaces = {
+            name
+            for name in component.classes
+            if name in design_classes and design_classes[name].stereotype == "interface"
+        }
+        for dependency in component.depends_on:
+            target = components.get(dependency)
+            has_boundary = target is not None and any(
+                relation.source in local_interfaces and relation.target in target.classes
+                for relation in design.relations
+            )
+            if target is not None and target.kind == "external" and not has_boundary:
+                found.append(
+                    _error(
+                        "external-boundary",
+                        f"component {component.name} needs a local interface for {dependency}",
+                        element=f"component:{component.name}",
+                        design_ref=f"component:{dependency}",
+                    )
+                )
+    return _stable_findings(found)
+
+
 def _inventory_findings(
     plan: CodePlan, files: Mapping[str, str], model: CodeModel
 ) -> list[CodeFinding]:
@@ -475,30 +506,7 @@ def _component_findings(plan: CodePlan, design: DesignModel, model: CodeModel) -
                     )
                 )
 
-    design_classes = {item.name: item for item in design.classes}
-    for component in design.components:
-        if component.kind == "external":
-            continue
-        local_interfaces = {
-            name
-            for name in component.classes
-            if name in design_classes and design_classes[name].stereotype == "interface"
-        }
-        for dependency in component.depends_on:
-            target = components.get(dependency)
-            has_boundary = target is not None and any(
-                relation.source in local_interfaces and relation.target in target.classes
-                for relation in design.relations
-            )
-            if target is not None and target.kind == "external" and not has_boundary:
-                found.append(
-                    _error(
-                        "external-boundary",
-                        f"component {component.name} needs a local interface for {dependency}",
-                        element=f"component:{component.name}",
-                        design_ref=f"component:{dependency}",
-                    )
-                )
+    found.extend(check_generation_design(design))
     return found
 
 
