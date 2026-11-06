@@ -162,6 +162,8 @@ async def test_planner_and_writer_prompts_state_phase_and_exact_path_boundaries(
     assert "Every Python package directory needs an `__init__.py`" in planner_prompt
     assert "Mandatory output paths (3)" in writer_prompt
     assert "src/todo/__init__.py" in writer_prompt
+    assert "`private` means a double-leading-underscore Python name (`__name`)" in writer_prompt
+    assert "`protected` means a single-leading-underscore name (`_name`)" in writer_prompt
 
 
 @pytest.mark.asyncio
@@ -587,6 +589,8 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert "The platform binds the current file hash" in prompt(llm, 5)
     assert '"expected_sha256"' not in prompt(llm, 5)
     assert "Never invent operation: or dependency: trace addresses" in prompt(llm, 5)
+    assert "`private` means a double-leading-underscore Python name (`__name`)" in prompt(llm, 5)
+    assert "`protected` means a single-leading-underscore name (`_name`)" in prompt(llm, 5)
     assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
     assert "self._repository = repository" not in prompt(llm, 5)
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]
