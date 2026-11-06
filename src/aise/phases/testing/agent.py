@@ -42,6 +42,7 @@ from aise.phases.testing.render import (
     render_plan,
     render_run,
 )
+from aise.phases.testing.reporting import check_test_run
 from aise.phases.testing.staging import (
     canonical_sha256,
     fingerprint,
@@ -222,7 +223,20 @@ class TestAgent:
             execution=execution,
             findings=list(candidate.findings),
         )
-        passed = isinstance(execution, CompletedExecution) and execution.report.status == "passed"
+        run_findings = check_test_run(
+            candidate.plan,
+            run,
+            current_inputs.code,
+            expected_plan_sha256=canonical_sha256(candidate.plan),
+            expected_tests_sha256=fingerprint(candidate_bytes),
+            expected_source_commit_sha=candidate.base_sha,
+        )
+        run = run.model_copy(update={"findings": [*candidate.findings, *run_findings]})
+        passed = (
+            isinstance(execution, CompletedExecution)
+            and execution.report.status == "passed"
+            and not any(item.severity == "error" for item in run.findings)
+        )
         sequence = RunSequence(
             id="SEQ-1",
             trigger="initial",
@@ -247,6 +261,9 @@ class TestAgent:
         if isinstance(execution, ExecutionError):
             detail = f"{execution.stage}: {execution.message}"
             recovery = execution.recovery
+        elif execution.report.status == "passed":
+            detail = "the reported pass failed evidence validation"
+            recovery = "Review the persisted report-integrity findings before retrying."
         else:
             detail = f"full test run status: {execution.report.status}"
             recovery = "Review the persisted run evidence before deciding the next correction."

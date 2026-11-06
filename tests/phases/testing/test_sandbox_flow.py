@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from aise.adapters import TestReport
+from aise.adapters import FileCoverage, TestCase, TestReport
 from aise.adapters.python import PythonAdapter
 from aise.core import Completion, ScriptedLLM
 from aise.phases.testing import (
@@ -22,12 +22,54 @@ from .test_models import GIT_SHA, run
 
 
 def report(status: str = "passed") -> TestReport:
+    nodeids = [
+        "tests/unit/test_service.py::test_add_task",
+        "tests/integration/test_service.py::test_complete_task",
+        "tests/system/test_performance.py::test_response_time",
+    ]
+    tests = (
+        [
+            TestCase(
+                nodeid=nodeid,
+                file=nodeid.split("::", 1)[0],
+                line=1,
+                outcome="failed" if status == "failed" and index == 0 else "passed",
+                duration_s=0.01,
+            )
+            for index, nodeid in enumerate(nodeids)
+        ]
+        if status in ("passed", "failed")
+        else []
+    )
+    source_paths = [
+        "src/todo/__init__.py",
+        "src/todo/cli.py",
+        "src/todo/domain.py",
+        "src/todo/repository.py",
+        "src/todo/service.py",
+    ]
+    details = (
+        {
+            path: FileCoverage(
+                line_rate=1.0,
+                branch_rate=1.0,
+                statements_covered=10,
+                statements_total=10,
+                branches_covered=2,
+                branches_total=2,
+            )
+            for path in source_paths
+        }
+        if status in ("passed", "failed")
+        else {}
+    )
     return TestReport(
         status=status,
-        tests=[],
-        coverage={},
+        tests=tests,
+        coverage={path: 1.0 for path in details},
         duration_s=0.25,
         output_tail=status,
+        coverage_details=details,
     )
 
 
@@ -146,6 +188,23 @@ async def test_nonpassing_completed_run_is_persisted_without_final_success(
     execution = sequence.runs[0].execution
     assert isinstance(execution, CompletedExecution)
     assert execution.report.status == status
+
+
+@pytest.mark.asyncio
+async def test_reported_pass_with_invalid_evidence_is_persisted_but_not_final(
+    tmp_path: Path,
+) -> None:
+    invalid = report().model_copy(update={"coverage_details": {}})
+    adapter = RecordingAdapter(invalid)
+    ctx = context(tmp_path, ScriptedLLM(scripts()))
+    ctx.adapter = adapter
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert outcome.commit is not None and outcome.questions
+    sequence = load_run_sequence(ctx.workspace)
+    assert sequence.final_full_run_id is None
+    assert any(item.rule == "missing-coverage-details" for item in sequence.runs[0].findings)
 
 
 @pytest.mark.asyncio

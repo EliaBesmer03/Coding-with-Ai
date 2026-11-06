@@ -1,8 +1,17 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from aise.phases.testing import check_test_files
+from aise.adapters import FileCoverage, TestCase, TestReport
+from aise.phases.testing import (
+    CompletedExecution,
+    RunEvidence,
+    aggregate_coverage,
+    canonical_sha256,
+    check_test_files,
+    check_test_run,
+)
 from aise.store import ArtifactKind
 from aise.store.trace import TraceIndex, TraceIssue, TraceRef
 
@@ -109,6 +118,244 @@ def checked(files=None, *, trace=None):
         trace or approved_trace(),
         code,
     )
+
+
+def completed_run(
+    *,
+    status: str = "passed",
+    kind: str = "full",
+    selected: list[str] | None = None,
+) -> tuple[object, object, RunEvidence]:
+    plan, code = source_plan()
+    tests = [
+        TestCase(
+            nodeid=f"{item.target_file}::{item.test_name}",
+            file=item.target_file,
+            line=1,
+            outcome="passed",
+            duration_s=0.01,
+        )
+        for item in plan.scenarios
+        if item.automated
+    ]
+    details = {
+        module.path: FileCoverage(
+            line_rate=1.0,
+            branch_rate=1.0,
+            statements_covered=10,
+            statements_total=10,
+            branches_covered=2,
+            branches_total=2,
+        )
+        for module in code.modules
+    }
+    report = TestReport(
+        status=status,
+        tests=tests,
+        coverage={path: 1.0 for path in details},
+        coverage_details=details,
+        duration_s=0.1,
+        output_tail=status,
+    )
+    run = RunEvidence.model_validate(
+        {
+            "id": "RUN-1",
+            "kind": kind,
+            "selected_nodeids": selected or [],
+            "started_at": datetime(2026, 11, 6, tzinfo=UTC),
+            "finished_at": datetime(2026, 11, 6, 0, 0, 1, tzinfo=UTC),
+            "plan_sha256": canonical_sha256(plan),
+            "source_sha256": plan.inputs.source_sha256,
+            "tests_sha256": "a" * 64,
+            "source_commit_sha": "1" * 40,
+            "execution": CompletedExecution(report=report),
+        }
+    )
+    return plan, code, run
+
+
+def report_findings(run: RunEvidence, **updates):
+    plan, code = source_plan()
+    run = run.model_copy(update=updates)
+    return check_test_run(
+        plan,
+        run,
+        code,
+        expected_plan_sha256=canonical_sha256(plan),
+        expected_tests_sha256="a" * 64,
+        expected_source_commit_sha="1" * 40,
+    )
+
+
+def test_report_and_count_backed_coverage_pass_complete_current_validation() -> None:
+    plan, code, run = completed_run()
+
+    found = check_test_run(
+        plan,
+        run,
+        code,
+        expected_plan_sha256=canonical_sha256(plan),
+        expected_tests_sha256="a" * 64,
+        expected_source_commit_sha="1" * 40,
+    )
+
+    assert found == []
+
+
+def test_aggregate_coverage_sums_counts_and_handles_zero_totals() -> None:
+    report = TestReport(
+        status="passed",
+        tests=[],
+        coverage={},
+        duration_s=0,
+        output_tail="passed",
+        coverage_details={
+            "src/a.py": FileCoverage(
+                line_rate=0.5,
+                branch_rate=0.5,
+                statements_covered=1,
+                statements_total=2,
+                branches_covered=1,
+                branches_total=2,
+            ),
+            "src/b.py": FileCoverage(
+                line_rate=0.9,
+                branch_rate=0.9,
+                statements_covered=90,
+                statements_total=100,
+                branches_covered=9,
+                branches_total=10,
+            ),
+        },
+    )
+
+    summary = aggregate_coverage(report)
+
+    assert summary.line_rate == pytest.approx(91 / 102)
+    assert summary.branch_rate == pytest.approx(10 / 12)
+    empty = aggregate_coverage(report.model_copy(update={"coverage_details": {}}))
+    assert empty.line_rate == 0 and empty.branch_rate is None
+
+
+def test_report_rejects_missing_counts_legacy_mismatch_and_missing_branch_counts() -> None:
+    _, code, run = completed_run()
+    report = run.execution.report
+    first_path = code.modules[0].path
+    missing = report.model_copy(update={"coverage_details": {}})
+    mismatched = report.model_copy(update={"coverage": {first_path: 0.25}})
+    no_branches = report.model_copy(
+        update={
+            "coverage_details": {
+                **report.coverage_details,
+                first_path: FileCoverage(
+                    line_rate=1.0,
+                    statements_covered=10,
+                    statements_total=10,
+                ),
+            }
+        }
+    )
+
+    missing_rules = {
+        item.rule for item in report_findings(run, execution=CompletedExecution(report=missing))
+    }
+    mismatch_rules = {
+        item.rule for item in report_findings(run, execution=CompletedExecution(report=mismatched))
+    }
+    branch_rules = {
+        item.rule for item in report_findings(run, execution=CompletedExecution(report=no_branches))
+    }
+
+    assert "missing-coverage-details" in missing_rules
+    assert "coverage-rate-mismatch" in mismatch_rules
+    assert "missing-branch-coverage" in branch_rules
+
+
+def test_report_rejects_nonfinite_rates_and_unsafe_coverage_paths_without_crashing() -> None:
+    _, _, run = completed_run()
+    report = run.execution.report
+    detail = next(iter(report.coverage_details.values()))
+    invalid = report.model_copy(
+        update={
+            "coverage": {"../secret.py": float("nan")},
+            "coverage_details": {"../secret.py": detail},
+        }
+    )
+
+    rules = {
+        item.rule for item in report_findings(run, execution=CompletedExecution(report=invalid))
+    }
+
+    assert rules >= {"unsafe-coverage-path", "coverage-rate-mismatch"}
+
+
+def test_report_rejects_collection_status_and_untrusted_text_or_paths() -> None:
+    _, _, run = completed_run()
+    report = run.execution.report
+    bad_case = report.tests[0].model_copy(
+        update={"nodeid": "../escape.py::test_x", "file": "../escape.py", "message": "x" * 4097}
+    )
+    invalid = report.model_copy(
+        update={
+            "status": "passed",
+            "tests": [bad_case, *report.tests[1:]],
+            "output_tail": "x" * 8193,
+        }
+    )
+
+    rules = {
+        item.rule for item in report_findings(run, execution=CompletedExecution(report=invalid))
+    }
+
+    assert rules >= {"invalid-nodeid", "unsafe-report-path", "report-text-limit", "missing-result"}
+
+
+def test_selected_report_matches_only_requested_nodeids_and_is_never_final_by_itself() -> None:
+    plan, code, full = completed_run()
+    selected_id = full.execution.report.tests[0].nodeid
+    selected_report = full.execution.report.model_copy(
+        update={"tests": [full.execution.report.tests[0]]}
+    )
+    selected = full.model_copy(
+        update={
+            "kind": "selected",
+            "selected_nodeids": [selected_id],
+            "execution": CompletedExecution(report=selected_report),
+        }
+    )
+
+    assert (
+        check_test_run(
+            plan,
+            selected,
+            code,
+            expected_plan_sha256=canonical_sha256(plan),
+            expected_tests_sha256="a" * 64,
+            expected_source_commit_sha="1" * 40,
+        )
+        == []
+    )
+    wrong = selected.model_copy(update={"selected_nodeids": ["tests/unit/test_missing.py::test_x"]})
+    assert any(item.rule == "selected-result-mismatch" for item in report_findings(wrong))
+
+
+def test_stale_fingerprints_and_source_commit_cannot_be_current_evidence() -> None:
+    _, _, run = completed_run()
+
+    found = report_findings(
+        run,
+        plan_sha256="b" * 64,
+        source_sha256="c" * 64,
+        tests_sha256="d" * 64,
+        source_commit_sha="2" * 40,
+    )
+
+    assert {item.rule for item in found} >= {
+        "stale-plan",
+        "stale-source",
+        "stale-tests",
+        "stale-source-commit",
+    }
 
 
 def test_clean_unit_integration_and_system_suite_passes_static_checks() -> None:
