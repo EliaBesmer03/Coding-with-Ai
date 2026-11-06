@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,14 @@ from aise.phases.codegen import render_pyproject, render_readme
 from aise.phases.design.model import DESIGN_FILE, model_text
 from aise.phases.design.render import render as render_design
 from aise.phases.testing import TestAgent
-from aise.phases.testing.agent import GeneratedTestFile, TestPlanningOutput, TestScenarioDraft
+from aise.phases.testing.agent import (
+    GeneratedTestFile,
+    TestEdit,
+    TestPlanningOutput,
+    TestReview,
+    TestScenarioDraft,
+)
+from aise.phases.testing.models import TestFinding
 from aise.store import Author, FileChange, Workspace
 from aise.workflow import Phase, PhaseContext, PhaseState, Status
 
@@ -135,6 +143,10 @@ def test_response_time(service, clock) -> None:
     ]
 
 
+def clean_reviews() -> list[TestReview]:
+    return [TestReview() for _ in generated_files()]
+
+
 def context(tmp_path: Path, llm: ScriptedLLM) -> PhaseContext:
     workspace = Workspace.create(tmp_path / "todo", name="Todo", description=SECRET_DESCRIPTION)
     workspace.save_requirements(REQUIREMENTS, AUTHOR, "requirements")
@@ -224,7 +236,11 @@ async def test_writer_calls_follow_level_order_and_receive_only_relevant_source(
 async def test_draft_keeps_workspace_unchanged_and_exposes_validated_candidate(
     tmp_path: Path,
 ) -> None:
-    scripts = [says(planning_output()), *(says(item) for item in generated_files())]
+    scripts = [
+        says(planning_output()),
+        *(says(item) for item in generated_files()),
+        *(says(item) for item in clean_reviews()),
+    ]
     llm = ScriptedLLM(scripts)
     ctx = context(tmp_path, llm)
     before = ctx.workspace.history(limit=1)[0].sha
@@ -236,6 +252,162 @@ async def test_draft_keeps_workspace_unchanged_and_exposes_validated_candidate(
     assert ctx.workspace.history(limit=1)[0].sha == before
     assert agent.candidate is not None and agent.candidate.ready
     assert "3 candidate test files" in outcome.summary
+
+
+@pytest.mark.asyncio
+async def test_reviewers_return_findings_only_with_exact_per_file_call_budget(
+    tmp_path: Path,
+) -> None:
+    scripts = [
+        says(planning_output()),
+        *(says(item) for item in generated_files()),
+        *(says(item) for item in clean_reviews()),
+    ]
+    llm = ScriptedLLM(scripts)
+
+    outcome = await TestAgent().draft(context(tmp_path, llm))
+
+    assert outcome.questions == []
+    assert [call.role.value for call in llm.calls] == [
+        "reasoning",
+        "coding",
+        "coding",
+        "coding",
+        "reasoning",
+        "reasoning",
+        "reasoning",
+    ]
+    assert all("Return findings only" in prompt(llm, index) for index in range(4, 7))
+
+
+@pytest.mark.asyncio
+async def test_one_erroneous_file_receives_exactly_one_hash_guarded_editor_call(
+    tmp_path: Path,
+) -> None:
+    generated = generated_files()
+    original = generated[0]
+    repaired_source = original.content + "\n# Reviewed oracle remains requirement-backed.\n"
+    reviews = clean_reviews()
+    reviews[0] = TestReview(
+        findings=[
+            TestFinding(
+                rule="review-oracle",
+                severity="error",
+                message="Strengthen the observable result.",
+                scenario_id="TST-1",
+                path=original.path,
+            )
+        ]
+    )
+    edit = TestEdit(
+        path=original.path,
+        expected_sha256=hashlib.sha256(original.content.encode()).hexdigest(),
+        content=repaired_source,
+    )
+    llm = ScriptedLLM(
+        [
+            says(planning_output()),
+            *(says(item) for item in generated),
+            *(says(item) for item in reviews),
+            says(edit),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    agent = TestAgent()
+    outcome = await agent.draft(ctx)
+
+    assert outcome.questions == []
+    assert len(llm.calls) == 8
+    assert llm.calls[-1].role.value == "coding"
+    assert agent.candidate is not None
+    assert agent.candidate.files[original.path] == repaired_source
+    managed = next(
+        item for item in agent.candidate.plan.managed_files if item.path == original.path
+    )
+    assert managed.sha256 == hashlib.sha256(repaired_source.encode()).hexdigest()
+    assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_editor_rejects_a_stale_candidate_hash_without_workspace_write(
+    tmp_path: Path,
+) -> None:
+    generated = generated_files()
+    reviews = clean_reviews()
+    reviews[0] = TestReview(
+        findings=[
+            TestFinding(
+                rule="review-oracle",
+                severity="error",
+                message="Strengthen the observable result.",
+                scenario_id="TST-1",
+                path=generated[0].path,
+            )
+        ]
+    )
+    stale_edit = TestEdit(
+        path=generated[0].path,
+        expected_sha256="0" * 64,
+        content=generated[0].content + "\n# stale edit\n",
+    )
+    llm = ScriptedLLM(
+        [
+            says(planning_output()),
+            *(says(item) for item in generated),
+            *(says(item) for item in reviews),
+            says(stale_edit),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    with pytest.raises(ValueError, match="stale hash"):
+        await TestAgent().draft(ctx)
+
+    assert len(llm.calls) == 8
+    assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_remaining_static_error_stops_after_one_editor_and_preserves_head(
+    tmp_path: Path,
+) -> None:
+    generated = generated_files()
+    generated[0] = generated[0].model_copy(
+        update={
+            "content": (
+                "# @trace -> REQ-1, UC-1, sequence:add-task, class:TaskService\n"
+                "def test_add_task():\n    assert True\n"
+            )
+        }
+    )
+    still_weak = generated[0].content.replace("assert True", "assert False")
+    edit = TestEdit(
+        path=generated[0].path,
+        expected_sha256=hashlib.sha256(generated[0].content.encode()).hexdigest(),
+        content=still_weak,
+    )
+    llm = ScriptedLLM(
+        [
+            says(planning_output()),
+            *(says(item) for item in generated),
+            *(says(item) for item in clean_reviews()),
+            says(edit),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    agent = TestAgent()
+    outcome = await agent.draft(ctx)
+
+    assert outcome.questions
+    assert len(llm.calls) == 8
+    assert agent.candidate is not None
+    assert any(item.rule == "weak-assertion" for item in agent.candidate.findings)
+    assert ctx.workspace.history(limit=1)[0].sha == before
 
 
 @pytest.mark.asyncio
