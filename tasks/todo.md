@@ -178,15 +178,19 @@ provenance; manual boundaries; managed-file hashes; and proposal-only adoption o
 
 **Acceptance criteria:**
 
-- [ ] Functional requirements, acceptance conditions and use cases have valid executable or justified manual coverage
-- [ ] Every oracle/reference/code target resolves against independently supplied approved inputs and exact developer entries
-- [ ] Existing tests remain untouched until a developer-accepted proposal binds exact bytes and scenario mapping
+- [x] Functional requirements, acceptance conditions and use cases have valid executable or justified manual coverage
+- [x] Every oracle/reference/code target resolves against independently supplied approved inputs and exact developer entries
+- [x] Existing tests remain untouched until a developer-accepted proposal binds exact bytes and scenario mapping
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_planning.py -q`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** 16 focused planning tests, the 48-test Checkpoint B suite and the full suite
+(`970 passed, 17 deselected`) pass. A deliberate hash-check mutation fails the ownership tests;
+Ruff check/format and strict mypy pass for the complete source and test trees.
 
 **Dependencies:** Tasks 1, 4 and 5
 
@@ -197,10 +201,10 @@ provenance; manual boundaries; managed-file hashes; and proposal-only adoption o
 
 ## Checkpoint B: canonical trustworthy plans
 
-- [ ] Tasks 4-6 acceptance criteria are green
-- [ ] `uv run pytest tests/phases/testing/test_models.py tests/phases/testing/test_render.py tests/phases/testing/test_staging.py tests/phases/testing/test_planning.py -q`
-- [ ] Canonical hashes have positive/change/tamper tests for every input class
-- [ ] Ruff checks/format and strict mypy are green
+- [x] Tasks 4-6 acceptance criteria are green
+- [x] `uv run pytest tests/phases/testing/test_models.py tests/phases/testing/test_render.py tests/phases/testing/test_staging.py tests/phases/testing/test_planning.py -q`
+- [x] Canonical hashes have positive/change/tamper tests for every input class
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human reviews public model and persisted artefact contracts
 
 ---
