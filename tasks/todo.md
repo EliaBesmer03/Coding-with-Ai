@@ -355,15 +355,23 @@ accepted as current P5 evidence when count-backed details are missing.
 
 **Acceptance criteria:**
 
-- [ ] Aggregate rates use summed counts, handle zero totals and reject inconsistent/malformed details
-- [ ] Full/selected reports match planned collected tests and sanitized size/path/text boundaries
-- [ ] Historical reports may select prior failures but cannot enter current diagnosis, mutation or approval success
+- [x] Aggregate rates use summed counts, handle zero totals and reject inconsistent/malformed details
+- [x] Full/selected reports match planned collected tests and sanitized size/path/text boundaries
+- [x] Historical reports may select prior failures but cannot enter current diagnosis, mutation or approval success
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_checks.py tests/phases/testing/test_render.py -q -k 'report or coverage or stale'`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** All 12 focused report/coverage/staleness tests and the 57-test integrated
+report/sandbox/failure suite pass. Counts are summed rather than averaged; zero totals, missing
+branch data, legacy-only reports, invalid collection/status data, unsafe paths, oversized text,
+non-finite rates and stale plan/source/test/commit fingerprints fail closed. A reported pass with
+invalid evidence persists honestly but cannot become final success. The full suite passes
+(`1033 passed, 17 deselected`); a deliberate fingerprint-gate mutation fails both current and
+stale evidence tests; project-wide Ruff check/format and strict mypy pass.
 
 **Dependencies:** Tasks 3, 7 and 10
 

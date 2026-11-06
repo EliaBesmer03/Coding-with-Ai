@@ -154,7 +154,7 @@ share `TestAgent` orchestration or persisted evidence contracts.
 ### Phase 4: Execution and diagnosis
 
 - [x] Task 10: Execute staged tests and persist linked run evidence
-- [ ] Task 11: Validate coverage, reports and current evidence
+- [x] Task 11: Validate coverage, reports and current evidence
 - [ ] Task 12: Diagnose failures and assign phase ownership
 
 ### Checkpoint D: honest failure evidence
