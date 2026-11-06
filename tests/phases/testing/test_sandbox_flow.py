@@ -1,0 +1,163 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from aise.adapters import TestReport
+from aise.adapters.python import PythonAdapter
+from aise.core import Completion, ScriptedLLM
+from aise.phases.testing import (
+    CompletedExecution,
+    RunSequence,
+    TestAgent,
+    canonical_sha256,
+    fingerprint,
+    load_run_sequence,
+    load_test_plan,
+)
+from aise.phases.testing.render import PLAN_FILE, REPORT_FILE
+
+from .test_agent_draft import clean_reviews, context, generated_files, planning_output, says
+from .test_models import GIT_SHA, run
+
+
+def report(status: str = "passed") -> TestReport:
+    return TestReport(
+        status=status,
+        tests=[],
+        coverage={},
+        duration_s=0.25,
+        output_tail=status,
+    )
+
+
+class RecordingAdapter(PythonAdapter):
+    def __init__(self, result: TestReport | Exception) -> None:
+        self.result = result
+        self.calls: list[tuple[Path, list[str] | None, bool]] = []
+        self.seen_files: dict[str, bytes] = {}
+
+    async def run_tests(
+        self,
+        root: Path,
+        select: list[str] | None = None,
+        timeout_s: float = 300,
+        *,
+        branch_coverage: bool = False,
+    ) -> TestReport:
+        self.calls.append((root, select, branch_coverage))
+        self.seen_files = {
+            path.relative_to(root).as_posix(): path.read_bytes()
+            for path in root.rglob("*")
+            if path.is_file()
+        }
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+def scripts() -> list[Completion]:
+    return [
+        says(planning_output()),
+        *(says(item) for item in generated_files()),
+        *(says(item) for item in clean_reviews()),
+    ]
+
+
+def test_run_sequence_enforces_final_links_fingerprints_and_attempt_limit() -> None:
+    selected = run("run-1", kind="selected")
+    with pytest.raises(ValidationError, match="passing full"):
+        RunSequence(
+            id="sequence-1",
+            trigger="initial",
+            trigger_commit_sha=GIT_SHA,
+            runs=[selected],
+            final_full_run_id=selected.id,
+        )
+
+    first = run("run-1")
+    mismatched = run("run-2", previous=first.id, source_sha="e" * 64)
+    with pytest.raises(ValidationError, match="identical input fingerprints"):
+        RunSequence(
+            id="sequence-1",
+            trigger="initial",
+            trigger_commit_sha=GIT_SHA,
+            runs=[first, mismatched],
+        )
+
+    attempts = [run(f"run-{index}") for index in range(21)]
+    with pytest.raises(ValidationError, match="at most 20"):
+        RunSequence(
+            id="sequence-1",
+            trigger="initial",
+            trigger_commit_sha=GIT_SHA,
+            runs=attempts,
+        )
+
+
+@pytest.mark.asyncio
+async def test_full_run_uses_isolated_candidate_and_persists_one_linked_commit(
+    tmp_path: Path,
+) -> None:
+    adapter = RecordingAdapter(report())
+    ctx = context(tmp_path, ScriptedLLM(scripts()))
+    ctx.adapter = adapter
+    source_commit = ctx.workspace.history(limit=1)[0].sha
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert outcome.commit is not None and outcome.questions == []
+    assert len(adapter.calls) == 1
+    staged, selected, branch_coverage = adapter.calls[0]
+    assert not staged.exists()
+    assert selected is None and branch_coverage is True
+    for item in generated_files():
+        assert adapter.seen_files[item.path] == item.content.encode()
+        assert ctx.workspace.read(item.path) == item.content
+    assert PLAN_FILE in outcome.commit.files and REPORT_FILE in outcome.commit.files
+    plan = load_test_plan(ctx.workspace)
+    sequence = load_run_sequence(ctx.workspace)
+    [run] = sequence.runs
+    assert sequence.final_full_run_id == run.id
+    assert run.source_commit_sha == source_commit
+    assert run.plan_sha256 == canonical_sha256(plan)
+    assert run.source_sha256 == plan.inputs.source_sha256
+    assert run.tests_sha256 == fingerprint(
+        {item.path: item.content.encode() for item in generated_files()}
+    )
+    assert ctx.workspace.history(limit=1)[0].sha == outcome.commit.sha
+
+
+@pytest.mark.parametrize("status", ["failed", "error", "timeout"])
+@pytest.mark.asyncio
+async def test_nonpassing_completed_run_is_persisted_without_final_success(
+    tmp_path: Path,
+    status: str,
+) -> None:
+    adapter = RecordingAdapter(report(status))
+    ctx = context(tmp_path, ScriptedLLM(scripts()))
+    ctx.adapter = adapter
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert outcome.commit is not None and outcome.questions
+    sequence = load_run_sequence(ctx.workspace)
+    assert sequence.final_full_run_id is None
+    execution = sequence.runs[0].execution
+    assert isinstance(execution, CompletedExecution)
+    assert execution.report.status == status
+
+
+@pytest.mark.asyncio
+async def test_unexpected_execution_failure_does_not_persist_candidate(tmp_path: Path) -> None:
+    adapter = RecordingAdapter(RuntimeError("unexpected"))
+    ctx = context(tmp_path, ScriptedLLM(scripts()))
+    ctx.adapter = adapter
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    with pytest.raises(RuntimeError, match="unexpected"):
+        await TestAgent().draft(ctx)
+
+    assert ctx.workspace.history(limit=1)[0].sha == before
+    assert not (ctx.workspace.root / PLAN_FILE).exists()
+    assert not (ctx.workspace.root / REPORT_FILE).exists()

@@ -12,6 +12,7 @@ from aise.phases.design.render import render as render_design
 from aise.phases.testing import TestAgent
 from aise.phases.testing.agent import (
     GeneratedTestFile,
+    TestDraft,
     TestEdit,
     TestPlanningOutput,
     TestReview,
@@ -181,6 +182,11 @@ def prompt(llm: ScriptedLLM, index: int) -> str:
     return "\n".join(message.content or "" for message in llm.calls[index].messages)
 
 
+async def reviewed_candidate(agent: TestAgent, ctx: PhaseContext) -> TestDraft:
+    generated = await agent._generate(ctx)
+    return await agent._review_and_repair(ctx, generated)
+
+
 @pytest.mark.asyncio
 async def test_plan_prompt_uses_approved_contracts_without_private_description(
     tmp_path: Path,
@@ -246,12 +252,11 @@ async def test_draft_keeps_workspace_unchanged_and_exposes_validated_candidate(
     before = ctx.workspace.history(limit=1)[0].sha
 
     agent = TestAgent()
-    outcome = await agent.draft(ctx)
+    candidate = await reviewed_candidate(agent, ctx)
 
-    assert outcome.commit is None and outcome.proposal is None and outcome.questions == []
     assert ctx.workspace.history(limit=1)[0].sha == before
-    assert agent.candidate is not None and agent.candidate.ready
-    assert "3 candidate test files" in outcome.summary
+    assert candidate.ready
+    assert len(candidate.files) == 3
 
 
 @pytest.mark.asyncio
@@ -265,9 +270,10 @@ async def test_reviewers_return_findings_only_with_exact_per_file_call_budget(
     ]
     llm = ScriptedLLM(scripts)
 
-    outcome = await TestAgent().draft(context(tmp_path, llm))
+    agent = TestAgent()
+    candidate = await reviewed_candidate(agent, context(tmp_path, llm))
 
-    assert outcome.questions == []
+    assert candidate.ready
     assert [call.role.value for call in llm.calls] == [
         "reasoning",
         "coding",
@@ -316,16 +322,13 @@ async def test_one_erroneous_file_receives_exactly_one_hash_guarded_editor_call(
     before = ctx.workspace.history(limit=1)[0].sha
 
     agent = TestAgent()
-    outcome = await agent.draft(ctx)
+    candidate = await reviewed_candidate(agent, ctx)
 
-    assert outcome.questions == []
     assert len(llm.calls) == 8
     assert llm.calls[-1].role.value == "coding"
-    assert agent.candidate is not None
-    assert agent.candidate.files[original.path] == repaired_source
-    managed = next(
-        item for item in agent.candidate.plan.managed_files if item.path == original.path
-    )
+    assert candidate.files[original.path] == repaired_source
+    assert candidate.plan is not None
+    managed = next(item for item in candidate.plan.managed_files if item.path == original.path)
     assert managed.sha256 == hashlib.sha256(repaired_source.encode()).hexdigest()
     assert ctx.workspace.history(limit=1)[0].sha == before
 
