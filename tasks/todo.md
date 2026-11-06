@@ -278,15 +278,20 @@ workspace write.
 
 **Acceptance criteria:**
 
-- [ ] Reviewers return findings only and each erroneous file receives at most one editor call
-- [ ] Remaining static/security errors preserve HEAD and workspace files; clean candidates proceed to execution
-- [ ] The final candidate has refreshed managed-file hashes and passes complete plan/source checks without persistence
+- [x] Reviewers return findings only and each erroneous file receives at most one editor call
+- [x] Remaining static/security errors preserve HEAD and workspace files; clean candidates proceed to execution
+- [x] The final candidate has refreshed managed-file hashes and passes complete plan/source checks without persistence
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_agent_draft.py -q`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** All 10 focused draft/review tests and the 43-test Checkpoint C generation suite
+pass; the full suite passes (`1014 passed, 17 deselected`). Exact planner/writer/reviewer/editor
+budgets, stale editor hashes, remaining static errors and unchanged HEAD are covered. A deliberate
+hash-guard mutation fails its focused test; project-wide Ruff check/format and strict mypy pass.
 
 **Dependencies:** Task 8
 
@@ -298,10 +303,10 @@ workspace write.
 
 ## Checkpoint C: generated suite
 
-- [ ] Tasks 7-9 acceptance criteria are green
-- [ ] Exact planner/writer/reviewer/editor call budgets are asserted
-- [ ] `uv run pytest tests/phases/testing/test_checks.py tests/phases/testing/test_agent_draft.py -q`
-- [ ] Ruff checks/format and strict mypy are green
+- [x] Tasks 7-9 acceptance criteria are green
+- [x] Exact planner/writer/reviewer/editor call budgets are asserted
+- [x] `uv run pytest tests/phases/testing/test_checks.py tests/phases/testing/test_agent_draft.py -q`
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human reviews prompt boundaries, generated fixture quality and no-write candidate semantics
 
 ---

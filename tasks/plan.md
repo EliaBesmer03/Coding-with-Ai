@@ -142,14 +142,14 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 - [x] Task 7: Enforce source, trace, oracle and security checks
 - [x] Task 8: Plan and write an in-memory test suite
-- [ ] Task 9: Review and repair the candidate suite
+- [x] Task 9: Review and repair the candidate suite
 
 ### Checkpoint C: initial generation
 
-- [ ] Approved inputs produce a checked suite with exact scenario/trace mappings
-- [ ] Call budgets and one-repair maximum are proven with `ScriptedLLM`
-- [ ] Missing oracles and remaining errors leave the workspace unchanged; valid candidates are ready for Task 10
-- [ ] Focused P5 generation tests, Ruff and strict mypy are green
+- [x] Approved inputs produce a checked suite with exact scenario/trace mappings
+- [x] Call budgets and one-repair maximum are proven with `ScriptedLLM`
+- [x] Missing oracles and remaining errors leave the workspace unchanged; valid candidates are ready for Task 10
+- [x] Focused P5 generation tests, Ruff and strict mypy are green
 
 ### Phase 4: Execution and diagnosis
 
