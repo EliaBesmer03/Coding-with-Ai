@@ -5,6 +5,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from litellm import close_litellm_async_clients
+
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentEvent
 from aise.core.llm import create_runner
@@ -50,6 +52,14 @@ class EvalRecorder:
         elif event.kind == "finish":
             self.result.prompt_tokens += _integer(event.payload.get("prompt_tokens"))
             self.result.completion_tokens += _integer(event.payload.get("completion_tokens"))
+
+
+async def run_cases(cases: list[EvalCase], root: Path, models: Counter[str]) -> list[EvalResult]:
+    """Run selected cases and release LiteLLM's cached async transports before loop teardown."""
+    try:
+        return [await run_case(case, root, models) for case in cases]
+    finally:
+        await close_litellm_async_clients()
 
 
 async def run_case(case: EvalCase, root: Path, models: Counter[str]) -> EvalResult:
