@@ -116,14 +116,14 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 - [x] Task 1: Preserve exact developer-conversation provenance
 - [x] Task 2: Add deterministic phase-approval guards
-- [ ] Task 3: Expose typed test execution and branch coverage
+- [x] Task 3: Expose typed test execution and branch coverage
 
 ### Checkpoint A: provider contracts
 
-- [ ] Public additions are backward-compatible and focused provider tests pass
-- [ ] Current developer input is visible before agent execution without changing old prompts
-- [ ] Approval refusal and all four execution-error stages are deterministic
-- [ ] Ruff and strict mypy are green for changed provider code
+- [x] Public additions are backward-compatible and focused provider tests pass
+- [x] Current developer input is visible before agent execution without changing old prompts
+- [x] Approval refusal and all four execution-error stages are deterministic
+- [x] Ruff and strict mypy are green for changed provider code
 
 ### Phase 2: Canonical P5 contracts
 
