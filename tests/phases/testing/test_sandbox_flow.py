@@ -35,6 +35,7 @@ def report(status: str = "passed") -> TestReport:
                 line=1,
                 outcome="failed" if status == "failed" and index == 0 else "passed",
                 duration_s=0.01,
+                message="failed" if status == "failed" and index == 0 else None,
             )
             for index, nodeid in enumerate(nodeids)
         ]
@@ -170,14 +171,30 @@ async def test_full_run_uses_isolated_candidate_and_persists_one_linked_commit(
     assert ctx.workspace.history(limit=1)[0].sha == outcome.commit.sha
 
 
-@pytest.mark.parametrize("status", ["failed", "error", "timeout"])
+@pytest.mark.parametrize(
+    ("status", "classification", "owner", "expected_model_calls"),
+    [
+        ("failed", "unknown", "unknown", 8),
+        ("error", "test_defect", "tests", 7),
+        ("timeout", "environment", "environment", 7),
+    ],
+)
 @pytest.mark.asyncio
 async def test_nonpassing_completed_run_is_persisted_without_final_success(
     tmp_path: Path,
     status: str,
+    classification: str,
+    owner: str,
+    expected_model_calls: int,
 ) -> None:
     adapter = RecordingAdapter(report(status))
-    ctx = context(tmp_path, ScriptedLLM(scripts()))
+    llm_scripts = scripts()
+    if status == "failed":
+        from .test_agent_failures import unknown_diagnosis
+
+        llm_scripts.append(says(unknown_diagnosis(evidence="failed: failed")))
+    llm = ScriptedLLM(llm_scripts)
+    ctx = context(tmp_path, llm)
     ctx.adapter = adapter
 
     outcome = await TestAgent().draft(ctx)
@@ -188,6 +205,10 @@ async def test_nonpassing_completed_run_is_persisted_without_final_success(
     execution = sequence.runs[0].execution
     assert isinstance(execution, CompletedExecution)
     assert execution.report.status == status
+    [diagnosis] = sequence.runs[0].diagnoses
+    assert diagnosis.classification == classification
+    assert diagnosis.recommendation.owner == owner
+    assert len(llm.calls) == expected_model_calls
 
 
 @pytest.mark.asyncio

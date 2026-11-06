@@ -17,11 +17,21 @@ from aise.phases.codegen.checks import check_code
 from aise.phases.design.agent import design_json
 from aise.phases.design.model import DesignModel, DesignModelError, load_model
 from aise.phases.testing.checks import check_test_files
+from aise.phases.testing.diagnosis import (
+    DiagnosisDraft,
+    DiagnosisOutput,
+    deterministic_diagnosis,
+    diagnosis_task,
+    failure_groups,
+    sanitize_report,
+    trusted_diagnosis,
+)
 from aise.phases.testing.models import (
     AcceptanceRef,
     CodeTarget,
     CompletedExecution,
     ExecutionError,
+    FailureDiagnosis,
     InputFingerprints,
     ManagedTestFile,
     Oracle,
@@ -58,6 +68,11 @@ PLANNER = AgentSpec(name="test-planner", prompt="testing/plan", role=ModelRole.R
 WRITER = AgentSpec(name="test-writer", prompt="testing/write", role=ModelRole.CODING)
 REVIEWER = AgentSpec(name="test-reviewer", prompt="testing/review", role=ModelRole.REASONING)
 EDITOR = AgentSpec(name="test-editor", prompt="testing/edit", role=ModelRole.CODING)
+DIAGNOSTICIAN = AgentSpec(
+    name="test-diagnostician",
+    prompt="testing/diagnose",
+    role=ModelRole.REASONING,
+)
 _MAX_SUITE_BYTES = 4 * 1024 * 1024
 
 TestSource = Annotated[str, StringConstraints(min_length=1, max_length=256 * 1024)]
@@ -194,7 +209,7 @@ class TestAgent:
         started_at = datetime.now(UTC)
         try:
             with staged_workspace(ctx.workspace, candidate_bytes) as staged:
-                report = await ctx.adapter.run_tests(staged, branch_coverage=True)
+                report = sanitize_report(await ctx.adapter.run_tests(staged, branch_coverage=True))
             execution: CompletedExecution | ExecutionError = CompletedExecution(report=report)
         except TestExecutionError as exc:
             execution = ExecutionError(
@@ -237,6 +252,15 @@ class TestAgent:
             and execution.report.status == "passed"
             and not any(item.severity == "error" for item in run.findings)
         )
+        if not passed:
+            diagnoses = await self._diagnose(
+                ctx,
+                run,
+                candidate.plan,
+                candidate.files,
+                current_inputs,
+            )
+            run = run.model_copy(update={"diagnoses": diagnoses})
         sequence = RunSequence(
             id="SEQ-1",
             trigger="initial",
@@ -275,6 +299,50 @@ class TestAgent:
             commit=commit,
             questions=[recovery],
         )
+
+    async def _diagnose(
+        self,
+        ctx: PhaseContext,
+        run: RunEvidence,
+        plan: TestPlan,
+        files: dict[str, str],
+        inputs: _ApprovedInputs,
+    ) -> list[FailureDiagnosis]:
+        groups = failure_groups(run)
+        deterministic = [group for group in groups if group.kind != "test_failure"]
+        ambiguous = [group for group in groups if group.kind == "test_failure"]
+        drafts: dict[str, DiagnosisDraft] = {}
+        if ambiguous:
+            response = await ctx.runner.run_structured(
+                DIAGNOSTICIAN,
+                diagnosis_task(ambiguous, plan, files, inputs.source),
+                DiagnosisOutput,
+                project_name=ctx.workspace.info.name,
+            )
+            expected_ids = {group.id for group in ambiguous}
+            returned_ids = [item.group_id for item in response.diagnoses]
+            if len(returned_ids) != len(set(returned_ids)) or set(returned_ids) != expected_ids:
+                raise ValueError(
+                    "diagnostician must return exactly one diagnosis per failure group"
+                )
+            drafts = {item.group_id: item for item in response.diagnoses}
+
+        diagnoses: list[FailureDiagnosis] = []
+        for index, group in enumerate(groups, start=1):
+            diagnosis_id = f"DIA-{index}"
+            if group in deterministic:
+                diagnoses.append(deterministic_diagnosis(diagnosis_id, group))
+            else:
+                diagnoses.append(
+                    trusted_diagnosis(
+                        diagnosis_id,
+                        group,
+                        drafts[group.id],
+                        plan,
+                        run.source_sha256,
+                    )
+                )
+        return diagnoses
 
     async def _review_and_repair(self, ctx: PhaseContext, draft: TestDraft) -> TestDraft:
         if draft.plan is None or not draft.files:
