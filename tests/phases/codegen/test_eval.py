@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from .eval.cases import CASES, selected_cases
-from .eval.harness import run_case
+from .eval.harness import run_cases
 from .eval.reporting import write_report
 
 pytestmark = pytest.mark.live
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.live
 async def test_codegen_eval(tmp_path: Path) -> None:
     models: Counter[str] = Counter()
     cases = selected_cases()
-    results = [await run_case(case, tmp_path, models) for case in cases]
+    results = await run_cases(cases, tmp_path, models)
 
     # Keep evidence even when one or more hard expectations below fail.
     report = write_report(results, models, partial=len(cases) < len(CASES))

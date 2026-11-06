@@ -1,6 +1,8 @@
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentEvent
 from aise.phases.codegen import render_pyproject, render_readme
@@ -10,6 +12,7 @@ from aise.store import ArtifactKind, Author, FileChange, Workspace
 from tests.phases.design.eval.cases import Case
 
 from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
+from .eval import harness as eval_harness
 from .eval.cases import EvalCase
 from .eval.harness import EvalRecorder, inspect_result, run_case
 from .eval.reporting import EvalResult
@@ -131,6 +134,23 @@ async def test_run_case_retains_fixture_failure_without_starting_models(tmp_path
     assert result.calls == 0
     assert result.design_calls == 0
     assert result.seconds >= 0
+
+
+async def test_run_cases_closes_cached_model_clients(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed = False
+
+    async def close_clients() -> None:
+        nonlocal closed
+        closed = True
+
+    monkeypatch.setattr(eval_harness, "close_litellm_async_clients", close_clients)
+
+    results = await eval_harness.run_cases([], tmp_path, Counter())
+
+    assert results == []
+    assert closed
 
 
 def _fixture_case() -> EvalCase:
