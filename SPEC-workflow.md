@@ -77,11 +77,19 @@ class Phase(StrEnum):
     REQUIREMENTS = "requirements"; DESIGN = "design"; CODE = "code"
     TESTS = "tests"; DEPLOYMENT = "deployment"
 
+class ConversationEntry(BaseModel):       # exact persisted JSONL provenance
+    role: Literal["user", "assistant"]
+    content: str
+    author: str
+    at: datetime
+
 class PhaseContext:                      # what a phase agent gets for one operation
     workspace: Workspace                 # artefacts, history, trace index
     runner: AgentRunner                  # LLM agents (events already wired)
     adapter: LanguageAdapter             # code model, tests, Dockerfile template
     conversation: list[Message]          # this phase's chat history (for agent context)
+    conversation_entries: list[ConversationEntry]  # same entries with author/time provenance
+    developer: Author                    # exact developer identity for provenance checks
     author: Author                       # who the agent commits as, e.g. "design-agent"
 
 class PhaseOutcome(BaseModel):
@@ -101,7 +109,31 @@ class Reviews(Protocol):                  # agents that review their own artefac
 
 class AcceptsProposals(Protocol):         # agents that answer revisions with proposals
     async def accept(self, ctx: PhaseContext, proposal: Proposal, option: int) -> PhaseOutcome: ...
+
+@runtime_checkable
+class GuardsApproval(Protocol):           # optional deterministic final gate (proposed by P5)
+    def validate_approval(self, ctx: PhaseContext) -> None: ...
 ```
+
+**Additive P5 approval guard (proposed 2026-11-06):** immediately before `approve` changes
+state, the workflow checks whether that phase's agent implements runtime-checkable
+`GuardsApproval`. If it does, `validate_approval` runs synchronously with a fresh
+`PhaseContext`. Returning permits the normal approval; raising `GateError` is a normal gate
+refusal, leaves status and artefacts unchanged, and reaches the web shell as the existing
+readable `409` response. Any other exception follows the existing phase-failure handling and is
+not converted into approval. The hook may read workspace/conversation data and call pure adapter
+analysis only; it must not invoke `ctx.runner`, execute code, write, commit or access external
+tools, and is never exposed to the orchestrator. This addition becomes approved together with
+`SPEC-testing.md`; existing agents remain unchanged.
+
+**Additive P5 conversation provenance (proposed 2026-11-06):** for every phase revision,
+question answer or discussion, the workflow creates and appends the developer's full
+`ConversationEntry` **before** constructing `PhaseContext`. `conversation` remains the existing
+model-facing `Message` projection; `conversation_entries` exposes the exact same committed plus
+pending JSONL entries, including author and timestamp, for deterministic provenance checks. The
+same pending entry is persisted unchanged with the operation outcome (or failure state), so an
+agent never hashes a representation that differs from git. Existing agents may ignore the two
+additive context fields.
 
 ## Public interface (for web-shell)
 
@@ -195,11 +227,15 @@ design agent to add a Priority enum; tests and deployment are now stale").
    the phase in its previous status with `last_error`, emits an `error` event, and the next
    operation works.
 9. Concurrency: a second operation while one is running raises `WorkflowBusyError`.
-10. Conversations are persisted per phase, committed, and passed to the phase agent as
-    `ctx.conversation` on the next operation.
+10. Conversations are persisted per phase and committed. The current developer entry is appended
+    before context construction and appears unchanged in both `ctx.conversation` and provenance-
+    preserving `ctx.conversation_entries`; `ctx.developer` identifies its expected author.
 11. Wiring: `Workflow.open` uses the Python extractor (trace index lists code elements) and
     forwards agent events to subscribers and to `.aise/logs/agents.jsonl`.
 12. `save_system` accepts only the two system paths; `save` still rejects `.aise/**`.
+13. An agent without `GuardsApproval` approves unchanged. A guard that returns permits approval;
+    one that raises `GateError` yields a readable refusal and changes no state/artefact; another
+    exception follows normal failure handling. The orchestrator receives no approval tool.
 
 ## Project Structure
 
@@ -222,6 +258,11 @@ tests/workflow/        → fakes for PhaseAgent; ScriptedLLM for the orchestrato
 - **Workflow tests** with real `Workspace` (git in `tmp_path`), fake `PhaseAgent`s that write
   artefacts and return scripted outcomes, `ScriptedLLM` for the orchestrator, fake adapter
   where Docker would be needed. No network, no Docker in the default run.
+- **Approval-guard tests:** absent/returning/refusing/failing guards and a fresh context snapshot;
+  every refusal leaves status, approval metadata and artefacts byte-identical.
+- **Conversation-provenance tests:** revisions, answers and discussions expose the current user
+  entry before the agent call, preserve author/timestamp bytes through persistence and do not
+  change the existing `Message` projection seen by older agents.
 - One **live** test (`-m live`): the orchestrator with a real model picks `ask_phase` for a
   "why" question and `change_phase` for a change request.
 - Coverage of `src/aise/workflow/` ≥ 90 %.
