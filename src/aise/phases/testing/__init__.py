@@ -28,6 +28,25 @@ from aise.phases.testing.models import (
     TestRevision,
     TestScenario,
 )
+from aise.phases.testing.render import (
+    TestingArtifactError,
+    load_defect_proof,
+    load_mutation_report,
+    load_run_sequence,
+    load_test_plan,
+    render_acceptance,
+    render_defect_proof,
+    render_mutations,
+    render_plan,
+    render_run,
+)
+from aise.phases.testing.staging import (
+    canonical_sha256,
+    fingerprint,
+    input_fingerprints,
+    staged_workspace,
+    tests_fingerprint,
+)
 
 __all__ = [
     "AcceptanceRef",
@@ -56,4 +75,19 @@ __all__ = [
     "TestProposalPayload",
     "TestRevision",
     "TestScenario",
+    "TestingArtifactError",
+    "canonical_sha256",
+    "fingerprint",
+    "input_fingerprints",
+    "load_defect_proof",
+    "load_mutation_report",
+    "load_run_sequence",
+    "load_test_plan",
+    "render_acceptance",
+    "render_defect_proof",
+    "render_mutations",
+    "render_plan",
+    "render_run",
+    "staged_workspace",
+    "tests_fingerprint",
 ]
