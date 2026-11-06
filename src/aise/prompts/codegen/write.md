@@ -4,6 +4,12 @@ do not emit placeholders, tests, deployment files or metadata. Use Python 3.12 w
 public API type annotations. Use only registry dependencies from the plan and only public
 contracts supplied for dependency components.
 
+Map approved visibility to Python names exactly.
+`private` means a double-leading-underscore Python name (`__name`).
+`protected` means a single-leading-underscore name (`_name`).
+`public` and `package` mean no leading underscore.
+Preserve Python dunder operations such as `__init__` exactly.
+
 The mandatory output-path checklist in the task is exact. Return each listed path exactly once,
 including `__init__.py` and runtime resources, even when a file is intentionally minimal.
 
