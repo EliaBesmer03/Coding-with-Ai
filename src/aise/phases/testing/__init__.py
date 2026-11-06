@@ -1,5 +1,6 @@
 """P5 testing: public plans, evidence, diagnosis and mutation contracts."""
 
+from aise.phases.testing.agent import TestAgent
 from aise.phases.testing.checks import check_test_files
 from aise.phases.testing.models import (
     AcceptanceRef,
@@ -72,6 +73,7 @@ __all__ = [
     "OracleSource",
     "RunEvidence",
     "RunSequence",
+    "TestAgent",
     "TestFinding",
     "TestInventory",
     "TestPlan",

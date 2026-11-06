@@ -1,0 +1,284 @@
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel
+
+from aise.adapters.python import PythonAdapter
+from aise.core import AgentRunner, Completion, Message, ScriptedLLM
+from aise.phases.codegen import render_pyproject, render_readme
+from aise.phases.design.model import DESIGN_FILE, model_text
+from aise.phases.design.render import render as render_design
+from aise.phases.testing import TestAgent
+from aise.phases.testing.agent import GeneratedTestFile, TestPlanningOutput, TestScenarioDraft
+from aise.store import Author, FileChange, Workspace
+from aise.workflow import Phase, PhaseContext, PhaseState, Status
+
+from ..codegen.conftest import REQUIREMENTS, clean_files, todo_plan
+from ..design.conftest import todo_model
+
+AUTHOR = Author(kind="agent", name="test-agent")
+DEVELOPER = Author(kind="developer", name="Eli")
+SECRET_DESCRIPTION = "PRIVATE INITIAL IDEA THAT MUST NEVER REACH TEST AGENTS"
+
+
+def says(model: BaseModel) -> Completion:
+    return Completion(
+        message=Message(role="assistant", content=model.model_dump_json()),
+        model="scripted",
+    )
+
+
+def scenario_drafts() -> list[TestScenarioDraft]:
+    return [
+        TestScenarioDraft(
+            title="Complete a task",
+            level="integration",
+            automated=True,
+            requirements=["REQ-2"],
+            acceptance=[{"requirement_id": "REQ-2", "criterion": 1}],
+            use_cases=["UC-2"],
+            design_refs=["sequence:complete-task", "class:TaskService"],
+            code_targets=[{"path": "src/todo/service.py", "element": "TaskService.complete"}],
+            arrange=["A stored incomplete task"],
+            action="Complete the task.",
+            oracle={
+                "kind": "state",
+                "expected": "The selected task is complete.",
+                "sources": [{"kind": "artifact", "ref": "REQ-2"}],
+            },
+            target_file="tests/integration/test_service.py",
+            test_name="test_complete_task",
+        ),
+        TestScenarioDraft(
+            title="Respond within one second",
+            level="system",
+            automated=True,
+            requirements=["NFR-1"],
+            acceptance=[{"requirement_id": "NFR-1", "criterion": 1}],
+            code_targets=[{"path": "src/todo/service.py", "element": "TaskService.add"}],
+            arrange=["A deterministic clock fixture"],
+            action="Measure adding one task.",
+            oracle={
+                "kind": "property",
+                "expected": "The operation finishes within one second.",
+                "sources": [{"kind": "artifact", "ref": "NFR-1"}],
+            },
+            target_file="tests/system/test_performance.py",
+            test_name="test_response_time",
+        ),
+        TestScenarioDraft(
+            title="Add a task",
+            level="unit",
+            automated=True,
+            requirements=["REQ-1"],
+            acceptance=[{"requirement_id": "REQ-1", "criterion": 1}],
+            use_cases=["UC-1"],
+            design_refs=["sequence:add-task", "class:TaskService"],
+            code_targets=[{"path": "src/todo/service.py", "element": "TaskService.add"}],
+            arrange=["An empty repository"],
+            action="Add a task.",
+            oracle={
+                "kind": "state",
+                "expected": "The task is returned and stored.",
+                "sources": [{"kind": "artifact", "ref": "REQ-1"}],
+            },
+            target_file="tests/unit/test_service.py",
+            test_name="test_add_task",
+        ),
+    ]
+
+
+def planning_output() -> TestPlanningOutput:
+    return TestPlanningOutput(scenarios=scenario_drafts())
+
+
+def generated_files() -> list[GeneratedTestFile]:
+    return [
+        GeneratedTestFile(
+            path="tests/unit/test_service.py",
+            content="""\
+from todo.repository import TaskRepository
+from todo.service import TaskService
+
+# @trace -> REQ-1, UC-1, sequence:add-task, class:TaskService
+def test_add_task() -> None:
+    repository = TaskRepository()
+    task = TaskService(repository).add("Buy milk")
+    assert task.title == "Buy milk"
+    assert repository.get(task.id) == task
+""",
+        ),
+        GeneratedTestFile(
+            path="tests/integration/test_service.py",
+            content="""\
+from todo.repository import TaskRepository
+from todo.service import TaskService
+
+# @trace -> REQ-2, UC-2, sequence:complete-task, class:TaskService
+def test_complete_task() -> None:
+    service = TaskService(TaskRepository())
+    task = service.add("Buy milk")
+    service.complete(task.id)
+    assert task.done is True
+""",
+        ),
+        GeneratedTestFile(
+            path="tests/system/test_performance.py",
+            content="""\
+# @trace -> NFR-1
+def test_response_time(service, clock) -> None:
+    clock.start()
+    service.add("Buy milk")
+    assert clock.elapsed() < 1.0
+""",
+        ),
+    ]
+
+
+def context(tmp_path: Path, llm: ScriptedLLM) -> PhaseContext:
+    workspace = Workspace.create(tmp_path / "todo", name="Todo", description=SECRET_DESCRIPTION)
+    workspace.save_requirements(REQUIREMENTS, AUTHOR, "requirements")
+    design = todo_model()
+    views = render_design(design)
+    plan = todo_plan()
+    files = {
+        **clean_files(),
+        "pyproject.toml": render_pyproject(plan),
+        "README.md": render_readme(plan, []),
+        DESIGN_FILE: model_text(design),
+        **views,
+    }
+    workspace.save(
+        [FileChange(path=path, content=content) for path, content in sorted(files.items())],
+        AUTHOR,
+        "approved code",
+    )
+    return PhaseContext(
+        workspace=workspace,
+        runner=AgentRunner(llm),
+        adapter=PythonAdapter(),
+        conversation=[],
+        conversation_entries=[],
+        author=AUTHOR,
+        developer=DEVELOPER,
+        phases={Phase.CODE: PhaseState(status=Status.APPROVED)},
+    )
+
+
+def prompt(llm: ScriptedLLM, index: int) -> str:
+    return "\n".join(message.content or "" for message in llm.calls[index].messages)
+
+
+@pytest.mark.asyncio
+async def test_plan_prompt_uses_approved_contracts_without_private_description(
+    tmp_path: Path,
+) -> None:
+    scripts = [says(planning_output()), *(says(item) for item in generated_files())]
+    llm = ScriptedLLM(scripts)
+    ctx = context(tmp_path, llm)
+
+    draft = await TestAgent()._generate(ctx)
+
+    sent = prompt(llm, 0)
+    assert draft.ready
+    assert "REQ-1" in sent and "TaskService" in sent and "CodePlan" in sent
+    assert "Input fingerprints" in sent and "Approved test inventory" in sent
+    assert SECRET_DESCRIPTION not in sent
+    assert llm.calls[0].role.value == "reasoning"
+
+
+@pytest.mark.asyncio
+async def test_writer_calls_follow_level_order_and_receive_only_relevant_source(
+    tmp_path: Path,
+) -> None:
+    scripts = [says(planning_output()), *(says(item) for item in generated_files())]
+    llm = ScriptedLLM(scripts)
+
+    draft = await TestAgent()._generate(context(tmp_path, llm))
+
+    assert list(draft.files) == [
+        "tests/unit/test_service.py",
+        "tests/integration/test_service.py",
+        "tests/system/test_performance.py",
+    ]
+    writer_prompts = [prompt(llm, index) for index in range(1, 4)]
+    assert [
+        name in task
+        for name, task in zip(
+            ["test_add_task", "test_complete_task", "test_response_time"],
+            writer_prompts,
+            strict=True,
+        )
+    ] == [True, True, True]
+    assert all("src/todo/service.py" in task for task in writer_prompts)
+    assert all(
+        "src/todo/cli.py" not in task and "src/todo/domain.py" not in task
+        for task in writer_prompts
+    )
+    assert '"name": "complete-task"' not in writer_prompts[0]
+    assert '"name": "add-task"' not in writer_prompts[1]
+    assert all(call.role.value == "coding" for call in llm.calls[1:])
+
+
+@pytest.mark.asyncio
+async def test_draft_keeps_workspace_unchanged_and_exposes_validated_candidate(
+    tmp_path: Path,
+) -> None:
+    scripts = [says(planning_output()), *(says(item) for item in generated_files())]
+    llm = ScriptedLLM(scripts)
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    agent = TestAgent()
+    outcome = await agent.draft(ctx)
+
+    assert outcome.commit is None and outcome.proposal is None and outcome.questions == []
+    assert ctx.workspace.history(limit=1)[0].sha == before
+    assert agent.candidate is not None and agent.candidate.ready
+    assert "3 candidate test files" in outcome.summary
+
+
+@pytest.mark.asyncio
+async def test_plan_questions_stop_before_writers_and_leave_head_unchanged(tmp_path: Path) -> None:
+    llm = ScriptedLLM(
+        [says(TestPlanningOutput(questions=["What observable result defines the timeout?"]))]
+    )
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert outcome.questions == ["What observable result defines the timeout?"]
+    assert len(llm.calls) == 1
+    assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_invalid_plan_returns_focused_findings_without_writer_or_write(
+    tmp_path: Path,
+) -> None:
+    output = planning_output()
+    output.scenarios[0].requirements = ["REQ-404"]
+    llm = ScriptedLLM([says(output)])
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert len(llm.calls) == 1
+    assert outcome.questions and "unknown-requirement" in outcome.summary
+    assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_writer_wrong_path_is_rejected_without_workspace_write(tmp_path: Path) -> None:
+    wrong = generated_files()
+    wrong[0] = wrong[0].model_copy(update={"path": "tests/unit/test_wrong.py"})
+    llm = ScriptedLLM([says(planning_output()), *(says(item) for item in wrong)])
+    ctx = context(tmp_path, llm)
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    with pytest.raises(ValueError, match=r"expected tests/unit/test_service\.py"):
+        await TestAgent()._generate(ctx)
+
+    assert ctx.workspace.history(limit=1)[0].sha == before
