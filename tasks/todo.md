@@ -247,15 +247,19 @@ produce no workspace write yet.
 
 **Acceptance criteria:**
 
-- [ ] Planner prompts contain approved requirements/design/code contracts but not the initial workspace description
-- [ ] Writer calls follow deterministic file order and receive only mapped scenarios/source surfaces
-- [ ] Missing oracle/interface or invalid plan returns focused questions/findings and leaves HEAD unchanged
+- [x] Planner prompts contain approved requirements/design/code contracts but not the initial workspace description
+- [x] Writer calls follow deterministic file order and receive only mapped scenarios/source surfaces
+- [x] Missing oracle/interface or invalid plan returns focused questions/findings and leaves HEAD unchanged
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_agent_draft.py -q -k 'plan or writer'`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** All 6 focused agent tests and the 50-test agent/check/trace integration block pass;
+the full suite passes (`1010 passed, 17 deselected`). A deliberate writer-order mutation fails
+the focused test; Ruff check/format and strict mypy pass for the complete source and test trees.
 
 **Dependencies:** Tasks 5-7
 

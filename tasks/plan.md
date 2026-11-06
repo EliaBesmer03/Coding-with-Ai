@@ -141,7 +141,7 @@ share `TestAgent` orchestration or persisted evidence contracts.
 ### Phase 3: Generated suite
 
 - [x] Task 7: Enforce source, trace, oracle and security checks
-- [ ] Task 8: Plan and write an in-memory test suite
+- [x] Task 8: Plan and write an in-memory test suite
 - [ ] Task 9: Review and repair the candidate suite
 
 ### Checkpoint C: initial generation
