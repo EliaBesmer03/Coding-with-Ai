@@ -32,10 +32,16 @@ def fan_out(*sinks: EventSink) -> EventSink:
 def redact_secrets(event: AgentEvent) -> AgentEvent:
     """Replace values of secret-looking environment variables anywhere in the event."""
     raw = event.model_dump_json()
-    redacted = raw
+    redacted = redact_secret_values(raw)
+    return event if redacted == raw else AgentEvent.model_validate_json(redacted)
+
+
+def redact_secret_values(value: str) -> str:
+    """Remove configured secret values from arbitrary text before it leaves a trust boundary."""
+    redacted = value
     for secret in _secrets_in_environment():
         redacted = redacted.replace(secret, "***")
-    return event if redacted == raw else AgentEvent.model_validate_json(redacted)
+    return redacted
 
 
 def _secrets_in_environment() -> list[str]:
