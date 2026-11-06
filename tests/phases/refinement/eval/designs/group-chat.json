@@ -409,6 +409,42 @@
       ]
     },
     {
+      "name": "TranslationPort",
+      "stereotype": "interface",
+      "description": "Local application-owned boundary for translating text through the approved external provider.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "translate",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "source_language",
+              "type": "str"
+            },
+            {
+              "name": "target_language",
+              "type": "str"
+            },
+            {
+              "name": "timeout_seconds",
+              "type": "float"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
       "name": "TranslationApi",
       "stereotype": "external",
       "description": "External translation API accessed over HTTPS. Errors and requests exceeding the supplied timeout raise an exception.",
@@ -457,7 +493,7 @@
       "attributes": [
         {
           "name": "api",
-          "type": "TranslationApi",
+          "type": "TranslationPort",
           "visibility": "private"
         }
       ],
@@ -756,10 +792,18 @@
     {
       "kind": "association",
       "source": "TranslationService",
-      "target": "TranslationApi",
-      "label": "HTTPS translation",
+      "target": "TranslationPort",
+      "label": "translation boundary",
       "source_multiplicity": "1",
       "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "TranslationPort",
+      "target": "TranslationApi",
+      "label": "implemented by external HTTPS provider",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
     },
     {
       "kind": "dependency",
@@ -1396,6 +1440,7 @@
         "Group",
         "MessageStream",
         "MessageRepository",
+        "TranslationPort",
         "TranslationService",
         "TranslationApi"
       ],
@@ -1542,7 +1587,7 @@
         },
         {
           "source": "TranslationService",
-          "target": "TranslationApi",
+          "target": "TranslationPort",
           "message": "translate(message.text, message.source_language, reader.language, 3.0)",
           "kind": "call",
           "condition": "message.source_language differs from reader.language"
@@ -1555,7 +1600,7 @@
           "condition": ""
         },
         {
-          "source": "TranslationApi",
+          "source": "TranslationPort",
           "target": "TranslationService",
           "message": "Translated text",
           "kind": "return",
@@ -1569,7 +1614,7 @@
           "condition": "languages differ and API succeeds within 3 seconds"
         },
         {
-          "source": "TranslationApi",
+          "source": "TranslationPort",
           "target": "TranslationService",
           "message": "API error or local timeout exception",
           "kind": "return",
@@ -1626,13 +1671,13 @@
         },
         {
           "source": "TranslationService",
-          "target": "TranslationApi",
+          "target": "TranslationPort",
           "message": "translate(message.text, message.source_language, reader.language, 3.0)",
           "kind": "call",
           "condition": "new message source language differs from reader.language"
         },
         {
-          "source": "TranslationApi",
+          "source": "TranslationPort",
           "target": "TranslationService",
           "message": "Translated text over HTTPS",
           "kind": "return",
@@ -1646,7 +1691,7 @@
           "condition": "languages differ and API succeeds within 3 seconds"
         },
         {
-          "source": "TranslationApi",
+          "source": "TranslationPort",
           "target": "TranslationService",
           "message": "API error or local timeout exception",
           "kind": "return",
@@ -1714,6 +1759,7 @@
         "UserRepository",
         "GroupRepository",
         "MessageRepository",
+        "TranslationPort",
         "TranslationService",
         "MessageStream",
         "ChatController"

@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from aise.phases.codegen.checks import check_generation_design
 from aise.phases.design import check
 
 from .eval.cases import CASES, EvalCase, selected_cases
@@ -15,6 +16,38 @@ def test_codegen_eval_cases_reuse_the_three_clean_stored_designs() -> None:
 
         assert case.design_fixture.is_file()
         assert check(design, case.requirements) == []
+        assert check_generation_design(design) == []
+
+
+def test_group_chat_design_owns_its_external_translation_boundary() -> None:
+    design = next(case for case in CASES if case.name == "group-chat").load_design()
+    port = next(item for item in design.classes if item.name == "TranslationPort")
+    service = next(item for item in design.classes if item.name == "TranslationService")
+    application = next(item for item in design.components if item.name == "ChatApplication")
+
+    assert port.stereotype == "interface"
+    assert next(item for item in service.attributes if item.name == "api").type == "TranslationPort"
+    assert "TranslationPort" in application.classes
+    assert any(
+        item.kind == "dependency"
+        and item.source == "TranslationPort"
+        and item.target == "TranslationApi"
+        for item in design.relations
+    )
+    assert any(
+        step.kind == "call"
+        and step.source == "TranslationService"
+        and step.target == "TranslationPort"
+        for sequence in design.sequences
+        for step in sequence.steps
+    )
+    assert not any(
+        step.kind == "call"
+        and step.source == "TranslationService"
+        and step.target == "TranslationApi"
+        for sequence in design.sequences
+        for step in sequence.steps
+    )
 
 
 def test_selected_cases_defaults_to_every_case_in_canonical_order(
