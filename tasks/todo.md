@@ -217,15 +217,19 @@ assertions, controlled nondeterminism, boundary fakes, path ownership and anti-w
 
 **Acceptance criteria:**
 
-- [ ] Every discovered test maps exactly once to a planned scenario and all required traces/code targets resolve
-- [ ] Placeholders, tautologies, unsourced snapshots, silent skips, broad catches and unsafe edits are errors
-- [ ] Clean unit/integration/system fixtures pass without importing or executing generated tests on the host
+- [x] Every discovered test maps exactly once to a planned scenario and all required traces/code targets resolve
+- [x] Placeholders, tautologies, unsourced snapshots, silent skips, broad catches and unsafe edits are errors
+- [x] Clean unit/integration/system fixtures pass without importing or executing generated tests on the host
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_checks.py tests/store/test_trace_code.py -q`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** 33 focused source-check tests and the combined 42-test trace/check suite pass;
+the full suite passes (`1003 passed, 17 deselected`). A deliberate weak-assertion mutation fails
+the focused tests; Ruff check/format and strict mypy pass for the complete source and test trees.
 
 **Dependencies:** Tasks 4 and 6
 
