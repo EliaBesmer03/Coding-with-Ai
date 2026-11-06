@@ -115,7 +115,7 @@ share `TestAgent` orchestration or persisted evidence contracts.
 ### Phase 1: Provider trust boundaries
 
 - [x] Task 1: Preserve exact developer-conversation provenance
-- [ ] Task 2: Add deterministic phase-approval guards
+- [x] Task 2: Add deterministic phase-approval guards
 - [ ] Task 3: Expose typed test execution and branch coverage
 
 ### Checkpoint A: provider contracts

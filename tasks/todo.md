@@ -52,15 +52,18 @@ approval capability.
 
 **Acceptance criteria:**
 
-- [ ] Agents without the protocol approve exactly as before; a returning guard permits approval
-- [ ] `GateError` refusal changes no state, metadata, artefact or commit and remains a readable conflict
-- [ ] Unexpected guard failures use existing failure handling and no approval tool reaches the orchestrator
+- [x] Agents without the protocol approve exactly as before; a returning guard permits approval
+- [x] `GateError` refusal changes no state, metadata, artefact or commit and remains a readable conflict
+- [x] Unexpected guard failures use existing failure handling and no approval tool reaches the orchestrator
 
 **Verification:**
 
 - `uv run pytest tests/workflow/test_workflow.py tests/workflow/test_orchestrator.py -q -k 'approve or guard'`
 - `uv run ruff check src/aise/workflow tests/workflow`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** focused approval/orchestrator tests `8 passed`; full suite
+`914 passed, 17 deselected`; Ruff check/format and strict mypy passed.
 
 **Dependencies:** Task 1
 
