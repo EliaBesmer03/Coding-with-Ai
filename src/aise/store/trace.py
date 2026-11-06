@@ -115,13 +115,23 @@ class TraceIndex(BaseModel):
 
     def dangling(self) -> list[TraceRef]:
         """Refs that point at IDs or elements nobody defines (only the unknown ids kept)."""
-        known = set(self.definitions) | {r.element for r in self.refs if r.element}
+        known = self.known_ids()
         result = []
         for ref in self.refs:
             unknown = [i for i in ref.ids if i not in known]
             if unknown:
                 result.append(ref.model_copy(update={"ids": unknown}))
         return sorted(result, key=_flow_order)
+
+    def known_ids(self) -> set[str]:
+        """Defined IDs, concrete element addresses and canonical sequence aliases."""
+        known = set(self.definitions) | {r.element for r in self.refs if r.element}
+        known |= {
+            f"sequence:{ref.element.split(':', 1)[1]}"
+            for ref in self.refs
+            if ref.path.startswith("design/sequence-") and ref.element and ":" in ref.element
+        }
+        return {item for item in known if item is not None}
 
 
 def diagram_refs(path: str, text: str) -> tuple[list[TraceRef], list[TraceIssue]]:
