@@ -5,7 +5,7 @@ import pytest
 
 from aise.adapters.python import PythonAdapter
 from aise.core import AgentEvent
-from aise.phases.codegen import render_pyproject, render_readme
+from aise.phases.codegen import CodeFinding, render_pyproject, render_readme
 from aise.phases.design import model_text, render
 from aise.phases.design.model import DESIGN_FILE
 from aise.store import ArtifactKind, Author, FileChange, Workspace
@@ -121,6 +121,40 @@ def test_static_inspection_proves_alignment_and_complete_traces(tmp_path: Path) 
     assert result.warning_findings == []
     assert result.dependencies == []
     assert result.files == sorted(generated)
+
+
+def test_warning_merge_deduplicates_readme_copy_of_a_deterministic_finding() -> None:
+    warning = CodeFinding(
+        rule="dynamic-call",
+        severity="warning",
+        message="sequence add-task uses best-effort dynamic dispatch",
+        element="TaskService->TaskRepository.save",
+        design_ref="sequence:add-task",
+    )
+    readme = render_readme(todo_plan(), [warning])
+
+    merged = eval_harness._warning_findings([warning], readme)
+
+    assert merged == [
+        "dynamic-call (TaskService->TaskRepository.save): "
+        "sequence add-task uses best-effort dynamic dispatch"
+    ]
+
+
+def test_warning_merge_preserves_readme_only_semantic_findings() -> None:
+    warning = CodeFinding(
+        rule="semantic-boundary",
+        severity="warning",
+        message="Document the external retry policy",
+        path="src/todo/service.py",
+    )
+    readme = render_readme(todo_plan(), [warning])
+
+    merged = eval_harness._warning_findings([], readme)
+
+    assert merged == [
+        "**semantic-boundary**: Document the external retry policy (src/todo/service.py)"
+    ]
 
 
 async def test_run_case_retains_fixture_failure_without_starting_models(tmp_path: Path) -> None:

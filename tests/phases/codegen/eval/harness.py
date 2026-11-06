@@ -130,11 +130,9 @@ def inspect_result(
     result.files = sorted(generated_paths)
     result.dependencies = sorted(item.requirement for item in plan.dependencies)
     result.error_findings = [_finding_text(item) for item in findings if item.severity == "error"]
-    deterministic_warnings = [
-        _finding_text(item) for item in findings if item.severity == "warning"
-    ]
-    result.warning_findings = sorted(
-        set(deterministic_warnings + _readme_warnings(generated.get("README.md", "")))
+    deterministic_warnings = [item for item in findings if item.severity == "warning"]
+    result.warning_findings = _warning_findings(
+        deterministic_warnings, generated.get("README.md", "")
     )
 
     local_classes = sorted(item.name for item in design.classes if item.stereotype != "external")
@@ -183,6 +181,19 @@ def _repair_findings(task: str) -> list[str]:
     except (TypeError, ValueError):
         return []
     return [_finding_text(finding) for finding in findings]
+
+
+def _warning_findings(findings: list[CodeFinding], readme: str) -> list[str]:
+    merged = [_finding_text(finding) for finding in findings]
+    for documented in _readme_warnings(readme):
+        duplicate = any(
+            documented == f"**{finding.rule}**: {finding.message}"
+            or documented.startswith(f"**{finding.rule}**: {finding.message} (")
+            for finding in findings
+        )
+        if not duplicate:
+            merged.append(documented)
+    return sorted(set(merged))
 
 
 def _readme_warnings(readme: str) -> list[str]:
