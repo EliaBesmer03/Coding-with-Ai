@@ -375,14 +375,19 @@ coverage, traces, findings, calls, tokens and duration; support per-case recover
 
 **Acceptance criteria:**
 
-- [ ] All three cases use stored approved P2 inputs and spend no design-generation calls
-- [ ] Reports are written before assertions and retain partial/error results
-- [ ] Case filter selects one or several named cases and rejects unknown names clearly
-- [ ] Each success has no error finding, no placeholder and complete class/use-case/requirement traces
-- [ ] Any failure is reported honestly with stage, findings and call/token/duration evidence
-- [ ] Default coverage of `src/aise/phases/codegen/` is at least 90%
-- [ ] Project-wide pytest, Ruff checks/format and strict mypy pass
-- [ ] CAPABILITY-MAP is changed from planned to done only after all evidence is green/reviewed
+- [x] All three cases use stored approved P2 inputs and spend no design-generation calls
+- [x] Reports are written before assertions and retain partial/error results
+- [x] Case filter selects one or several named cases and rejects unknown names clearly
+- [x] Each success has no error finding, no placeholder and complete class/use-case/requirement traces
+- [x] Any failure is reported honestly with stage, findings and call/token/duration evidence
+- [x] Default coverage of `src/aise/phases/codegen/` is at least 90%
+- [x] Project-wide pytest, Ruff checks/format and strict mypy pass
+- [x] CAPABILITY-MAP is changed from planned to done only after all evidence is green/reviewed
+
+**Evidence:** Successful static-only live reports for `todo-cli`, `library-web` and
+`group-chat` are recorded in `docs/eval/`; each reports zero errors and complete class,
+use-case and requirement trace coverage. P4 line coverage is 95%. Recovery attempts and
+their failures remain recorded rather than being overwritten.
 
 **Verification:**
 
@@ -403,11 +408,11 @@ coverage, traces, findings, calls, tokens and duration; support per-case recover
 
 ## Checkpoint E: module complete
 
-- [ ] All 18 acceptance criteria in `SPEC-codegen.md` are covered
-- [ ] P4 module coverage is at least 90%
-- [ ] Three showcase reports and browser evidence exist
-- [ ] Full project quality gates are green without suppressions, skipped tests or weakened checks
-- [ ] CAPABILITY-MAP and task status reflect evidence, not intent
+- [x] All 18 acceptance criteria in `SPEC-codegen.md` are covered
+- [x] P4 module coverage is at least 90%
+- [x] Three showcase reports and browser evidence exist
+- [x] Full project quality gates are green without suppressions, skipped tests or weakened checks
+- [x] CAPABILITY-MAP and task status reflect evidence, not intent
 - [ ] Human review complete
 
 ---
