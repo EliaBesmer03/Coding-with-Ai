@@ -120,15 +120,18 @@ defect proof. Apply all size/count/path/hash/discriminator invariants and export
 
 **Acceptance criteria:**
 
-- [ ] Valid examples round-trip without data loss and mutable defaults are isolated
-- [ ] Invalid bounds, discriminators, links, manual/automated combinations and mutation outcomes fail focally
-- [ ] Consumers import public contracts only through `aise.phases.testing`
+- [x] Valid examples round-trip without data loss and mutable defaults are isolated
+- [x] Invalid bounds, discriminators, links, manual/automated combinations and mutation outcomes fail focally
+- [x] Consumers import public contracts only through `aise.phases.testing`
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_models.py -q`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** focused model tests `19 passed`; full suite `941 passed,
+17 deselected`; Ruff check/format and strict mypy passed.
 
 **Dependencies:** Tasks 1 and 3
 
