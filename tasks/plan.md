@@ -127,7 +127,7 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 ### Phase 2: Canonical P5 contracts
 
-- [ ] Task 4: Publish bounded testing models
+- [x] Task 4: Publish bounded testing models
 - [ ] Task 5: Render, load and fingerprint testing artefacts
 - [ ] Task 6: Validate plans, oracles and adopted tests
 
