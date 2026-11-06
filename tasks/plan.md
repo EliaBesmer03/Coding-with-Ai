@@ -155,14 +155,14 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 - [x] Task 10: Execute staged tests and persist linked run evidence
 - [x] Task 11: Validate coverage, reports and current evidence
-- [ ] Task 12: Diagnose failures and assign phase ownership
+- [x] Task 12: Diagnose failures and assign phase ownership
 
 ### Checkpoint D: honest failure evidence
 
-- [ ] Passing, failing, timeout and every infrastructure/report error survive restart honestly
-- [ ] Aggregate coverage is recomputed from counts and stale reports cannot appear current
-- [ ] Diagnoses cite sanitized evidence and never modify artefacts
-- [ ] Focused execution/diagnosis tests, Ruff and strict mypy are green
+- [x] Passing, failing, timeout and every infrastructure/report error survive restart honestly
+- [x] Aggregate coverage is recomputed from counts and stale reports cannot appear current
+- [x] Diagnoses cite sanitized evidence and never modify artefacts
+- [x] Focused execution/diagnosis tests, Ruff and strict mypy are green
 
 ### Phase 5: Developer-controlled correction
 
