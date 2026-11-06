@@ -320,15 +320,22 @@ Persist the validated candidate tests, finalized plan and sanitized evidence in 
 
 **Acceptance criteria:**
 
-- [ ] Pass/fail/timeout and four execution-error stages persist atomically with exact candidate bytes and survive restart
-- [ ] Run IDs, parent links, fingerprints, commit provenance and 20-attempt rollover validate deterministically
-- [ ] Selected passes remain non-final; only the last completed passing full run may be final evidence
+- [x] Pass/fail/timeout and four execution-error stages persist atomically with exact candidate bytes and survive restart
+- [x] Run IDs, parent links, fingerprints, commit provenance and 20-attempt rollover validate deterministically
+- [x] Selected passes remain non-final; only the last completed passing full run may be final evidence
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_sandbox_flow.py tests/phases/testing/test_agent_failures.py -q -k 'run or execution or sequence'`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** The 10 focused sandbox/execution tests pass for completed `passed`, `failed`,
+`error` and `timeout` reports plus all four typed adapter-failure stages. They prove read-only
+staging cleanup, mandatory branch coverage, exact candidate persistence, canonical fingerprints,
+single-commit evidence, sequence links and the 20-attempt bound. The full suite passes
+(`1024 passed, 17 deselected`); a deliberate branch-coverage mutation fails its focused test;
+project-wide Ruff check/format and strict mypy pass.
 
 **Dependencies:** Tasks 3, 5 and 9
 
