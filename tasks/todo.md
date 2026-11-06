@@ -149,15 +149,18 @@ canonical model/conversation/proposal hashes and isolated staging snapshots with
 
 **Acceptance criteria:**
 
-- [ ] Re-rendering identical models is byte-identical and every loader rejects malformed/oversized artefacts
-- [ ] Every approved input class changes only its defined fingerprint when bytes/path membership change
-- [ ] Staging includes the approved snapshot, excludes self-referential reports and never follows symlinks
+- [x] Re-rendering identical models is byte-identical and every loader rejects malformed/oversized artefacts
+- [x] Every approved input class changes only its defined fingerprint when bytes/path membership change
+- [x] Staging includes the approved snapshot, excludes self-referential reports and never follows symlinks
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_render.py tests/phases/testing/test_staging.py -q`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** 13 focused tests and the full suite (`954 passed, 17 deselected`) pass;
+Ruff check/format and strict mypy pass for the complete source and test trees.
 
 **Dependencies:** Task 4
 
