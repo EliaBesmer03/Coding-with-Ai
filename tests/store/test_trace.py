@@ -79,6 +79,12 @@ def test_where_lists_every_artefact_realising_an_id(tmp_path: Path) -> None:
     ]
 
 
+def test_sequence_views_expose_canonical_sequence_aliases(tmp_path: Path) -> None:
+    index = traced_workspace(tmp_path).trace_index()
+
+    assert "sequence:TaskService.complete" in index.known_ids()
+
+
 def test_ids_of_an_element(tmp_path: Path) -> None:
     index = traced_workspace(tmp_path).trace_index()
 

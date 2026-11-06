@@ -74,7 +74,7 @@ def check_test_files(
     found = _approved_trace_findings(trace)
     definitions: list[_TestDefinition] = []
     tags: dict[tuple[str, str], set[str]] = {}
-    known_trace = set(trace.definitions) | {ref.element for ref in trace.refs if ref.element}
+    known_trace = trace.known_ids()
 
     for path, source in sorted(files.items()):
         if not _test_path(path) or path in _RESERVED_PATHS:
