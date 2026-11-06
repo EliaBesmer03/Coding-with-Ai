@@ -28,6 +28,7 @@ from aise.phases.testing.models import (
     TestRevision,
     TestScenario,
 )
+from aise.phases.testing.planning import TestInventory, build_inventory, check_test_plan
 from aise.phases.testing.render import (
     TestingArtifactError,
     load_defect_proof,
@@ -71,12 +72,15 @@ __all__ = [
     "RunEvidence",
     "RunSequence",
     "TestFinding",
+    "TestInventory",
     "TestPlan",
     "TestProposalPayload",
     "TestRevision",
     "TestScenario",
     "TestingArtifactError",
+    "build_inventory",
     "canonical_sha256",
+    "check_test_plan",
     "fingerprint",
     "input_fingerprints",
     "load_defect_proof",
