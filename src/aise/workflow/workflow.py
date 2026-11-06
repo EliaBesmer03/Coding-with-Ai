@@ -98,6 +98,13 @@ class AcceptsProposals(Protocol):
     async def accept(self, ctx: PhaseContext, proposal: Proposal, option: int) -> PhaseOutcome: ...
 
 
+@runtime_checkable
+class GuardsApproval(Protocol):
+    """Optional pure, synchronous validation immediately before phase approval."""
+
+    def validate_approval(self, ctx: PhaseContext) -> None: ...
+
+
 EventKind = Literal["phase", "agent", "commit", "stale", "error", "proposal"]
 
 
@@ -200,9 +207,19 @@ class Workflow:
         """Only the developer approves (UI action); never exposed to the orchestrator."""
         async with self._operation():
             _refuse_if(can_approve(self.state.phases, phase))
+            state = self.state.phases[phase]
+            guard = self.agents[phase]
+            if isinstance(guard, GuardsApproval):
+                try:
+                    guard.validate_approval(self._context(phase))
+                except GateError:
+                    raise
+                except Exception as exc:
+                    raise self._phase_failure(
+                        phase, state.status, exc, reason=f"{phase} approval validation failed"
+                    ) from exc
             author = author or self.developer
             artefacts_sha = self.workspace.history(limit=1)[0].sha
-            state = self.state.phases[phase]
             state.status = Status.APPROVED
             state.approved_sha = artefacts_sha
             state.approved_by = author.name
@@ -329,11 +346,7 @@ class Workflow:
         try:
             outcome = await call(self.agents[phase], ctx)
         except Exception as exc:
-            state.status = previous
-            state.last_error = f"{type(exc).__name__}: {exc}"
-            self._persist(SYSTEM_AUTHOR, f"{phase} failed ({type(exc).__name__})")
-            self._emit("error", phase, message=state.last_error)
-            raise PhaseFailedError(f"{phase} failed: {exc}") from exc
+            raise self._phase_failure(phase, previous, exc) from exc
 
         self.conversations.append(phase, "assistant", outcome.summary, author=ctx.author.name)
         if outcome.proposal is not None:
@@ -437,6 +450,17 @@ class Workflow:
         self.state.phases[phase].status = status
         self._persist(SYSTEM_AUTHOR, f"{phase} -> {status}")
         self._emit("phase", phase, status=status.value)
+
+    def _phase_failure(
+        self, phase: Phase, previous: Status, exc: Exception, reason: str | None = None
+    ) -> PhaseFailedError:
+        state = self.state.phases[phase]
+        state.status = previous
+        state.last_error = f"{type(exc).__name__}: {exc}"
+        commit_reason = reason or f"{phase} failed"
+        self._persist(SYSTEM_AUTHOR, f"{commit_reason} ({type(exc).__name__})")
+        self._emit("error", phase, message=state.last_error)
+        return PhaseFailedError(f"{phase} failed: {exc}")
 
     def _persist(
         self, author: Author, reason: str, extra: list[FileChange] | None = None

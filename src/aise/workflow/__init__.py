@@ -6,6 +6,7 @@ from aise.workflow.phases import Phase, PhaseState, Status
 from aise.workflow.proposals import Proposal, ProposalOption, new_proposal
 from aise.workflow.workflow import (
     AcceptsProposals,
+    GuardsApproval,
     PhaseAgent,
     PhaseContext,
     PhaseFailedError,
@@ -20,6 +21,7 @@ __all__ = [
     "AcceptsProposals",
     "ConversationEntry",
     "GateError",
+    "GuardsApproval",
     "Phase",
     "PhaseAgent",
     "PhaseContext",

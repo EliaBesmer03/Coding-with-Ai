@@ -40,6 +40,20 @@ class ProvenanceAgent(FakeAgent):
         return await super().discuss(ctx, message)
 
 
+class ApprovalGuardAgent(FakeAgent):
+    """A phase agent with the optional synchronous approval contract."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        super().__init__(Phase.REQUIREMENTS)
+        self.approval_contexts: list[PhaseContext] = []
+        self.approval_error = error
+
+    def validate_approval(self, ctx: PhaseContext) -> None:
+        self.approval_contexts.append(ctx)
+        if self.approval_error is not None:
+            raise self.approval_error
+
+
 async def approve_up_to(workflow: Workflow, last: Phase) -> None:
     for phase in Phase:
         await workflow.start(phase)
@@ -126,6 +140,64 @@ async def test_approve_before_review_is_refused(
 
     with pytest.raises(GateError, match="in review"):
         await workflow.approve(Phase.REQUIREMENTS)
+
+
+async def test_approval_guard_receives_a_fresh_context_and_can_permit_approval(
+    tmp_path: Path,
+) -> None:
+    from aise.workflow import GuardsApproval
+
+    guard = ApprovalGuardAgent()
+    workflow = make_workflow(tmp_path, fake_agents(requirements=guard))
+    await workflow.start(Phase.REQUIREMENTS)
+
+    commit = await workflow.approve(Phase.REQUIREMENTS)
+
+    assert isinstance(guard, GuardsApproval)
+    assert commit.author == DEVELOPER
+    assert len(guard.approval_contexts) == 1
+    ctx = guard.approval_contexts[0]
+    assert ctx.developer == DEVELOPER
+    assert ctx.phases[Phase.REQUIREMENTS].status is Status.IN_REVIEW
+    assert ctx.conversation_entries[-1].content == "draft of requirements done"
+
+
+async def test_approval_guard_refusal_changes_no_state_artefact_or_commit(tmp_path: Path) -> None:
+    guard = ApprovalGuardAgent(GateError("test evidence is stale"))
+    workflow = make_workflow(tmp_path, fake_agents(requirements=guard))
+    await workflow.start(Phase.REQUIREMENTS)
+    before_state = workflow.status()
+    before_head = workflow.workspace.history(limit=1)[0].sha
+    before_requirements = workflow.workspace.read("requirements.md")
+
+    with pytest.raises(GateError, match="test evidence is stale"):
+        await workflow.approve(Phase.REQUIREMENTS)
+
+    assert workflow.status() == before_state
+    assert workflow.workspace.history(limit=1)[0].sha == before_head
+    assert workflow.workspace.read("requirements.md") == before_requirements
+    assert workflow.workspace.uncommitted_changes() == []
+
+
+async def test_unexpected_approval_guard_failure_uses_phase_failure_handling(
+    tmp_path: Path,
+) -> None:
+    guard = ApprovalGuardAgent(RuntimeError("evidence parser crashed"))
+    workflow = make_workflow(tmp_path, fake_agents(requirements=guard))
+    events: list[WorkflowEvent] = []
+    workflow.subscribe(events.append)
+    await workflow.start(Phase.REQUIREMENTS)
+
+    with pytest.raises(PhaseFailedError, match="evidence parser crashed"):
+        await workflow.approve(Phase.REQUIREMENTS)
+
+    state = workflow.status().phases[Phase.REQUIREMENTS]
+    assert state.status is Status.IN_REVIEW
+    assert state.approved_sha is None
+    assert state.approved_by is None
+    assert state.approved_at is None
+    assert state.last_error == "RuntimeError: evidence parser crashed"
+    assert events[-1].kind == "error"
 
 
 async def test_questions_put_the_phase_in_needs_input(tmp_path: Path) -> None:
