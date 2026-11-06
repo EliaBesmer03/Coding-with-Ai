@@ -1,6 +1,13 @@
 """python-adapter: language layer behind LanguageAdapter (see SPEC-python-adapter.md)."""
 
-from aise.adapters.base import LanguageAdapter, ProjectSpec, TestCase, TestReport
+from aise.adapters.base import (
+    FileCoverage,
+    LanguageAdapter,
+    ProjectSpec,
+    TestCase,
+    TestExecutionError,
+    TestReport,
+)
 from aise.adapters.codemodel import (
     Attribute,
     Call,
@@ -19,6 +26,7 @@ __all__ = [
     "Call",
     "ClassModel",
     "CodeModel",
+    "FileCoverage",
     "Function",
     "Import",
     "LanguageAdapter",
@@ -28,5 +36,6 @@ __all__ = [
     "ProjectSpec",
     "Relation",
     "TestCase",
+    "TestExecutionError",
     "TestReport",
 ]

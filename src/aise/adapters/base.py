@@ -5,11 +5,25 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import ClassVar, Literal, Protocol
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from aise.adapters.codemodel import CodeModel
+from aise.adapters.sandbox import AdapterError
 
 Outcome = Literal["passed", "failed", "error", "skipped"]
+ExecutionStage = Literal["daemon", "image_build", "container_run", "report_parse"]
+_MAX_SAFE_ERROR = 512
+
+
+class TestExecutionError(AdapterError):
+    """A sanitized failure at one exact test-execution boundary."""
+
+    __test__: ClassVar[bool] = False
+
+    def __init__(self, stage: ExecutionStage, safe_message: str) -> None:
+        self.stage = stage
+        self.safe_message = " ".join(safe_message.split())[:_MAX_SAFE_ERROR]
+        super().__init__(self.safe_message)
 
 
 class TestCase(BaseModel):
@@ -24,6 +38,42 @@ class TestCase(BaseModel):
     details: str | None = None  # traceback, truncated to 16 KB
 
 
+class FileCoverage(BaseModel):
+    line_rate: float = Field(ge=0, le=1)
+    branch_rate: float | None = Field(default=None, ge=0, le=1)
+    statements_covered: int = Field(ge=0)
+    statements_total: int = Field(ge=0)
+    branches_covered: int | None = Field(default=None, ge=0)
+    branches_total: int | None = Field(default=None, ge=0)
+    missing_lines: list[int] = Field(default_factory=list)
+    missing_branches: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _counts_match_rates(self) -> "FileCoverage":
+        if self.statements_covered > self.statements_total:
+            raise ValueError("statements_covered cannot exceed statements_total")
+        expected_line = _rate(self.statements_covered, self.statements_total)
+        if abs(self.line_rate - expected_line) > 1e-9:
+            raise ValueError("line_rate must equal the covered and total statement counts")
+
+        branch_values = (self.branch_rate, self.branches_covered, self.branches_total)
+        if all(value is None for value in branch_values):
+            if self.missing_branches:
+                raise ValueError("missing branches require branch counts")
+            return self
+        if any(value is None for value in branch_values):
+            raise ValueError("branch_rate and both branch counts must be provided together")
+        assert self.branch_rate is not None
+        assert self.branches_covered is not None
+        assert self.branches_total is not None
+        if self.branches_covered > self.branches_total:
+            raise ValueError("branches_covered cannot exceed branches_total")
+        expected_branch = _rate(self.branches_covered, self.branches_total)
+        if abs(self.branch_rate - expected_branch) > 1e-9:
+            raise ValueError("branch_rate must equal the covered and total branch counts")
+        return self
+
+
 class TestReport(BaseModel):
     __test__: ClassVar[bool] = False
 
@@ -32,6 +82,7 @@ class TestReport(BaseModel):
     coverage: dict[str, float]  # workspace-relative file → line coverage 0..1
     duration_s: float
     output_tail: str  # last 8 KB of pytest output, for the UI and the LLM
+    coverage_details: dict[str, FileCoverage] = Field(default_factory=dict)
 
     def failed(self) -> list[TestCase]:
         return [t for t in self.tests if t.outcome in ("failed", "error")]
@@ -80,6 +131,15 @@ class LanguageAdapter(Protocol):
     def code_model(self, files: Mapping[str, str]) -> CodeModel: ...
     def extract(self, path: str, text: str) -> list[tuple[str | None, int, list[str]]]: ...
     async def run_tests(
-        self, root: Path, select: list[str] | None = None, timeout_s: float = 300
+        self,
+        root: Path,
+        select: list[str] | None = None,
+        timeout_s: float = 300,
+        *,
+        branch_coverage: bool = False,
     ) -> TestReport: ...
     def dockerfile_template(self, project: ProjectSpec) -> str: ...
+
+
+def _rate(covered: int, total: int) -> float:
+    return covered / total if total else 0.0
