@@ -9,14 +9,35 @@ from aise.core.types import Attempt, ModelRole
 from aise.workflow import (
     GateError,
     Phase,
+    PhaseContext,
     PhaseFailedError,
+    PhaseOutcome,
     Status,
     Workflow,
     WorkflowBusyError,
     WorkflowEvent,
 )
+from aise.workflow.conversation import Conversations
 
 from .conftest import DEVELOPER, FakeAgent, fake_agents, make_workflow
+
+
+class ProvenanceAgent(FakeAgent):
+    """Captures the complete context exactly as the workflow supplied it."""
+
+    def __init__(self, phase: Phase, questions: list[str] | None = None) -> None:
+        super().__init__(phase, questions=questions)
+        self.contexts: list[PhaseContext] = []
+
+    async def _work(self, ctx: PhaseContext, op: str, instruction: str | None) -> PhaseOutcome:
+        self.contexts.append(ctx)
+        return await super()._work(ctx, op, instruction)
+
+    async def discuss(self, ctx: PhaseContext, message: str) -> str:
+        self.contexts.append(ctx)
+        if self.error is not None:
+            raise self.error
+        return await super().discuss(ctx, message)
 
 
 async def approve_up_to(workflow: Workflow, last: Phase) -> None:
@@ -151,6 +172,81 @@ async def test_conversation_history_reaches_the_agent_next_time(
         ("user", "Add a due date"),
         ("assistant", "revise of requirements done"),
     ]
+
+
+@pytest.mark.parametrize("questions", [[], ["Is there more than one user?"]])
+async def test_revision_and_answer_expose_exact_current_developer_entry(
+    tmp_path: Path, questions: list[str]
+) -> None:
+    agent = ProvenanceAgent(Phase.REQUIREMENTS, questions=questions)
+    workflow = make_workflow(tmp_path, fake_agents(requirements=agent))
+    await workflow.start(Phase.REQUIREMENTS)
+
+    await workflow.revise(Phase.REQUIREMENTS, "Only one user.")
+
+    ctx = agent.contexts[-1]
+    assert [(message.role, message.content) for message in ctx.conversation] == [
+        ("assistant", "draft of requirements done")
+    ]
+    current = ctx.conversation_entries[-1]
+    assert (current.role, current.content, current.author) == (
+        "user",
+        "Only one user.",
+        DEVELOPER.name,
+    )
+    assert current.at.tzinfo is not None
+    assert ctx.developer == DEVELOPER
+
+    persisted = Conversations(workflow.workspace).entries(Phase.REQUIREMENTS)
+    assert persisted[-2] == current
+
+
+async def test_discussion_exposes_current_entry_without_duplicating_the_prompt(
+    tmp_path: Path,
+) -> None:
+    agent = ProvenanceAgent(Phase.REQUIREMENTS)
+    workflow = make_workflow(tmp_path, fake_agents(requirements=agent))
+    await workflow.start(Phase.REQUIREMENTS)
+
+    await workflow.ask(Phase.REQUIREMENTS, "Why this requirement?")
+
+    ctx = agent.contexts[-1]
+    assert [(message.role, message.content) for message in ctx.conversation] == [
+        ("assistant", "draft of requirements done")
+    ]
+    assert ctx.conversation_entries[-1].model_dump(exclude={"at"}) == {
+        "role": "user",
+        "content": "Why this requirement?",
+        "author": DEVELOPER.name,
+    }
+
+
+async def test_failed_revision_persists_the_exact_developer_entry(tmp_path: Path) -> None:
+    agent = ProvenanceAgent(Phase.REQUIREMENTS)
+    workflow = make_workflow(tmp_path, fake_agents(requirements=agent))
+    await workflow.start(Phase.REQUIREMENTS)
+    agent.error = RuntimeError("model stopped")
+
+    with pytest.raises(PhaseFailedError, match="model stopped"):
+        await workflow.revise(Phase.REQUIREMENTS, "Keep this instruction")
+
+    current = agent.contexts[-1].conversation_entries[-1]
+    persisted = Conversations(workflow.workspace).entries(Phase.REQUIREMENTS)
+    assert persisted[-1] == current
+
+
+async def test_failed_discussion_persists_the_exact_developer_entry(tmp_path: Path) -> None:
+    agent = ProvenanceAgent(Phase.REQUIREMENTS)
+    workflow = make_workflow(tmp_path, fake_agents(requirements=agent))
+    await workflow.start(Phase.REQUIREMENTS)
+    agent.error = RuntimeError("model stopped")
+
+    with pytest.raises(RuntimeError, match="model stopped"):
+        await workflow.ask(Phase.REQUIREMENTS, "Keep this question")
+
+    current = agent.contexts[-1].conversation_entries[-1]
+    persisted = Conversations(workflow.workspace).entries(Phase.REQUIREMENTS)
+    assert persisted[-1] == current
 
 
 async def test_agent_failure_restores_the_status_and_reports_the_error(tmp_path: Path) -> None:

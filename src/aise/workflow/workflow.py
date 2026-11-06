@@ -25,7 +25,7 @@ from aise.store import (
     developer_author,
 )
 from aise.store.errors import UnsafePathError
-from aise.workflow.conversation import Conversations
+from aise.workflow.conversation import ConversationEntry, Conversations
 from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
 from aise.workflow.orchestrator import ChatReply, orchestrator_agent
 from aise.workflow.phases import (
@@ -64,6 +64,8 @@ class PhaseContext:
     adapter: LanguageAdapter
     conversation: list[Message]  # this phase's history before the current request
     author: Author  # who the agent commits as, e.g. "design-agent"
+    conversation_entries: list[ConversationEntry] = field(default_factory=list)
+    developer: Author = field(default_factory=developer_author)
     phases: Mapping[Phase, PhaseState] = field(default_factory=dict)  # read-only snapshot
 
 
@@ -320,9 +322,9 @@ class Workflow:
     ) -> PhaseOutcome:
         state = self.state.phases[phase]
         previous = state.status
-        ctx = self._context(phase)
         if instruction is not None:
             self.conversations.append(phase, "user", instruction, author=self.developer.name)
+        ctx = self._context(phase, current_request=instruction is not None)
         self._set_status(phase, Status.WORKING)
         try:
             outcome = await call(self.agents[phase], ctx)
@@ -388,8 +390,14 @@ class Workflow:
 
     async def _ask(self, phase: Phase, message: str) -> str:
         """Ask a phase agent; it changes nothing. Both sides go into the phase conversation."""
-        reply = await self.agents[phase].discuss(self._context(phase), message)
         self.conversations.append(phase, "user", message, author=self.developer.name)
+        try:
+            reply = await self.agents[phase].discuss(
+                self._context(phase, current_request=True), message
+            )
+        except Exception:
+            self._persist(SYSTEM_AUTHOR, f"Question to {phase} failed")
+            raise
         self.conversations.append(phase, "assistant", reply, author=f"{phase}-agent")
         return reply
 
@@ -410,13 +418,18 @@ class Workflow:
         self._persist(SYSTEM_AUTHOR, f"{phase} proposal {what}", extra)
         self._emit("proposal", phase, status=what, id=proposal.id if proposal else None)
 
-    def _context(self, phase: Phase) -> PhaseContext:
+    def _context(self, phase: Phase, *, current_request: bool = False) -> PhaseContext:
+        conversation = self.conversations.read(phase)
+        if current_request:
+            conversation = conversation[:-1]
         return PhaseContext(
             workspace=self.workspace,
             runner=self.runner,
             adapter=self.adapter,
-            conversation=self.conversations.read(phase),
+            conversation=conversation,
             author=Author(kind="agent", name=f"{phase}-agent"),
+            conversation_entries=self.conversations.entries(phase),
+            developer=self.developer,
             phases={p: s.model_copy(deep=True) for p, s in self.state.phases.items()},
         )
 

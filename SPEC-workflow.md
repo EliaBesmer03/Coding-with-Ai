@@ -128,12 +128,13 @@ tools, and is never exposed to the orchestrator. This addition becomes approved 
 
 **Additive P5 conversation provenance (proposed 2026-11-06):** for every phase revision,
 question answer or discussion, the workflow creates and appends the developer's full
-`ConversationEntry` **before** constructing `PhaseContext`. `conversation` remains the existing
-model-facing `Message` projection; `conversation_entries` exposes the exact same committed plus
-pending JSONL entries, including author and timestamp, for deterministic provenance checks. The
-same pending entry is persisted unchanged with the operation outcome (or failure state), so an
-agent never hashes a representation that differs from git. Existing agents may ignore the two
-additive context fields.
+`ConversationEntry` **before** constructing `PhaseContext`. `conversation` preserves the existing
+model-facing history from before the current request, because that request is already passed as a
+separate agent argument. `conversation_entries` exposes the exact committed plus pending JSONL
+entries, including the current request with author and timestamp, for deterministic provenance
+checks. The same pending entry is persisted unchanged with the operation outcome (or failure
+state), so an agent never hashes a representation that differs from git. Existing agents may
+ignore the two additive context fields.
 
 ## Public interface (for web-shell)
 
@@ -228,8 +229,9 @@ design agent to add a Priority enum; tests and deployment are now stale").
    operation works.
 9. Concurrency: a second operation while one is running raises `WorkflowBusyError`.
 10. Conversations are persisted per phase and committed. The current developer entry is appended
-    before context construction and appears unchanged in both `ctx.conversation` and provenance-
-    preserving `ctx.conversation_entries`; `ctx.developer` identifies its expected author.
+    before context construction and appears unchanged in provenance-preserving
+    `ctx.conversation_entries`; the backward-compatible `ctx.conversation` remains prior history,
+    and `ctx.developer` identifies the current entry's expected author.
 11. Wiring: `Workflow.open` uses the Python extractor (trace index lists code elements) and
     forwards agent events to subscribers and to `.aise/logs/agents.jsonl`.
 12. `save_system` accepts only the two system paths; `save` still rejects `.aise/**`.
