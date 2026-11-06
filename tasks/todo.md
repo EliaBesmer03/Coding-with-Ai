@@ -389,15 +389,25 @@ requirements, design, environment or unknown ownership without changing any arte
 
 **Acceptance criteria:**
 
-- [ ] Collection, timeout, environment and related test failures are grouped before model diagnosis
-- [ ] Every diagnosis cites sanitized evidence, states uncertainty and has exactly one valid owner/action
-- [ ] Product defects include a typed `CodeFixRequest`; test/spec/environment cases cannot masquerade as one
+- [x] Collection, timeout, environment and related test failures are grouped before model diagnosis
+- [x] Every diagnosis cites sanitized evidence, states uncertainty and has exactly one valid owner/action
+- [x] Product defects include a typed `CodeFixRequest`; test/spec/environment cases cannot masquerade as one
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_agent_failures.py -q`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence:** Deterministic grouping handles execution errors, collection failures, timeouts,
+report-integrity failures and related test failures before one bounded diagnostician call. Model
+output is checked against exact redacted evidence, mapped trace references and the allowed
+classification-to-owner matrix; trusted code alone creates diagnosis IDs, source hashes and typed
+`CodeFixRequest` values. Secret-bearing report text is redacted before validation, prompting and
+persistence. All 15 focused failure/sandbox tests and all 55 Checkpoint-D tests pass. A deliberate
+evidence-subset mutation is killed by the invented-evidence contract test. Project-wide Ruff
+check/format and strict mypy pass; the full suite passes (`1037 passed, 17 deselected`) with only
+the two previously known dependency warnings.
 
 **Dependencies:** Tasks 10 and 11
 
@@ -409,10 +419,10 @@ requirements, design, environment or unknown ownership without changing any arte
 
 ## Checkpoint D: execution and diagnosis
 
-- [ ] Tasks 10-12 acceptance criteria are green
-- [ ] `uv run pytest tests/phases/testing/test_sandbox_flow.py tests/phases/testing/test_agent_failures.py tests/phases/testing/test_checks.py -q`
-- [ ] Restart/tamper tests prove honest persisted failures and stale evidence handling
-- [ ] Ruff checks/format and strict mypy are green
+- [x] Tasks 10-12 acceptance criteria are green
+- [x] `uv run pytest tests/phases/testing/test_sandbox_flow.py tests/phases/testing/test_agent_failures.py tests/phases/testing/test_checks.py -q`
+- [x] Restart/tamper tests prove honest persisted failures and stale evidence handling
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human reviews failure language, uncertainty and phase ownership
 
 ---
