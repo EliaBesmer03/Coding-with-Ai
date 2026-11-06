@@ -22,6 +22,7 @@ from aise.phases.testing.models import (
     InputFingerprints,
     ManagedTestFile,
     Oracle,
+    Sha256,
     ShortText,
     TestFinding,
     TestLevel,
@@ -38,6 +39,8 @@ from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome, Status
 
 PLANNER = AgentSpec(name="test-planner", prompt="testing/plan", role=ModelRole.REASONING)
 WRITER = AgentSpec(name="test-writer", prompt="testing/write", role=ModelRole.CODING)
+REVIEWER = AgentSpec(name="test-reviewer", prompt="testing/review", role=ModelRole.REASONING)
+EDITOR = AgentSpec(name="test-editor", prompt="testing/edit", role=ModelRole.CODING)
 _MAX_SUITE_BYTES = 4 * 1024 * 1024
 
 TestSource = Annotated[str, StringConstraints(min_length=1, max_length=256 * 1024)]
@@ -88,6 +91,22 @@ class GeneratedTestFile(BaseModel):
     content: TestSource
 
 
+class TestReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    __test__: ClassVar[bool] = False
+
+    findings: list[TestFinding] = Field(default_factory=list, max_length=300)
+
+
+class TestEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    __test__: ClassVar[bool] = False
+
+    path: ShortText
+    expected_sha256: Sha256
+    content: TestSource
+
+
 @dataclass(frozen=True)
 class TestDraft:
     base_sha: str
@@ -98,7 +117,11 @@ class TestDraft:
 
     @property
     def ready(self) -> bool:
-        return self.plan is not None and not self.findings and not self.questions
+        return (
+            self.plan is not None
+            and not self.questions
+            and not any(item.severity == "error" for item in self.findings)
+        )
 
 
 @dataclass(frozen=True)
@@ -120,6 +143,8 @@ class TestAgent:
 
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
         candidate = await self._generate(ctx)
+        if candidate.plan is not None and candidate.files:
+            candidate = await self._review_and_repair(ctx, candidate)
         self.candidate = candidate
         if candidate.questions:
             return PhaseOutcome(
@@ -127,8 +152,9 @@ class TestAgent:
                 + "\n".join(f"- {item}" for item in candidate.questions),
                 questions=list(candidate.questions),
             )
-        if candidate.findings:
-            details = "\n".join(f"- {_finding_text(item)}" for item in candidate.findings)
+        errors = [item for item in candidate.findings if item.severity == "error"]
+        if errors:
+            details = "\n".join(f"- {_finding_text(item)}" for item in errors)
             return PhaseOutcome(
                 summary="The proposed test plan is not yet trustworthy:\n" + details,
                 questions=["Resolve the listed test-plan findings before generation continues."],
@@ -138,6 +164,104 @@ class TestAgent:
                 f"Prepared {len(candidate.files)} candidate test files in memory. "
                 "No workspace file was changed."
             )
+        )
+
+    async def _review_and_repair(self, ctx: PhaseContext, draft: TestDraft) -> TestDraft:
+        if draft.plan is None or not draft.files:
+            return draft
+        if ctx.workspace.history(limit=1)[0].sha != draft.base_sha:
+            raise GateError("workspace changed while the candidate test suite was reviewed")
+
+        inputs = _approved_inputs(ctx)
+        scenarios_by_path: dict[str, list[TestScenario]] = defaultdict(list)
+        for scenario in draft.plan.scenarios:
+            scenarios_by_path[scenario.target_file].append(scenario)
+
+        reviewed: list[TestFinding] = []
+        for path, content in draft.files.items():
+            scenarios = scenarios_by_path[path]
+            review = await ctx.runner.run_structured(
+                REVIEWER,
+                _review_task(path, content, scenarios, draft.findings, inputs),
+                TestReview,
+                project_name=ctx.workspace.info.name,
+            )
+            scenario_ids = {item.id for item in scenarios}
+            for finding in review.findings:
+                if finding.path is not None and finding.path != path:
+                    raise ValueError(
+                        f"test reviewer returned finding for {finding.path}; expected {path}"
+                    )
+                if finding.scenario_id is not None and finding.scenario_id not in scenario_ids:
+                    raise ValueError(
+                        "test reviewer returned a finding for an unmapped scenario: "
+                        f"{finding.scenario_id}"
+                    )
+                reviewed.append(finding.model_copy(update={"path": path}))
+
+        combined = [*draft.findings, *reviewed]
+        errors_by_path: dict[str, list[TestFinding]] = defaultdict(list)
+        for finding in combined:
+            if finding.severity != "error":
+                continue
+            finding_path = _finding_path(finding, draft.plan, draft.files)
+            if finding_path is not None:
+                errors_by_path[finding_path].append(finding)
+
+        files = dict(draft.files)
+        repaired_paths: set[str] = set()
+        for path in files:
+            errors = errors_by_path.get(path, [])
+            if not errors:
+                continue
+            current = files[path]
+            current_sha256 = hashlib.sha256(current.encode("utf-8")).hexdigest()
+            edit = await ctx.runner.run_structured(
+                EDITOR,
+                _edit_task(path, current, scenarios_by_path[path], errors, inputs),
+                TestEdit,
+                project_name=ctx.workspace.info.name,
+            )
+            if edit.path != path:
+                raise ValueError(f"test editor returned {edit.path}; expected {path}")
+            if edit.expected_sha256 != current_sha256:
+                raise ValueError(f"test editor used a stale hash for {path}")
+            if edit.content != current:
+                files[path] = edit.content
+                repaired_paths.add(path)
+
+        total_bytes = sum(len(text.encode("utf-8")) for text in files.values())
+        if total_bytes > _MAX_SUITE_BYTES:
+            raise ValueError("reviewed test suite exceeds the 4 MiB safety limit")
+
+        exact_files = {path: text.encode("utf-8") for path, text in files.items()}
+        plan = _test_plan(inputs, draft.plan.scenarios, exact_files)
+        findings = check_test_plan(
+            plan,
+            inputs.requirements,
+            inputs.design,
+            inputs.code_plan,
+            inputs.code,
+            inputs.fingerprints,
+            ctx.conversation_entries,
+            ctx.developer,
+            exact_files,
+        )
+        findings += check_test_files(plan, files, ctx.workspace.trace_index(), inputs.code)
+        findings += [
+            item
+            for item in reviewed
+            if item.severity == "warning" or item.path not in repaired_paths
+        ]
+        if ctx.workspace.history(limit=1)[0].sha != draft.base_sha:
+            raise GateError("workspace changed while the candidate test suite was reviewed")
+        if _approved_inputs(ctx).fingerprints != inputs.fingerprints:
+            raise GateError("approved inputs changed while the candidate test suite was reviewed")
+        return TestDraft(
+            base_sha=draft.base_sha,
+            plan=plan,
+            files=files,
+            findings=tuple(findings),
         )
 
     async def _generate(self, ctx: PhaseContext) -> TestDraft:
@@ -397,6 +521,96 @@ def _writer_task(
             "Return the exact requested path and complete source; do not return any other file.",
         ]
     )
+
+
+def _review_task(
+    path: str,
+    content: str,
+    scenarios: list[TestScenario],
+    deterministic_findings: tuple[TestFinding, ...],
+    inputs: _ApprovedInputs,
+) -> str:
+    scenario_ids = {scenario.id for scenario in scenarios}
+    requirement_ids = {
+        *(reference for scenario in scenarios for reference in scenario.requirements),
+        *(reference.requirement_id for scenario in scenarios for reference in scenario.acceptance),
+    }
+    requirements = inputs.requirements.model_copy(
+        update={
+            "requirements": [
+                item for item in inputs.requirements.requirements if item.id in requirement_ids
+            ]
+        }
+    )
+    target_paths = {target.path for scenario in scenarios for target in scenario.code_targets}
+    modules = [item for item in inputs.code.modules if item.path in target_paths]
+    source = {
+        target: inputs.source[target] for target in sorted(target_paths) if target in inputs.source
+    }
+    relevant_findings = [
+        item.model_dump(mode="json")
+        for item in deterministic_findings
+        if item.path == path or item.scenario_id in scenario_ids
+    ]
+    return "\n\n".join(
+        [
+            f"Review exactly one candidate test file at {path}. "
+            "Return findings only; never edit it.",
+            "Mapped scenarios:\n"
+            + json.dumps([item.model_dump(mode="json") for item in scenarios], indent=2),
+            "Existing deterministic findings:\n" + json.dumps(relevant_findings, indent=2),
+            f"Relevant approved requirements:\n{render_requirements(requirements)}",
+            "Relevant approved design:\n" + design_json(_design_slice(inputs.design, scenarios)),
+            "Relevant approved code contract:\n"
+            + inputs.code.model_copy(update={"modules": modules}).model_dump_json(indent=2),
+            "Relevant approved source surfaces:\n" + json.dumps(source, indent=2),
+            "Candidate source:\n" + content,
+        ]
+    )
+
+
+def _edit_task(
+    path: str,
+    content: str,
+    scenarios: list[TestScenario],
+    findings: list[TestFinding],
+    inputs: _ApprovedInputs,
+) -> str:
+    target_paths = {target.path for scenario in scenarios for target in scenario.code_targets}
+    source = {
+        target: inputs.source[target] for target in sorted(target_paths) if target in inputs.source
+    }
+    current_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    return "\n\n".join(
+        [
+            f"Repair exactly one candidate test file at {path}.",
+            f"Expected current SHA-256: {current_sha256}",
+            "Mapped scenarios:\n"
+            + json.dumps([item.model_dump(mode="json") for item in scenarios], indent=2),
+            "Errors to repair:\n"
+            + json.dumps([item.model_dump(mode="json") for item in findings], indent=2),
+            "Relevant approved source surfaces:\n" + json.dumps(source, indent=2),
+            "Current candidate source:\n" + content,
+            "Return the exact path, expected current hash and complete repaired source only.",
+        ]
+    )
+
+
+def _finding_path(
+    finding: TestFinding,
+    plan: TestPlan,
+    files: dict[str, str],
+) -> str | None:
+    if finding.path in files:
+        return finding.path
+    if finding.scenario_id is not None:
+        scenario = next(
+            (item for item in plan.scenarios if item.id == finding.scenario_id),
+            None,
+        )
+        if scenario is not None and scenario.target_file in files:
+            return scenario.target_file
+    return None
 
 
 def _design_slice(design: DesignModel, scenarios: list[TestScenario]) -> DesignModel:
