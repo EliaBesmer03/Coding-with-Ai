@@ -1,5 +1,6 @@
 """workflow: gated phases, developer approvals, orchestrator (see SPEC-workflow.md)."""
 
+from aise.workflow.conversation import ConversationEntry
 from aise.workflow.errors import GateError, WorkflowBusyError, WorkflowError
 from aise.workflow.phases import Phase, PhaseState, Status
 from aise.workflow.proposals import Proposal, ProposalOption, new_proposal
@@ -17,6 +18,7 @@ from aise.workflow.workflow import (
 
 __all__ = [
     "AcceptsProposals",
+    "ConversationEntry",
     "GateError",
     "Phase",
     "PhaseAgent",

@@ -13,7 +13,9 @@ from aise.workflow.phases import Phase
 NAMES = {*(phase.value for phase in Phase), "orchestrator"}
 
 
-class Entry(BaseModel):
+class ConversationEntry(BaseModel):
+    """One persisted conversation entry with its exact provenance."""
+
     role: Literal["user", "assistant"]
     content: str
     author: str
@@ -23,19 +25,24 @@ class Entry(BaseModel):
 class Conversations:
     def __init__(self, workspace: Workspace) -> None:
         self._workspace = workspace
-        self._pending: dict[str, list[Entry]] = {}
+        self._pending: dict[str, list[ConversationEntry]] = {}
 
     def append(
         self, name: str, role: Literal["user", "assistant"], content: str, author: str
     ) -> None:
         self._check(name)
-        self._pending.setdefault(name, []).append(Entry(role=role, content=content, author=author))
+        entry = ConversationEntry(role=role, content=content, author=author)
+        self._pending.setdefault(name, []).append(entry)
+
+    def entries(self, name: str) -> list[ConversationEntry]:
+        """Committed and pending entries with exact provenance, oldest first."""
+        self._check(name)
+        entries = [*self._committed(name), *self._pending.get(name, [])]
+        return [entry.model_copy(deep=True) for entry in entries]
 
     def read(self, name: str) -> list[Message]:
         """Committed and pending messages of one conversation, oldest first."""
-        self._check(name)
-        entries = [*self._committed(name), *self._pending.get(name, [])]
-        return [Message(role=e.role, content=e.content) for e in entries]
+        return [Message(role=entry.role, content=entry.content) for entry in self.entries(name)]
 
     def pending_changes(self) -> list[FileChange]:
         changes = []
@@ -47,11 +54,15 @@ class Conversations:
     def clear_pending(self) -> None:
         self._pending.clear()
 
-    def _committed(self, name: str) -> list[Entry]:
+    def _committed(self, name: str) -> list[ConversationEntry]:
         path = self._workspace.root / _path(name)
         if not path.exists():
             return []
-        return [Entry.model_validate_json(line) for line in path.read_text().splitlines() if line]
+        return [
+            ConversationEntry.model_validate_json(line)
+            for line in path.read_text().splitlines()
+            if line
+        ]
 
     @staticmethod
     def _check(name: str) -> None:
