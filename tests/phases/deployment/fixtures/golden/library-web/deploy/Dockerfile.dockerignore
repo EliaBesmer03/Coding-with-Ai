@@ -1,0 +1,7 @@
+# @trace -> node:ApplicationContainer, component:WebUi, component:ApplicationService, component:Domain, component:Storage, component:Database, node:Browser
+# Build context is the workspace root: send only the application code to Docker.
+**
+!src/
+!src/**
+!pyproject.toml
+**/__pycache__
