@@ -1,6 +1,16 @@
 from fastapi import FastAPI
 
-from aise.web.routes import chat, events, files, history, pages, phases, proposals, trace
+from aise.web.routes import (
+    chat,
+    events,
+    files,
+    history,
+    maintenance,
+    pages,
+    phases,
+    proposals,
+    trace,
+)
 
 
 def register_routes(app: FastAPI) -> None:
@@ -12,3 +22,4 @@ def register_routes(app: FastAPI) -> None:
     app.include_router(files.router)
     app.include_router(trace.router)
     app.include_router(history.router)
+    app.include_router(maintenance.router)

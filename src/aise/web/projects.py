@@ -38,6 +38,7 @@ class Project:
     pending_message: str | None = None  # chat message the orchestrator is working on
     last_actions: list[str] = field(default_factory=list)
     chat_error: str | None = None
+    maintenance_note: str | None = None  # last P7 action result or error, shown in its tab
 
     def __post_init__(self) -> None:
         self.workflow.subscribe(self.publish)

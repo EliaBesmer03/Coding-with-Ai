@@ -1,0 +1,100 @@
+{% if view.problem %}<div class="error" role="alert">{{ view.problem }}</div>{% endif %}
+{% if view.note %}<div class="notice card" role="status">{{ view.note }}</div>{% endif %}
+
+<section class="card">
+  <header class="tests-title">
+    <h2>Maintenance</h2>
+    {% if view.drift %}<span class="badge state-badge">{{ "in sync" if view.drift.in_sync else "drift" }}</span>{% endif %}
+  </header>
+  <p class="small muted">Code and design are compared deterministically (no model). Findings that already existed when the code was approved are listed separately.</p>
+  <div class="actions">
+    <button class="secondary" hx-post="/p/{{ project.slug }}/maintenance/settle" hx-target="#tab-content">Re-check drift</button>
+  </div>
+</section>
+
+{% if view.drift and view.drift.items %}
+<section class="card">
+  <h3>Drift since the code was approved</h3>
+  <table class="tests-table">
+    <thead><tr><th>Direction</th><th>Rule</th><th>Element</th><th>Finding</th></tr></thead>
+    <tbody>
+    {% for item in view.drift.items %}
+    <tr>
+      <td>{{ "design says, code lacks" if item.layer == "design_code" else ("code has, design lacks" if item.layer == "code_design" else item.layer) }}</td>
+      <td><code>{{ item.rule }}</code></td>
+      <td><code>{{ item.subject }}</code>{% if item.path %}<br><span class="small muted">{{ item.path }}</span>{% endif %}</td>
+      <td class="small">{{ item.message }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions">
+    {% if view.can_sync_design %}
+    <button hx-post="/p/{{ project.slug }}/maintenance/design-follows-code" hx-target="#tab-content">Design follows code ({{ view.syncable | length }})</button>
+    {% endif %}
+    {% if view.can_sync_code %}
+    <button class="secondary" hx-post="/p/{{ project.slug }}/maintenance/code-follows-design" hx-target="#tab-content">Code follows design ({{ view.drift.items | length }})</button>
+    {% endif %}
+  </div>
+  {% if view.code_only %}<p class="small muted">{{ view.code_only | length }} finding(s) can only be fixed in the code.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if view.drift and view.drift.accepted %}
+<details class="card"><summary>Accepted at approval ({{ view.drift.accepted | length }})</summary>
+  <ul class="small">{% for item in view.drift.accepted %}<li><code>{{ item.subject }}</code>: {{ item.message }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+{% if view.change %}
+<section class="card">
+  <h3>{{ view.change.id }} · {{ view.change.kind }} · {{ view.change.category }} · {{ view.change.version_impact }}</h3>
+  <p>{{ view.change.text }}</p>
+  <p class="small muted">{{ view.change.rationale }}</p>
+  {% if view.change.reproduction %}
+  <p class="small">Reproduction: {{ view.change.reproduction.steps }} · expected: {{ view.change.reproduction.expected }} · observed: {{ view.change.reproduction.observed }}</p>
+  {% endif %}
+  <ol class="small">
+    {% for phase, purpose, state in view.steps %}<li class="step-{{ state }}"><strong>{{ phase }}</strong> – {{ purpose }} <span class="badge">{{ state }}</span></li>{% endfor %}
+  </ol>
+  {% if view.change.questions %}
+  <form hx-post="/p/{{ project.slug }}/maintenance/answer" hx-target="#tab-content">
+    <ul>{% for q in view.change.questions %}<li>{{ q }}</li>{% endfor %}</ul>
+    <textarea name="answers" rows="3" placeholder="Your answers"></textarea>
+    <button>Answer</button>
+  </form>
+  {% else %}
+  <div class="actions">
+    <button hx-post="/p/{{ project.slug }}/maintenance/continue" hx-target="#tab-content" {% if view.busy %}disabled{% endif %}>Continue</button>
+    <button class="secondary" hx-post="/p/{{ project.slug }}/maintenance/abandon" hx-target="#tab-content">Abandon</button>
+  </div>
+  <p class="small muted">Continue runs the next step once you have accepted and approved the previous phase.</p>
+  {% endif %}
+</section>
+{% elif view.can_start %}
+<section class="card">
+  <h3>New change</h3>
+  <form hx-post="/p/{{ project.slug }}/maintenance/changes" hx-target="#tab-content">
+    <textarea name="text" rows="3" placeholder="A change request, a bug report or a new requirement"></textarea>
+    <button>Start change</button>
+  </form>
+</section>
+{% endif %}
+
+{% for item in view.history %}
+<section class="card">
+  <h3>Report {{ item.change.id }} · {{ item.change.category }} · {{ item.change.version_impact }}</h3>
+  <p class="small">{{ item.change.text }}</p>
+  <table class="tests-table">
+    <thead><tr><th>Phase</th><th>Status</th><th>Updated artefacts</th><th>Trace ids</th></tr></thead>
+    <tbody>
+    {% for phase in item.phases %}
+    <tr><td>{{ phase.phase }}</td><td>{{ phase.status }}</td>
+      <td class="small">{% for f in phase.files %}<code>{{ f }}</code> {% else %}<span class="muted">unchanged</span>{% endfor %}</td>
+      <td class="small">{{ phase.trace_ids | join(", ") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if item.drift_after %}<p class="small">Drift afterwards: {{ "none" if item.drift_after.in_sync else (item.drift_after.items | length) ~ " item(s)" }}</p>{% endif %}
+</section>
+{% endfor %}
