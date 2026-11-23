@@ -18,7 +18,7 @@ Built for the course *Coding with AI* (University of St. Gallen, WS 2026).
 | P4 Code generation | `phases/codegen` | implemented: code follows the design, alignment checks |
 | P5 Testing | `phases/testing` | implemented: tests from use cases/sequences, Docker runs, diagnosis, mutation proof |
 | P6 Deployment | `phases/deployment` | implemented: Dockerfile/compose or start scripts from the deployment diagram, verified in Docker (build, start, probes, restart, volume), drift check |
-| P7 Maintenance / drift | `phases/maintenance` | groundwork: stale marking, drift suspicion, trace index, `deployment_drift` |
+| P7 Maintenance / drift | `phases/maintenance` | implemented: code ↔ design drift with repair in either direction, change intake (ISO 14764 category, version impact), step-by-step propagation through all phases, bug flow with a failing regression test first, change report |
 
 Live evaluation results per phase and showcase are in [docs/eval/](docs/eval/).
 
@@ -80,7 +80,8 @@ src/aise/
   store/         workspace (git), artefact kinds, path allowlist, traceability index
   adapters/      LanguageAdapter interface, Python adapter (ast, pytest), Docker sandbox
   workflow/      phase state machine, approval gates, proposals, orchestrator agent
-  phases/        one package per phase (requirements, design, refinement, codegen, testing, deployment)
+  phases/        one package per phase (requirements, design, refinement, codegen, testing,
+                 deployment) and maintenance (P7)
   prompts/       system prompts of all agents as Markdown
   web/           FastAPI + HTMX UI: chat, artefact tabs, Mermaid rendering, trace view
 tests/           mirrors src/; showcase fixtures under tests/phases/testing/eval/sources/

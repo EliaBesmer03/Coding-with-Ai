@@ -1,6 +1,6 @@
 # Spec: maintenance (P7)
 
-Status: **approved for implementation** (2026-11-23)
+Status: **implemented** (2026-11-23); showcase changes (AC 11) pending · see [Implementation notes](#implementation-notes-2026-11-23)
 
 Module id: `maintenance` · Depends on: `testing`, `deployment`, `design-refinement` (and through
 them on every earlier module) · Package: `src/aise/phases/maintenance/` · Inherits stack,
@@ -151,3 +151,28 @@ showcase (ask first: API cost).
    agent reports no change.
 2. The version bump is only suggested in the change record and report; `pyproject.toml` is not
    changed by P7.
+
+## Implementation notes (2026-11-23)
+
+Implemented in `src/aise/phases/maintenance/` (drift, sync, changes, propagation, actions), the
+Maintenance tab (`src/aise/web/maintenance.py`, `routes/maintenance.py`) and two additive
+workflow methods (`propose`, `clear_drift_suspicion`). Tests: `tests/phases/maintenance/`
+(real workflows, scripted intake, stand-in phase agents) and `tests/web/test_maintenance_story.py`;
+P7 coverage 89 %.
+
+Measured on the stored showcases: all three are in sync after approval. group-chat's approved code
+already contained twelve public elements the class diagram does not show (for example
+`HttpTranslationApi` and several `User` operations); they are reported as **accepted at approval**,
+not as new drift. Exceptions and private classes are treated as implementation details. A hand edit
+to todo-cli (changed signature, new operation, new class) yields exactly three drift items, and
+"design follows code" turns them into three typed P3 edits after which no drift remains.
+
+Deviations from this specification:
+
+- **Orchestrator tools** `check_drift` and `start_change` are not added: the workflow layer must
+  not import a phase module. The Maintenance tab is the entry point; the orchestrator still
+  routes ordinary change requests to the earliest phase as before.
+- **Renames** in code are reported as remove + add (as specified), so "design follows code" for a
+  renamed class removes and re-adds it.
+- **Trace drift** covers dangling tags in `src/` and `tests/`; requirements without code or tests
+  are visible in the existing trace view, not as drift items.

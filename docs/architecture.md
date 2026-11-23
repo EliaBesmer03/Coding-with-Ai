@@ -107,6 +107,7 @@ All agents are `AgentSpec(name, prompt, role)`. The prompt is a Markdown file in
 | P6 | `deploy-reviewer` | reasoning | Semantic gaps: unreflected NFRs, weak probes, misleading README |
 | P6 | `deploy-diagnostician` | reasoning | Explain a failed Docker verification and decide which phase owns the fix |
 | P6 | `deploy-discuss` | reasoning | Explain why a service, port, volume or variable exists |
+| P7 | `maintenance-intake` | reasoning | Classify a change, bug or new requirement (ISO 14764 category, version impact, earliest phase, per-phase instructions, bug reproduction) |
 
 ### Pipeline inside a phase (example: P2 design)
 
@@ -197,6 +198,12 @@ stateDiagram-v2
 - A hand edit to code, tests or deployment additionally marks the approved design as
   **drift suspected**. This is the hook for P7 drift detection.
 - Design changes in P3 are **proposals**: nothing is committed until the developer accepts.
+- **P7 maintenance** sits across the phases: it detects code ↔ design drift deterministically
+  (P4 alignment checks plus the reverse comparison) and repairs it in either direction — *design
+  follows code* as typed P3 edits computed from the AST, *code follows design* as a P4 revision.
+  A change request becomes a change record (`.aise/changes/CHG-n.json`) whose steps are ordinary
+  phase revisions, one developer approval at a time; the change report lists the artefacts and
+  trace ids updated per phase.
 
 ## 6. Tools and execution safety
 
@@ -272,7 +279,7 @@ See the evaluation reports for measured behaviour. In summary:
 
 - The larger showcases (`library-web`, `group-chat`) make P5 runs long (20–35 min, several
   hundred thousand tokens) and in some runs stop at a review finding instead of producing a suite.
-- P7 maintenance is not implemented yet; P6 exposes `deployment_drift` as its deployment
-  column (see [README](../README.md#status)).
+- P7 drift compares structure (classes, operations, attributes, calls, components), not
+  behaviour: a changed method body that keeps its signature is not drift.
 - P6 never exercises external APIs during verification (no internet); group-chat's translation
   API is configured but untested, recorded as `external-not-exercised`.
