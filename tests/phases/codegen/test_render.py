@@ -120,6 +120,7 @@ def test_rendered_runtime_round_trips_through_workspace(tmp_path: Path) -> None:
         dependencies=["fastapi>=0.110", "uvicorn>=0.30"],
         python="3.12",
         required_env=["API_URL", "STORAGE_PATH"],
+        scripts=[("todo", "todo.cli:main")],  # [project.scripts], for P6 deployment
     )
 
 

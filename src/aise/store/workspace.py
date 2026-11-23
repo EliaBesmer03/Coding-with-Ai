@@ -51,6 +51,10 @@ GITIGNORE = """\
 # derived by aise
 .aise/trace.json
 .aise/logs/
+# developer-local deployment values (never committed)
+deploy/.env
+deploy/config.env
+deploy/secrets/
 # python
 __pycache__/
 .pytest_cache/

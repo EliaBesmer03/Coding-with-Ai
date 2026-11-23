@@ -1,7 +1,5 @@
 """Exact P5 fingerprints and a symlink-safe isolated test workspace."""
 
-import hashlib
-import json
 import os
 import stat
 import tempfile
@@ -15,6 +13,11 @@ from aise.phases.codegen import CodePlan
 from aise.phases.testing.models import InputFingerprints
 from aise.phases.testing.render import TestingArtifactError
 from aise.store import Workspace
+from aise.store.fingerprints import (
+    FingerprintError,
+    canonical_json_sha256,
+    file_set_sha256,
+)
 
 _METADATA = {
     "tests/aise-plan.json",
@@ -30,30 +33,15 @@ _MAX_CANDIDATE_FILES = 64
 
 
 def fingerprint(files: Mapping[str, bytes]) -> str:
-    """Hash exact path-bound bytes using the P5 file-set algorithm."""
-    digest = hashlib.sha256()
-    validated = []
-    for path, content in files.items():
-        if not isinstance(content, bytes):
-            raise TestingArtifactError(f"fingerprint content for {path!r} must be bytes")
-        validated.append((_path(path), content))
-    for path, content in sorted(validated, key=lambda item: item[0].encode("utf-8")):
-        encoded = path.encode("utf-8")
-        digest.update(encoded)
-        digest.update(b"\0")
-        digest.update(len(content).to_bytes(8, "big"))
-        digest.update(content)
-    return digest.hexdigest()
+    """Hash exact path-bound bytes using the shared file-set algorithm (`aise.store`)."""
+    try:
+        return file_set_sha256(files)
+    except FingerprintError as exc:
+        raise TestingArtifactError(str(exc)) from exc
 
 
 def canonical_sha256(model: BaseModel) -> str:
-    raw = json.dumps(
-        model.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode()
-    return hashlib.sha256(raw).hexdigest()
+    return canonical_json_sha256(model)
 
 
 def input_fingerprints(workspace: Workspace, code_plan: CodePlan) -> InputFingerprints:
