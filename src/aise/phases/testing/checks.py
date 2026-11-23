@@ -69,9 +69,12 @@ def check_test_files(
     files: Mapping[str, str],
     trace: TraceIndex,
     code: CodeModel,
+    *,
+    allowed_imports: frozenset[str] = frozenset(),
 ) -> list[TestFinding]:
     """Return stable errors for unsafe, weak or untraceable tests without executing them."""
     found = _approved_trace_findings(trace)
+    approved = _SAFE_IMPORTS | {plan.package} | set(allowed_imports)
     definitions: list[_TestDefinition] = []
     tags: dict[tuple[str, str], set[str]] = {}
     known_trace = trace.known_ids()
@@ -96,7 +99,7 @@ def check_test_files(
             )
             continue
         definitions.extend(_definitions(path, source, tree))
-        found.extend(_module_findings(path, tree, plan.package))
+        found.extend(_module_findings(path, tree, approved))
         found.extend(_dynamic_findings(path, tree))
         found.extend(_helper_findings(path, source, tree, plan.package))
         file_tags, tag_findings = _test_tags(path, source, known_trace)
@@ -134,6 +137,8 @@ def check_test_files(
 
 
 def _approved_trace_findings(trace: TraceIndex) -> list[TestFinding]:
+    # P5 evidence files quote source and test text as data (mutation diffs, report output);
+    # tags inside them are not trace declarations and must not block later P5 actions.
     found = [
         _error(
             "trace-tag",
@@ -141,8 +146,11 @@ def _approved_trace_findings(trace: TraceIndex) -> list[TestFinding]:
             path=issue.path,
         )
         for issue in trace.issues
+        if issue.path not in _RESERVED_PATHS
     ]
     for ref in trace.dangling():
+        if ref.path in _RESERVED_PATHS:
+            continue
         for trace_id in ref.ids:
             found.append(
                 _error(
@@ -290,7 +298,7 @@ def _definition_findings(definition: _TestDefinition, package: str) -> list[Test
     found.extend(_decorator_findings(definition, package))
     found.extend(_exception_findings(definition))
     found.extend(_nondeterminism_findings(definition))
-    found.extend(_private_api_findings(definition))
+    found.extend(_private_api_findings(definition, package))
     found.extend(_unsafe_call_findings(definition))
     if any(
         item is not node and isinstance(item, _FUNCTION | ast.Lambda) for item in ast.walk(node)
@@ -465,20 +473,60 @@ def _nondeterminism_findings(definition: _TestDefinition) -> list[TestFinding]:
     return found
 
 
-def _private_api_findings(definition: _TestDefinition) -> list[TestFinding]:
+def _private_api_findings(
+    definition: _TestDefinition, package: str | None = None
+) -> list[TestFinding]:
+    imported = _imported_modules(definition.node)
     found: list[TestFinding] = []
     for attribute in (
         item for item in ast.walk(definition.node) if isinstance(item, ast.Attribute)
     ):
-        if attribute.attr.startswith("_") and not attribute.attr.startswith("__"):
-            found.append(
-                _definition_error(
-                    "private-api",
-                    f"test reaches private implementation attribute {attribute.attr}",
-                    definition,
-                )
-            )
+        if not attribute.attr.startswith("_") or attribute.attr.startswith("__"):
+            continue
+        root = _leftmost_name(attribute)
+        if root is None:
+            if package is not None:
+                found.append(_private_api_error(definition, attribute.attr))
+            continue
+        origin = imported.get(root, root)
+        if origin in _SAFE_IMPORTS and origin != package:
+            continue
+        if package is None or origin == package or root not in imported:
+            found.append(_private_api_error(definition, attribute.attr))
     return found
+
+
+def _private_api_error(definition: _TestDefinition, attribute: str) -> TestFinding:
+    return _definition_error(
+        "private-api",
+        f"test reaches private implementation attribute {attribute}",
+        definition,
+    )
+
+
+def _leftmost_name(node: ast.expr) -> str | None:
+    while isinstance(node, (ast.Attribute, ast.Call, ast.Subscript)):
+        if isinstance(node, ast.Attribute):
+            node = node.value
+        elif isinstance(node, ast.Call):
+            node = node.func
+        else:
+            node = node.value
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def _imported_modules(tree: ast.AST) -> dict[str, str]:
+    """Local name -> top-level module, so `import ssl` is recognised as standard library."""
+    names: dict[str, str] = {}
+    for statement in ast.walk(tree):
+        if isinstance(statement, ast.Import):
+            for alias in statement.names:
+                names[alias.asname or alias.name.split(".")[0]] = alias.name.split(".")[0]
+        elif isinstance(statement, ast.ImportFrom) and statement.module:
+            root = statement.module.split(".")[0]
+            for alias in statement.names:
+                names[alias.asname or alias.name] = root
+    return names
 
 
 def _snapshot_findings(
@@ -500,16 +548,25 @@ def _snapshot_findings(
         left = assertion.test.left
         right = assertion.test.comparators[0]
         pairs = ((left, right), (right, left))
-        if any(
-            isinstance(name, ast.Name)
-            and isinstance(call, ast.Call)
-            and assigned_calls.get(name.id) == ast.dump(call, include_attributes=False)
-            for call, name in pairs
-        ):
+        copied = next(
+            (
+                call
+                for call, name in pairs
+                if isinstance(name, ast.Name)
+                and isinstance(call, ast.Call)
+                and assigned_calls.get(name.id) == ast.dump(call, include_attributes=False)
+            ),
+            None,
+        )
+        if copied is not None:
+            called = _call_name(copied.func) or "the implementation call"
             found.append(
                 _definition_error(
                     "unsourced-snapshot",
-                    "expected value is copied from the same current implementation output",
+                    "expected value is copied from the same current implementation output: "
+                    f"{definition.qualname} asserts against the stored result of its own call "
+                    f"to {called}; replace that assertion with a literal oracle expectation "
+                    "and do not repeat the call",
                     definition,
                 )
             )
@@ -528,12 +585,12 @@ def _weak_assertion(node: ast.expr) -> bool:
     return False
 
 
-def _module_findings(path: str, tree: ast.Module, package: str) -> list[TestFinding]:
+def _module_findings(path: str, tree: ast.Module, approved: set[str]) -> list[TestFinding]:
     found: list[TestFinding] = []
     for statement in tree.body:
         if isinstance(statement, ast.ImportFrom):
             root = (statement.module or "").split(".")[0]
-            if root and root not in _SAFE_IMPORTS | {package}:
+            if root and root not in approved:
                 found.append(
                     _error(
                         "unapproved-import",
@@ -552,9 +609,7 @@ def _module_findings(path: str, tree: ast.Module, package: str) -> list[TestFind
                 )
         elif isinstance(statement, ast.Import):
             unapproved = [
-                item.name
-                for item in statement.names
-                if item.name.split(".")[0] not in _SAFE_IMPORTS | {package}
+                item.name for item in statement.names if item.name.split(".")[0] not in approved
             ]
             if unapproved:
                 found.append(
@@ -603,7 +658,7 @@ def _helper_findings(path: str, source: str, tree: ast.Module, package: str) -> 
         found.extend(_decorator_findings(helper, package))
         found.extend(_exception_findings(helper))
         found.extend(_nondeterminism_findings(helper))
-        found.extend(_private_api_findings(helper))
+        found.extend(_private_api_findings(helper, package))
         found.extend(_unsafe_call_findings(helper))
     return found
 

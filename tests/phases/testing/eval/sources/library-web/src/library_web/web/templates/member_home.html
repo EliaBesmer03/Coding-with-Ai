@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-1, UC-6, REQ-1, REQ-6, CON-1 -->
+{% block title %}Member home{% endblock %}
+{% block content %}
+<h2>Member home</h2>
+<ul>
+    <li><a href='{{ url_for('own_loans') }}'>My loans</a></li>
+</ul>
+{% endblock %}

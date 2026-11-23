@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-4, REQ-4, CON-1 -->
+{% block title %}Lend a book{% endblock %}
+{% block content %}
+<h2>Lend a book</h2>
+{% if loan %}
+<p class='success'>Loan saved. Book {{ loan.book_id }} lent to member {{ loan.member_id }}, due {{ loan.due_date }}.</p>
+{% endif %}
+<form method='post' action='{{ url_for('lend_book') }}'>
+    <input type='hidden' name='csrf_token' value='{{ csrf_token() }}'>
+    <label for='book_id'>Book ID</label>
+    <input id='book_id' name='book_id' type='number' min='1' required>
+    <label for='member_id'>Member ID</label>
+    <input id='member_id' name='member_id' type='number' min='1' required>
+    <button type='submit'>Lend book</button>
+</form>
+{% endblock %}

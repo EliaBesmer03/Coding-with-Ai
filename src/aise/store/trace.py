@@ -1,10 +1,12 @@
 """Traceability: `@trace` tags in artefacts → an index of which element realises which ID.
 
-Defined IDs: requirements (REQ/NFR/CON, from requirements.md) and use cases (UC, from tags
-in design/use-case.mmd whose element is the UC id). Every tagged diagram element is also
-addressable as `<diagram>:<element>`, e.g. `class:TaskService`.
+Defined IDs: requirements (REQ/NFR/CON, from requirements.md), use cases (UC, from tags in
+design/use-case.mmd whose element is the UC id) and design decisions (D-n, from the decision
+log in design/design.json). Every tagged diagram element is also addressable as
+`<diagram>:<element>`, e.g. `class:TaskService`.
 """
 
+import json
 import re
 from typing import Protocol
 
@@ -13,11 +15,12 @@ from pydantic import BaseModel
 from aise.store.models import ArtifactKind
 
 USE_CASE_DIAGRAM = "design/use-case.mmd"
-TRACE_ID = re.compile(r"^(REQ|NFR|CON|UC)-[1-9][0-9]*$")
+TRACE_ID = re.compile(r"^(REQ|NFR|CON|UC|D)-[1-9][0-9]*$")
 ELEMENT_ADDRESS = re.compile(r"^[a-z][a-z0-9-]*:[A-Za-z_][\w.-]*$")
 _MERMAID_TAG = re.compile(r"^\s*%%\s*@trace\b(?P<body>.*)$")
 _TAG_BODY = re.compile(r"^\s*(?P<element>\S+?)\s*->\s*(?P<ids>.*?)\s*$")
 _FILE_TAG = re.compile(r"@trace\b(?P<body>.*)$")
+_COMMENT_END = re.compile(r"\s*(?:#\}|-->|\*/|--\}|%\}\s*)$")
 _REQUIREMENT_HEADING = re.compile(r"^##\s+(?P<id>(REQ|NFR|CON)-[1-9][0-9]*)\b")
 _KIND_ORDER = [
     ArtifactKind.REQUIREMENTS,
@@ -174,7 +177,9 @@ def validate_ids(ids: list[str]) -> list[str] | str:
         return "@trace tag lists no ids"
     invalid = [i for i in ids if not (TRACE_ID.match(i) or ELEMENT_ADDRESS.match(i))]
     if invalid:
-        return f"@trace tag has invalid ids {invalid} (expected REQ-n, UC-n or diagram:Element)"
+        return (
+            f"@trace tag has invalid ids {invalid} (expected REQ-n, UC-n, D-n or diagram:Element)"
+        )
     return ids
 
 
@@ -193,7 +198,7 @@ def file_level_refs(
             message = f"malformed @trace tag, expected '@trace -> ID, ...': {line.strip()!r}"
             issues.append(TraceIssue(path=path, line=number, message=message))
             continue
-        ids = validate_ids([i.strip() for i in after.split(",")])
+        ids = validate_ids([i.strip() for i in _COMMENT_END.sub("", after).split(",")])
         if isinstance(ids, str):
             issues.append(TraceIssue(path=path, line=number, message=ids))
             continue
@@ -239,10 +244,69 @@ def use_case_definitions(refs: list[TraceRef]) -> dict[str, TraceRef]:
     return definitions
 
 
+def design_definitions(path: str, text: str) -> dict[str, TraceRef]:
+    """Decision and deployment-node addresses from the structured design model.
+
+    Invalid JSON is ignored here because the design phase owns that error. Decisions define
+    bare `D-n` ids; nodes and components define their `node:Name`/`component:Name` references,
+    including components that own no tagged diagram element.
+    """
+    try:
+        model = json.loads(text)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(model, dict):
+        return {}
+    lines = text.splitlines()
+    definitions: dict[str, TraceRef] = {}
+
+    def add(identifier: str, element: str, needle: str) -> None:
+        line = next(
+            (
+                number
+                for number, value in enumerate(lines, start=1)
+                if value.strip().startswith(needle)
+            ),
+            1,
+        )
+        definitions[identifier] = TraceRef(
+            path=path,
+            kind=ArtifactKind.DIAGRAM,
+            element=element,
+            line=line,
+            ids=[],
+        )
+
+    decisions = model.get("decisions")
+    for item in decisions if isinstance(decisions, list) else []:
+        decision_id = item.get("id") if isinstance(item, dict) else None
+        if (
+            isinstance(decision_id, str)
+            and decision_id.startswith("D-")
+            and TRACE_ID.match(decision_id)
+        ):
+            add(decision_id, f"decision:{decision_id}", f'"id": "{decision_id}"')
+    nodes = model.get("nodes")
+    for item in nodes if isinstance(nodes, list) else []:
+        name = item.get("name") if isinstance(item, dict) else None
+        if isinstance(name, str) and ELEMENT_ADDRESS.match(f"node:{name}"):
+            add(f"node:{name}", f"node:{name}", f'"name": "{name}"')
+    components = model.get("components")
+    for item in components if isinstance(components, list) else []:
+        name = item.get("name") if isinstance(item, dict) else None
+        if isinstance(name, str) and ELEMENT_ADDRESS.match(f"component:{name}"):
+            add(f"component:{name}", f"component:{name}", f'"name": "{name}"')
+    return definitions
+
+
 def _defined_id(ref: TraceRef) -> str | None:
     """The UC id a use-case element defines, so realisations can follow UC-1 → REQ-1."""
     name = (ref.element or "").removeprefix("use-case:")
-    return name if ref.path == USE_CASE_DIAGRAM and TRACE_ID.match(name) else None
+    return (
+        name
+        if ref.path == USE_CASE_DIAGRAM and name.startswith("UC-") and TRACE_ID.match(name)
+        else None
+    )
 
 
 def _flow_order(ref: TraceRef) -> tuple[int, int, str, int]:

@@ -201,8 +201,142 @@ async def test_plan_prompt_uses_approved_contracts_without_private_description(
     assert draft.ready
     assert "REQ-1" in sent and "TaskService" in sent and "CodePlan" in sent
     assert "Input fingerprints" in sent and "Approved test inventory" in sent
+    assert "Oracle source contract" in sent
+    assert "non-empty `arrange` list" in sent
+    assert "CodeModel:src/pkg/module.py:function" in sent
+    assert "code_targets" in sent
+    assert "Forbidden private product APIs across the approved code" in sent
+    assert "TaskService._repository" in sent
     assert SECRET_DESCRIPTION not in sent
     assert llm.calls[0].role.value == "reasoning"
+
+
+@pytest.mark.asyncio
+async def test_writer_receives_exact_required_trace_tags(tmp_path: Path) -> None:
+    llm = ScriptedLLM([says(planning_output()), *(says(item) for item in generated_files())])
+
+    await TestAgent()._generate(context(tmp_path, llm))
+
+    unit_prompt = prompt(llm, 1)
+    assert "Exact required trace tag for every test definition in this file" in unit_prompt
+    assert (
+        "test_add_task: # @trace -> REQ-1, UC-1, class:TaskService, sequence:add-task"
+        in unit_prompt
+    )
+
+
+@pytest.mark.asyncio
+async def test_writer_and_editor_receive_exact_forbidden_private_product_apis(
+    tmp_path: Path,
+) -> None:
+    generated = generated_files()
+    reviews = clean_reviews()
+    reviews[0] = TestReview(
+        findings=[
+            TestFinding(
+                rule="private-api",
+                severity="error",
+                message="Generated test must use only public product APIs.",
+                scenario_id="TST-1",
+                path=generated[0].path,
+            )
+        ]
+    )
+    edit = TestEdit(
+        path=generated[0].path,
+        expected_sha256=hashlib.sha256(generated[0].content.encode()).hexdigest(),
+        content=generated[0].content + "\n# Repaired without private access.\n",
+    )
+    llm = ScriptedLLM(
+        [
+            says(planning_output()),
+            *(says(item) for item in generated),
+            *(says(item) for item in reviews),
+            says(edit),
+        ]
+    )
+
+    await reviewed_candidate(TestAgent(), context(tmp_path, llm))
+
+    writer_prompt = prompt(llm, 1)
+    editor_prompt = prompt(llm, 7)
+    for forbidden in ["TaskService._repository"]:
+        assert forbidden in writer_prompt
+        assert forbidden in editor_prompt
+    assert "TaskRepository._tasks" not in writer_prompt
+    assert "never reference these in tests" in writer_prompt
+    assert "use the approved public operation instead" in editor_prompt
+
+
+@pytest.mark.asyncio
+async def test_writer_and_editor_name_every_time_call_rejected_by_static_checks(
+    tmp_path: Path,
+) -> None:
+    llm = ScriptedLLM([says(planning_output()), *(says(item) for item in generated_files())])
+
+    await TestAgent()._generate(context(tmp_path, llm))
+
+    writer_prompt = prompt(llm, 1)
+    for forbidden in ["time.time", "time.monotonic", "time.perf_counter"]:
+        assert forbidden in writer_prompt
+    assert "deterministic `clock` fixture" in writer_prompt
+
+    edit_prompt = (Path(__file__).parents[3] / "src/aise/prompts/testing/edit.md").read_text()
+    for forbidden in ["time.time", "time.monotonic", "time.perf_counter"]:
+        assert forbidden in edit_prompt
+
+
+def test_planner_prompt_requires_test_paths_under_tests() -> None:
+    prompt_text = (Path(__file__).parents[3] / "src/aise/prompts/testing/plan.md").read_text()
+
+    assert "`target_file` is always a relative path under `tests/`" in prompt_text
+    assert "never a product source path" in prompt_text
+
+
+def test_planner_prompt_requires_deterministic_clock_for_timing_scenarios() -> None:
+    prompt_text = (Path(__file__).parents[3] / "src/aise/prompts/testing/plan.md").read_text()
+
+    assert "For timing, latency or timeout scenarios" in prompt_text
+    for forbidden in ["time.monotonic", "time.time", "time.perf_counter", "datetime.now"]:
+        assert forbidden in prompt_text
+    assert "A clock fixture must return controlled values" in prompt_text
+
+
+@pytest.mark.asyncio
+async def test_invalid_plan_gets_one_correction_round(tmp_path: Path) -> None:
+    missing_arrange = scenario_drafts()
+    missing_arrange[0].arrange = []
+    scripts = [
+        says(TestPlanningOutput(scenarios=missing_arrange)),
+        says(planning_output()),
+        *(says(item) for item in generated_files()),
+    ]
+    llm = ScriptedLLM(scripts)
+
+    draft = await TestAgent()._generate(context(tmp_path, llm))
+
+    assert draft.ready
+    correction = prompt(llm, 1)
+    assert "missing-arrange" in correction
+    assert "Your previous test planning answer" in correction
+    assert llm.calls[1].role.value == "reasoning"
+
+
+@pytest.mark.asyncio
+async def test_plan_findings_stop_after_one_correction_round(tmp_path: Path) -> None:
+    missing_arrange = scenario_drafts()
+    missing_arrange[0].arrange = []
+    scripts = [
+        says(TestPlanningOutput(scenarios=missing_arrange)),
+        says(TestPlanningOutput(scenarios=missing_arrange)),
+    ]
+    llm = ScriptedLLM(scripts)
+
+    draft = await TestAgent()._generate(context(tmp_path, llm))
+
+    assert not draft.ready
+    assert {item.rule for item in draft.findings} == {"missing-arrange"}
+    assert len(llm.calls) == 2
 
 
 @pytest.mark.asyncio
@@ -434,13 +568,13 @@ async def test_invalid_plan_returns_focused_findings_without_writer_or_write(
 ) -> None:
     output = planning_output()
     output.scenarios[0].requirements = ["REQ-404"]
-    llm = ScriptedLLM([says(output)])
+    llm = ScriptedLLM([says(output), says(output)])
     ctx = context(tmp_path, llm)
     before = ctx.workspace.history(limit=1)[0].sha
 
     outcome = await TestAgent().draft(ctx)
 
-    assert len(llm.calls) == 1
+    assert len(llm.calls) == 2
     assert outcome.questions and "unknown-requirement" in outcome.summary
     assert ctx.workspace.history(limit=1)[0].sha == before
 

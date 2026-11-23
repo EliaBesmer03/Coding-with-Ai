@@ -1,0 +1,33 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant Session
+  participant GroupRepository
+  participant Group
+  participant MessageRepository
+  participant MessageStream
+  participant TranslationService
+  User->>ChatController: send_message(session, group_id, text)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: user
+  ChatController->>GroupRepository: get(group_id)
+  GroupRepository-->>ChatController: group
+  ChatController->>Group: require_member(user.user_id)
+  Group-->>ChatController: [user is not a member] Membership error
+  ChatController-->>User: [user is not a member] Send rejected#59; terminate without appending or publishing
+  ChatController->>MessageRepository: [membership check succeeded] append(group_id, user.user_id, text, user.language)
+  MessageRepository-->>ChatController: [membership check succeeded] message durably retained with original text, source language, identity, and timestamp
+  ChatController->>MessageStream: [message persistence succeeded] publish(message)
+  Note over MessageStream: Immediately enqueue an original-text DisplayedMessage for every active subscription, without waiting for translation. Schedule independent translation work for each differing reader language. Initial and final events for a message are ordered.
+  MessageStream-->>ChatController: Publication scheduled
+  ChatController-->>User: message#59; send acknowledged
+  MessageStream-->>ChatController: Initial DisplayedMessage(message, message.text, message.source_language, note absent) yielded on each active subscription iterator
+  ChatController-->>User: Initial SSE event on each online member's established stream#59; show original text without reload within 2 seconds of sending
+  Note over MessageStream: Matching-language presentations are already final. For other languages the initial presentation is provisional#59; translation runs after initial enqueue and never gates initial delivery. User denotes both sender and receiving members in their respective sessions.
+  MessageStream->>TranslationService: [for each subscribed reader language differing from message.source_language, concurrently across languages] render(message, reader.language)
+  TranslationService-->>MessageStream: [reader language differs from message.source_language] Final DisplayedMessage using the success or error/3-second-timeout branch detailed in read-group-messages
+  MessageStream-->>ChatController: [reader language differs from message.source_language] Final DisplayedMessage yielded on the corresponding active subscription iterators, after their initial event
+  ChatController-->>User: [reader language differs from message.source_language] Final SSE event#59; replace the provisional presentation by message_id with translated text, or original text and the note #34;not translated#34; on failure
+  Note over MessageRepository: Disconnected members obtain the retained message through translated history when they next open the group
+  %% @trace send-message -> UC-4

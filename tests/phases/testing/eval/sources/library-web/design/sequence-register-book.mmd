@@ -1,0 +1,30 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Librarian
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  participant Book
+  Librarian->>LibraryController: register_book(session, title, author, isbn)
+  LibraryController->>LibraryService: register_book(session['user_id'], title, author, isbn)
+  LibraryService->>LibraryService: require_role(actor_id, 'librarian')
+  LibraryService->>LibraryRepository: get_user(actor_id)
+  LibraryRepository-->>LibraryService: persisted actor
+  LibraryService-->>LibraryService: [actor exists and role is librarian] authorized librarian
+  Note over LibraryService,Book: Construct book with title, author and ISBN.
+  LibraryService->>LibraryRepository: add_book(book)
+  LibraryRepository-->>LibraryService: [ISBN already exists] ValueError: duplicate ISBN#59; write rolled back
+  LibraryService-->>LibraryController: [ISBN already exists] ValueError: duplicate ISBN
+  LibraryController-->>Librarian: [ISBN already exists] Duplicate ISBN error HTML#59; terminate attempt
+  LibraryRepository-->>LibraryService: [ISBN is unique] saved book after relational database commit
+  LibraryService-->>LibraryController: [registration succeeded] saved book
+  LibraryController->>LibraryService: [registration succeeded] list_books(session['user_id'])
+  LibraryService->>LibraryService: [registration succeeded] require_role(actor_id, 'librarian')
+  LibraryService->>LibraryRepository: [registration succeeded] get_user(actor_id)
+  LibraryRepository-->>LibraryService: [registration succeeded] persisted actor
+  LibraryService-->>LibraryService: [registration succeeded and actor still has librarian role] authorized librarian
+  LibraryService->>LibraryRepository: [registration succeeded and catalogue access authorized] list_books()
+  LibraryRepository-->>LibraryService: [catalogue access authorized] catalogue including saved book
+  LibraryService-->>LibraryController: [catalogue access authorized] catalogue including saved book
+  LibraryController-->>Librarian: [registration succeeded and catalogue access authorized] Catalogue HTML including the newly saved book
+  %% @trace register-book -> UC-2

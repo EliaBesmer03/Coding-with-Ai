@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 from typing import Any
@@ -112,6 +113,19 @@ async def test_a_hanging_model_is_not_retried_but_left_for_the_next_one() -> Non
 
     assert completion.model == "anthropic/primary"
     assert fake.calls_to("ollama_chat/local") == 1
+
+
+async def test_a_provider_call_that_ignores_the_timeout_is_cut_off() -> None:
+    async def hanging(**kwargs: Any) -> litellm.ModelResponse:
+        await asyncio.sleep(60)
+        return text_response(kwargs["model"], "late")
+
+    client = LiteLLMClient(config_with_chain("anthropic/primary"), completion_fn=hanging)
+
+    with pytest.raises(ModelUnavailableError) as raised:
+        await client.complete(ModelRole.REASONING, HELLO)
+
+    assert "Timeout" in raised.value.attempts[0].reason
 
 
 async def test_falls_back_after_retries_are_used_up() -> None:

@@ -1,0 +1,23 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Librarian
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  participant Loan
+  Librarian->>LibraryController: return_book(session, book_id)
+  LibraryController->>LibraryService: return_book(session['user_id'], book_id)
+  LibraryService->>LibraryService: require_role(actor_id, 'librarian')
+  LibraryService->>LibraryRepository: get_user(actor_id)
+  LibraryRepository-->>LibraryService: persisted actor
+  LibraryService-->>LibraryService: [actor exists and role is librarian] authorized librarian
+  Note over LibraryService: Capture today's application-local date.
+  LibraryService->>LibraryRepository: close_loan(book_id, today)
+  Note over LibraryRepository: Begin relational transaction#59; locate and lock the book's open loan, serializing competing circulation writes.
+  LibraryRepository->>Loan: close(today)
+  Loan-->>LibraryRepository: returned_on set to today
+  Note over LibraryRepository: Persist the closed loan and commit. The book is available because it now has no open loan.
+  LibraryRepository-->>LibraryService: closed loan
+  LibraryService-->>LibraryController: closed loan
+  LibraryController-->>Librarian: Return confirmation HTML: loan closed and book available
+  %% @trace return-book -> UC-5

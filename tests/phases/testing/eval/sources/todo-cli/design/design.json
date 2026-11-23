@@ -1,0 +1,976 @@
+{
+  "version": 1,
+  "actors": [
+    {
+      "name": "User",
+      "description": "A person who manages tasks through the todo command in a terminal."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Add a task",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "The user runs todo add with a title. The system stores a new open task in the local JSON file and prints its number. An empty title produces an error and nothing is stored."
+    },
+    {
+      "id": "UC-2",
+      "name": "List open tasks",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-2",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "The user runs todo list. The system prints the number and title of every open task, oldest first, or \"No open tasks\" if none exist. Tasks stored in the local JSON file remain available after closing and reopening the terminal."
+    },
+    {
+      "id": "UC-3",
+      "name": "Mark a task as done",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-3",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "The user runs todo done with a task number. The system marks that task as done in the local JSON file so it no longer appears in todo list. An unknown number produces an error and changes nothing."
+    },
+    {
+      "id": "UC-4",
+      "name": "Delete a task",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-4",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "The user runs todo delete with a task number. The system permanently removes that task from the local JSON file. An unknown number produces an error and changes nothing."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Task",
+      "stereotype": "entity",
+      "description": "A task identified by its number, with a nonempty title and an open or done state.",
+      "attributes": [
+        {
+          "name": "number",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "is_done",
+          "type": "bool",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "is_done",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "mark_done",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4"
+      ]
+    },
+    {
+      "name": "JsonTaskRepository",
+      "stereotype": "repository",
+      "description": "Loads and saves tasks in a local JSON file, preserving task numbers and creation order. A missing file represents an empty task list.",
+      "attributes": [
+        {
+          "name": "file_path",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "load",
+          "parameters": [],
+          "returns": "list[Task]",
+          "visibility": "public"
+        },
+        {
+          "name": "save",
+          "parameters": [
+            {
+              "name": "tasks",
+              "type": "list[Task]"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "NFR-1"
+      ]
+    },
+    {
+      "name": "TaskService",
+      "stereotype": "service",
+      "description": "Coordinates the four task workflows, loading current tasks and saving only successful mutations. Unknown task numbers raise ValueError without saving.",
+      "attributes": [
+        {
+          "name": "repository",
+          "type": "JsonTaskRepository",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add_task",
+          "parameters": [
+            {
+              "name": "title",
+              "type": "str"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "list_open_tasks",
+          "parameters": [],
+          "returns": "list[Task]",
+          "visibility": "public"
+        },
+        {
+          "name": "mark_done",
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "delete_task",
+          "parameters": [
+            {
+              "name": "number",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "NFR-1"
+      ]
+    },
+    {
+      "name": "TodoController",
+      "stereotype": "controller",
+      "description": "Entry point for the todo command. Parses add, list, done, and delete arguments, invokes the service, prints task numbers and titles or exactly \"No open tasks\", and converts validation failures into terminal error messages.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "TaskService",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "run",
+          "parameters": [
+            {
+              "name": "args",
+              "type": "list[str]"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "CON-1"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "association",
+      "source": "TodoController",
+      "target": "TaskService",
+      "label": "delegates task commands to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "TaskService",
+      "target": "JsonTaskRepository",
+      "label": "uses for persistence",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "TaskService",
+      "target": "Task",
+      "label": "creates, filters, completes, and removes",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "JsonTaskRepository",
+      "target": "Task",
+      "label": "serializes and reconstructs",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "TodoController",
+      "target": "Task",
+      "label": "reads numbers and titles for terminal output",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    }
+  ],
+  "sequences": [
+    {
+      "name": "add-task",
+      "use_case": "UC-1",
+      "participants": [
+        "User",
+        "TodoController",
+        "TaskService",
+        "JsonTaskRepository",
+        "Task"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "TodoController",
+          "message": "run([\"add\", title])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TodoController",
+          "target": "TaskService",
+          "message": "add_task(title)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "load()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "tasks reconstructed from the local JSON array in stored order; [] if the file is missing",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "TaskService",
+          "message": "Choose number = max existing task number + 1, or 1 if tasks is empty.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "Task",
+          "message": "__init__(number, title, false)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Task",
+          "target": "TaskService",
+          "message": "new open task",
+          "kind": "return",
+          "condition": "title is nonempty and not whitespace-only"
+        },
+        {
+          "source": "TaskService",
+          "target": "TaskService",
+          "message": "Append the new task to tasks, preserving creation order.",
+          "kind": "note",
+          "condition": "title is nonempty and not whitespace-only"
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "save(tasks)",
+          "kind": "call",
+          "condition": "title is nonempty and not whitespace-only"
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "Tasks persisted to the local JSON file.",
+          "kind": "return",
+          "condition": "title is nonempty and not whitespace-only"
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "number",
+          "kind": "return",
+          "condition": "title is nonempty and not whitespace-only"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Print number; return exit status 0.",
+          "kind": "return",
+          "condition": "title is nonempty and not whitespace-only"
+        },
+        {
+          "source": "Task",
+          "target": "TaskService",
+          "message": "ValueError: title must not be empty",
+          "kind": "return",
+          "condition": "title is empty or whitespace-only"
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "Propagate ValueError without appending a task or calling save.",
+          "kind": "return",
+          "condition": "title is empty or whitespace-only"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Print title validation error; return exit status 1.",
+          "kind": "return",
+          "condition": "title is empty or whitespace-only"
+        }
+      ]
+    },
+    {
+      "name": "list-open-tasks",
+      "use_case": "UC-2",
+      "participants": [
+        "User",
+        "TodoController",
+        "TaskService",
+        "JsonTaskRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "TodoController",
+          "message": "run([\"list\"])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TodoController",
+          "target": "TaskService",
+          "message": "list_open_tasks()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "load()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "tasks reconstructed from the local JSON array in stored order; [] if the file is missing",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "TaskService",
+          "message": "Select tasks whose is_done is false without reordering; do not save.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "open_tasks",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Print each open task's number and title, oldest first; return exit status 0.",
+          "kind": "return",
+          "condition": "open_tasks is not empty"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Print \"No open tasks\"; return exit status 0.",
+          "kind": "return",
+          "condition": "open_tasks is empty"
+        }
+      ]
+    },
+    {
+      "name": "complete-task",
+      "use_case": "UC-3",
+      "participants": [
+        "User",
+        "TodoController",
+        "TaskService",
+        "JsonTaskRepository",
+        "Task"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "TodoController",
+          "message": "run([\"done\", \"2\"])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TodoController",
+          "target": "TaskService",
+          "message": "mark_done(2)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "load()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "tasks reconstructed from the local JSON array in stored order; [] if the file is missing",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "TaskService",
+          "message": "Find the task whose number is 2 before mutating any task.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "Task",
+          "message": "mark_done()",
+          "kind": "call",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "Task",
+          "target": "TaskService",
+          "message": "Selected task's is_done is true.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "save(tasks)",
+          "kind": "call",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "Updated completion state persisted to the local JSON file.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "Completion succeeded.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Return exit status 0.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "ValueError: unknown task number 2; no mutation or save performed.",
+          "kind": "return",
+          "condition": "no task has number 2"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Print unknown-number error; return exit status 1.",
+          "kind": "return",
+          "condition": "no task has number 2"
+        }
+      ]
+    },
+    {
+      "name": "delete-task",
+      "use_case": "UC-4",
+      "participants": [
+        "User",
+        "TodoController",
+        "TaskService",
+        "JsonTaskRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "TodoController",
+          "message": "run([\"delete\", \"2\"])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TodoController",
+          "target": "TaskService",
+          "message": "delete_task(2)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "load()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "tasks reconstructed from the local JSON array in stored order; [] if the file is missing",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "TaskService",
+          "message": "Find the task whose number is 2 before changing the collection.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TaskService",
+          "target": "TaskService",
+          "message": "Remove the selected task from tasks, preserving remaining tasks' numbers and order.",
+          "kind": "note",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TaskService",
+          "target": "JsonTaskRepository",
+          "message": "save(tasks)",
+          "kind": "call",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "JsonTaskRepository",
+          "target": "TaskService",
+          "message": "Local JSON file saved without task 2.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "Deletion succeeded.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Return exit status 0.",
+          "kind": "return",
+          "condition": "task with number 2 exists"
+        },
+        {
+          "source": "TaskService",
+          "target": "TodoController",
+          "message": "ValueError: unknown task number 2; no mutation or save performed.",
+          "kind": "return",
+          "condition": "no task has number 2"
+        },
+        {
+          "source": "TodoController",
+          "target": "User",
+          "message": "Print unknown-number error; return exit status 1.",
+          "kind": "return",
+          "condition": "no task has number 2"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "TodoCli",
+      "kind": "cli",
+      "description": "Parses commands, assembles collaborators, prints results and errors, and returns exit statuses.",
+      "classes": [
+        "TodoController"
+      ],
+      "depends_on": [
+        "TaskApplication",
+        "TaskDomain",
+        "Storage"
+      ],
+      "technology": "Python 3.12, argparse, installed todo console entry point"
+    },
+    {
+      "name": "TaskApplication",
+      "kind": "service",
+      "description": "Coordinates task creation, open-task listing, completion, and deletion within the CLI process.",
+      "classes": [
+        "TaskService"
+      ],
+      "depends_on": [
+        "TaskDomain",
+        "Storage"
+      ],
+      "technology": "Python 3.12"
+    },
+    {
+      "name": "TaskDomain",
+      "kind": "library",
+      "description": "Defines task identity, title validation, and completion state.",
+      "classes": [
+        "Task"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12"
+    },
+    {
+      "name": "Storage",
+      "kind": "library",
+      "description": "Loads and saves ordered task records in a stable local JSON file; a missing file represents an empty list.",
+      "classes": [
+        "JsonTaskRepository"
+      ],
+      "depends_on": [
+        "TaskDomain"
+      ],
+      "technology": "Python 3.12 standard-library json, pathlib, and local filesystem"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "TodoRuntime",
+      "kind": "host",
+      "hosts": [
+        "TodoCli",
+        "TaskApplication",
+        "TaskDomain",
+        "Storage"
+      ],
+      "technology": "Python 3.12 on the user's machine, local filesystem; optionally available through Docker with python:3.12-slim",
+      "connects_to": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "Treat persistence as a shared constraint",
+      "context": "Tasks must survive terminal restarts using a local JSON file, but saving and loading are not separate user goals.",
+      "decision": "Apply persistence to all four task use cases rather than introduce separate save and load use cases. Treat the local JSON file as internal storage, not an external actor.",
+      "alternatives": [
+        "Model saving and loading as separate use cases.",
+        "Model the local JSON file as an external actor."
+      ],
+      "consequences": "The design exposes only the required task-management goals and assigns persistent state handling to each relevant operation.",
+      "elements": [
+        "actor:User",
+        "UC-1",
+        "UC-2",
+        "UC-3",
+        "UC-4"
+      ],
+      "requirements": [
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Model tasks as mutable entities",
+      "context": "Commands address a task by number even when its completion state changes.",
+      "decision": "Give Task a persistent number, title, and Boolean completion flag. Its constructor rejects empty or whitespace-only titles with ValueError. TaskService creates new tasks with is_done set to false; reconstruction supplies the stored state. Task.mark_done sets the flag to true.",
+      "alternatives": [
+        "Represent tasks as immutable values.",
+        "Introduce a status enumeration for two states."
+      ],
+      "consequences": "Task identity is independent of completion state. A Boolean expresses the required open/done distinction without another class.",
+      "elements": [
+        "class:Task",
+        "class:TaskService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Use one concrete JSON repository for shared persistence",
+      "context": "All four use cases require local JSON persistence; saving and loading are not separate user goals, and no alternative storage is required.",
+      "decision": "JsonTaskRepository loads and saves an ordered JSON array containing each task's number, title, and completion flag. Treat the JSON file as internal storage rather than an external actor or class. Keep a concrete repository without an interface or base class. Its relation to Task is a dependency because it serializes and reconstructs tasks rather than owning their in-memory lifecycle.",
+      "alternatives": [
+        "Put JSON handling in the controller.",
+        "Introduce an abstract repository and a JSON implementation.",
+        "Expose separate save and load use cases."
+      ],
+      "consequences": "Persistence is isolated behind two operations and shared by every task workflow. Array order survives restarts and supplies oldest-first listing without a timestamp attribute. An absent file loads as an empty list.",
+      "elements": [
+        "class:JsonTaskRepository",
+        "class:TaskService",
+        "class:Task"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Separate workflow rules from terminal presentation",
+      "context": "Each command coordinates persistence while producing command-specific output and errors.",
+      "decision": "TodoController.run dispatches to the four TaskService operations and returns an exit status. It prints the number returned by add_task, each open task's number and title, or exactly \"No open tasks\" for an empty result, and catches validation errors for terminal reporting. TaskService loads tasks for each operation. Adding chooses one greater than the largest existing number, or 1 when empty, constructs an open Task, appends it, saves, and returns its number. Listing filters without reordering. Completion and deletion locate the requested number before mutating or saving; unknown numbers raise ValueError. Empty-title validation occurs before saving. Retained collaborators use associations; transient task usage uses dependencies, with no implied lifecycle ownership.",
+      "alternatives": [
+        "Combine command parsing, workflow rules, and JSON persistence in one class."
+      ],
+      "consequences": "All four functions are reachable through the todo command, with no GUI or server. Invalid requests leave stored state unchanged. Deletion removes the task from the saved array permanently. Deleted numbers may eventually be reused; surviving tasks retain their numbers.",
+      "elements": [
+        "class:TodoController",
+        "class:TaskService",
+        "class:JsonTaskRepository",
+        "class:Task"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Validate before mutation and persistence",
+      "context": "Empty titles and unknown task numbers must produce errors without changing stored state.",
+      "decision": "Keep empty and whitespace-only title validation in Task.__init__. TaskService locates requested task numbers before completion or deletion. Validation failures propagate as ValueError without saving; TodoController prints the error and returns exit status 1. Successful commands return exit status 0.",
+      "alternatives": [],
+      "consequences": "Rejected requests leave the JSON file unchanged. All sequence calls use existing operations.",
+      "elements": [
+        "sequence:add-task",
+        "sequence:complete-task",
+        "sequence:delete-task",
+        "class:Task",
+        "class:TaskService",
+        "class:TodoController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-4",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "Reload persistent state and preserve creation order",
+      "context": "Tasks must survive terminal restarts, and open tasks must be listed oldest first.",
+      "decision": "Every service workflow loads through JsonTaskRepository. Successful mutations save before returning success. Repository serialization and reconstruction remain internal to load and save. Adding appends an open task numbered one greater than the largest existing number, or 1 if empty. Listing filters out completed tasks without reordering or saving. Deletion saves the collection without the selected task.",
+      "alternatives": [],
+      "consequences": "Subsequent commands observe persisted mutations across restarts. JSON array order supplies oldest-first listing; surviving tasks retain their numbers, while deleted numbers may eventually be reused.",
+      "elements": [
+        "sequence:add-task",
+        "sequence:list-open-tasks",
+        "sequence:complete-task",
+        "sequence:delete-task",
+        "class:JsonTaskRepository",
+        "class:TaskService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Use a single-process command-line application",
+      "context": "All four workflows must be accessible through todo in a terminal, with no GUI or server.",
+      "decision": "Expose add, list, done, and delete through an installed Python console entry point named todo. Run all components in one short-lived process using direct Python calls. TodoController handles presentation and exit statuses; TaskService coordinates workflows.",
+      "alternatives": [
+        "Combine parsing, business rules, and persistence in one class.",
+        "Introduce an HTTP service and a separate CLI client."
+      ],
+      "consequences": "No network endpoints or background services are required. Components are logical code boundaries rather than separate deployments. Successful commands return 0; validation errors print a terminal error and return 1. Empty listings print exactly \"No open tasks\".",
+      "elements": [
+        "component:TodoCli",
+        "component:TaskApplication",
+        "component:TaskDomain",
+        "component:Storage",
+        "node:TodoRuntime"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Persist tasks in one ordered local JSON file",
+      "context": "Tasks must survive terminal restarts using local JSON, and listing must preserve creation order.",
+      "decision": "Use JsonTaskRepository to store an ordered JSON array containing task numbers, titles, and completion flags at Path.home() / '.todo-cli' / 'tasks.json', independent of the current working directory. Create the parent directory when first saving. Load state for each command and save successful mutations before reporting success. Preserve array order and treat a missing file as an empty collection.",
+      "alternatives": [
+        "Store tasks in a working-directory-relative JSON file.",
+        "Use SQLite instead of the required JSON file.",
+        "Keep tasks only in process memory.",
+        "Place JSON serialization directly in the controller."
+      ],
+      "consequences": "Commands from different directories and terminal sessions use the same per-user file. No database server or additional persistence dependency is needed. Listing does not write the file. Mutations rewrite the collection, which is appropriate for a small local task list. Simultaneous writers are not coordinated by this design.",
+      "elements": [
+        "component:Storage",
+        "component:TaskApplication",
+        "component:TaskDomain",
+        "node:TodoRuntime"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "Validate before changing persistent state",
+      "context": "Empty titles and unknown task numbers must produce errors without changing stored tasks.",
+      "decision": "Keep empty and whitespace-only title validation in Task and task-number lookup in TaskService. Save only after validation and successful mutation. Allocate new numbers as the largest existing number plus one, or 1 for an empty collection. Preserve surviving task numbers and order; listing filters completed tasks without saving.",
+      "alternatives": [
+        "Validate only in the command parser.",
+        "Mutate and save before checking whether the requested operation is valid."
+      ],
+      "consequences": "Rejected requests leave the JSON file unchanged. New tasks are open, completed tasks are excluded from listings, and deletion removes the record permanently. Deleted numbers may eventually be reused, consistent with the earlier design.",
+      "elements": [
+        "component:TaskDomain",
+        "component:TaskApplication",
+        "component:Storage",
+        "component:TodoCli"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Install locally and keep container packaging optional",
+      "context": "The requirements describe a small local terminal tool and do not require Docker, a host-side container launcher, or deployment infrastructure.",
+      "decision": "Install the Python package on the user's machine so the todo console entry point runs directly with Python 3.12. Use the stable per-user JSON path for persistence. Docker packaging may optionally use python:3.12-slim with the same entry point; if used, persist the container user's .todo-cli directory through a volume or bind mount.",
+      "alternatives": [
+        "Require Docker, a host-side launcher, and bind-mount provisioning for every user.",
+        "Require a long-running container or server."
+      ],
+      "consequences": "Normal use requires only Python and package installation, with no container runtime, mounts, ports, or background process. Tasks survive terminal restarts through the local file. Optional container users must preserve the data directory across container invocations; container packaging does not change the component design.",
+      "elements": [
+        "node:TodoRuntime",
+        "component:TodoCli",
+        "component:Storage"
+      ],
+      "requirements": [
+        "NFR-1",
+        "CON-1"
+      ]
+    }
+  ]
+}

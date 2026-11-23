@@ -1,0 +1,25 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Librarian
+  actor Member
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  participant User
+  Note over Librarian,Member: Alternative initiating actors#59; exactly one submits the login request.
+  Librarian->>LibraryController: [initiating actor is Librarian] log_in(session, email, password)
+  Member->>LibraryController: [initiating actor is Member] log_in(session, email, password)
+  LibraryController->>LibraryService: log_in(email, password)
+  LibraryService->>LibraryRepository: find_user_by_email(email)
+  LibraryRepository-->>LibraryService: user or None
+  LibraryService->>User: [user exists] verify_password(password)
+  User-->>LibraryService: [user exists] password_matches
+  LibraryService-->>LibraryController: [user does not exist or password is wrong] None
+  Note over LibraryController: [authentication failed] Clear session authentication and render only a login error, with no library data.
+  LibraryController-->>Librarian: [authentication failed and initiating actor is Librarian] Login error HTML#59; terminate attempt
+  LibraryController-->>Member: [authentication failed and initiating actor is Member] Login error HTML#59; terminate attempt
+  LibraryService-->>LibraryController: [user exists and password matches] authenticated user
+  Note over LibraryController: [authentication succeeded] Replace session identity with user.id#59; render the start page selected by user.role.
+  LibraryController-->>Librarian: [authentication succeeded and initiating actor is Librarian] Role-specific start page HTML
+  LibraryController-->>Member: [authentication succeeded and initiating actor is Member] Role-specific start page HTML
+  %% @trace log-in -> UC-1

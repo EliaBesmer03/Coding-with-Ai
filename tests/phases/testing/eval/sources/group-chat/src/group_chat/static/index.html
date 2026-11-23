@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Group Chat</title>
+  <link rel='stylesheet' href='/static/style.css'>
+</head>
+<body>
+<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, NFR-1, CON-2 -->
+<div class='app-shell'>
+  <header class='app-header'>
+    <div>
+      <h1>Group Chat</h1>
+      <p class='tagline'>Read every message in your language.</p>
+    </div>
+    <div id='current-user' class='current-user' hidden></div>
+  </header>
+
+  <main>
+    <section id='auth-panel' class='panel auth-panel' aria-labelledby='auth-heading'>
+      <h2 id='auth-heading'>Sign up</h2>
+      <form id='signup-form' class='stack' novalidate>
+        <label for='signup-name'>Your name</label>
+        <input id='signup-name' name='name' type='text' autocomplete='username' maxlength='120' required>
+
+        <label for='signup-language'>Your language</label>
+        <select id='signup-language' name='language' required>
+          <option value='en'>English</option>
+          <option value='de'>Deutsch</option>
+          <option value='fr'>Francais</option>
+          <option value='es'>Espanol</option>
+          <option value='it'>Italiano</option>
+          <option value='pt'>Portugues</option>
+          <option value='nl'>Nederlands</option>
+          <option value='pl'>Polski</option>
+          <option value='tr'>Turkce</option>
+        </select>
+
+        <button id='signup-button' type='submit'>Sign up and start chatting</button>
+      </form>
+      <p id='auth-status' class='status' role='status' aria-live='polite'></p>
+    </section>
+
+    <section id='chat-panel' class='panel chat-panel' hidden>
+      <div class='chat-layout'>
+        <aside class='sidebar' aria-label='Groups'>
+          <div class='sidebar-actions'>
+            <form id='create-group-form' class='compact-form'>
+              <button id='create-group-button' type='submit'>Create a group</button>
+            </form>
+            <form id='join-group-form' class='compact-form'>
+              <label class='sr-only' for='join-group-id'>Group ID</label>
+              <input id='join-group-id' name='group_id' type='text' placeholder='Group ID' autocomplete='off' required>
+              <button id='join-group-button' type='submit'>Join</button>
+            </form>
+          </div>
+
+          <h2>Groups</h2>
+          <ul id='group-list' class='group-list' aria-live='polite'></ul>
+          <p id='group-status' class='status' role='status' aria-live='polite'></p>
+        </aside>
+
+        <section class='conversation' aria-labelledby='current-group-title'>
+          <header class='conversation-header'>
+            <h2 id='current-group-title'>Select a group</h2>
+            <span id='live-status' class='live-status' data-state='offline' role='status' aria-live='polite'>Live updates offline</span>
+          </header>
+
+          <ol id='message-list' class='message-list' aria-live='polite'></ol>
+          <p id='empty-state' class='empty-state'>Choose a group or create one to begin.</p>
+
+          <form id='message-form' class='message-form'>
+            <label class='sr-only' for='message-input'>Write a message</label>
+            <textarea id='message-input' name='text' rows='2' maxlength='2000' placeholder='Write a message in your language...' disabled required></textarea>
+            <button id='send-button' type='submit' disabled>Send</button>
+          </form>
+          <p id='message-status' class='status' role='status' aria-live='polite'></p>
+        </section>
+      </div>
+    </section>
+  </main>
+</div>
+<script src='/static/app.js' defer></script>
+</body>
+</html>

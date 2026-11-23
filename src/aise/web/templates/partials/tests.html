@@ -1,0 +1,257 @@
+{% if view.problem %}<div class="error" role="alert">{{ view.problem }}</div>{% endif %}
+{% if view.state == "not_started" %}
+<section class="tests-empty card">
+  <h2>Tests</h2>
+  <p class="muted">No test evidence exists yet. Start the tests phase after approving the code phase.</p>
+</section>
+{% else %}
+
+<section class="tests-head card state-{{ view.state }}" id="tests-state">
+  <header class="tests-title">
+    <h2>Tests</h2>
+    <span class="badge state-badge">{{ view.state }}</span>
+  </header>
+  {% if view.state == "current" %}
+  <p class="small ok">The final linked run is a current full pass. Approval evidence is ready.</p>
+  {% elif view.state == "stale" %}
+  <p class="small warn">The latest evidence does not match the current approved inputs. Re-run before approving.</p>
+  {% elif view.state == "failing" %}
+  <p class="small warn">The latest full run is not a passing final run. Review the findings and diagnoses below.</p>
+  {% endif %}
+  {% if view.sequence %}
+  <p class="small muted">sequence {{ view.sequence.id }} · trigger {{ view.sequence.trigger }}
+    {% if view.sequence.final_full_run_id %}· final run {{ view.sequence.final_full_run_id }}{% else %}· no final full pass{% endif %}
+    {% if view.sequence.trigger_commit_sha %}· input commit <code>{{ view.sequence.trigger_commit_sha[:7] }}</code>{% endif %}
+  </p>
+  {% endif %}
+
+  <div class="actions tests-actions">
+    {% if view.can_run_all %}
+    <button hx-post="/p/{{ project.slug }}/phases/tests/tests/run-all" hx-target="#tab-content">Run all</button>
+    {% endif %}
+    {% if view.can_rerun %}
+    <button class="secondary" hx-post="/p/{{ project.slug }}/phases/tests/tests/rerun-failed" hx-target="#tab-content">Re-run failed</button>
+    {% endif %}
+    {% if view.can_analyze %}
+    <button class="secondary" hx-post="/p/{{ project.slug }}/phases/tests/tests/analyze-strength" hx-target="#tab-content">Analyze test strength</button>
+    {% endif %}
+  </div>
+  {% if view.state == "current" %}
+  <p class="small muted">Re-running is optional; approval uses the final full-run evidence shown here.</p>
+  {% endif %}
+</section>
+
+{% if proposal %}{% include "partials/proposal.html" %}{% endif %}
+
+{% if view.plan %}
+<section class="card tests-plan">
+  <h3>Plan · {{ view.plan.package }}</h3>
+  <p class="small muted">Line target {{ view.line_target_percent }}% · branch target {{ view.branch_target_percent }}%.
+    Coverage is complementary evidence, not proof of correctness.</p>
+  <table class="tests-table">
+    <thead><tr><th>ID</th><th>Scenario</th><th>Level</th><th>Mode</th><th>Target</th><th>Oracle</th><th>Sources</th><th>Traces</th></tr></thead>
+    <tbody>
+    {% for scenario in view.scenarios %}
+    <tr id="scenario-{{ scenario.id }}">
+      <td><code>{{ scenario.id }}</code></td>
+      <td><strong>{{ scenario.title }}</strong>{% if scenario.manual_reason %}<p class="small muted">{{ scenario.manual_reason }}</p>{% endif %}</td>
+      <td>{{ scenario.level }}</td>
+      <td>{{ "automated" if scenario.automated else "manual" }}</td>
+      <td><code>{{ scenario.target_file }}</code>{% if scenario.test_name %}<br><span class="small muted">{{ scenario.test_name }}</span>{% endif %}</td>
+      <td><span class="small">{{ scenario.oracle.kind }}</span><p class="small">{{ scenario.oracle.expected }}</p></td>
+      <td class="small">
+        {% for source in scenario.oracle.sources %}
+          {% if source.kind == "artifact" %}
+            {% if is_trace_link(source.ref) %}
+              <a href="#" hx-get="/p/{{ project.slug }}/trace/{{ source.ref }}" hx-target="#trace-panel"><code>{{ source.ref }}</code></a>
+            {% else %}<code>{{ source.ref }}</code>{% endif %}
+            {% if source.acceptance %}<span class="muted">#{{ source.acceptance.criterion }}</span>{% endif %}
+          {% else %}<span>developer entry {{ source.entry_index }}</span>{% endif %}
+          <br>
+        {% endfor %}
+      </td>
+      <td class="small">
+        {% for reference in scenario.requirements + scenario.use_cases + scenario.design_refs %}
+          {% if is_trace_link(reference) %}<a href="#" hx-get="/p/{{ project.slug }}/trace/{{ reference }}" hx-target="#trace-panel"><code>{{ reference }}</code></a>
+          {% else %}<code>{{ reference }}</code>{% endif %}<br>
+        {% endfor %}
+        {% for target in scenario.code_targets %}<a href="#" hx-get="/p/{{ project.slug }}/edit/{{ target.path }}" hx-target="#tab-content"><code>{{ target.path }}</code></a> <span class="muted">{{ target.element }}</span><br>{% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card tests-files">
+  <h3>Managed test files</h3>
+  <ul class="file-list">
+    {% for item in view.managed_files %}
+    <li>
+      <a href="#" hx-get="/p/{{ project.slug }}/edit/{{ item.path }}" hx-target="#tab-content">{{ item.path }}</a>
+      <span class="badge">{{ item.origin }}</span>
+      {% if item.matches %}<span class="small ok">hash matches</span>{% else %}<span class="small error">file differs from the plan</span>{% endif %}
+      <span class="small muted">{{ item.sha256[:12] }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card tests-runs">
+  <h3>Linked runs</h3>
+  {% if view.sequence %}
+  <table class="tests-table">
+    <thead><tr><th>Run</th><th>Kind</th><th>Status</th><th>Counts</th><th>Duration</th><th>Previous</th></tr></thead>
+    <tbody>
+    {% for run in view.sequence.runs %}
+    {% set shown = view.selected if run.kind == "selected" and view.selected and view.selected.run.id == run.id else (view.full if run.kind == "full" and view.full and view.full.run.id == run.id else none) %}
+    <tr>
+      <td><code>{{ run.id }}</code></td>
+      <td>{{ run.kind }}{% if run.selected_nodeids %}<p class="small muted">{{ run.selected_nodeids | length }} selected</p>{% endif %}</td>
+      <td>{{ shown.status if shown else ("completed" if run.execution.kind == "completed" else "execution error") }}</td>
+      <td class="small">{% if shown %}passed {{ shown.counts.passed }} · failed {{ shown.counts.failed }} · error {{ shown.counts.error }} · skipped {{ shown.counts.skipped }}{% else %}—{% endif %}</td>
+      <td>{% if shown and shown.duration_s is not none %}{{ "%.2f" | format(shown.duration_s) }} s{% else %}—{% endif %}</td>
+      <td>{{ run.previous_run_id or "—" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No linked runs are recorded.</p>{% endif %}
+</section>
+
+{% for label, run in [("Latest selected run", view.selected), ("Latest full run", view.full)] %}
+{% if run %}
+<section class="card tests-run-detail">
+  <h3>{{ label }} · {{ run.run.id }}</h3>
+  <p class="small">status <strong>{{ run.status }}</strong>{% if run.duration_s is not none %} · {{ "%.2f" | format(run.duration_s) }} s{% endif %}</p>
+  {% if run.error %}<div class="error" role="alert">{{ run.error }}</div>{% endif %}
+  {% if run.tests %}
+  <table class="tests-table">
+    <thead><tr><th>Outcome</th><th>Test</th><th>Message</th></tr></thead>
+    <tbody>{% for test in run.tests %}<tr><td>{{ test.outcome }}</td><td><code>{{ test.nodeid }}</code></td><td class="small">{{ test.message or "—" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% elif run.passed %}<p class="small ok">No failed, error or skipped tests.</p>{% endif %}
+  {% if run.coverage %}
+  <p class="small">Line coverage {{ "%.1f" | format(run.coverage.line_rate * 100) }}%{% if run.coverage.branch_rate is not none %} · branch coverage {{ "%.1f" | format(run.coverage.branch_rate * 100) }}%{% endif %}</p>
+  {% if run.rows %}
+  <table class="tests-table coverage">
+    <thead><tr><th>File</th><th>Lines</th><th>Branches</th><th>Missing lines</th><th>Missing branches</th></tr></thead>
+    <tbody>
+    {% for row in run.rows %}
+    <tr>
+      <td><a href="#" hx-get="/p/{{ project.slug }}/edit/{{ row.path }}" hx-target="#tab-content"><code>{{ row.path }}</code></a></td>
+      <td>{{ "%.1f" | format(row.line_rate * 100) }}% <span class="small muted">{{ row.statements_covered }}/{{ row.statements_total }}</span></td>
+      <td>{% if row.branch_rate is not none %}{{ "%.1f" | format(row.branch_rate * 100) }}%{% else %}not collected{% endif %}</td>
+      <td class="small">{{ row.missing_lines | join(", ") or "—" }}</td>
+      <td class="small">{{ row.missing_branches | join(", ") or "—" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endfor %}
+
+{% if view.trace_targets %}
+<section class="card tests-trace">
+  <h3>Requirement and use-case trace coverage</h3>
+  <p class="small">Covered by plan: {{ view.trace_covered }}/{{ view.trace_targets | length }}</p>
+  <ul class="file-list">
+    {% for target in view.trace_targets %}
+    <li>{{ "✓" if target.covered else "✗" }}
+      <a href="#" hx-get="/p/{{ project.slug }}/trace/{{ target.id }}" hx-target="#trace-panel"><code>{{ target.id }}</code></a>
+      {{ target.title }} <span class="small muted">{{ target.kind }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if view.findings %}
+<section class="card tests-findings">
+  <h3>Findings</h3>
+  <ul class="findings">
+    {% for finding in view.findings %}
+    <li class="finding severity-{{ finding.severity }}">
+      <strong>{{ finding.severity }}</strong> · <code>{{ finding.rule }}</code>
+      <p>{{ finding.message }}</p>
+      {% if finding.path %}<a href="#" hx-get="/p/{{ project.slug }}/edit/{{ finding.path }}" hx-target="#tab-content"><code>{{ finding.path }}</code></a>{% endif %}
+      {% if finding.trace_ref %}<span class="small muted">{{ finding.trace_ref }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if view.diagnosis_groups %}
+<section class="card tests-diagnoses">
+  <h3>Diagnoses</h3>
+  {% for group in view.diagnosis_groups %}
+  <section class="diagnosis-group">
+    <h4>{{ group.classification }} · owner {{ group.owner }}</h4>
+    {% for diagnosis in group.diagnoses %}
+    <article class="diagnosis" id="diagnosis-{{ diagnosis.id }}">
+      <header><code>{{ diagnosis.id }}</code> <span class="badge">{{ diagnosis.classification }}</span></header>
+      <p>{{ diagnosis.explanation }}</p>
+      <p class="small"><strong>Action:</strong> {{ diagnosis.recommendation.action }}</p>
+      {% if diagnosis.nodeids %}<p class="small muted">Tests: {{ diagnosis.nodeids | join(", ") }}</p>{% endif %}
+      {% if diagnosis.recommendation.blocking_ref %}<p class="small warn">Blocking reference: {{ diagnosis.recommendation.blocking_ref }}</p>{% endif %}
+      {% if diagnosis.recommendation.code_request %}
+      <div class="code-fix">
+        <p class="small"><strong>Code fix requested:</strong> {{ diagnosis.recommendation.code_request.instruction }}</p>
+        {% if view.can_send_to_code %}
+        <form hx-post="/p/{{ project.slug }}/phases/tests/tests/send-to-code" hx-target="#tab-content">
+          <input type="hidden" name="diagnosis_id" value="{{ diagnosis.id }}">
+          <button type="submit">Send to code</button>
+        </form>
+        {% else %}<p class="small muted">Sending is available when the code phase can be revised.</p>{% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if view.mutations %}
+<section class="card tests-mutations">
+  <h3>Mutation probe{% if view.mutations_stale %} <span class="badge state-badge">stale</span>{% endif %}</h3>
+  {% if view.mutations_stale %}
+  <p class="small warn">This mutation evidence was produced for a different test plan, test suite or source tree. It is historical, not current; analyze test strength again.</p>
+  {% endif %}
+  <table class="tests-table">
+    <thead><tr><th>ID</th><th>Source</th><th>Operator</th><th>Outcome</th><th>Killing tests</th></tr></thead>
+    <tbody>
+    {% for mutation in view.mutations %}
+    <tr>
+      <td><code>{{ mutation.id }}</code></td>
+      <td><a href="#" hx-get="/p/{{ project.slug }}/edit/{{ mutation.path }}" hx-target="#tab-content"><code>{{ mutation.path }}</code></a>:{{ mutation.line }}</td>
+      <td>{{ mutation.operator }}</td>
+      <td>{{ mutation.outcome }}{% if mutation.explanation %}<p class="small muted">{{ mutation.explanation }}</p>{% endif %}</td>
+      <td class="small">{{ mutation.killing_tests | join(", ") or "—" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if view.proof_patch and view.proof_baseline and view.proof_injected and view.proof_restored %}
+<section class="card tests-proof">
+  <h3>Controlled defect proof</h3>
+  <p class="small">Passing baseline → exact injected mutation → failing mapped test → restored source → passing full run. The probe uses temporary copies; no tracked source is changed.</p>
+  <ol class="proof-steps">
+    <li>Baseline <code>{{ view.proof_baseline.run.id }}</code>: {{ view.proof_baseline.status }}</li>
+    <li>Mutation <code>{{ view.proof_patch.id }}</code> in <code>{{ view.proof_patch.path }}</code>:{{ view.proof_patch.line }} ({{ view.proof_patch.operator }})</li>
+    <li>Injected failure <code>{{ view.proof_injected.run.id }}</code>: {{ view.proof_injected.status }}</li>
+    <li>Restored <code>{{ view.proof_restored.run.id }}</code>: {{ view.proof_restored.status }}</li>
+  </ol>
+  <pre class="impact">{{ view.proof_patch.unified_diff }}</pre>
+</section>
+{% endif %}
+
+{% endif %}

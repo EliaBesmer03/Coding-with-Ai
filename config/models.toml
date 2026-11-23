@@ -1,31 +1,21 @@
 # Role -> ordered model chain (LiteLLM model names). The first model whose API key is set
 # and that answers is used; the rest are fallbacks. Ollama models need no key.
 # Change defaults only after asking (cost/quality, see SPEC.md boundaries).
-# Gemini free tier (2026-10-15): Pro models have no free quota; 2.5 models are closed to new
-# users; flash models answer but can be overloaded (503) - hence several in each chain.
-# Anthropic entries wait for course keys and are skipped while their key is missing.
-# OpenAI (course key, 2026-11-05) leads every chain; Gemini stays as the free fallback.
+# 2026-11-07: the course provider changed to OpenRouter/DeepSeek. Every role uses the same
+# explicitly requested model; there is no silent cross-provider fallback.
 
 [roles.reasoning]  # requirements, design, review
-chain = [
-  "openai/gpt-6.1-sol", "openai/gpt-5.5",
-  "gemini/gemini-3.6-flash", "gemini/gemini-3-flash-preview", "gemini/gemini-3.8-flash",
-  "anthropic/claude-sonnet-5-5", "ollama_chat/qwen3.6:27b",
-]
+chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017"]
 
 [roles.coding]  # codegen, test writing, fixes
-chain = [
-  "openai/gpt-6.1-sol", "openai/gpt-5.5",
-  "gemini/gemini-3.6-flash", "gemini/gemini-3-flash-preview", "gemini/gemini-3.8-flash",
-  "anthropic/claude-sonnet-5-5", "ollama_chat/qwen3.6:27b",
-]
+chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017"]
 
 [roles.fast]  # summaries, classification
-chain = [
-  "openai/gpt-5.4-mini",
-  "gemini/gemini-3.5-flash-lite", "gemini/gemini-3.1-flash-lite",
-  "anthropic/claude-haiku-5-5", "ollama_chat/qwen3.5:9b",
-]
+chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017"]
+
+[model_params."openrouter/deepseek/deepseek-v4.1-flash-1017"]
+max_tokens = 32768
+reasoning_effort = "low"
 
 # Extra LiteLLM arguments per model. Qwen's thinking mode makes a structured answer take
 # ~200 s instead of ~8 s locally, so it is switched off for the Ollama models.
@@ -36,7 +26,7 @@ think = false
 think = false
 
 [limits]
-timeout_s = 120
+timeout_s = 1200  # DeepSeek can spend over ten minutes on large structured review prompts
 retries_per_model = 2
 structured_repair_retries = 2
 cooldown_s = 300  # skip a model this long after it failed (overloaded free tiers)

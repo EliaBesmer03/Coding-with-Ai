@@ -1,0 +1,54 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant Session
+  participant GroupRepository
+  participant Group
+  participant MessageStream
+  participant MessageRepository
+  participant TranslationPort
+  participant TranslationService
+  participant TranslationApi
+  User->>ChatController: subscribe_messages(session, group_id)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: reader
+  ChatController->>GroupRepository: get(group_id)
+  GroupRepository-->>ChatController: group
+  ChatController->>Group: require_member(reader.user_id)
+  ChatController->>MessageStream: subscribe(group_id, reader)
+  MessageStream-->>ChatController: Active reader iterator#59; subscription registered
+  ChatController-->>User: SSE connection ready#59; subscription is active before the history request
+  Note over User: In the browser, retain live events while history loads and display new live messages immediately. Do not delay their visibility until history translation finishes.
+  User->>ChatController: open_group(session, group_id)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: reader
+  ChatController->>GroupRepository: get(group_id)
+  GroupRepository-->>ChatController: group
+  ChatController->>Group: require_member(reader.user_id)
+  ChatController->>MessageRepository: get_recent(group_id, 100)
+  MessageRepository-->>ChatController: Last 100 retained messages, or all if fewer, in chronological order
+  ChatController->>TranslationService: [for each history message] render(message, reader.language)
+  TranslationService-->>ChatController: [message.source_language equals reader.language] DisplayedMessage containing unchanged original text, source language, and no note#59; no API call
+  TranslationService->>TranslationPort: [message.source_language differs from reader.language] translate(message.text, message.source_language, reader.language, 3.0)
+  Note over TranslationApi: Translate through the external HTTPS API only#59; no translation model runs inside the application. Enforce a 3-second request deadline.
+  TranslationPort-->>TranslationService: [languages differ and API succeeds within 3 seconds] Translated text
+  TranslationService-->>ChatController: [languages differ and API succeeds within 3 seconds] DisplayedMessage containing translated text, reader.language, and no note#59; German text is English for an English reader
+  TranslationPort-->>TranslationService: [languages differ and API returns an error or does not answer within 3 seconds] API error or local timeout exception
+  TranslationService-->>ChatController: [languages differ and API returns an error or does not answer within 3 seconds] DisplayedMessage containing original text, source language, and note=#34;not translated#34;
+  ChatController-->>User: Reader-specific chronological history#59; merge by message_id with live events, preserving final presentations over provisional ones
+  Note over MessageStream: For every new persisted message published as in send-message, immediately enqueue its original-text presentation before any translation. The live steps below may interleave with all history-loading steps above.
+  MessageStream-->>ChatController: [a new message is published] Initial DisplayedMessage containing original text, source language, and no note, yielded on the active iterator
+  ChatController-->>User: [a new message is published] Initial SSE event#59; display without reload within 2 seconds of sending, even while history is loading
+  Note over User: Matching-language text is final and unchanged. Other-language text is provisional pending a final event for the same message_id.
+  MessageStream->>TranslationService: [new message source language differs from reader.language] render(message, reader.language)
+  TranslationService->>TranslationPort: [new message source language differs from reader.language] translate(message.text, message.source_language, reader.language, 3.0)
+  TranslationPort-->>TranslationService: [languages differ and API succeeds within 3 seconds] Translated text over HTTPS
+  TranslationService-->>MessageStream: [languages differ and API succeeds within 3 seconds] Final DisplayedMessage containing translated text, reader.language, and no note
+  TranslationPort-->>TranslationService: [languages differ and API returns an error or does not answer within 3 seconds] API error or local timeout exception
+  TranslationService-->>MessageStream: [languages differ and API returns an error or does not answer within 3 seconds] Final DisplayedMessage containing original text, source language, and note=#34;not translated#34;
+  MessageStream-->>ChatController: [a differing-language rendering completes successfully or with fallback] Final DisplayedMessage yielded after the initial presentation on the active iterator
+  ChatController-->>User: [a differing-language rendering completes successfully or with fallback] Final SSE event#59; replace provisional text by message_id with translated text or original text and the exact note #34;not translated#34;
+  Note over User: Merge history and SSE events by message_id without duplicates. Final events and history presentations outrank provisional events#59; a delayed provisional event must never overwrite a final presentation.
+  Note over MessageStream: [browser disconnects] Close the iterator and remove its subscription#59; retained history remains available on reopening
+  %% @trace read-group-messages -> UC-5

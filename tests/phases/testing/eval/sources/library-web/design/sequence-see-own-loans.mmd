@@ -1,0 +1,18 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Member
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  Member->>LibraryController: see_own_loans(session)
+  LibraryController->>LibraryService: see_own_loans(session['user_id'])
+  LibraryService->>LibraryService: require_role(actor_id, 'member')
+  LibraryService->>LibraryRepository: get_user(actor_id)
+  LibraryRepository-->>LibraryService: persisted actor
+  LibraryService-->>LibraryService: [actor exists and role is member] authorized member
+  LibraryService->>LibraryRepository: list_open_loans(actor_id)
+  Note over LibraryRepository: Query relational data for every loan with member.id=actor_id and returned_on IS NULL#59; materialize related books and members.
+  LibraryRepository-->>LibraryService: all open loans belonging to the authenticated member
+  LibraryService-->>LibraryController: member's open loans
+  LibraryController-->>Member: HTML listing each open loan's book title and due date, or an empty list
+  %% @trace see-own-loans -> UC-6

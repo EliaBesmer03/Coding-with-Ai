@@ -64,13 +64,30 @@ def input_fingerprints(workspace: Workspace, code_plan: CodePlan) -> InputFinger
         ),
         design_sha256=fingerprint(_tree(root, "design", required="design/design.json")),
         code_plan_sha256=canonical_sha256(code_plan),
-        source_sha256=fingerprint(
-            {
-                "pyproject.toml": _read_regular(root, "pyproject.toml"),
-                **_tree(root, "src"),
-            }
-        ),
+        source_sha256=fingerprint(source_snapshot(workspace)),
     )
+
+
+def source_snapshot(
+    workspace: Workspace,
+    replacements: Mapping[str, bytes] | None = None,
+) -> dict[str, bytes]:
+    """Return the exact `pyproject.toml` + `src/**` bytes used by the source fingerprint."""
+    root = workspace.root
+    snapshot = {
+        "pyproject.toml": _read_regular(root, "pyproject.toml"),
+        **_tree(root, "src"),
+    }
+    if replacements is None:
+        return snapshot
+    for path, content in replacements.items():
+        safe = _path(path)
+        if not (safe.startswith("src/") or safe == "pyproject.toml"):
+            raise TestingArtifactError(f"replacement {safe} is not approved source")
+        if not isinstance(content, bytes):
+            raise TestingArtifactError(f"replacement {safe} must contain bytes")
+        snapshot[safe] = content
+    return snapshot
 
 
 def tests_fingerprint(workspace: Workspace) -> str:
@@ -81,8 +98,17 @@ def tests_fingerprint(workspace: Workspace) -> str:
 
 
 @contextmanager
-def staged_workspace(workspace: Workspace, candidates: Mapping[str, bytes]) -> Iterator[Path]:
-    """Yield an isolated approved snapshot plus bounded candidate test files."""
+def staged_workspace(
+    workspace: Workspace,
+    candidates: Mapping[str, bytes],
+    *,
+    source: Mapping[str, bytes] | None = None,
+) -> Iterator[Path]:
+    """Yield an isolated approved snapshot plus bounded candidate test files.
+
+    `source` optionally replaces the approved `pyproject.toml` and `src/**` bytes for a
+    temporary mutation run; it never touches the workspace.
+    """
     checked = _candidate_files(candidates)
     snapshot: dict[str, bytes] = {}
     for path in _SNAPSHOT_FILES:
@@ -92,6 +118,22 @@ def staged_workspace(workspace: Workspace, candidates: Mapping[str, bytes]) -> I
     for root_name in _SNAPSHOT_ROOTS:
         snapshot.update(_tree(workspace.root, root_name))
     snapshot = {path: data for path, data in snapshot.items() if path not in _METADATA}
+    snapshot = {path: data for path, data in snapshot.items() if not path.startswith("tests/")}
+    if source is not None:
+        checked_source: dict[str, bytes] = {}
+        for path, content in source.items():
+            safe = _path(path)
+            if not (safe.startswith("src/") or safe == "pyproject.toml"):
+                raise TestingArtifactError(f"mutation source path {safe} is not approved source")
+            if not isinstance(content, bytes):
+                raise TestingArtifactError(f"mutation source {safe} must contain bytes")
+            checked_source[safe] = content
+        snapshot = {
+            path: data
+            for path, data in snapshot.items()
+            if not path.startswith("src/") and path != "pyproject.toml"
+        }
+        snapshot.update(checked_source)
     snapshot.update(checked)
 
     with tempfile.TemporaryDirectory(prefix="aise-testing-") as directory:

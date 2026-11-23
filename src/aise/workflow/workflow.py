@@ -105,6 +105,13 @@ class GuardsApproval(Protocol):
     def validate_approval(self, ctx: PhaseContext) -> None: ...
 
 
+@runtime_checkable
+class HandsOffFixes(Protocol):
+    """A phase agent whose persisted product-fix evidence may seed a P4 revision."""
+
+    def code_fix_instruction(self, ctx: PhaseContext, diagnosis_id: str) -> str: ...
+
+
 EventKind = Literal["phase", "agent", "commit", "stale", "error", "proposal"]
 
 
@@ -230,6 +237,29 @@ class Workflow:
             assert commit is not None  # the status always changes
             self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
             return commit
+
+    async def send_to_code(self, diagnosis_id: str) -> PhaseOutcome:
+        """Developer action: turn persisted P5 product-fix evidence into a P4 proposal."""
+        async with self._operation():
+            _refuse_if(can_revise(self.state.phases, Phase.CODE))
+            source = self.agents.get(Phase.TESTS)
+            target = self.agents.get(Phase.CODE)
+            if not isinstance(source, HandsOffFixes):
+                raise WorkflowError("the tests agent cannot hand off a product fix")
+            if target is None:
+                raise WorkflowError("there is no code agent to receive a product fix")
+            instruction = source.code_fix_instruction(self._context(Phase.TESTS), diagnosis_id)
+            self.conversations.append(
+                Phase.CODE,
+                "user",
+                f"Product fix handed off from tests diagnosis {diagnosis_id}:\n{instruction}",
+                author=self.developer.name,
+            )
+            return await self._run(
+                Phase.CODE,
+                None,
+                lambda agent, ctx: agent.revise(ctx, instruction),
+            )
 
     async def accept_proposal(self, phase: Phase, option: int) -> PhaseOutcome:
         """Only the developer accepts (UI action); never exposed to the orchestrator."""

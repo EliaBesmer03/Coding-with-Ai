@@ -1,0 +1,15 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant TodoController
+  participant TaskService
+  participant JsonTaskRepository
+  User->>TodoController: run([#34;list#34;])
+  TodoController->>TaskService: list_open_tasks()
+  TaskService->>JsonTaskRepository: load()
+  JsonTaskRepository-->>TaskService: tasks reconstructed from the local JSON array in stored order#59; [] if the file is missing
+  Note over TaskService: Select tasks whose is_done is false without reordering#59; do not save.
+  TaskService-->>TodoController: open_tasks
+  TodoController-->>User: [open_tasks is not empty] Print each open task's number and title, oldest first#59; return exit status 0.
+  TodoController-->>User: [open_tasks is empty] Print #34;No open tasks#34;#59; return exit status 0.
+  %% @trace list-open-tasks -> UC-2

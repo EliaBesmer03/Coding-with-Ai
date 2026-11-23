@@ -2,6 +2,7 @@
 
 from aise.phases.testing.agent import TestAgent
 from aise.phases.testing.checks import check_test_files
+from aise.phases.testing.evidence import final_evidence_problem, mutation_report_is_current
 from aise.phases.testing.models import (
     AcceptanceRef,
     AdoptionApproval,
@@ -93,12 +94,14 @@ __all__ = [
     "check_test_files",
     "check_test_plan",
     "check_test_run",
+    "final_evidence_problem",
     "fingerprint",
     "input_fingerprints",
     "load_defect_proof",
     "load_mutation_report",
     "load_run_sequence",
     "load_test_plan",
+    "mutation_report_is_current",
     "render_acceptance",
     "render_defect_proof",
     "render_mutations",
