@@ -19,7 +19,7 @@ design refinement, code generation, testing, deployment and maintenance (P1–P7
 | `codegen` | **P4** code from the approved design; classes and calls mirror the diagrams, with deterministic alignment checks and human-reviewed revisions | design, python-adapter | [SPEC-codegen.md](SPEC-codegen.md) · **done** (eval: 3/3 green; human end-to-end review pending) |
 | `testing` | **P5** tests derived from use cases / sequences; run, report, explain failures, propose fix, re-run | codegen | [SPEC-testing.md](SPEC-testing.md) · **implemented** (eval: todo-cli green; library-web/group-chat stop at review; human review pending) |
 | `deployment` | **P6** Dockerfile / docker-compose / start script consistent with the component/deployment diagram; verify build + start | codegen | [SPEC-deployment.md](SPEC-deployment.md) · **implemented** (3/3 showcases verified in Docker with stored inputs; live planner eval and human review pending) |
-| `maintenance` | **P7** propagate change requests through all artefacts; detect code ↔ diagram drift (AST vs. Mermaid) and repair in either direction | testing, deployment, design-refinement | _pending_ |
+| `maintenance` | **P7** propagate change requests through all artefacts; detect code ↔ diagram drift (AST vs. Mermaid) and repair in either direction | testing, deployment, design-refinement | [SPEC-maintenance.md](SPEC-maintenance.md) · **implemented** (drift + both sync directions + change propagation; showcase changes pending) |
 
 ## Build order
 
