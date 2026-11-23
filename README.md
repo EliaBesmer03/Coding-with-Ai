@@ -17,8 +17,8 @@ Built for the course *Coding with AI* (University of St. Gallen, WS 2026).
 | P3 Design refinement | `phases/refinement` | implemented: change proposals across all diagrams, self-review |
 | P4 Code generation | `phases/codegen` | implemented: code follows the design, alignment checks |
 | P5 Testing | `phases/testing` | implemented: tests from use cases/sequences, Docker runs, diagnosis, mutation proof |
-| P6 Deployment | `phases/deployment` | specified ([SPEC-deployment.md](SPEC-deployment.md)), not yet implemented |
-| P7 Maintenance / drift | `phases/maintenance` | groundwork only (stale marking, drift suspicion, trace index) |
+| P6 Deployment | `phases/deployment` | implemented: Dockerfile/compose or start scripts from the deployment diagram, verified in Docker (build, start, probes, restart, volume), drift check |
+| P7 Maintenance / drift | `phases/maintenance` | groundwork: stale marking, drift suspicion, trace index, `deployment_drift` |
 
 Live evaluation results per phase and showcase are in [docs/eval/](docs/eval/).
 
@@ -36,8 +36,9 @@ Details, diagrams and design rationale: **[docs/architecture.md](docs/architectu
 
 ## Quick start
 
-Requirements: Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), git, and Docker Desktop
-(needed for running generated tests and deployments; the UI works without it).
+Requirements: Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), git, and Docker Desktop with the
+compose plugin (needed for running generated tests and verifying deployments; the UI works
+without it).
 
 ```bash
 uv sync                          # install dependencies
@@ -79,7 +80,7 @@ src/aise/
   store/         workspace (git), artefact kinds, path allowlist, traceability index
   adapters/      LanguageAdapter interface, Python adapter (ast, pytest), Docker sandbox
   workflow/      phase state machine, approval gates, proposals, orchestrator agent
-  phases/        one package per phase (requirements, design, refinement, codegen, testing)
+  phases/        one package per phase (requirements, design, refinement, codegen, testing, deployment)
   prompts/       system prompts of all agents as Markdown
   web/           FastAPI + HTMX UI: chat, artefact tabs, Mermaid rendering, trace view
 tests/           mirrors src/; showcase fixtures under tests/phases/testing/eval/sources/
