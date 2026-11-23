@@ -134,8 +134,8 @@ def reverse_items(design: DesignModel, model: CodeModel) -> list[DriftItem]:
             )
             continue
         approved = designed[code_class.name]
-        operations = {op.name for op in approved.operations}
-        attributes = {attr.name for attr in approved.attributes}
+        operations = {visible_name(op.name) for op in approved.operations}
+        attributes = {visible_name(attr.name) for attr in approved.attributes}
         for method in code_class.methods:
             name = visible_name(method.name)
             if method.name.startswith("__") or method.visibility != "public":

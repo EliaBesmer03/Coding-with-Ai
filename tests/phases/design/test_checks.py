@@ -249,3 +249,24 @@ def test_orphan_elements() -> None:
     ]
     model.nodes = []
     assert [f.element for f in findings(model, "orphan-element")] == ["actor:Admin"]
+
+
+def test_class_usage_across_components_needs_a_component_dependency() -> None:
+    """Found in the P1-P7 walkthrough: P4 could not satisfy a design where TaskRepository
+    (component Storage) uses Task (component Domain) but Storage does not depend on Domain."""
+    model = todo_model()
+    storage = next(c for c in model.components if c.name == "Storage")
+    storage.classes = ["TaskRepository"]
+    model.components.append(Component(name="Domain", kind="library", classes=["Task"]))
+
+    found = findings(model, "component-dependency")
+
+    assert {(f.element, f.severity, f.stage) for f in found} == {
+        ("component:Storage", "error", "architecture"),  # aggregation TaskRepository → Task
+        ("component:TodoCli", "error", "architecture"),  # sequence TaskService → Task
+    }
+    assert "Domain" in found[0].message
+
+    storage.depends_on = ["Domain"]
+    next(c for c in model.components if c.name == "TodoCli").depends_on.append("Domain")
+    assert findings(model, "component-dependency") == []

@@ -54,6 +54,7 @@ def check(
         *_unassigned_classes(model),
         *_duplicate_decisions(model),
         *_orphans(model),
+        *_component_dependencies(model),
     ]
     if files is not None:
         found += _hand_edits(model, files)
@@ -324,6 +325,47 @@ def _orphans(model: DesignModel) -> Iterator[Finding]:
                 message=f"component {component.name} runs on no deployment node",
                 stage="architecture",
             )
+
+
+def _component_dependencies(model: DesignModel) -> Iterator[Finding]:
+    """A class that uses a class of another component needs that component dependency.
+
+    Otherwise no code can follow both the class/sequence diagrams and the component diagram
+    (P4 rejects the import direction).
+    """
+    owner = {name: c.name for c in model.components for name in c.classes}
+    depends = {c.name: set(c.depends_on) for c in model.components}
+    uses: dict[tuple[str, str], str] = {}
+    for relation in model.relations:
+        uses.setdefault((relation.source, relation.target), f"{relation.kind} relation")
+    for sequence in model.sequences:
+        for step in sequence.steps:
+            if step.kind in ("call", "async"):
+                uses.setdefault((step.source, step.target), f"call in sequence {sequence.name}")
+    missing: dict[tuple[str, str], list[str]] = {}
+    for (source, target), via in uses.items():
+        source_component, target_component = owner.get(source), owner.get(target)
+        if (
+            source_component is None
+            or target_component is None
+            or source_component == target_component
+            or target_component in depends.get(source_component, set())
+        ):
+            continue
+        missing.setdefault((source_component, target_component), []).append(
+            f"{source} → {target} ({via})"
+        )
+    for (source_component, target_component), reasons in sorted(missing.items()):
+        yield Finding(
+            rule="component-dependency",
+            element=f"component:{source_component}",
+            message=(
+                f"{source_component} must depend on {target_component} in the component "
+                f"diagram because " + "; ".join(sorted(reasons)[:3])
+            ),
+            severity="error",
+            stage="architecture",
+        )
 
 
 def _hand_edits(model: DesignModel, files: Mapping[str, str]) -> Iterator[Finding]:

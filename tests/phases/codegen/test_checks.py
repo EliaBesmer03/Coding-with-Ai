@@ -15,6 +15,7 @@ from aise.phases.design.model import (
     Operation,
     Parameter,
     Relation,
+    Step,
 )
 
 from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
@@ -71,6 +72,35 @@ def test_alignment_preserves_dunder_operation_names() -> None:
     assert not any(
         item.rule == "operation-missing" and item.element == "Task.__init__" for item in found
     )
+
+
+def test_alignment_ignores_leading_underscores_of_private_design_names() -> None:
+    """A design may name a private operation `_snapshot`; the code writes `__snapshot`.
+
+    Privacy is expressed by visibility, so both names denote the same operation (found in the
+    P1-P7 walkthrough: P4 could never satisfy such a design).
+    """
+    design = todo_model()
+    repository = next(item for item in design.classes if item.name == "TaskRepository")
+    repository.operations.append(Operation(name="_snapshot", returns="int", visibility="private"))
+    add_task = next(item for item in design.sequences if item.name == "add-task")
+    add_task.steps.insert(
+        2, Step(source="TaskRepository", target="TaskRepository", message="_snapshot()")
+    )
+    sources = clean_files()
+    sources["src/todo/repository.py"] = sources["src/todo/repository.py"].replace(
+        "        self._tasks[task.id] = task\n",
+        "        self._tasks[task.id] = task\n        self.__snapshot()\n\n"
+        "    def __snapshot(self) -> int:\n        return len(self._tasks)\n",
+    )
+
+    found = findings(sources, design=design)
+
+    assert not {
+        (item.rule, item.element)
+        for item in found
+        if item.rule in {"operation-missing", "sequence-call", "operation-visibility"}
+    }
 
 
 def test_inventory_reports_parse_missing_and_unplanned_source_stably() -> None:
