@@ -1211,6 +1211,46 @@ Deliberate deviations from this specification:
 - A failed image build is a typed `DeployExecutionError(stage="image_build")`, as required, with the
   build output tail in its message.
 
+- **Regenerate** produces a proposal (developer accepts or discards) instead of committing
+  directly, so every artefact change still needs developer acceptance.
+
+Not implemented, or only partly:
+
+- **Foreign `deploy/` files:** only "replace" is offered as a proposal; "adopt" (parse, check and
+  record hashes of files no plan produced) is missing.
+- **`.gitignore` of existing workspaces:** only new workspaces get the local-secret entries. In
+  every workspace the store still refuses `deploy/.env`, `deploy/config.env` and
+  `deploy/secrets/**`, so they can never be committed.
+- **Deterministic diagnosis** covers daemon, tooling and uninstallable dependencies only; timeouts
+  and "exited before ready" go to the diagnostician.
+- **Proposal preview** shows before/after of every file and of the plan, but not the change of the
+  consistency matrix.
+- **Limits:** the 16-file / 64 KiB limits are not enforced explicitly; the 180 s smoke budget is
+  only checked before the restart (every stage still has its own timeout).
+- **Deploy tab:** no dedicated "Request change" button (changes go through chat or the revise
+  box) and no separate stale-evidence badge (the state badge shows `stale`); the browser
+  checklist for the P6 story has not been run.
+- **Human review** of the generated artefacts and evidence is still open.
+
+Interface differences (same behaviour, different shape):
+
+- `LanguageAdapter.deployment_facts(files) -> DeploymentFacts` replaces `environment_reads(files)`;
+  it also returns literal GET routes and absolute path literals.
+- `build_inventory(requirements, design, runtime, code_plan, facts, inputs, source_files)` takes
+  the source facts and input fingerprints instead of a `CodeModel` and env reads.
+- `check_artifacts(plan, inventory, files, rendered)` compares against the rendered files instead
+  of taking a parsed Dockerfile and normalised compose document.
+- `render_artifacts(...)` has an additional optional `trace_extra` (decision and NFR/CON ids for
+  the trace headers).
+- The sandbox exposes one generic `compose(project, file, arguments, timeout_s)` instead of
+  `compose_up/restart/down/logs`; the probe script is passed with `python -c` instead of being
+  mounted.
+- The evaluation lives in one `eval/harness.py` instead of `cases.py`, `harness.py` and
+  `reporting.py`.
+
+Additions not in this specification: `baseline_plan`, `DeploymentProposalPayload`, and a proposal
+preview that includes the plan file (otherwise a probe-only change would show no diff).
+
 ### Live evaluation (2026-11-23)
 
 `docs/eval/deployment-2026-11-23-openrouter-deepseek-deepseek-v4.1-flash-1017.md`: all three
