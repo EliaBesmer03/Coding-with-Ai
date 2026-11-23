@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-7, REQ-7, CON-1 -->
+{% block title %}Overdue loans{% endblock %}
+{% block content %}
+<h2>Overdue loans</h2>
+{% if loans %}
+<table>
+    <thead><tr><th>Member</th><th>Book</th><th>Due date</th></tr></thead>
+    <tbody>
+    {% for loan in loans %}
+        <tr><td>{{ loan.member.name }}</td><td>{{ loan.book.title }}</td><td>{{ loan.due_date }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No overdue loans.</p>
+{% endif %}
+{% endblock %}

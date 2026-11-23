@@ -384,3 +384,39 @@ async def test_status_changes_are_committed_by_the_system_author(
         ("requirements-agent", "draft requirements"),
         ("aise", "requirements -> working"),
     ]
+
+
+async def test_send_to_code_is_developer_only_and_hands_off_exact_p5_evidence(
+    tmp_path: Path,
+) -> None:
+    from aise.workflow import HandsOffFixes
+
+    class TestHandoffAgent(FakeAgent):
+        phase = Phase.TESTS
+
+        def code_fix_instruction(self, ctx: PhaseContext, diagnosis_id: str) -> str:
+            return f"Fix product defect {diagnosis_id} without changing tests."
+
+    class CodeReceiver(FakeAgent):
+        phase = Phase.CODE
+
+    code_agent = CodeReceiver(Phase.CODE)
+    workflow = make_workflow(
+        tmp_path,
+        {
+            **fake_agents(requirements=FakeAgent(Phase.REQUIREMENTS)),
+            Phase.TESTS: TestHandoffAgent(Phase.TESTS),
+            Phase.CODE: code_agent,
+        },
+    )
+    for phase in (Phase.REQUIREMENTS, Phase.DESIGN, Phase.CODE):
+        await workflow.start(phase)
+        await workflow.approve(phase)
+
+    outcome = await workflow.send_to_code("DIA-1")
+
+    assert outcome.summary == "revise of code done"
+    assert code_agent.calls[-1][0] == "revise"
+    assert code_agent.calls[-1][2] == "Fix product defect DIA-1 without changing tests."
+    assert isinstance(workflow.agents[Phase.TESTS], HandsOffFixes)
+    assert not hasattr(workflow.agents[Phase.TESTS], "approve")

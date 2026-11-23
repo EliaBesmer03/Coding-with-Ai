@@ -58,6 +58,7 @@ def build_inventory(
         for module in code.modules
         if module.path in planned_paths
         for element in _module_elements(module)
+        if not _private_name(element.rsplit(".", 1)[-1])
     }
     return TestInventory(
         functional_requirements=tuple(
@@ -214,6 +215,7 @@ def _check_scenarios(
             )
         if scenario.automated:
             found.extend(_check_automated(scenario, addresses))
+        found.extend(_check_public_code_targets(scenario))
         found.extend(
             _check_references(
                 scenario,
@@ -277,6 +279,27 @@ def _check_automated(
     return found
 
 
+def _check_public_code_targets(scenario: TestScenario) -> list[TestFinding]:
+    found: list[TestFinding] = []
+    for target in scenario.code_targets:
+        if _private_name(target.element.rsplit(".", 1)[-1]):
+            found.append(
+                _scenario_error(
+                    "private-code-target",
+                    f"code target {target.path}:{target.element} names private product API; "
+                    "use an approved public operation instead",
+                    scenario,
+                    path=target.path,
+                    trace_ref=target.element,
+                )
+            )
+    return found
+
+
+def _private_name(name: str) -> bool:
+    return name.startswith("_") and not name.startswith("__")
+
+
 def _check_references(
     scenario: TestScenario,
     requirement_ids: set[str],
@@ -336,7 +359,19 @@ def _check_oracle(
     for source in scenario.oracle.sources:
         if isinstance(source, ArtifactOracleSource):
             if source.ref not in artifact_refs:
-                found.append(_unknown("unknown-oracle-source", scenario, source.ref))
+                if _looks_like_code_reference(source.ref):
+                    found.append(
+                        _scenario_error(
+                            "unknown-oracle-source",
+                            f"oracle source {source.ref} is an implementation reference; "
+                            "oracles must cite approved requirements, design or developer "
+                            "entries and bind code only through code_targets",
+                            scenario,
+                            trace_ref=source.ref,
+                        )
+                    )
+                else:
+                    found.append(_unknown("unknown-oracle-source", scenario, source.ref))
             elif source.ref not in scenario_refs:
                 found.append(
                     _scenario_error(
@@ -353,6 +388,10 @@ def _check_oracle(
         elif isinstance(source, DeveloperOracleSource):
             found.extend(_check_developer_source(scenario, source, conversation, developer))
     return found
+
+
+def _looks_like_code_reference(reference: str) -> bool:
+    return reference.startswith(("CodeModel:", "code:", "source:")) or ".py:" in reference
 
 
 def _check_developer_source(
@@ -569,7 +608,7 @@ def _check_order(plan: TestPlan) -> list[TestFinding]:
     levels = {"unit": 0, "integration": 1, "system": 2, "acceptance": 3}
     scenario_order = sorted(
         plan.scenarios,
-        key=lambda item: (levels[item.level], item.target_file, item.id),
+        key=lambda item: (levels[item.level], item.target_file, _scenario_id_order(item.id)),
     )
     found: list[TestFinding] = []
     if plan.scenarios != scenario_order:
@@ -579,6 +618,11 @@ def _check_order(plan: TestPlan) -> list[TestFinding]:
     ):
         found.append(_error("plan-order", "managed files must use deterministic path order"))
     return found
+
+
+def _scenario_id_order(value: str) -> tuple[int, str]:
+    prefix, separator, number = value.rpartition("-")
+    return (int(number), "") if separator and prefix == "TST" and number.isdigit() else (0, value)
 
 
 def _unknown(rule: str, scenario: TestScenario, reference: str) -> TestFinding:

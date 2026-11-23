@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, CON-1 -->
+<html lang='en'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <title>{% block title %}Library{% endblock %}</title>
+    <link rel='stylesheet' href='{{ url_for('static', filename='style.css') }}'>
+</head>
+<body>
+    <header>
+        <h1><a href='{{ url_for('index') }}'>Library</a></h1>
+        <nav>
+            {% if role_code == 1 %}
+            <a href='{{ url_for('catalogue') }}'>Catalogue</a>
+            <a href='{{ url_for('register_book') }}'>Register book</a>
+            <a href='{{ url_for('register_member') }}'>Register member</a>
+            <a href='{{ url_for('lend_book') }}'>Lend book</a>
+            <a href='{{ url_for('return_book') }}'>Return book</a>
+            <a href='{{ url_for('overdue_loans') }}'>Overdue loans</a>
+            {% elif role_code == 2 %}
+            <a href='{{ url_for('own_loans') }}'>My loans</a>
+            {% endif %}
+            {% if role_code %}
+            <a href='{{ url_for('logout') }}'>Log out</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

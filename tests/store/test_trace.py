@@ -111,6 +111,33 @@ def test_well_traced_workspace_has_nothing_dangling(tmp_path: Path) -> None:
     assert index.issues == []
 
 
+def test_design_decisions_are_defined_trace_ids(tmp_path: Path) -> None:
+    design = Workspace.create(tmp_path / "design", name="Todo", description="todo app")
+    design.save(
+        [
+            FileChange(
+                path="design/design.json",
+                content=(
+                    '{\n  "decisions": [\n    {"id": "D-1", "title": "JSON"}\n  ],\n'
+                    '  "nodes": [\n    {"name": "Laptop", "kind": "host"}\n  ],\n'
+                    '  "components": [\n    {"name": "Database", "kind": "database"}\n  ]\n}\n'
+                ),
+            )
+        ],
+        AGENT,
+        "design",
+    )
+
+    index = design.trace_index()
+
+    assert "D-1" in index.known_ids()
+    assert index.definition("D-1").element == "decision:D-1"
+    assert "node:Laptop" in index.known_ids()
+    assert index.definition("node:Laptop").element == "node:Laptop"
+    assert "component:Database" in index.known_ids()
+    assert index.definition("component:Database").element == "component:Database"
+
+
 def test_tags_on_unknown_ids_or_elements_are_dangling(tmp_path: Path) -> None:
     ws = traced_workspace(
         tmp_path,
@@ -126,6 +153,26 @@ def test_tags_on_unknown_ids_or_elements_are_dangling(tmp_path: Path) -> None:
     assert dangling.element == "activity-cleanup:Cleanup"
     assert dangling.ids == ["REQ-99", "class:Ghost"]
     assert dangling.line == 3
+
+
+def test_file_level_tags_ignore_html_and_jinja_comment_closers(tmp_path: Path) -> None:
+    ws = traced_workspace(
+        tmp_path,
+        {
+            "src/todo/page.html": (
+                "<!-- @trace -> REQ-1 -->\n{# @trace -> REQ-2 #}\n<!-- @trace -> REQ-404 -->\n"
+            )
+        },
+    )
+
+    index = ws.trace_index()
+
+    refs = [ref for ref in index.refs if ref.path == "src/todo/page.html"]
+    assert [ref.ids for ref in refs] == [["REQ-1"], ["REQ-2"], ["REQ-404"]]
+    assert index.issues == []
+    assert [(ref.path, ref.ids) for ref in index.dangling()] == [
+        ("src/todo/page.html", ["REQ-404"])
+    ]
 
 
 def test_malformed_tags_are_reported_not_ignored(tmp_path: Path) -> None:

@@ -108,6 +108,18 @@ def _check_sha(sha: str) -> None:
         raise StoreError(f"{sha!r} is not a commit hash")
 
 
+def is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
+    """True when `ancestor` is `descendant` or reachable from it in history."""
+    _check_sha(ancestor)
+    _check_sha(descendant)
+    full = run_git(root, "rev-parse", "--verify", f"{ancestor}^{{commit}}").strip()
+    try:
+        base = run_git(root, "merge-base", full, f"{descendant}^{{commit}}").strip()
+    except GitError:  # unrelated histories have no merge base
+        return False
+    return base == full
+
+
 def show_patch(root: Path, sha: str) -> str:
     _check_sha(sha)
     return run_git(root, "show", "--format=", "--patch", "--no-color", f"{sha}^{{commit}}")

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-2, REQ-2, CON-1 -->
+{% block title %}Register a book{% endblock %}
+{% block content %}
+<h2>Register a book</h2>
+<form method='post' action='{{ url_for('register_book') }}'>
+    <input type='hidden' name='csrf_token' value='{{ csrf_token() }}'>
+    <label for='title'>Title</label>
+    <input id='title' name='title' type='text' required>
+    <label for='author'>Author</label>
+    <input id='author' name='author' type='text' required>
+    <label for='isbn'>ISBN</label>
+    <input id='isbn' name='isbn' type='text' required>
+    <button type='submit'>Save book</button>
+</form>
+{% endblock %}

@@ -75,9 +75,46 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 - [x] Proposal accept/discard, source inspection and trace navigation produce no browser-console
       errors or warnings. The live browser pass caught and fixed a stale proposal/rail refresh.
 
+**Testing (P5, real `TestAgent` with deterministic seeded inputs)**
+- [x] After approving code, **Start** on Tests produces a linked run; the Tests tab shows the
+      plan, every managed test file with its hash status, the selected/full run state, and the
+      next action without requiring source knowledge.
+- [x] An injected assertion failure is visible as `needs_input`, with grouped diagnoses and the
+      exact failing node ID; stale or unreadable evidence is labelled rather than shown as a
+      current pass.
+- [x] A product-code diagnosis offers **Send to code** only when code can be revised; a test
+      revision is offered as a proposal and changes no test file until **Accept**.
+- [x] Accepting a test proposal runs selected tests first and then the full suite; only the
+      linked passing full run enables **Approve**. A passing selected-only run is not final.
+- [x] **Analyze test strength** shows mutation outcomes and the controlled-defect proof
+      (baseline → injected diff → failing mapped test → exact restoration → passing full run).
+- [x] Model, report and failure text is escaped as text, trace/source links resolve, keyboard
+      navigation follows the tab order, and the browser console stays clean.
+- [x] **Run all** and **Re-run failed** each produce one background operation; a second click
+      while busy is refused with a readable notice rather than racing the first operation.
+
+**P5 environment status (2026-11-06)**
+- [ ] Not run in a real browser in this environment: no browser automation surface was available.
+      The checklist above is the required manual pass; automated HTTP/escaping tests pass.
+      Superseded 2026-11-14/18: headless Playwright Chromium pass recorded under Runs.
+- [x] Real Docker P5 tests pass when the daemon is reachable: all six marked tests passed against
+      Docker `29.9.2`, covering pass/coverage, selected reruns, injected failures, collection
+      errors, timeouts without lingering containers, read-only/network isolation and exact
+      restoration. The sandboxed daemon needs approval; without it the suite fails honestly with
+      `TestExecutionError(daemon)` rather than using the host.
+- [ ] Live P5 showcase evaluation is blocked: the P5 harness and its offline tests exist, but the
+      committed P4 source fixtures (`tests/phases/testing/eval/sources/<case>/`) are absent. A live
+      attempt reached the harness and failed at the first missing `todo-cli` fixture before any
+      model call; it wrote `docs/eval/testing-2026-11-06-unknown.md` as partial evidence. A P4
+      fixture-generation retry also failed: `library-web` reached repair but had no available
+      coding model after 14 calls, while `group-chat` failed in the planner after one call. The
+      provider report records rejected OpenAI keys, exhausted Gemini free-tier quota, missing
+      Anthropic auth and Ollama timeouts; it is saved as
+      `docs/eval/codegen-2026-11-06-gemini-gemini-3-flash-preview-partial-library-web-group-chat.md`.
+
 **Errors are visible**
-- [ ] Stop the server and click a button → a toast says the server cannot be reached.
-- [ ] Click *Approve* on a phase whose predecessor is not approved (e.g. via a stale tab) →
+- [x] Stop the server and click a button → a toast says the server cannot be reached.
+- [x] Click *Approve* on a phase whose predecessor is not approved (e.g. via a stale tab) →
       a toast shows the refusal instead of nothing happening.
 
 ## Runs
@@ -85,3 +122,5 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 | Date | Browser | Who | Result / notes |
 |---|---|---|---|
 | 2026-11-05 | Codex in-app browser | Codex | P4 pass: draft diff, trace, accept and discard; console clean. |
+| 2026-11-06 | — | Codex | P5 browser pass not performed (no browser surface); real Docker tests passed, live evaluation blocked by unavailable P4 fixtures/providers. |
+| 2026-11-14 | Playwright Chromium (headless) | Claude | P5 pass (rerun 2026-11-18, all 16 checks green) with real `TestAgent`/`CodeAgent` revise+accept, seeded P1-P4 drafts, `ScriptedLLM` and a deterministic fake test adapter (no Docker): generation, failure+diagnosis, Send to code, stale/unreadable labels, Re-run failed, Run all, double-click refusals, proposal accept (selected→full; selected-only pass refused), mutation proof, Approve, both error toasts. Console: 0 warnings, 0 page errors, no CSP violations; only errors are the deliberately provoked 409 refusals and the stopped-server step. Fixed: proposal Accept/Discard replaced the whole `#rail` (inherited `outerHTML`), failed accept showed a generic 500, busy second click said "nothing to revise". |

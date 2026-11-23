@@ -1,6 +1,8 @@
 import hashlib
 from pathlib import Path
 
+import pytest
+
 from aise.core import AgentRunner
 from aise.phases.codegen import CodeAgent, CodeRevision, ReplaceFile, RevisionDecision
 from aise.phases.codegen.agent import CodeReview, GeneratedUnit
@@ -12,6 +14,7 @@ from aise.phases.requirements import RequirementsAgent
 from aise.store import Author, FileChange
 from aise.web.agents import phase_agents
 from aise.workflow import Phase, Status, Workflow
+from aise.workflow.errors import GateError
 
 from ..design.test_integration import requirements_then_design
 from .conftest import clean_files, todo_plan
@@ -30,12 +33,12 @@ def generated_unit(component: str) -> GeneratedUnit:
     )
 
 
-def test_normal_web_mode_registers_real_codegen_and_keeps_later_standins() -> None:
+def test_normal_web_mode_registers_real_codegen_and_keeps_only_deployment_as_a_standin() -> None:
     agents, standins = phase_agents(stand_in=False)
 
     assert isinstance(agents[Phase.CODE], CodeAgent)
     assert Phase.CODE not in standins
-    assert Phase.TESTS in standins
+    assert Phase.TESTS not in standins
     assert Phase.DEPLOYMENT in standins
 
 
@@ -125,3 +128,50 @@ async def test_approved_design_generates_approvable_code_and_a_revision_realigns
     assert workflow.status().phases[Phase.CODE].status is Status.IN_REVIEW
     await workflow.approve(Phase.CODE)
     assert workflow.status().phases[Phase.CODE].status is Status.APPROVED
+
+
+async def test_design_change_marks_code_in_review_stale_and_approval_rechecks_the_design(
+    tmp_path: Path,
+) -> None:
+    # Recipe-box regression: code still in review must not be approvable after the design
+    # changed an operation signature the code no longer matches.
+    llm = requirements_then_design(
+        todo_plan(),
+        generated_unit("Storage"),
+        generated_unit("TodoCli"),
+        CodeReview(),
+        CodeReview(),
+    )
+    workflow = Workflow.create(
+        tmp_path / "workflow",
+        name="Todo",
+        description="A todo app.",
+        agents={
+            Phase.REQUIREMENTS: RequirementsAgent(),
+            Phase.DESIGN: RefiningDesignAgent(),
+            Phase.CODE: CodeAgent(),
+        },
+        runner=AgentRunner(llm),
+        developer=Author(kind="developer", name="Ada"),
+    )
+    await workflow.start(Phase.REQUIREMENTS)
+    await workflow.approve(Phase.REQUIREMENTS)
+    await workflow.start(Phase.DESIGN)
+    await workflow.approve(Phase.DESIGN)
+    await workflow.start(Phase.CODE)
+    assert workflow.status().phases[Phase.CODE].status is Status.IN_REVIEW
+
+    changed_design = load_model(workflow.workspace)
+    assert changed_design is not None
+    service = next(item for item in changed_design.classes if item.name == "TaskService")
+    complete = next(item for item in service.operations if item.name == "complete")
+    complete.returns = "bool"
+    await workflow.save_edit([FileChange(path=DESIGN_FILE, content=model_text(changed_design))])
+
+    code = workflow.status().phases[Phase.CODE]
+    assert code.status is Status.STALE
+    assert code.stale_reason is not None
+    assert code.stale_reason.phase is Phase.DESIGN
+    with pytest.raises(GateError, match=r"operation-signature.*TaskService\.complete"):
+        await workflow.approve(Phase.CODE)
+    assert workflow.status().phases[Phase.CODE].status is Status.STALE

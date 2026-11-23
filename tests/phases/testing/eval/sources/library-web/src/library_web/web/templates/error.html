@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, CON-1 -->
+{% block title %}Error{% endblock %}
+{% block content %}
+<h2>Error</h2>
+<p class='error'>{{ message }}</p>
+<p><a href='{{ url_for('index') }}'>Back to start page</a></p>
+{% endblock %}

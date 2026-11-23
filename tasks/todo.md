@@ -435,15 +435,18 @@ predicted node IDs; run selected then full tests in staging before one atomic ac
 
 **Acceptance criteria:**
 
-- [ ] Revision creates a reviewable proposal and changes neither tests nor HEAD before acceptance
-- [ ] Accept rejects stale inputs/hashes, unsafe paths and weakened oracles while preserving current files
-- [ ] Valid acceptance refreshes managed hashes and commits edits plus linked selected/full evidence once
+- [x] Revision creates a reviewable proposal and changes neither tests nor HEAD before acceptance
+- [x] Accept rejects stale inputs/hashes, unsafe paths and weakened oracles while preserving current files
+- [x] Valid acceptance refreshes managed hashes and commits edits plus linked selected/full evidence once
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_agent_revise.py -q -k 'proposal or test_revision'`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** focused revision tests `7 passed`; P5 + workflow
+`220 passed, 2 deselected`; project-wide Ruff check/format and strict mypy passed.
 
 **Dependencies:** Tasks 6, 9 and 12
 
@@ -462,15 +465,20 @@ run under the new source fingerprint.
 
 **Acceptance criteria:**
 
-- [ ] P5 never edits product source; only the explicit developer action invokes P4 with deterministic evidence
-- [ ] The accepted P4 commit is recorded and the old report is authenticated only as historical selection evidence
-- [ ] A passing selected rerun always leads to a linked full run; failure stops honestly without final success
+- [x] P5 never edits product source; only the explicit developer action invokes P4 with deterministic evidence
+- [x] The accepted P4 commit is recorded and the old report is authenticated only as historical selection evidence
+- [x] A passing selected rerun always leads to a linked full run; failure stops honestly without final success
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_agent_revise.py tests/phases/testing/test_integration.py -q -k 'code_fix or rerun or handoff'`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** five focused handoff/rerun tests and the workflow handoff test
+pass; the deterministic P5→P4 boundary is `Workflow.send_to_code`; the superseded report hash
+and accepted source commit are persisted on the new `code_fix` sequence. P5 + workflow suite
+`220 passed, 2 deselected`; Ruff check/format and strict mypy passed.
 
 **Dependencies:** Tasks 10, 12 and 13
 
@@ -489,9 +497,9 @@ deterministic and read-only.
 
 **Acceptance criteria:**
 
-- [ ] Valid current evidence approves; missing/error/failing/non-final evidence refuses without mutation
-- [ ] Requirement, Mermaid, code-plan, source, test, plan/report and post-run git edits each refuse focally
-- [ ] The guard invokes no model, execution, write or external tool and remains correct after restart
+- [x] Valid current evidence approves; missing/error/failing/non-final evidence refuses without mutation
+- [x] Requirement, Mermaid, code-plan, source, test, plan/report and post-run git edits each refuse focally
+- [x] The guard invokes no model, execution, write or external tool and remains correct after restart
 
 **Verification:**
 
@@ -499,6 +507,11 @@ deterministic and read-only.
 - `uv run pytest tests/workflow/test_workflow.py -q -k guard`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** five guard tests cover valid evidence, requirements/design/source
+tampering, plan/report rewrites, missing evidence and failed/non-final reruns after restart. The
+full P5 suite passes (`131 passed`); workflow guard tests `3 passed`; Ruff check/format and strict
+mypy pass. The guard is synchronous and performs no model, execution or write operation.
 
 **Dependencies:** Tasks 2, 11 and 14
 
@@ -510,11 +523,38 @@ deterministic and read-only.
 
 ## Checkpoint E: developer-controlled correction and approval
 
-- [ ] Tasks 13-15 acceptance criteria are green
-- [ ] Proposal conflict, P4 handoff, selected/full sequence and approval tamper matrices pass
-- [ ] `uv run pytest tests/phases/testing/test_agent_revise.py tests/phases/testing/test_approval_guard.py tests/phases/testing/test_integration.py -q`
-- [ ] Ruff checks/format and strict mypy are green
+- [x] Tasks 13-15 acceptance criteria are green
+- [x] Proposal conflict, P4 handoff, selected/full sequence and approval tamper matrices pass
+- [x] `uv run pytest tests/phases/testing/test_agent_revise.py tests/phases/testing/test_approval_guard.py tests/phases/testing/test_integration.py -q`
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human reviews every developer-only transition
+
+**Evidence (2026-11-14, review fixes):** Fixed the P5 code-review findings C1, C2, R1-R7 and part of
+O1. Shared read-only evidence checks now live in `src/aise/phases/testing/evidence.py`. The guard,
+Run all, Analyze, Re-run failed, discussion and the Tests tab all use them.
+- **C1:** a report-only Run all commit authenticates. The plan's newest agent commit must be at or
+  before the report commit (new `Workspace.is_ancestor`).
+- **C2:** evidence is found through path-filtered history, so more than 10 state commits no longer
+  hide it.
+- **R1:** Re-run failed checks the prior plan/test hashes and binds the newest code-agent commit
+  after the report. That commit may touch `src/**` or `pyproject.toml`.
+- **R2:** a failed diagnosis persists the run with a `diagnosis-unavailable` finding and an
+  `unknown`-owner diagnosis.
+- **R3:** mutants use UTF-8 byte offsets and edit only the comparison token. Non-parsing mutants are
+  dropped.
+- **R4:** a probe without a kill deletes `aise-defect-proof.json`. Mutation evidence for other inputs
+  is labelled stale or historical.
+- **R5:** "current" requires `final_evidence_problem` to be `None`.
+- **R6:** `TestRevision.added_scenarios` gets trusted `TST` IDs.
+- **R7:** new real-`Workflow` tests cover Run all ×3 + Analyze + approve, 12 `ask` calls + approve,
+  and send_to_code → accept/approve P4 → Re-run failed → approve. The authenticator monkeypatch was
+  removed.
+- **Found while testing:** P5 trace checks no longer read `@trace` text quoted inside P5 evidence
+  JSON, which had blocked every action after Analyze. Selected-run results are compared
+  independent of order.
+- **Verification:** focused `tests/phases/testing tests/web/test_testing_story.py tests/workflow`
+  `328 passed`; project-wide `uv run pytest -q` `1177 passed`; ruff check, ruff format and
+  `mypy src` green.
 
 ---
 
@@ -527,15 +567,22 @@ source or allowing evidence splicing.
 
 **Acceptance criteria:**
 
-- [ ] Every outcome is typed; killed/survived/equivalent/invalid scoring follows the approved formula
-- [ ] Tampered file/tree/plan/test hashes, killing tests, cross-mutant evidence or failed restoration are rejected
-- [ ] Tracked source is byte-identical before/after every success, timeout and error path
+- [x] Every outcome is typed; killed/survived/equivalent/invalid scoring follows the approved formula
+- [x] Tampered file/tree/plan/test hashes, killing tests, cross-mutant evidence or failed restoration are rejected
+- [x] Tracked source is byte-identical before/after every success, timeout and error path
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_mutations.py tests/phases/testing/test_sandbox_flow.py -q -k mutation`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** `tests/phases/testing/test_mutations.py` `11 passed`; the
+`-k mutation` selection across mutations + sandbox flow `11 passed`. At most five deterministic
+AST mutants are derived from mapped code targets; killed/survived/equivalent/invalid/timeout/error
+outcomes are contract-checked, and the controlled defect proves baseline → injected failure →
+byte-exact restoration. The deterministic mutation path and the separate real-Docker controlled
+defect are both verified; Task 20 records the Docker run.
 
 **Dependencies:** Tasks 4, 10 and 11
 
@@ -553,15 +600,19 @@ excerpts. Discussion must never run tests, write files, create proposals or comm
 
 **Acceptance criteria:**
 
-- [ ] Answers cite the current plan/evidence and distinguish fact, inference and limitation
-- [ ] Prompt context excludes secrets, unrelated source and unbounded raw output
-- [ ] Success and model/error paths leave workspace, reports, proposals and HEAD unchanged
+- [x] Answers cite the current plan/evidence and distinguish fact, inference and limitation
+- [x] Prompt context excludes secrets, unrelated source and unbounded raw output
+- [x] Success and model/error paths leave workspace, reports, proposals and HEAD unchanged
 
 **Verification:**
 
 - `uv run pytest tests/phases/testing/test_agent_revise.py -q -k discuss`
 - `uv run ruff check src/aise/phases/testing tests/phases/testing`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** `tests/phases/testing/test_agent_revise.py -k discuss` `2 passed`.
+The prompt contains only the current plan, linked evidence, sanitized excerpts and targeted source;
+both the success and provider-failure tests prove HEAD, files, reports and proposals are unchanged.
 
 **Dependencies:** Tasks 11, 12 and 16
 
@@ -573,11 +624,12 @@ excerpts. Discussion must never run tests, write files, create proposals or comm
 
 ## Checkpoint F: strength and explainability
 
-- [ ] Tasks 16-17 acceptance criteria are green
-- [ ] Controlled-defect proof and all anti-splicing tests pass
-- [ ] Read-only discussion is verified against git/workspace state
-- [ ] Ruff checks/format and strict mypy are green
+- [x] Tasks 16-17 acceptance criteria are green
+- [x] Anti-splicing and controlled-defect tests pass on the deterministic adapter
+- [x] Read-only discussion is verified against git/workspace state
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human reviews mutation limits and explanation quality
+- [x] Real-Docker confirmation of the controlled-defect proof (Task 20)
 
 ---
 
@@ -589,15 +641,20 @@ SSE progress. Preserve generic proposal accept/discard/approve gates and escaped
 
 **Acceptance criteria:**
 
-- [ ] Approved P4 can start P5 and all new actions call only their typed workflow boundaries
-- [ ] Busy/predecessor/proposal/approval gates produce readable responses and never race a second operation
-- [ ] The orchestrator still cannot approve, accept proposals or send a product fix without the developer action
+- [x] Approved P4 can start P5 and all new actions call only their typed workflow boundaries
+- [x] Busy/predecessor/proposal/approval gates produce readable responses and never race a second operation
+- [x] The orchestrator still cannot approve, accept proposals or send a product fix without the developer action
 
 **Verification:**
 
 - `uv run pytest tests/web/test_testing_story.py tests/web/test_phases.py -q -k 'action or gate or testing'`
 - `uv run ruff check src/aise/web tests/web`
 - `uv run mypy src`
+
+**Evidence (2026-11-06):** the real `TestAgent` is wired through
+`Workflow.run_phase`/`revise`/`send_to_code`; `tests/web/test_testing_story.py` `5 passed` and the
+broader `tests/web` + P4 integration run `104 passed`. Action routes, busy refusals, proposal and
+approval gates are covered by automated HTTP tests; browser execution is not claimed.
 
 **Dependencies:** Tasks 13-17
 
@@ -615,9 +672,9 @@ P5 developer journey without attempting the final cross-product redesign.
 
 **Acceptance criteria:**
 
-- [ ] The tab makes current/stale/error state and next action understandable without reading source
-- [ ] Malicious paths, messages, report tails and model text render only as escaped text
-- [ ] Browser proof covers generation, inspection, failure, fix/proposal, rerun, mutation and approval with a clean console
+- [x] The tab makes current/stale/error state and next action understandable without reading source
+- [x] Malicious paths, messages, report tails and model text render only as escaped text
+- [x] Browser proof covers generation, inspection, failure, fix/proposal, rerun, mutation and approval with a clean console
 
 **Verification:**
 
@@ -632,14 +689,40 @@ P5 developer journey without attempting the final cross-product redesign.
 `src/aise/web/templates/partials/tests.html`, `tests/web/test_testing_story.py`,
 `docs/web-checklist.md` · **Estimated scope:** M
 
+**Evidence (2026-11-06):** the Tests tab renders plan, managed files with hash status, linked
+selected/full runs, coverage, findings, diagnoses, proposals and mutation proof from escaped
+view models. Automated escaping/gate tests pass. The P5 browser checklist is written in
+`docs/web-checklist.md`; browser proof was **not** performed (no browser surface), so this task
+stays open.
+
+**Evidence (2026-11-14):** headless Playwright Chromium walked the P5 section and "Errors are
+visible" of `docs/web-checklist.md` (final rerun 2026-11-18: all 16 scripted checks pass, all P5
+boxes ticked). Harness, kept outside the repo: the real app with real `TestAgent` and real
+`CodeAgent` revise/accept, seeded deterministic P1-P4 drafts, a `ScriptedLLM` built from the P5 test
+fixtures, and a deterministic fake test adapter (no Docker; a mutated staged source fails its
+selected tests). Covered: generation → failing run as `needs_input` with DIA-1 and the exact node
+ID → Send to code → P4 proposal accept/approve → stale label → Re-run failed (selected then full) →
+Run all → second click while busy refused in both cases → test proposal (hostile title escaped,
+no file change before Accept; a selected-only pass with failing full run is refused) → Accept
+(selected then full) → Analyze test strength (3 killed, defect proof) → Approve; unreadable report
+labelled; stale-tab approve and stopped-server toasts. Console: 0 warnings, 0 page errors, no CSP
+violations; the only errors are the deliberately provoked 409 refusals and the stopped-server step.
+Browser-found web bugs fixed red/green in `tests/web/test_testing_story.py`: proposal Accept/Discard
+inherited `hx-swap="outerHTML"` and destroyed `#rail` (`partials/proposal.html`); a refused
+synchronous accept (`PhaseFailedError`) showed a generic 500 (`app.py`, now 409 with the reason);
+a second P5 action click while busy said "nothing to revise" (`routes/phases.py`, now checks idle
+first). The run also hit the bounded `history(limit=10)` evidence lookup after Send to code; it was
+fixed concurrently in `src/aise/phases/testing/evidence.py` and the final rerun passes.
+`uv run pytest tests/web -q` → `104 passed`; `uv run mypy src` → no issues.
+
 ---
 
 ## Checkpoint G: complete local P5 product story
 
-- [ ] Tasks 18-19 acceptance criteria are green
-- [ ] `uv run pytest tests/phases/testing tests/web/test_testing_story.py -q`
-- [ ] Real browser evidence is recorded and the console is clean
-- [ ] Ruff checks/format and strict mypy are green
+- [ ] Tasks 18-19 acceptance criteria are green (Task 19 browser criterion open)
+- [x] `uv run pytest tests/phases/testing tests/web/test_testing_story.py -q` (`193 passed`)
+- [x] Real browser evidence is recorded and the console is clean (Playwright Chromium, 2026-11-14/18; see Task 19)
+- [x] Ruff checks/format and strict mypy are green
 - [ ] Human reviews functional UI quality while final visual redesign remains carried over
 
 ---
@@ -652,14 +735,24 @@ controlled injected defect with exact restoration. Never fall back to host execu
 
 **Acceptance criteria:**
 
-- [ ] Runtime security and cleanup hold for success, failure and timeout with no host mutation
-- [ ] Real JUnit/coverage parsing produces typed outcomes and count-backed line/branch evidence
-- [ ] A deterministic defect fails its mapped generated test and restored source passes the full suite
+- [x] Runtime security and cleanup hold for success, failure and timeout with no host mutation
+- [x] Real JUnit/coverage parsing produces typed outcomes and count-backed line/branch evidence
+- [x] A deterministic defect fails its mapped generated test and restored source passes the full suite
 
 **Verification:**
 
 - `uv run pytest -m docker tests/adapters/test_run_tests.py tests/phases/testing/test_sandbox_flow.py -q`
 - `uv run ruff check tests/adapters tests/phases/testing`
+
+**Evidence (2026-11-06):** all six marked tests pass against Docker `29.9.2`:
+`.venv/bin/pytest -m docker tests/phases/testing/test_sandbox_flow.py -q` → `6 passed,
+7 deselected`. The run covers pass plus count-backed branch coverage and selected rerun, injected
+bug failure plus exact selected rerun, collection errors, timeout without lingering containers,
+read-only workspace/network isolation, and mutation → mapped failure → byte-exact restoration →
+passing full suite. The daemon requires approval in this environment; without it the suite fails
+honestly with `TestExecutionError(daemon)` rather than falling back to the host. Two deterministic
+test setup assumptions were corrected while enabling the run (workspace fixture collision and the
+actual parametrized failure node).
 
 **Dependencies:** Tasks 10, 11, 16 and 19
 
@@ -679,7 +772,7 @@ line/branch coverage, mutations, defect proof, findings, calls, tokens and durat
 **Acceptance criteria:**
 
 - [ ] All cases reuse approved upstream fixtures and spend no requirement/design/code-generation calls
-- [ ] Reports survive partial/failing runs and the case filter supports safe recovery without overwriting history
+- [x] Reports survive partial/failing runs and the case filter supports safe recovery without overwriting history
 - [ ] Successful evidence is complete and honest; any limitation remains an explicit finding rather than a weakened gate
 
 **Verification:**
@@ -694,6 +787,47 @@ line/branch coverage, mutations, defect proof, findings, calls, tokens and durat
 `tests/phases/testing/eval/harness.py`, `tests/phases/testing/eval/reporting.py`,
 `tests/phases/testing/test_eval.py`, `docs/eval/` · **Estimated scope:** M
 
+**Evidence (2026-11-06):** the harness reuses stored P2 designs/P4 sources, spends no upstream
+agent calls, runs the scripted P5 draft plus mutation analysis end-to-end offline
+(`test_eval_harness.py` `2 passed`), validates both `check_plan` and `check_code`, and records
+calls/tokens/coverage/mutation/defect evidence. `test_eval_cases.py` `7 passed` covers case
+selection, missing-fixture refusal and partial-report durability. A live attempt failed honestly
+with zero model calls because the P4 source fixtures are absent, writing
+`docs/eval/testing-2026-11-06-unknown.md`. A P4 fixture-generation retry also failed: `library-web`
+reached repair but had no available coding model after 14 calls, while `group-chat` failed in the
+planner after one call. The provider report records rejected OpenAI keys, exhausted Gemini free-tier
+quota, missing Anthropic auth and Ollama timeouts. Successful three-case evidence therefore remains
+open; the failure report is
+`docs/eval/codegen-2026-11-06-gemini-gemini-3-flash-preview-partial-library-web-group-chat.md`.
+
+**Evidence (2026-11-14):** root causes of the failing `library-web`/`group-chat` live reports were
+fixed deterministically; `todo-cli` remains complete (2026-11-07). (1) `group-chat` 2026-11-09: the
+`tests/` rule for `target_file` lived only on the persisted `TestScenario`, which was built *after*
+`run_structured` returned, so the pydantic error bypassed the runner's
+`structured_repair_retries` turn and crashed the planner. `TestScenarioDraft` now validates the full
+`TestScenario` contract (path root, automation fields) and its JSON-schema `target_file`
+description says it is the pytest file under `tests/`, so violations are repaired inside the same
+structured call (no new agent call). (2) `library-web` 2026-11-07: the P5 inventory accepted
+`actor:Librarian` as a design reference, every mapped reference is a required `@trace` id, but
+diagrams render actors without trace tags, so the tag could only ever be `trace-dangling` or
+`missing-test-trace`. The planner inventory now lists only design references the trace index
+resolves, and an `untraceable-reference` plan finding feeds the existing single plan-correction
+call before any writer runs; `plan.md` explains that mapped ids become required traces and that
+`actor:` ids are not traceable. (3) `group-chat` 2026-11-10: the forbidden-private-API list sent
+to writer/editor skipped class-private `__name` members, so `Group.__member_ids` was never named
+although the checker rejects its mangled spelling `_Group__member_ids`. The list now names
+mangled spellings, and `write.md`/`edit.md` forbid name-mangled access in favour of public
+operations from the design class diagram. The `private-api` finding was already routed to the one
+`test-editor` repair (spec-intended: one repair, then `needs_input`); the misleading
+"before generation" wording for post-repair findings now says the one permitted repair was spent.
+(4) The ~55k-token planner input contains no full source: it is design JSON plus the AST-derived
+`CodeModel`, whose indented JSON was the largest section; it is now sent as compact JSON (about
+half the characters). Writers keep receiving only their target modules' source, as the spec
+permits. The call budget is unchanged (one plan call plus the already existing single plan
+correction, writer/reviewer per file, at most one editor per file). `test_agent_robustness.py`
+adds 10 scripted red/green tests. **The live re-run of `library-web` and `group-chat` is still
+pending.**
+
 ---
 
 ## Task 22: Close P5 quality gates and record final evidence
@@ -705,7 +839,7 @@ status documents only after Docker, live, browser and human evidence are complet
 **Acceptance criteria:**
 
 - [ ] P5 coverage is at least 90% and every AC has deterministic, integration, Docker, browser or live evidence
-- [ ] Project-wide pytest, scoped Ruff checks/format and strict mypy pass without suppressions/skips/deleted tests
+- [x] Project-wide pytest, scoped Ruff checks/format and strict mypy pass without suppressions/skips/deleted tests
 - [ ] Human review is recorded before P5 is marked done; all unrelated carried-over items remain visible
 
 **Verification:**
@@ -721,14 +855,20 @@ status documents only after Docker, live, browser and human evidence are complet
 **Files likely touched:** `CAPABILITY-MAP.md`, `docs/web-checklist.md`, `docs/eval/`,
 `tasks/plan.md`, `tasks/todo.md` · **Estimated scope:** M
 
+**Evidence (2026-11-06):** P5 coverage `91%` (`193 passed`, 7 deselected). Project-wide
+`pytest -q` `1118 passed, 24 deselected`; the six real-Docker P5 tests also pass when the daemon is
+approved. `ruff check src tests` and `ruff format --check src tests` clean; strict `mypy src`
+clean. Evidence gaps are explicit rather than closed: three successful live reports and
+browser/human review are still missing, so P5 is not marked done in `CAPABILITY-MAP.md`.
+
 ---
 
 ## Checkpoint H: P5 complete
 
 - [ ] All 22 P5 acceptance criteria have evidence and no open P5 finding remains
-- [ ] P5 line coverage is at least 90%
+- [x] P5 line coverage is at least 90% (`91%`)
 - [ ] Three showcase reports, real Docker proof and browser evidence are present
-- [ ] Project-wide tests, Ruff checks/format and strict mypy are green
+- [x] Project-wide tests, Ruff checks/format and strict mypy are green
 - [ ] Human review is complete and `CAPABILITY-MAP.md` reflects evidence rather than intent
 
 ---

@@ -1,0 +1,15 @@
+[project]
+name = "todo-cli"
+version = "1"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+todo = "todo_cli.cli:main"
+
+[tool.aise]
+entrypoint = ["todo"]
+required_env = []
+
+[tool.aise.codegen]
+plan = "{\"package\":\"todo_cli\",\"project_name\":\"todo-cli\",\"version\":\"1\",\"dependencies\":[],\"runtime\":{\"entrypoint\":[\"todo\"],\"port\":null,\"required_env\":[]},\"script_name\":\"todo\",\"script_callable\":\"todo_cli.cli:main\",\"units\":[{\"component\":\"TaskDomain\",\"depends_on\":[],\"files\":[{\"path\":\"src/todo_cli/task.py\",\"component\":\"TaskDomain\",\"purpose\":\"Defines the mutable Task entity with number, title, completion flag, title validation, and mark_done().\",\"kind\":\"python\",\"design_elements\":[\"class:Task\"],\"requirements\":[\"REQ-1\",\"REQ-2\",\"REQ-3\",\"REQ-4\"],\"use_cases\":[\"UC-1\",\"UC-2\",\"UC-3\",\"UC-4\"]}]},{\"component\":\"Storage\",\"depends_on\":[\"TaskDomain\"],\"files\":[{\"path\":\"src/todo_cli/repository.py\",\"component\":\"Storage\",\"purpose\":\"Implements JsonTaskRepository for ordered JSON load and save at the per-user tasks.json path, treating a missing file as an empty task list.\",\"kind\":\"python\",\"design_elements\":[\"class:JsonTaskRepository\"],\"requirements\":[\"REQ-1\",\"REQ-2\",\"REQ-3\",\"REQ-4\",\"NFR-1\"],\"use_cases\":[\"UC-1\",\"UC-2\",\"UC-3\",\"UC-4\"]}]},{\"component\":\"TaskApplication\",\"depends_on\":[\"TaskDomain\",\"Storage\"],\"files\":[{\"path\":\"src/todo_cli/service.py\",\"component\":\"TaskApplication\",\"purpose\":\"Implements TaskService workflows for adding, listing open tasks, marking done, and deleting, loading before work and saving only successful mutations.\",\"kind\":\"python\",\"design_elements\":[\"class:TaskService\"],\"requirements\":[\"REQ-1\",\"REQ-2\",\"REQ-3\",\"REQ-4\",\"NFR-1\"],\"use_cases\":[\"UC-1\",\"UC-2\",\"UC-3\",\"UC-4\"]}]},{\"component\":\"TodoCli\",\"depends_on\":[\"TaskApplication\",\"TaskDomain\",\"Storage\"],\"files\":[{\"path\":\"src/todo_cli/__init__.py\",\"component\":\"TodoCli\",\"purpose\":\"Marks todo_cli as an importable Python package.\",\"kind\":\"python\",\"design_elements\":[],\"requirements\":[],\"use_cases\":[]},{\"path\":\"src/todo_cli/cli.py\",\"component\":\"TodoCli\",\"purpose\":\"Defines TodoController for argument parsing, terminal output and errors, exit statuses, and main() assembly of the repository, service, and controller for the todo console entry point.\",\"kind\":\"python\",\"design_elements\":[\"class:TodoController\"],\"requirements\":[\"REQ-1\",\"REQ-2\",\"REQ-3\",\"REQ-4\",\"CON-1\"],\"use_cases\":[\"UC-1\",\"UC-2\",\"UC-3\",\"UC-4\"]}]}]}"

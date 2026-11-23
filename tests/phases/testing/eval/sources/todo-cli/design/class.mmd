@@ -1,0 +1,38 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class JsonTaskRepository {
+    <<repository>>
+    -file_path: str
+    +load() list~Task~
+    +save(tasks: list~Task~)
+  }
+  %% @trace JsonTaskRepository -> NFR-1, REQ-1, REQ-2, REQ-3, REQ-4, UC-1, UC-2, UC-3, UC-4
+  class Task {
+    <<entity>>
+    +number: int
+    +title: str
+    +is_done: bool
+    +__init__(number: int, title: str, is_done: bool)
+    +mark_done()
+  }
+  %% @trace Task -> REQ-1, REQ-2, REQ-3, REQ-4, UC-1, UC-3
+  class TaskService {
+    <<service>>
+    -repository: JsonTaskRepository
+    +add_task(title: str) int
+    +list_open_tasks() list~Task~
+    +mark_done(number: int)
+    +delete_task(number: int)
+  }
+  %% @trace TaskService -> NFR-1, REQ-1, REQ-2, REQ-3, REQ-4, UC-1, UC-2, UC-3, UC-4
+  class TodoController {
+    <<controller>>
+    -service: TaskService
+    +run(args: list~str~) int
+  }
+  %% @trace TodoController -> CON-1, REQ-1, REQ-2, REQ-3, REQ-4, UC-1, UC-2, UC-3, UC-4
+  TaskService "1" --> "1" JsonTaskRepository : uses for persistence
+  TodoController "1" --> "1" TaskService : delegates task commands to
+  JsonTaskRepository ..> Task : serializes and reconstructs
+  TaskService ..> Task : creates, filters, completes, and removes
+  TodoController ..> Task : reads numbers and titles for terminal output

@@ -14,7 +14,7 @@ from tests.phases.design.eval.cases import Case
 from .conftest import REQUIREMENTS, clean_files, todo_model, todo_plan
 from .eval import harness as eval_harness
 from .eval.cases import EvalCase
-from .eval.harness import EvalRecorder, inspect_result, run_case
+from .eval.harness import EvalRecorder, export_fixture, inspect_result, run_case
 from .eval.reporting import EvalResult
 
 
@@ -157,6 +157,84 @@ def test_warning_merge_preserves_readme_only_semantic_findings() -> None:
     ]
 
 
+def test_export_fixture_stores_a_complete_validated_p4_result(tmp_path: Path) -> None:
+    assert Path(__file__).parents[1] / "testing" / "eval" / "sources" == eval_harness.FIXTURES
+    workspace = _workspace(tmp_path / "workspace")
+    target = tmp_path / "sources" / "todo"
+
+    export_fixture(workspace, target)
+
+    stored = {path.relative_to(target).as_posix() for path in target.rglob("*") if path.is_file()}
+    assert {
+        "README.md",
+        "code-plan.json",
+        "design/design.json",
+        "pyproject.toml",
+        "requirements.md",
+        "src/todo/domain.py",
+    } <= stored
+    assert any(path.startswith("design/") and path.endswith(".mmd") for path in stored)
+    assert (target / "code-plan.json").read_text() == todo_plan().model_dump_json(indent=2) + "\n"
+
+
+def test_export_fixture_refuses_incomplete_input_without_touching_the_target(
+    tmp_path: Path,
+) -> None:
+    empty = Workspace.create(tmp_path / "empty", name="empty", description="fixture", extractors={})
+    target = tmp_path / "sources" / "todo"
+    target.mkdir(parents=True)
+    marker = target / "keep.txt"
+    marker.write_text("previous fixture")
+
+    with pytest.raises(ValueError, match="cannot export an incomplete P4 fixture"):
+        export_fixture(empty, target)
+
+    assert marker.read_text() == "previous fixture"
+    assert sorted(path.name for path in target.iterdir()) == ["keep.txt"]
+    assert not (tmp_path / "sources" / ".todo.exporting").exists()
+
+
+def test_export_is_limited_to_fully_validated_p4_results() -> None:
+    complete = EvalResult(case=_fixture_case())
+    complete.stage = "complete"
+    complete.files = ["src/todo/domain.py"]
+    complete.calls = 1
+    complete.class_alignment = eval_harness.Coverage(covered=1, total=1)
+    complete.requirement_traces = eval_harness.Coverage(covered=1, total=1)
+    complete.use_case_traces = eval_harness.Coverage(covered=1, total=1)
+    complete.class_traces = eval_harness.Coverage(covered=1, total=1)
+
+    assert eval_harness._fixture_ready(complete)
+
+    for changed in (
+        lambda result: setattr(result, "error", "failed"),
+        lambda result: result.error_findings.append("static error"),
+        lambda result: result.warning_findings.append("placeholder (src/todo/x.py): body is pass"),
+        lambda result: setattr(result, "class_alignment", eval_harness.Coverage()),
+        lambda result: setattr(result, "requirement_traces", eval_harness.Coverage()),
+        lambda result: setattr(result, "use_case_traces", eval_harness.Coverage()),
+        lambda result: setattr(result, "class_traces", eval_harness.Coverage()),
+        lambda result: setattr(result, "stage", "repair"),
+        lambda result: setattr(result, "files", []),
+        lambda result: setattr(result, "calls", 0),
+    ):
+        result = EvalResult(case=_fixture_case())
+        result.stage = "complete"
+        result.files = ["src/todo/domain.py"]
+        result.calls = 1
+        result.class_alignment = eval_harness.Coverage(covered=1, total=1)
+        result.requirement_traces = eval_harness.Coverage(covered=1, total=1)
+        result.use_case_traces = eval_harness.Coverage(covered=1, total=1)
+        result.class_traces = eval_harness.Coverage(covered=1, total=1)
+        changed(result)
+        assert not eval_harness._fixture_ready(result)
+
+    complete.warning_findings.append(
+        "**placeholder-fallback**: startup guesses between two construction paths"
+    )
+    assert eval_harness._fixture_ready(complete)
+
+
 async def test_run_case_retains_fixture_failure_without_starting_models(tmp_path: Path) -> None:
     missing = EvalCase(source=_fixture_case().source, design_fixture=tmp_path / "missing.json")
 
@@ -190,3 +268,37 @@ async def test_run_cases_closes_cached_model_clients(
 def _fixture_case() -> EvalCase:
     source = Case("todo", "fixture", REQUIREMENTS, "offline test fixture")
     return EvalCase(source=source, design_fixture=Path("unused.json"))
+
+
+def _workspace(root: Path) -> Workspace:
+    adapter = PythonAdapter()
+    workspace = Workspace.create(
+        root,
+        name="todo",
+        description="fixture",
+        extractors={ArtifactKind.CODE: adapter, ArtifactKind.TEST: adapter},
+    )
+    workspace.save_requirements(REQUIREMENTS, Author(kind="developer", name="eval"), "req")
+    design = todo_model()
+    workspace.save(
+        [
+            FileChange(path=path, content=content)
+            for path, content in {DESIGN_FILE: model_text(design), **render(design)}.items()
+        ],
+        Author(kind="agent", name="design-agent"),
+        "stored design",
+    )
+    plan = todo_plan()
+    workspace.save(
+        [
+            FileChange(path=path, content=content)
+            for path, content in {
+                **clean_files(),
+                "pyproject.toml": render_pyproject(plan),
+                "README.md": render_readme(plan, []),
+            }.items()
+        ],
+        Author(kind="agent", name="code-agent"),
+        "draft code",
+    )
+    return workspace

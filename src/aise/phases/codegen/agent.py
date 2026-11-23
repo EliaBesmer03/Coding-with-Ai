@@ -27,7 +27,13 @@ from aise.phases.codegen.models import (
     ReplaceFile,
     RevisionDecision,
 )
-from aise.phases.codegen.planning import check_plan, code_contract, ordered_units
+from aise.phases.codegen.planning import (
+    check_plan,
+    code_contract,
+    normalize_component_dependencies,
+    normalize_design_refs,
+    ordered_units,
+)
 from aise.phases.codegen.render import load_plan, render_pyproject, render_readme
 from aise.phases.design.agent import decision_log, design_json
 from aise.phases.design.checks import check as check_design
@@ -111,6 +117,32 @@ class CodeAgent:
         except (ValidationError, EditConflictError, FileNotFoundError):
             return []
 
+    def validate_approval(self, ctx: PhaseContext) -> None:
+        """Re-run the deterministic design alignment checks right before approval.
+
+        Generation checks only prove the code matched the design it was generated from. The
+        design may have changed since, so approval rechecks the current source against the
+        current approved requirements, design and generation plan without any model call.
+        """
+        requirements, design = _revision_inputs(ctx)
+        try:
+            plan = load_plan(ctx.workspace)
+        except ValueError as exc:
+            raise GateError(f"the current generation plan is invalid: {exc}") from exc
+        files = _current_files(ctx.workspace)
+        errors = [
+            item
+            for item in check_code(plan, design, requirements, files, ctx.adapter.code_model(files))
+            if item.severity == "error"
+        ]
+        if errors:
+            details = "; ".join(
+                f"{item.rule} ({item.element or item.path}): {item.message}" for item in errors
+            )
+            raise GateError(
+                "code no longer matches the approved design; revise it before approval: " + details
+            )
+
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome:
         base_sha = ctx.workspace.history(limit=1)[0].sha
         requirements, design = _revision_inputs(ctx)
@@ -139,6 +171,9 @@ class CodeAgent:
 
         assert isinstance(decision, CodeRevision)
         _validate_revision_edits(decision.edits)
+        decision.plan = normalize_component_dependencies(
+            normalize_design_refs(decision.plan, design, requirements), design
+        )
         plan_problems = check_plan(decision.plan, design, requirements)
         if plan_problems:
             details = "; ".join(_finding_text(item) for item in plan_problems)
@@ -213,6 +248,9 @@ class CodeAgent:
             raise GateError("this code proposal no longer applies because the design changed")
         if any(item.severity == "error" for item in payload.findings):
             raise GateError("invalid proposal payload: stored findings contain an error")
+        payload.plan = normalize_component_dependencies(
+            normalize_design_refs(payload.plan, design, requirements), design
+        )
         plan_problems = check_plan(payload.plan, design, requirements)
         if plan_problems:
             details = "; ".join(_finding_text(item) for item in plan_problems)
@@ -422,7 +460,10 @@ class CodeAgent:
         plan = await ctx.runner.run_structured(
             PLANNER, task, CodePlan, project_name=ctx.workspace.info.name
         )
-        plan = _complete_package_initialisers(plan)
+        plan = normalize_component_dependencies(
+            normalize_design_refs(_complete_package_initialisers(plan), design, requirements),
+            design,
+        )
         problems = check_plan(plan, design, requirements)
         if problems:
             feedback = "\n".join(
@@ -438,7 +479,10 @@ class CodeAgent:
             plan = await ctx.runner.run_structured(
                 PLANNER, retry, CodePlan, project_name=ctx.workspace.info.name
             )
-            plan = _complete_package_initialisers(plan)
+            plan = normalize_component_dependencies(
+                normalize_design_refs(_complete_package_initialisers(plan), design, requirements),
+                design,
+            )
             problems = check_plan(plan, design, requirements)
         if problems:
             details = "; ".join(f"{item.rule}: {item.message}" for item in problems)
@@ -617,6 +661,11 @@ def _revision_task(
             f"Current code model:\n{model.model_dump_json(indent=2)}",
             f"Current trace index:\n{traces.model_dump_json(indent=2)}",
             "Current source files:\n" + json.dumps(source, indent=2),
+            "Current file SHA-256 (copy the exact value into expected_sha256 of every replace or "
+            "delete edit):\n"
+            + json.dumps(
+                {path: _sha256(content) for path, content in sorted(files.items())}, indent=2
+            ),
             f"Change requested by the developer:\n{instruction}",
         ]
     )
@@ -702,6 +751,7 @@ def _writer_task(
     design_slice = _component_design_slice(unit, design)
     dependency_contracts = [contracts[name] for name in unit.depends_on if name in contracts]
     mandatory_paths = "\n".join(f"- {file.path}" for file in unit.files)
+    obligations = _generation_obligations(unit, design)
     return "\n\n".join(
         [
             f"Generation unit: {unit.component}",
@@ -714,8 +764,47 @@ def _writer_task(
             f"Mandatory output paths ({len(unit.files)}):\n{mandatory_paths}\n"
             "Return every path exactly once. Before responding, compare your files against "
             "this checklist; do not omit package initialisers or runtime resources.",
+            "Mandatory design obligations:\n" + obligations,
         ]
     )
+
+
+def _generation_obligations(unit: GenerationUnit, design: DesignModel) -> str:
+    """Exact typed relations and sequence calls that deterministic checks will enforce."""
+    classes = {item.name for item in design.classes if item.stereotype != "external"}
+    component = next(item for item in design.components if item.name == unit.component)
+    owned = set(component.classes) & classes
+    relations = [
+        relation
+        for relation in design.relations
+        if relation.source in owned and relation.target in classes
+    ]
+    calls: dict[tuple[str, str, str], set[str]] = {}
+    for sequence in design.sequences:
+        for step in sequence.steps:
+            if step.kind not in {"call", "async"} or step.source not in owned:
+                continue
+            if step.target not in classes:
+                continue
+            calls.setdefault(
+                (step.source, step.target, step.message.partition("(")[0].strip()), set()
+            ).add(sequence.name)
+    lines = ["Implemented in this unit: " + (", ".join(sorted(owned)) or "none")]
+    if relations:
+        lines.append("Typed relations (declare the target attribute on the source class):")
+        lines += [
+            f"- {relation.source}.{relation.label or relation.target}: "
+            f"{relation.target} ({relation.kind}, target multiplicity "
+            f"{relation.target_multiplicity or 'unspecified'})"
+            for relation in relations
+        ]
+    if calls:
+        lines.append("Direct sequence calls (source method must contain the exact call):")
+        lines += [
+            f"- {'/'.join(sorted(sequences))}: {source}.method() calls {target}.{operation}(...)"
+            for (source, target, operation), sequences in sorted(calls.items())
+        ]
+    return "\n".join(lines)
 
 
 def _component_design_slice(unit: GenerationUnit, design: DesignModel) -> DesignModel:
@@ -803,6 +892,7 @@ def _edit_task(
             f"Exact generation unit:\n{unit.model_dump_json(indent=2)}",
             "Errors to repair:\n"
             + json.dumps([item.model_dump(mode="json") for item in errors], indent=2),
+            "Mandatory design obligations:\n" + _generation_obligations(unit, design),
             "Current component source files:\n" + json.dumps(source, indent=2),
         ]
     )

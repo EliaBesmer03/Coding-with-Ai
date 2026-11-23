@@ -39,6 +39,13 @@ def test_inventory_is_deterministic_and_complete() -> None:
     assert inventory.sequences == ("sequence:add-task", "sequence:complete-task")
     assert "class:TaskService" in inventory.design_refs
     assert ("src/todo/service.py", "TaskService.add") in inventory.code_targets
+    assert all(
+        not (
+            element.rsplit(".", 1)[-1].startswith("_")
+            and not element.rsplit(".", 1)[-1].startswith("__")
+        )
+        for _, element in inventory.code_targets
+    )
 
 
 def test_complete_plan_has_no_findings() -> None:
@@ -115,6 +122,22 @@ def test_oracle_artifact_sources_must_resolve_without_using_code_as_truth() -> N
 
     assert any(
         item.rule == "unknown-oracle-source" and item.scenario_id == "TST-1" for item in found
+    )
+
+
+def test_oracle_code_reference_is_rejected_with_actionable_finding() -> None:
+    *_, expected = approved_inputs()
+    plan = valid_plan(expected)
+    source = plan.scenarios[0].oracle.sources[0]
+    source.ref = "CodeModel:src/todo/service.py:TaskService.add"
+
+    found = checked(plan)
+
+    assert any(
+        item.rule == "unknown-oracle-source"
+        and item.scenario_id == "TST-1"
+        and "implementation reference" in item.message
+        for item in found
     )
 
 
@@ -254,7 +277,36 @@ def test_automated_scenarios_require_arrangement_code_target_and_unique_test_add
     }
 
 
-def test_plan_order_and_raw_unsafe_paths_are_rejected() -> None:
+def test_private_code_targets_are_rejected_before_test_generation() -> None:
+    *_, expected = approved_inputs()
+    private_plan = valid_plan(expected, {})
+    private_plan.scenarios[0].code_targets[0].element = "TaskRepository._tasks"
+    private_plan.scenarios[1].code_targets[0].element = "TaskService._repository"
+
+    found = checked(private_plan, files={})
+
+    private_findings = [item for item in found if item.rule == "private-code-target"]
+    assert len(private_findings) == 2
+    assert private_findings[0].scenario_id == "TST-1"
+    assert "TaskRepository._tasks" in private_findings[0].message
+    assert private_findings[1].scenario_id == "TST-2"
+    assert "TaskService._repository" in private_findings[1].message
+
+
+def test_plan_order_compares_scenario_ids_numerically_past_nine() -> None:
+    *_, expected = approved_inputs()
+    plan = valid_plan(expected)
+    first, second, third = plan.scenarios
+    plan.scenarios = [
+        first.model_copy(update={"id": "TST-2"}),
+        second.model_copy(update={"id": "TST-10"}),
+        third.model_copy(update={"id": "TST-11"}),
+    ]
+
+    found = checked(plan)
+
+    assert not any(item.rule == "plan-order" for item in found)
+
     *_, expected = approved_inputs()
     plan = valid_plan(expected)
     plan.scenarios.reverse()

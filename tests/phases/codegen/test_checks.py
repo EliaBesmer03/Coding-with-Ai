@@ -3,12 +3,15 @@ from collections.abc import Mapping
 import pytest
 
 from aise.adapters.python import PythonAdapter
+from aise.core.prompts import PACKAGE_PROMPTS
 from aise.phases.codegen import CodeFinding, CodePlan, PlannedFile, check_code
 from aise.phases.design.model import (
     Attribute,
     Component,
+    Decision,
     DesignClass,
     DesignModel,
+    Node,
     Operation,
     Parameter,
     Relation,
@@ -310,6 +313,50 @@ def test_alignment_rejects_incompatible_visibility_parameters_and_return_types()
     assert any(
         item.rule == "operation-signature" and item.element == "TaskService.add" for item in found
     )
+
+
+def test_operation_signature_message_names_expected_and_found_signature() -> None:
+    # An operation without an approved return type must be annotated ``-> None``. The repair
+    # agent only sees the finding message, so it has to state both signatures exactly.
+    files = clean_files()
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "def complete(self, task_id: int) -> None:", "def complete(self, task_id: int) -> int:"
+    )
+
+    found = findings(files)
+
+    [signature] = [
+        item
+        for item in found
+        if item.rule == "operation-signature" and item.element == "TaskService.complete"
+    ]
+    assert signature.message == (
+        "expected complete(task_id: int) -> None, found complete(task_id: int) -> int"
+    )
+
+
+def test_operation_signature_message_reports_a_removed_return_annotation() -> None:
+    files = clean_files()
+    files["src/todo/service.py"] = files["src/todo/service.py"].replace(
+        "def complete(self, task_id: int) -> None:", "def complete(self, task_id: int):"
+    )
+
+    found = findings(files)
+
+    [signature] = [
+        item
+        for item in found
+        if item.rule == "operation-signature" and item.element == "TaskService.complete"
+    ]
+    assert signature.message == (
+        "expected complete(task_id: int) -> None, found complete(task_id: int) -> <missing>"
+    )
+
+
+def test_codegen_prompts_require_none_for_operations_without_return_type() -> None:
+    for name in ("write.md", "edit.md"):
+        text = (PACKAGE_PROMPTS / "codegen" / name).read_text()
+        assert "without an approved return type is annotated `-> None`" in " ".join(text.split())
 
 
 def test_alignment_rejects_duplicate_approved_operations() -> None:
@@ -695,4 +742,38 @@ def test_trace_resource_file_level_tags_use_the_real_validation_rules() -> None:
         and item.path == "src/todo/schema.json"
         and item.element == "REQ-404"
         for item in invalid
+    )
+
+
+def test_trace_in_memory_index_accepts_decisions_and_deployment_nodes() -> None:
+    plan = todo_plan()
+    plan.units[0].files.append(
+        PlannedFile(
+            path="src/todo/schema.json",
+            component="Storage",
+            purpose="Storage schema",
+            kind="resource",
+            requirements=["REQ-1"],
+        )
+    )
+    files = clean_files()
+    files["src/todo/schema.json"] = '// @trace -> D-1, node:Laptop, REQ-1\n{"type": "object"}\n'
+    design = todo_model().model_copy(
+        update={
+            "decisions": [
+                Decision(
+                    id="D-1",
+                    title="JSON storage",
+                    decision="Use a local JSON file.",
+                    requirements=["REQ-1"],
+                )
+            ],
+            "nodes": [Node(name="Laptop", kind="host")],
+        }
+    )
+
+    found = findings(files, plan=plan, design=design)
+
+    assert not any(
+        item.rule == "trace-dangling" and item.path == "src/todo/schema.json" for item in found
     )

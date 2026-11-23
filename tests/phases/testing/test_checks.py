@@ -6,6 +6,7 @@ import pytest
 from aise.adapters import FileCoverage, TestCase, TestReport
 from aise.phases.testing import (
     CompletedExecution,
+    ExecutionError,
     RunEvidence,
     aggregate_coverage,
     canonical_sha256,
@@ -289,6 +290,93 @@ def test_report_rejects_nonfinite_rates_and_unsafe_coverage_paths_without_crashi
     assert rules >= {"unsafe-coverage-path", "coverage-rate-mismatch"}
 
 
+def test_report_warns_without_failing_when_aggregate_targets_are_met() -> None:
+    plan, _, run = completed_run()
+    report = run.execution.report
+    first_path = next(iter(report.coverage_details))
+    partial = report.model_copy(
+        update={
+            "coverage_details": {
+                **report.coverage_details,
+                first_path: FileCoverage(
+                    line_rate=0.1,
+                    branch_rate=0.1,
+                    statements_covered=1,
+                    statements_total=10,
+                    branches_covered=1,
+                    branches_total=10,
+                ),
+            },
+            "coverage": {
+                **report.coverage,
+                first_path: 0.1,
+            },
+        }
+    )
+
+    found = check_test_run(
+        plan.model_copy(update={"line_coverage_target": 0.99, "branch_coverage_target": 0.99}),
+        run.model_copy(update={"execution": CompletedExecution(report=partial)}),
+        source_plan()[1],
+        expected_plan_sha256=canonical_sha256(plan),
+        expected_tests_sha256="a" * 64,
+        expected_source_commit_sha="1" * 40,
+    )
+
+    rules = {item.rule for item in found}
+    assert "line-coverage-target" in rules
+    assert "branch-coverage-target" in rules
+    assert all(item.severity == "warning" for item in found)
+
+
+def test_report_rejects_a_legacy_rate_without_count_backed_detail() -> None:
+    plan, code, run = completed_run()
+    report = run.execution.report.model_copy(
+        update={"coverage": {**run.execution.report.coverage, "src/extra.py": 1.0}}
+    )
+
+    found = check_test_run(
+        plan,
+        run.model_copy(update={"execution": CompletedExecution(report=report)}),
+        code,
+        expected_plan_sha256=canonical_sha256(plan),
+        expected_tests_sha256="a" * 64,
+        expected_source_commit_sha="1" * 40,
+    )
+
+    assert any(
+        item.rule == "coverage-rate-mismatch" and item.path == "src/extra.py" for item in found
+    )
+
+
+def test_typed_execution_error_is_preserved_without_fabricating_a_report() -> None:
+    plan, code, run = completed_run()
+    failed = run.model_copy(
+        update={
+            "execution": ExecutionError(
+                stage="daemon",
+                error_type="SandboxUnavailableError",
+                message="Docker is unavailable",
+                recovery="Start Docker Desktop and retry.",
+            )
+        }
+    )
+
+    found = check_test_run(
+        plan,
+        failed,
+        code,
+        expected_plan_sha256=canonical_sha256(plan),
+        expected_tests_sha256="a" * 64,
+        expected_source_commit_sha="1" * 40,
+    )
+
+    assert found == []
+    assert failed.execution.kind == "execution_error"
+    assert failed.execution.stage == "daemon"
+    assert failed.execution.message == "Docker is unavailable"
+
+
 def test_report_rejects_collection_status_and_untrusted_text_or_paths() -> None:
     _, _, run = completed_run()
     report = run.execution.report
@@ -518,7 +606,23 @@ def test_add_task(service):
     assert service.export() == expected
 """
 
-    assert any(item.rule == "unsourced-snapshot" for item in checked(files))
+    [finding] = [item for item in checked(files) if item.rule == "unsourced-snapshot"]
+    assert "test_add_task" in finding.message
+    assert "service.export" in finding.message
+    assert "literal oracle expectation" in finding.message
+
+
+def test_private_attributes_on_standard_library_modules_are_not_product_internals() -> None:
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] += (
+        "\nimport ssl\n"
+        "\ndef test_ssl_context():\n"
+        "    assert ssl._create_unverified_context() is not None\n"
+    )
+
+    found = checked(files)
+
+    assert not [item for item in found if item.rule == "private-api"]
 
 
 def test_product_edits_private_api_and_dynamic_tests_are_refused() -> None:
@@ -575,6 +679,31 @@ def test_add_task():
         "unapproved-import",
         "unsafe-test-call",
     }
+
+
+def test_declared_dependencies_may_be_imported_but_undeclared_ones_may_not() -> None:
+    plan, code = source_plan()
+    files = clean_test_files()
+    files["tests/integration/test_web.py"] = """\
+import flask
+import selenium
+
+# @trace -> REQ-1, UC-1, sequence:add-task, class:TaskService
+def test_add_task():
+    assert flask is not None
+"""
+
+    found = check_test_files(
+        plan,
+        files,
+        approved_trace(),
+        code,
+        allowed_imports=frozenset({"flask"}),
+    )
+
+    unapproved = [item for item in found if item.rule == "unapproved-import"]
+    assert len(unapproved) == 1
+    assert "selenium" in unapproved[0].message
 
 
 def test_unused_monkeypatch_parameter_does_not_hide_nondeterminism() -> None:

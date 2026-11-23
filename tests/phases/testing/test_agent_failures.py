@@ -5,8 +5,14 @@ import pytest
 
 from aise.adapters import TestExecutionError
 from aise.core import ScriptedLLM
-from aise.phases.testing import ExecutionError, TestAgent, load_run_sequence
+from aise.phases.testing import (
+    CompletedExecution,
+    ExecutionError,
+    TestAgent,
+    load_run_sequence,
+)
 from aise.phases.testing.diagnosis import DiagnosisDraft, DiagnosisOutput
+from aise.workflow import PhaseContext, PhaseOutcome
 
 from .test_agent_draft import context, says
 from .test_sandbox_flow import RecordingAdapter, scripts
@@ -27,6 +33,21 @@ def unknown_diagnosis(*, evidence: str) -> DiagnosisOutput:
             )
         ]
     )
+
+
+def test_diagnosis_draft_rejects_blocking_ref_outside_specification_gap() -> None:
+    with pytest.raises(ValueError, match="blocking_ref may only be set"):
+        DiagnosisDraft(
+            group_id="GRP-1",
+            classification="product_defect",
+            explanation="The product returns the wrong value.",
+            uncertainty="The exact path is not proven.",
+            evidence=["failed: AssertionError"],
+            owner="code",
+            summary="Repair the product behaviour.",
+            action="Correct the implementation.",
+            blocking_ref="REQ-1",
+        )
 
 
 @pytest.mark.parametrize("stage", ["daemon", "image_build", "container_run", "report_parse"])
@@ -106,7 +127,54 @@ async def test_related_failures_are_grouped_before_one_diagnostician_call(
 
 
 @pytest.mark.asyncio
-async def test_diagnostician_cannot_invent_evidence_or_persist_on_contract_failure(
+async def test_diagnostician_prompt_lists_permitted_trace_refs_per_group(
+    tmp_path: Path,
+) -> None:
+    from .test_sandbox_flow import report
+
+    failed = report("failed")
+    evidence = "failed: AssertionError: task remained incomplete"
+    related = [
+        item.model_copy(
+            update={"outcome": "failed", "message": "AssertionError: task remained incomplete"}
+        )
+        for item in failed.tests[:2]
+    ]
+    failed = failed.model_copy(update={"tests": [*related, failed.tests[2]]})
+    llm = ScriptedLLM([*scripts(), says(unknown_diagnosis(evidence=evidence))])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = RecordingAdapter(failed)
+
+    await TestAgent().draft(ctx)
+
+    diagnostic_prompt = "\n".join(message.content or "" for message in llm.calls[-1].messages)
+    assert "Permitted trace references per failure group" in diagnostic_prompt
+    assert '"GRP-1": [' in diagnostic_prompt
+    assert "REQ-2" in diagnostic_prompt
+
+
+@pytest.mark.asyncio
+def assert_diagnosis_unavailable_but_run_preserved(
+    ctx: PhaseContext, outcome: PhaseOutcome, *, forbidden: str
+) -> None:
+    """R2: a rejected diagnosis is never persisted, but the completed run always is."""
+    assert outcome.commit is not None and outcome.questions
+    assert "tests/aise-report.json" in outcome.commit.files
+    [run] = load_run_sequence(ctx.workspace).runs
+    assert isinstance(run.execution, CompletedExecution)
+    assert run.execution.report.status == "failed"
+    assert forbidden not in run.model_dump_json()
+    [finding] = [item for item in run.findings if item.rule == "diagnosis-unavailable"]
+    assert finding.severity == "warning"
+    [placeholder] = run.diagnoses
+    assert placeholder.classification == "unknown"
+    assert placeholder.recommendation.owner == "unknown"
+    assert placeholder.recommendation.code_request is None
+    assert placeholder.nodeids == [case.nodeid for case in run.execution.report.failed()]
+
+
+@pytest.mark.asyncio
+async def test_diagnostician_cannot_invent_evidence_and_the_failed_run_is_still_persisted(
     tmp_path: Path,
 ) -> None:
     from .test_sandbox_flow import report
@@ -115,13 +183,26 @@ async def test_diagnostician_cannot_invent_evidence_or_persist_on_contract_failu
     llm = ScriptedLLM([*scripts(), says(diagnosis)])
     ctx = context(tmp_path, llm)
     ctx.adapter = RecordingAdapter(report("failed"))
-    before = ctx.workspace.history(limit=1)[0].sha
 
-    with pytest.raises(ValueError, match="evidence"):
-        await TestAgent().draft(ctx)
+    outcome = await TestAgent().draft(ctx)
 
-    assert ctx.workspace.history(limit=1)[0].sha == before
-    assert not (ctx.workspace.root / "tests/aise-report.json").exists()
+    assert_diagnosis_unavailable_but_run_preserved(ctx, outcome, forbidden="invented secret")
+
+
+@pytest.mark.asyncio
+async def test_mismatched_diagnosis_group_keeps_the_failed_run_as_honest_evidence(
+    tmp_path: Path,
+) -> None:
+    from .test_sandbox_flow import report
+
+    mismatched = unknown_diagnosis(evidence="failed: failed")
+    mismatched.diagnoses[0].group_id = "GRP-404"
+    ctx = context(tmp_path, ScriptedLLM([*scripts(), says(mismatched)]))
+    ctx.adapter = RecordingAdapter(report("failed"))
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert_diagnosis_unavailable_but_run_preserved(ctx, outcome, forbidden="GRP-404")
 
 
 @pytest.mark.asyncio
@@ -146,13 +227,12 @@ async def test_diagnostician_cannot_assign_product_defect_to_test_phase(
     )
     ctx = context(tmp_path, ScriptedLLM([*scripts(), says(diagnosis)]))
     ctx.adapter = RecordingAdapter(report("failed"))
-    before = ctx.workspace.history(limit=1)[0].sha
 
-    with pytest.raises(ValueError, match="owner"):
-        await TestAgent().draft(ctx)
+    outcome = await TestAgent().draft(ctx)
 
-    assert ctx.workspace.history(limit=1)[0].sha == before
-    assert not (ctx.workspace.root / "tests/aise-report.json").exists()
+    assert_diagnosis_unavailable_but_run_preserved(
+        ctx, outcome, forbidden="Repair the product behavior."
+    )
 
 
 @pytest.mark.asyncio

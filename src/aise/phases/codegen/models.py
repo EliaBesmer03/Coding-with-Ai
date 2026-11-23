@@ -21,6 +21,7 @@ _SCRIPT_CALLABLE = re.compile(
 )
 _ENV_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_TRACE_LOOKALIKE = re.compile(r"^(?:req|nfr|con|uc|d)-[1-9][0-9]*$")
 
 
 class ContractModel(BaseModel):
@@ -74,7 +75,12 @@ class Dependency(ContractModel):
         if parsed.url is not None:
             raise ValueError("dependency must use a registry, not a URL, VCS or local path")
         rendered = str(parsed)
-        return canonicalize_name(parsed.name) + rendered[len(parsed.name) :]
+        name = canonicalize_name(parsed.name)
+        if _TRACE_LOOKALIKE.fullmatch(name):
+            raise ValueError(
+                "dependency requirement must be a package name, not a requirement/trace ID"
+            )
+        return name + rendered[len(parsed.name) :]
 
     @field_validator("reason")
     @classmethod

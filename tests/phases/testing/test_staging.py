@@ -145,3 +145,63 @@ def test_staging_refuses_symlinks_in_the_approved_snapshot(tmp_path: Path) -> No
         staged_workspace(target, {}),
     ):
         pass
+
+
+def test_staging_never_follows_a_symlinked_input(tmp_path: Path) -> None:
+    target = Workspace.create(tmp_path / "todo", name="Todo", description="A todo app")
+    target.save(
+        [
+            FileChange(
+                path="requirements.md",
+                content="---\nproject: todo\nversion: 1\n---\n\n## REQ-1 · Add task\n",
+            ),
+            FileChange(path="design/design.json", content='{"components": []}\n'),
+            FileChange(path="pyproject.toml", content='[project]\nname = "todo"\n'),
+            FileChange(path="src/todo/app.py", content="VALUE = 1\n"),
+        ],
+        AGENT,
+        "approved snapshot",
+    )
+    os.symlink(target.root / "requirements.md", target.root / "src/todo/link.py")
+
+    with pytest.raises(TestingArtifactError, match="symbolic link"), staged_workspace(target, {}):
+        pass
+
+
+@pytest.mark.parametrize(
+    ("candidates", "message"),
+    [
+        ({"src/todo/app.py": b"x"}, "tests/"),
+        ({"tests/aise-plan.json": b"x"}, "reserved"),
+        ({"tests/unit/test_big.py": b"x" * (256 * 1024 + 1)}, "256 KiB"),
+        (
+            {f"tests/unit/test_{index}.py": b"x" * (240 * 1024) for index in range(19)},
+            "4 MiB",
+        ),
+        ({f"tests/unit/test_{index}.py": b"" for index in range(65)}, "64 files"),
+        ({"tests/unit/test_text.py": "not bytes"}, "bytes"),
+    ],
+)
+def test_candidate_staging_enforces_path_size_and_count_limits(
+    tmp_path: Path, candidates, message: str
+) -> None:
+    target, _ = populated_workspace(tmp_path)
+
+    with pytest.raises(TestingArtifactError, match=message), staged_workspace(target, candidates):
+        pass
+
+
+def test_snapshot_requires_regular_files_and_owned_inputs(tmp_path: Path) -> None:
+    target, code_plan = populated_workspace(tmp_path)
+    (target.root / "design/design.json").unlink()
+
+    with pytest.raises(TestingArtifactError, match=r"design/design\.json"):
+        input_fingerprints(target, code_plan)
+
+    target.save([FileChange(path="src/todo/app.py", content="VALUE = 2\n")], AGENT, "source")
+    from aise.phases.testing.staging import source_snapshot
+
+    with pytest.raises(TestingArtifactError, match="approved source"):
+        source_snapshot(target, {"requirements.md": b"bad"})
+    with pytest.raises(TestingArtifactError, match="bytes"):
+        source_snapshot(target, {"src/todo/app.py": "text"})

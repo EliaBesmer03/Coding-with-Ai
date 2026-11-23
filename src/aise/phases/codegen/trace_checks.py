@@ -125,6 +125,22 @@ def _in_memory_trace_index(
                 ids=list(design_class.requirements),
             )
         )
+    for number, decision in enumerate(design.decisions, start=1):
+        definitions[decision.id] = TraceRef(
+            path="design/design.json",
+            kind=ArtifactKind.DIAGRAM,
+            element=f"decision:{decision.id}",
+            line=number,
+            ids=list(decision.requirements),
+        )
+    for number, node in enumerate(design.nodes, start=1):
+        definitions[f"node:{node.name}"] = TraceRef(
+            path="design/design.json",
+            kind=ArtifactKind.DIAGRAM,
+            element=f"node:{node.name}",
+            line=number,
+            ids=[],
+        )
 
     planned_resources = {
         file.path for unit in plan.units for file in unit.files if file.kind == "resource"

@@ -76,6 +76,70 @@ async def approve(request: Request, slug: str, name: str) -> Response:
     return rail_response(request, project)
 
 
+@router.post("/phases/{name}/tests/run-all")
+async def run_all_tests(request: Request, slug: str, name: str) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _tests_phase(phase)
+    project.ensure_idle()  # a second click while busy: say so, not "nothing to revise"
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, phase))
+    project.run(lambda: project.workflow.revise(phase, "Run all tests"))
+    return _background_notice(
+        request,
+        "Running the complete unchanged test suite; the new linked evidence will appear here.",
+    )
+
+
+@router.post("/phases/{name}/tests/rerun-failed")
+async def rerun_failed_tests(request: Request, slug: str, name: str) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _tests_phase(phase)
+    project.ensure_idle()  # a second click while busy: say so, not "nothing to revise"
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, phase))
+    project.run(lambda: project.workflow.revise(phase, "Re-run failed tests"))
+    return _background_notice(
+        request,
+        "Re-running the previously failed tests first, then the complete suite.",
+    )
+
+
+@router.post("/phases/{name}/tests/analyze-strength")
+async def analyze_test_strength(request: Request, slug: str, name: str) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _tests_phase(phase)
+    project.ensure_idle()  # a second click while busy: say so, not "nothing to revise"
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, phase))
+    project.run(lambda: project.workflow.revise(phase, "Analyze test strength"))
+    return _background_notice(
+        request,
+        "Running a bounded mutation probe against a temporary copy of the approved source.",
+    )
+
+
+@router.post("/phases/{name}/tests/send-to-code")
+async def send_test_fix_to_code(
+    request: Request,
+    slug: str,
+    name: str,
+    diagnosis_id: Annotated[str, Form()] = "",
+) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _tests_phase(phase)
+    project.ensure_idle()  # a second click while busy: say so, not "nothing to revise"
+    if not diagnosis_id.strip():
+        raise ProjectError(400, "Choose a product-code diagnosis to send to the code phase.")
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, Phase.CODE))
+    project.run(lambda: project.workflow.send_to_code(diagnosis_id.strip()))
+    return _background_notice(
+        request,
+        f"Sent diagnosis {diagnosis_id.strip()} to the code phase; its P4 proposal will appear "
+        "in the Code tab.",
+    )
+
+
 @router.post("/phases/{name}/comment")
 async def comment(
     request: Request,
@@ -107,3 +171,17 @@ async def comment(
 def _refuse(reason: str | None) -> None:
     if reason is not None:
         raise GateError(reason)
+
+
+def _tests_phase(phase: Phase) -> None:
+    if phase is not Phase.TESTS:
+        raise ProjectError(400, "This action is only available for the tests phase.")
+
+
+def _refuse_pending(project: Project, phase: Phase) -> None:
+    if project.workflow.status().phases[phase].proposal_id is not None:
+        raise GateError(f"{phase} has a pending proposal; accept or discard it first")
+
+
+def _background_notice(request: Request, message: str) -> Response:
+    return render(request, "partials/notice.html", 202, message=message)

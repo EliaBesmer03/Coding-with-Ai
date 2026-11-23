@@ -10,6 +10,7 @@ from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 from aise.web.routes.proposals import proposal_context
+from aise.web.testing import testing_view
 from aise.web.views import rail
 from aise.workflow import Phase
 
@@ -89,6 +90,28 @@ async def code_tab(request: Request, slug: str) -> Response:
         project=project,
         groups=groups,
         **proposal_context(project, Phase.CODE),
+    )
+
+
+@router.get("/tabs/tests")
+async def tests_tab(request: Request, slug: str) -> Response:
+    project = project_of(request, slug)
+    phases = project.workflow.status().phases
+    review = next(view for view in rail(project) if view.phase is Phase.TESTS)
+    view = testing_view(
+        project.workflow.workspace,
+        project.workflow.proposal(Phase.TESTS),
+        busy=project.busy(),
+        can_revise=review.can_revise,
+        phase_status=phases[Phase.TESTS].status.value,
+    )
+    return render(
+        request,
+        "partials/tests.html",
+        project=project,
+        view=view,
+        is_trace_link=is_trace_link,
+        **proposal_context(project, Phase.TESTS),
     )
 
 
