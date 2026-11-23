@@ -1,0 +1,23 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant TodoController
+  participant TaskService
+  participant JsonTaskRepository
+  participant Task
+  User->>TodoController: run([#34;add#34;, title])
+  TodoController->>TaskService: add_task(title)
+  TaskService->>JsonTaskRepository: load()
+  JsonTaskRepository-->>TaskService: tasks reconstructed from the local JSON array in stored order#59; [] if the file is missing
+  Note over TaskService: Choose number = max existing task number + 1, or 1 if tasks is empty.
+  TaskService->>Task: __init__(number, title, false)
+  Task-->>TaskService: [title is nonempty and not whitespace-only] new open task
+  Note over TaskService: [title is nonempty and not whitespace-only] Append the new task to tasks, preserving creation order.
+  TaskService->>JsonTaskRepository: [title is nonempty and not whitespace-only] save(tasks)
+  JsonTaskRepository-->>TaskService: [title is nonempty and not whitespace-only] Tasks persisted to the local JSON file.
+  TaskService-->>TodoController: [title is nonempty and not whitespace-only] number
+  TodoController-->>User: [title is nonempty and not whitespace-only] Print number#59; return exit status 0.
+  Task-->>TaskService: [title is empty or whitespace-only] ValueError: title must not be empty
+  TaskService-->>TodoController: [title is empty or whitespace-only] Propagate ValueError without appending a task or calling save.
+  TodoController-->>User: [title is empty or whitespace-only] Print title validation error#59; return exit status 1.
+  %% @trace add-task -> UC-1

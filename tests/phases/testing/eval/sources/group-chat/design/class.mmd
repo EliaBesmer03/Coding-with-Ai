@@ -1,0 +1,126 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class ChatController {
+    <<controller>>
+    -user_repository: UserRepository
+    -group_repository: GroupRepository
+    -message_repository: MessageRepository
+    -translation_service: TranslationService
+    -message_stream: MessageStream
+    +sign_up(session: Session, name: str, language: str) User
+    +create_group(session: Session) Group
+    +list_groups(session: Session) list~Group~
+    +join_group(session: Session, group_id: str) list~DisplayedMessage~
+    +open_group(session: Session, group_id: str) list~DisplayedMessage~
+    +send_message(session: Session, group_id: str, text: str) Message
+    +subscribe_messages(session: Session, group_id: str) AsyncIterator~DisplayedMessage~
+  }
+  %% @trace ChatController -> CON-2, NFR-1, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5
+  class DisplayedMessage {
+    <<value>>
+    +message: Message
+    +text: str
+    +language: str
+    +note: str None
+  }
+  %% @trace DisplayedMessage -> REQ-5, REQ-6, REQ-7
+  class Group {
+    <<entity>>
+    +group_id: str
+    -member_ids: set~str~
+    +add_member(user_id: str)
+    +require_member(user_id: str)
+  }
+  %% @trace Group -> REQ-2, REQ-3, REQ-4, REQ-6, UC-2, UC-3, UC-4, UC-5
+  class GroupRepository {
+    <<repository>>
+    +create(creator_id: str) Group
+    +get(group_id: str) Group
+    +save(group: Group)
+    +list_for_user(user_id: str) list~Group~
+  }
+  %% @trace GroupRepository -> REQ-2, REQ-3, REQ-4, REQ-6, UC-2, UC-3, UC-4, UC-5
+  class Message {
+    <<entity>>
+    +message_id: str
+    +group_id: str
+    +sender_id: str
+    +text: str
+    +source_language: str
+    +sent_at: datetime
+  }
+  %% @trace Message -> REQ-4, REQ-5, REQ-6, REQ-7
+  class MessageRepository {
+    <<repository>>
+    +append(group_id: str, sender_id: str, text: str, source_language: str) Message
+    +get_recent(group_id: str, limit: int) list~Message~
+  }
+  %% @trace MessageRepository -> REQ-4, REQ-6, UC-3, UC-4, UC-5
+  class MessageStream {
+    <<service>>
+    -translation_service: TranslationService
+    -subscriptions: dict~str, dict~str, list~Queue~DisplayedMessage~~~~
+    +subscribe(group_id: str, reader: User) AsyncIterator~DisplayedMessage~
+    +publish(message: Message)
+  }
+  %% @trace MessageStream -> CON-2, NFR-1, REQ-4, REQ-5, REQ-7, UC-4, UC-5
+  class Session {
+    <<entity>>
+    -session_id: str
+    -user: User None
+    +log_in(user: User)
+    +require_user() User
+  }
+  %% @trace Session -> CON-2, REQ-1, REQ-2, REQ-3, REQ-4, REQ-6, UC-1, UC-2, UC-3, UC-4, UC-5
+  class TranslationApi {
+    <<external>>
+    -endpoint_url: str
+    +translate(text: str, source_language: str, target_language: str, timeout_seconds: float) str
+  }
+  %% @trace TranslationApi -> CON-1, REQ-5, REQ-7, UC-5
+  class TranslationPort {
+    <<interface>>
+    +translate(text: str, source_language: str, target_language: str, timeout_seconds: float) str
+  }
+  %% @trace TranslationPort -> CON-1, REQ-5, REQ-7, UC-5
+  class TranslationService {
+    <<service>>
+    -api: TranslationPort
+    +render(message: Message, target_language: str) DisplayedMessage
+  }
+  %% @trace TranslationService -> CON-1, REQ-5, REQ-6, REQ-7, UC-3, UC-4, UC-5
+  class User {
+    <<entity>>
+    +user_id: str
+    +name: str
+    +language: str
+  }
+  %% @trace User -> REQ-1, REQ-5, UC-1, UC-2, UC-3, UC-4, UC-5
+  class UserRepository {
+    <<repository>>
+    +create(name: str, language: str) User
+  }
+  %% @trace UserRepository -> REQ-1, UC-1
+  ChatController "1" --> "1" GroupRepository
+  ChatController "1" --> "1" MessageRepository
+  ChatController "1" --> "1" MessageStream
+  ChatController "1" --> "1" TranslationService
+  ChatController "1" --> "1" UserRepository
+  DisplayedMessage "*" --> "1" Message : presentation of
+  Group "*" --> "*" User : members
+  Message "*" --> "1" User : sender
+  MessageStream "1" --> "1" TranslationService : renders for each reader language
+  Session "*" --> "0..1" User : logged-in user
+  TranslationService "1" --> "1" TranslationPort : translation boundary
+  Group "1" *-- "*" Message : retained history
+  ChatController ..> Group : enforces membership
+  ChatController ..> Session : authenticates requests
+  GroupRepository ..> Group : creates and persists
+  MessageRepository ..> Message : retains and retrieves
+  MessageStream ..> DisplayedMessage : streams reader-specific presentations
+  MessageStream ..> Message : publishes persisted messages
+  MessageStream ..> User : reader language
+  TranslationPort ..> TranslationApi : implemented by external HTTPS provider
+  TranslationService ..> DisplayedMessage : produces
+  TranslationService ..> Message : reads original text and language
+  UserRepository ..> User : creates and persists

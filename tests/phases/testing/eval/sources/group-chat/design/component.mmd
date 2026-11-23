@@ -1,0 +1,11 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_ChatApplication["ChatApplication · service · Python 3.12, FastAPI, Starlette sessions, Uvicorn, HTTPX, sqlite3<br/>ChatController, DisplayedMessage, Group, GroupRepository, Message, MessageRepository, MessageStream, Session, TranslationPort, TranslationService, User, UserRepository"]
+  %% @trace ChatApplication -> class:ChatController, class:DisplayedMessage, class:Group, class:GroupRepository, class:Message, class:MessageRepository, class:MessageStream, class:Session, class:TranslationPort, class:TranslationService, class:User, class:UserRepository
+  c_ChatUi["ChatUi · ui · HTML5, CSS, JavaScript, Fetch API, EventSource"]
+  c_Storage[("Storage · database · SQLite, WAL mode, Docker named volume")]
+  c_TranslationProvider{{"TranslationProvider · external · External HTTPS translation API<br/>TranslationApi"}}
+  %% @trace TranslationProvider -> class:TranslationApi
+  c_ChatApplication --> c_Storage
+  c_ChatApplication --> c_TranslationProvider
+  c_ChatUi --> c_ChatApplication

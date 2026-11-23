@@ -1,0 +1,686 @@
+{
+  "package": "library_web",
+  "project_name": "library-web",
+  "version": "1.0.0",
+  "dependencies": [
+    {
+      "requirement": "flask>=3.1",
+      "reason": "Provides server-rendered HTML routing and request handling for the browser UI.",
+      "design_refs": [
+        "D-18",
+        "component:WebUi"
+      ]
+    },
+    {
+      "requirement": "jinja2>=3.1",
+      "reason": "Renders standard HTML templates for all role-specific pages and forms.",
+      "design_refs": [
+        "D-18",
+        "component:WebUi"
+      ]
+    },
+    {
+      "requirement": "flask-wtf>=1.2",
+      "reason": "Supplies CSRF protection for state-changing HTML forms, including login.",
+      "design_refs": [
+        "D-18",
+        "component:WebUi"
+      ]
+    },
+    {
+      "requirement": "flask-session[sqlalchemy]>=0.8",
+      "reason": "Stores server-side sessions with an SQLAlchemy-backed session store.",
+      "design_refs": [
+        "D-19",
+        "D-16",
+        "component:Storage"
+      ]
+    },
+    {
+      "requirement": "flask-sqlalchemy>=3.1",
+      "reason": "Provides the SQLAlchemy integration used by the Flask-Session SQLAlchemy backend.",
+      "design_refs": [
+        "D-19",
+        "D-16",
+        "component:Storage"
+      ]
+    },
+    {
+      "requirement": "sqlalchemy>=2.0",
+      "reason": "Implements relational schema metadata, transactions, and relational queries.",
+      "design_refs": [
+        "D-16",
+        "D-17",
+        "component:Storage"
+      ]
+    },
+    {
+      "requirement": "alembic>=1.13",
+      "reason": "Runs schema migrations for the durable SQLite schema.",
+      "design_refs": [
+        "D-16",
+        "component:Storage"
+      ]
+    },
+    {
+      "requirement": "argon2-cffi>=23.1",
+      "reason": "Hashes and verifies passwords with Argon2id salted hashes.",
+      "design_refs": [
+        "D-20",
+        "component:Domain"
+      ]
+    },
+    {
+      "requirement": "gunicorn>=22.0",
+      "reason": "Serves the Flask application over HTTPS in the application container.",
+      "design_refs": [
+        "D-18",
+        "node:ApplicationContainer"
+      ]
+    },
+    {
+      "requirement": "tzdata>=2024.1",
+      "reason": "Supplies IANA timezone data for consistent application-local date rules.",
+      "design_refs": [
+        "D-21",
+        "component:ApplicationService"
+      ]
+    }
+  ],
+  "runtime": {
+    "entrypoint": [
+      "gunicorn",
+      "--bind",
+      "0.0.0.0:8000",
+      "--certfile",
+      "/run/secrets/tls.crt",
+      "--keyfile",
+      "/run/secrets/tls.key",
+      "library_web.web.app:app"
+    ],
+    "port": 8000,
+    "required_env": [
+      "SECRET_KEY"
+    ]
+  },
+  "script_name": null,
+  "script_callable": null,
+  "units": [
+    {
+      "component": "Domain",
+      "depends_on": [],
+      "files": [
+        {
+          "path": "src/library_web/domain/__init__.py",
+          "component": "Domain",
+          "purpose": "Package marker exporting the persistent domain entities.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/domain/models.py",
+          "component": "Domain",
+          "purpose": "Defines the persistent User, Book, and Loan entities, including password hashing and verification and loan closure.",
+          "kind": "python",
+          "design_elements": [
+            "class:User",
+            "class:Book",
+            "class:Loan"
+          ],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Database",
+      "depends_on": [],
+      "files": [
+        {
+          "path": "src/library_web/database/__init__.py",
+          "component": "Database",
+          "purpose": "Package marker for embedded SQLite database configuration.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/database/config.py",
+          "component": "Database",
+          "purpose": "Defines the durable SQLite database file path on the Docker named volume and builds the SQLAlchemy database URL used by Storage.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "Storage",
+      "depends_on": [
+        "Domain",
+        "Database"
+      ],
+      "files": [
+        {
+          "path": "src/library_web/storage/__init__.py",
+          "component": "Storage",
+          "purpose": "Package marker exporting relational persistence helpers.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/storage/schema.py",
+          "component": "Storage",
+          "purpose": "Defines SQLAlchemy relational table metadata, foreign keys, unique email and ISBN constraints, and the partial unique open-loan index.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/storage/db.py",
+          "component": "Storage",
+          "purpose": "Creates the SQLite engine and session factory from the Database configuration, enables foreign keys and busy timeout, and bootstraps schema migrations at application startup.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/storage/repository.py",
+          "component": "Storage",
+          "purpose": "Implements the concrete LibraryRepository with transactional registration, circulation writes, unique-constraint rejection, and open-loan and overdue queries.",
+          "kind": "python",
+          "design_elements": [
+            "class:LibraryRepository"
+          ],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/storage/migrations/__init__.py",
+          "component": "Storage",
+          "purpose": "Package marker for programmatic Alembic migrations.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/storage/migrations/env.py",
+          "component": "Storage",
+          "purpose": "Alembic environment binding migrations to the project schema metadata and SQLite URL.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [
+            "NFR-1"
+          ],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/storage/migrations/versions/__init__.py",
+          "component": "Storage",
+          "purpose": "Package marker for Alembic revision modules.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/storage/migrations/versions/0001_initial.py",
+          "component": "Storage",
+          "purpose": "Initial Alembic revision creating durable account, book, loan, and session-supporting relational structures with required constraints.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "ApplicationService",
+      "depends_on": [
+        "Domain",
+        "Storage"
+      ],
+      "files": [
+        {
+          "path": "src/library_web/service/__init__.py",
+          "component": "ApplicationService",
+          "purpose": "Package marker exporting the application service.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/service/library_service.py",
+          "component": "ApplicationService",
+          "purpose": "Implements LibraryService authentication, persisted-role authorization, book and member registration, lending, returning, own-loan queries, and overdue queries.",
+          "kind": "python",
+          "design_elements": [
+            "class:LibraryService"
+          ],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "NFR-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        }
+      ]
+    },
+    {
+      "component": "WebUi",
+      "depends_on": [
+        "ApplicationService",
+        "Storage"
+      ],
+      "files": [
+        {
+          "path": "src/library_web/__init__.py",
+          "component": "WebUi",
+          "purpose": "Top-level package marker for the library web application.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/web/__init__.py",
+          "component": "WebUi",
+          "purpose": "Package marker for browser-facing modules.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [],
+          "use_cases": []
+        },
+        {
+          "path": "src/library_web/web/controller.py",
+          "component": "WebUi",
+          "purpose": "Implements LibraryController endpoint handlers that read actor identity only from session state, delegate to LibraryService, catch ValueError outcomes, and return rendered HTML.",
+          "kind": "python",
+          "design_elements": [
+            "class:LibraryController"
+          ],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/web/app.py",
+          "component": "WebUi",
+          "purpose": "Creates the Flask application, configures templates, CSRF, database-backed sessions, initializes storage, wires repository/service/controller, registers HTML routes, and exposes the app callable.",
+          "kind": "python",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "NFR-1",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/base.html",
+          "component": "WebUi",
+          "purpose": "Shared escaped HTML layout with CSRF-token support and role-aware navigation.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/login.html",
+          "component": "WebUi",
+          "purpose": "HTML login form and login-error presentation.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/librarian_home.html",
+          "component": "WebUi",
+          "purpose": "Librarian role-specific start page with navigation to registration, circulation, and overdue functions.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-7",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/member_home.html",
+          "component": "WebUi",
+          "purpose": "Member role-specific start page with navigation to own-loan viewing.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "REQ-6",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-6"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/catalogue.html",
+          "component": "WebUi",
+          "purpose": "HTML catalogue listing, including a newly registered book after successful registration.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-2",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-2"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/register_book.html",
+          "component": "WebUi",
+          "purpose": "HTML form for entering a book's title, author, and ISBN.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-2",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-2"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/register_member.html",
+          "component": "WebUi",
+          "purpose": "HTML form for entering a member's name and email.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-3",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-3"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/member_registered.html",
+          "component": "WebUi",
+          "purpose": "Registration confirmation HTML conveying the generated initial password only on this page.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-3",
+            "NFR-1",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-3"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/lend_book.html",
+          "component": "WebUi",
+          "purpose": "HTML form for lending an available book to a member.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-4",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-4"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/return_book.html",
+          "component": "WebUi",
+          "purpose": "HTML form for recording a book return and confirmation display.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-5",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-5"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/own_loans.html",
+          "component": "WebUi",
+          "purpose": "HTML list of the authenticated member's open loans with book title and due date, including an empty-list state.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-6",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-6"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/overdue_loans.html",
+          "component": "WebUi",
+          "purpose": "HTML list of all overdue open loans showing member, book, and due date, including an empty-list state.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-7",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/web/templates/error.html",
+          "component": "WebUi",
+          "purpose": "HTML error page for missing authentication, authorization failures, duplicate registrations, and invalid circulation attempts without exposing library data.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "CON-1"
+          ],
+          "use_cases": [
+            "UC-1",
+            "UC-2",
+            "UC-3",
+            "UC-4",
+            "UC-5",
+            "UC-6",
+            "UC-7"
+          ]
+        },
+        {
+          "path": "src/library_web/web/static/style.css",
+          "component": "WebUi",
+          "purpose": "Basic runtime stylesheet for usable standard HTML pages without browser plug-ins.",
+          "kind": "resource",
+          "design_elements": [],
+          "requirements": [
+            "CON-1"
+          ],
+          "use_cases": []
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,8 @@ from posixpath import normpath
 from typing import Literal
 from xml.etree import ElementTree
 
+from packaging.requirements import InvalidRequirement, Requirement
+from packaging.utils import canonicalize_name
 from pydantic import ValidationError
 
 from aise.adapters.base import (
@@ -33,6 +35,7 @@ TEST_TOOLS = ["pytest>=8", "pytest-cov>=5"]
 OUTPUT_TAIL = 8192
 PYTEST_COMMAND = [
     "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+    "--import-mode=importlib",
     "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
     "--cov=/work/src", "--cov-report=json:/out/coverage.json",
 ]  # fmt: skip
@@ -42,6 +45,11 @@ PYTEST_ENV = {
     "COVERAGE_FILE": "/tmp/.coverage",
 }
 _NODEID = re.compile(r"^tests/(?:[\w.-]+/)*[\w.-]+\.py(?:::[^:\s][^:\n\r\x00]*)*$")
+_SCRIPT_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$")
+_SCRIPT_TARGET = re.compile(
+    r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"
+    r":[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$"
+)
 
 
 class ReportError(AdapterError):
@@ -197,6 +205,27 @@ def project_dependencies(pyproject: str) -> list[str]:
     return check_dependencies(dependencies)
 
 
+def project_scripts(pyproject: str) -> list[tuple[str, str]]:
+    """Declared console scripts as (name, "module:callable"), validated like codegen does."""
+    try:
+        scripts = tomllib.loads(pyproject).get("project", {}).get("scripts", {})
+    except tomllib.TOMLDecodeError as exc:
+        raise ReportError(f"pyproject.toml is not valid TOML: {exc}") from exc
+    if not isinstance(scripts, dict):
+        raise ReportError("[project.scripts] must be a table")
+    found: list[tuple[str, str]] = []
+    for name, target in scripts.items():
+        if (
+            not isinstance(name, str)
+            or not _SCRIPT_NAME.fullmatch(name)
+            or not isinstance(target, str)
+            or not _SCRIPT_TARGET.fullmatch(target)
+        ):
+            raise ReportError(f"refusing unsafe console script {name!r} = {target!r}")
+        found.append((name, target))
+    return sorted(found)
+
+
 def check_dependencies(dependencies: list[str]) -> list[str]:
     """PEP 508 strings only: nothing pip would read as an option, nothing spanning lines."""
     for dependency in dependencies:
@@ -209,15 +238,65 @@ def check_dependencies(dependencies: list[str]) -> list[str]:
     return list(dependencies)
 
 
-def runner_dockerfile(dependencies: list[str]) -> str:
-    """Test image: base + pytest tools + project deps, installed via exec form (no shell)."""
+def dependency_imports(dependencies: list[str]) -> frozenset[str]:
+    """Top-level import names a declared dependency may legitimately provide."""
+    names: set[str] = set()
+    for dependency in dependencies:
+        try:
+            distribution = canonicalize_name(Requirement(dependency).name)
+        except InvalidRequirement as exc:
+            raise ReportError(f"invalid dependency {dependency!r}: {exc}") from exc
+        names.add(distribution.replace("-", "_"))
+    return frozenset(names)
+
+
+_SCRIPT_INSTALLER = """\
+import json, os, sys
+scripts = json.loads(sys.argv[1])
+for name, target in scripts:
+    source = (
+        "#!/usr/bin/env python3\\n"
+        "import os, sys\\n"
+        "os.environ['PYTHONPATH'] = ':'.join(\\n"
+        "    part for part in (os.environ.get('PYTHONPATH', ''), '/work/src') if part\\n"
+        ")\\n"
+        "from importlib import import_module\\n"
+        "module, _, attribute = " + json.dumps(target) + ".partition(':')\\n"
+        "entry = import_module(module)\\n"
+        "for part in attribute.split('.'):\\n"
+        "    entry = getattr(entry, part)\\n"
+        "sys.exit(entry())\\n"
+    )
+    path = os.path.join('/usr/local/bin', name)
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write(source)
+    os.chmod(path, 0o755)
+"""
+TEST_IMAGE_VERSION = "2"  # bump when runner_dockerfile or _SCRIPT_INSTALLER changes
+
+
+def runner_dockerfile(dependencies: list[str], scripts: list[tuple[str, str]] | None = None) -> str:
+    """Test image: base + pytest tools, project deps and console-script wrappers."""
     install = json.dumps(["pip", "install", "--no-cache-dir", *TEST_TOOLS, *dependencies])
-    return f"FROM {TEST_BASE_IMAGE}\nRUN {install}\n"
+    lines = [f"FROM {TEST_BASE_IMAGE}", f"RUN {install}"]
+    if scripts:
+        lines.append(f"RUN {json.dumps(['python', '-c', _SCRIPT_INSTALLER, json.dumps(scripts)])}")
+    return "\n".join(lines) + "\n"
 
 
-def runner_image_tag(project: str, dependencies: list[str]) -> str:
+def runner_image_tag(
+    project: str, dependencies: list[str], scripts: list[tuple[str, str]] | None = None
+) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", project.lower()).strip("-") or "project"
-    key = json.dumps([TEST_BASE_IMAGE, TEST_TOOLS, sorted(dependencies)])
+    key = json.dumps(
+        [
+            TEST_BASE_IMAGE,
+            TEST_IMAGE_VERSION,
+            TEST_TOOLS,
+            sorted(dependencies),
+            sorted(scripts or []),
+        ]
+    )
     return f"aise-test/{slug}:{hashlib.sha256(key.encode()).hexdigest()[:12]}"
 
 
@@ -237,8 +316,10 @@ async def run_pytest(
     except Exception as exc:
         raise _execution_error("daemon") from exc
     pyproject = root / "pyproject.toml"
-    dependencies = project_dependencies(pyproject.read_text()) if pyproject.is_file() else []
-    image = runner_image_tag(root.name, dependencies)
+    pyproject_text = pyproject.read_text() if pyproject.is_file() else ""
+    dependencies = project_dependencies(pyproject_text) if pyproject_text else []
+    scripts = project_scripts(pyproject_text) if pyproject_text else []
+    image = runner_image_tag(root.name, dependencies, scripts)
     try:
         image_exists = await sandbox.image_exists(image)
     except Exception as exc:
@@ -246,7 +327,7 @@ async def run_pytest(
     if not image_exists:
         try:
             with tempfile.TemporaryDirectory() as context:
-                await sandbox.build(Path(context), runner_dockerfile(dependencies), image)
+                await sandbox.build(Path(context), runner_dockerfile(dependencies, scripts), image)
         except Exception as exc:
             raise _execution_error("image_build") from exc
 

@@ -1,0 +1,2284 @@
+{
+  "version": 1,
+  "actors": [
+    {
+      "name": "Librarian",
+      "description": "Library staff member who registers books and members, lends and returns books, and reviews overdue loans."
+    },
+    {
+      "name": "Member",
+      "description": "Registered library member who logs in to view their own current loans."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Log in",
+      "actors": [
+        "Librarian",
+        "Member"
+      ],
+      "requirements": [
+        "REQ-1",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "Log in through a web browser with email and password. Correct credentials open the start page for the user's role. A wrong password displays an error and no data. Account data is stored in a relational database."
+    },
+    {
+      "id": "UC-2",
+      "name": "Register a book",
+      "actors": [
+        "Librarian"
+      ],
+      "requirements": [
+        "REQ-2",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "Enter a book's title, author and ISBN through a web browser. Reject an ISBN that already exists; otherwise save the book in the relational database and make it appear in the catalogue. The book remains available after an application restart."
+    },
+    {
+      "id": "UC-3",
+      "name": "Register a member",
+      "actors": [
+        "Librarian"
+      ],
+      "requirements": [
+        "REQ-3",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "Enter a member's name and email through a web browser. Reject an email that is already registered; otherwise save the member in the relational database so the new member can log in with the initial password. Member data persists after an application restart."
+    },
+    {
+      "id": "UC-4",
+      "name": "Lend a book",
+      "actors": [
+        "Librarian"
+      ],
+      "requirements": [
+        "REQ-4",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "Record a loan of an available book to a member through a web browser, with a due date 21 days after today. Reject the loan if the member already has 5 open loans or the book is already lent. Save the loan in the relational database so it persists after an application restart."
+    },
+    {
+      "id": "UC-5",
+      "name": "Return a book",
+      "actors": [
+        "Librarian"
+      ],
+      "requirements": [
+        "REQ-5",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "Record a book's return through a web browser. Close the loan and make the book available again, preserving the updated state in the relational database after an application restart."
+    },
+    {
+      "id": "UC-6",
+      "name": "See own loans",
+      "actors": [
+        "Member"
+      ],
+      "requirements": [
+        "REQ-6",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "View every open loan belonging to the logged-in member through a web browser, showing each book's title and due date from the relational database."
+    },
+    {
+      "id": "UC-7",
+      "name": "List overdue loans",
+      "actors": [
+        "Librarian"
+      ],
+      "requirements": [
+        "REQ-7",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "View all open loans whose due date is before today through a web browser, showing the member and book for each loan from the relational database."
+    }
+  ],
+  "classes": [
+    {
+      "name": "User",
+      "stereotype": "entity",
+      "description": "Persistent account for a librarian or member. Passwords are stored as salted hashes, never as plaintext.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "email",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "password_hash",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "role",
+          "type": "Literal['librarian', 'member']",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "verify_password",
+          "parameters": [
+            {
+              "name": "password",
+              "type": "str"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "set_initial_password",
+          "parameters": [
+            {
+              "name": "password",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "name": "Book",
+      "stereotype": "entity",
+      "description": "An individually lendable catalogue entry with a unique ISBN. Availability is derived from the absence of an open loan.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "author",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "isbn",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "operations": [],
+      "requirements": [
+        "REQ-2",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "name": "Loan",
+      "stereotype": "entity",
+      "description": "Persistent borrowing record linking one member and one book. A null return date denotes an open loan.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "member",
+          "type": "User",
+          "visibility": "public"
+        },
+        {
+          "name": "book",
+          "type": "Book",
+          "visibility": "public"
+        },
+        {
+          "name": "borrowed_on",
+          "type": "date",
+          "visibility": "public"
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "visibility": "public"
+        },
+        {
+          "name": "returned_on",
+          "type": "date | None",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "close",
+          "parameters": [
+            {
+              "name": "returned_on",
+              "type": "date"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "name": "LibraryRepository",
+      "stereotype": "repository",
+      "description": "Concrete relational persistence boundary. Enforces unique email and ISBN, materializes loan references, and performs circulation writes transactionally.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "get_user",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        },
+        {
+          "name": "find_user_by_email",
+          "parameters": [
+            {
+              "name": "email",
+              "type": "str"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        },
+        {
+          "name": "add_user",
+          "parameters": [
+            {
+              "name": "user",
+              "type": "User"
+            }
+          ],
+          "returns": "User",
+          "visibility": "public"
+        },
+        {
+          "name": "get_book",
+          "parameters": [
+            {
+              "name": "book_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Book | None",
+          "visibility": "public"
+        },
+        {
+          "name": "add_book",
+          "parameters": [
+            {
+              "name": "book",
+              "type": "Book"
+            }
+          ],
+          "returns": "Book",
+          "visibility": "public"
+        },
+        {
+          "name": "list_books",
+          "parameters": [],
+          "returns": "list[Book]",
+          "visibility": "public"
+        },
+        {
+          "name": "add_loan",
+          "parameters": [
+            {
+              "name": "loan",
+              "type": "Loan"
+            }
+          ],
+          "returns": "Loan",
+          "visibility": "public"
+        },
+        {
+          "name": "close_loan",
+          "parameters": [
+            {
+              "name": "book_id",
+              "type": "int"
+            },
+            {
+              "name": "returned_on",
+              "type": "date"
+            }
+          ],
+          "returns": "Loan",
+          "visibility": "public"
+        },
+        {
+          "name": "list_open_loans",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Loan]",
+          "visibility": "public"
+        },
+        {
+          "name": "list_overdue_loans",
+          "parameters": [
+            {
+              "name": "today",
+              "type": "date"
+            }
+          ],
+          "returns": "list[Loan]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "name": "LibraryService",
+      "stereotype": "service",
+      "description": "Coordinates authentication, role authorization, registration, and circulation. Protected operations resolve the actor from persisted account data before accessing library data.",
+      "attributes": [
+        {
+          "name": "repository",
+          "type": "LibraryRepository",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "log_in",
+          "parameters": [
+            {
+              "name": "email",
+              "type": "str"
+            },
+            {
+              "name": "password",
+              "type": "str"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        },
+        {
+          "name": "register_book",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "author",
+              "type": "str"
+            },
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Book",
+          "visibility": "public"
+        },
+        {
+          "name": "register_member",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "email",
+              "type": "str"
+            }
+          ],
+          "returns": "tuple[User, str]",
+          "visibility": "public"
+        },
+        {
+          "name": "list_books",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Book]",
+          "visibility": "public"
+        },
+        {
+          "name": "lend_book",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            },
+            {
+              "name": "book_id",
+              "type": "int"
+            },
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Loan",
+          "visibility": "public"
+        },
+        {
+          "name": "return_book",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            },
+            {
+              "name": "book_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Loan",
+          "visibility": "public"
+        },
+        {
+          "name": "see_own_loans",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Loan]",
+          "visibility": "public"
+        },
+        {
+          "name": "list_overdue_loans",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Loan]",
+          "visibility": "public"
+        },
+        {
+          "name": "require_role",
+          "parameters": [
+            {
+              "name": "actor_id",
+              "type": "int"
+            },
+            {
+              "name": "role",
+              "type": "Literal['librarian', 'member']"
+            }
+          ],
+          "returns": "User",
+          "visibility": "private"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "LibraryController",
+      "stereotype": "controller",
+      "description": "Browser endpoint handlers returning rendered HTML. The session parameter is trusted framework-managed session state, not submitted form data. Protected handlers take the actor ID only from that session.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "LibraryService",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "log_in",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            },
+            {
+              "name": "email",
+              "type": "str"
+            },
+            {
+              "name": "password",
+              "type": "str"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "register_book",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "author",
+              "type": "str"
+            },
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "register_member",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "email",
+              "type": "str"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "list_books",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "lend_book",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            },
+            {
+              "name": "book_id",
+              "type": "int"
+            },
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "return_book",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            },
+            {
+              "name": "book_id",
+              "type": "int"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "see_own_loans",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "list_overdue_loans",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "dict[str, int]"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "association",
+      "source": "Loan",
+      "target": "User",
+      "label": "borrowed by a user whose role is member",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "Loan",
+      "target": "Book",
+      "label": "records borrowing of",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "LibraryController",
+      "target": "LibraryService",
+      "label": "delegates use cases to",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "LibraryService",
+      "target": "LibraryRepository",
+      "label": "uses for persistence",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "LibraryService",
+      "target": "User",
+      "label": "authenticates, authorizes, and registers",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "LibraryService",
+      "target": "Book",
+      "label": "registers and retrieves",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "LibraryService",
+      "target": "Loan",
+      "label": "creates and queries",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "LibraryRepository",
+      "target": "User",
+      "label": "persists and loads",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "LibraryRepository",
+      "target": "Book",
+      "label": "persists and loads",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "LibraryRepository",
+      "target": "Loan",
+      "label": "persists, queries, and closes transactionally",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    }
+  ],
+  "sequences": [
+    {
+      "name": "log-in",
+      "use_case": "UC-1",
+      "participants": [
+        "Librarian",
+        "Member",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository",
+        "User"
+      ],
+      "steps": [
+        {
+          "source": "Librarian",
+          "target": "Member",
+          "message": "Alternative initiating actors; exactly one submits the login request.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "Librarian",
+          "target": "LibraryController",
+          "message": "log_in(session, email, password)",
+          "kind": "call",
+          "condition": "initiating actor is Librarian"
+        },
+        {
+          "source": "Member",
+          "target": "LibraryController",
+          "message": "log_in(session, email, password)",
+          "kind": "call",
+          "condition": "initiating actor is Member"
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "log_in(email, password)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "find_user_by_email(email)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "user or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "User",
+          "message": "verify_password(password)",
+          "kind": "call",
+          "condition": "user exists"
+        },
+        {
+          "source": "User",
+          "target": "LibraryService",
+          "message": "password_matches",
+          "kind": "return",
+          "condition": "user exists"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "None",
+          "kind": "return",
+          "condition": "user does not exist or password is wrong"
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryController",
+          "message": "Clear session authentication and render only a login error, with no library data.",
+          "kind": "note",
+          "condition": "authentication failed"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Login error HTML; terminate attempt",
+          "kind": "return",
+          "condition": "authentication failed and initiating actor is Librarian"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Member",
+          "message": "Login error HTML; terminate attempt",
+          "kind": "return",
+          "condition": "authentication failed and initiating actor is Member"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "authenticated user",
+          "kind": "return",
+          "condition": "user exists and password matches"
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryController",
+          "message": "Replace session identity with user.id; render the start page selected by user.role.",
+          "kind": "note",
+          "condition": "authentication succeeded"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Role-specific start page HTML",
+          "kind": "return",
+          "condition": "authentication succeeded and initiating actor is Librarian"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Member",
+          "message": "Role-specific start page HTML",
+          "kind": "return",
+          "condition": "authentication succeeded and initiating actor is Member"
+        }
+      ]
+    },
+    {
+      "name": "register-book",
+      "use_case": "UC-2",
+      "participants": [
+        "Librarian",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository",
+        "Book"
+      ],
+      "steps": [
+        {
+          "source": "Librarian",
+          "target": "LibraryController",
+          "message": "register_book(session, title, author, isbn)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "register_book(session['user_id'], title, author, isbn)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'librarian')",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized librarian",
+          "kind": "return",
+          "condition": "actor exists and role is librarian"
+        },
+        {
+          "source": "LibraryService",
+          "target": "Book",
+          "message": "Construct book with title, author and ISBN.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "add_book(book)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "ValueError: duplicate ISBN; write rolled back",
+          "kind": "return",
+          "condition": "ISBN already exists"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "ValueError: duplicate ISBN",
+          "kind": "return",
+          "condition": "ISBN already exists"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Duplicate ISBN error HTML; terminate attempt",
+          "kind": "return",
+          "condition": "ISBN already exists"
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "saved book after relational database commit",
+          "kind": "return",
+          "condition": "ISBN is unique"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "saved book",
+          "kind": "return",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "list_books(session['user_id'])",
+          "kind": "call",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'librarian')",
+          "kind": "call",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized librarian",
+          "kind": "return",
+          "condition": "registration succeeded and actor still has librarian role"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "list_books()",
+          "kind": "call",
+          "condition": "registration succeeded and catalogue access authorized"
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "catalogue including saved book",
+          "kind": "return",
+          "condition": "catalogue access authorized"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "catalogue including saved book",
+          "kind": "return",
+          "condition": "catalogue access authorized"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Catalogue HTML including the newly saved book",
+          "kind": "return",
+          "condition": "registration succeeded and catalogue access authorized"
+        }
+      ]
+    },
+    {
+      "name": "register-member",
+      "use_case": "UC-3",
+      "participants": [
+        "Librarian",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository",
+        "User"
+      ],
+      "steps": [
+        {
+          "source": "Librarian",
+          "target": "LibraryController",
+          "message": "register_member(session, name, email)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "register_member(session['user_id'], name, email)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'librarian')",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized librarian",
+          "kind": "return",
+          "condition": "actor exists and role is librarian"
+        },
+        {
+          "source": "LibraryService",
+          "target": "User",
+          "message": "Construct member with name, email and role='member'; generate a random initial_password.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "User",
+          "message": "set_initial_password(initial_password)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "LibraryService",
+          "message": "Password set as a salted hash",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "add_user(member)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "ValueError: email already registered; write rolled back",
+          "kind": "return",
+          "condition": "email already exists"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "ValueError: email already registered",
+          "kind": "return",
+          "condition": "email already exists"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Duplicate email error HTML; terminate attempt",
+          "kind": "return",
+          "condition": "email already exists"
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "saved member after relational database commit",
+          "kind": "return",
+          "condition": "email is unique"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "(saved member, initial_password)",
+          "kind": "return",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Confirmation HTML with initial password for conveyance to the member",
+          "kind": "return",
+          "condition": "registration succeeded"
+        },
+        {
+          "source": "LibraryService",
+          "target": "User",
+          "message": "The committed member account can authenticate through UC-1 with its email and initial password. Plaintext password is not persisted.",
+          "kind": "note",
+          "condition": "registration succeeded"
+        }
+      ]
+    },
+    {
+      "name": "lend-book",
+      "use_case": "UC-4",
+      "participants": [
+        "Librarian",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository",
+        "Loan"
+      ],
+      "steps": [
+        {
+          "source": "Librarian",
+          "target": "LibraryController",
+          "message": "lend_book(session, book_id, member_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "lend_book(session['user_id'], book_id, member_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'librarian')",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized librarian",
+          "kind": "return",
+          "condition": "actor exists and role is librarian"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(member_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "member",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_book(book_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "book",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "Validate book existence and borrower member role; capture today's application-local date.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "Loan",
+          "message": "Construct loan with member, book, borrowed_on=today, due_date=today + 21 days and returned_on=None.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "add_loan(loan)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryRepository",
+          "message": "In one relational transaction, serialize competing circulation writes for member and book; verify borrower member role, count member's open loans and check book has no open loan.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "ValueError: member loan limit reached; transaction rolled back",
+          "kind": "return",
+          "condition": "member has at least 5 open loans"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "ValueError: member loan limit reached",
+          "kind": "return",
+          "condition": "member has at least 5 open loans"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Loan limit error HTML; terminate attempt",
+          "kind": "return",
+          "condition": "member has at least 5 open loans"
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "ValueError: book already lent; transaction rolled back",
+          "kind": "return",
+          "condition": "member has fewer than 5 open loans and book has an open loan"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "ValueError: book already lent",
+          "kind": "return",
+          "condition": "member has fewer than 5 open loans and book has an open loan"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Book unavailable error HTML; terminate attempt",
+          "kind": "return",
+          "condition": "member has fewer than 5 open loans and book has an open loan"
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "saved loan after insertion and commit",
+          "kind": "return",
+          "condition": "borrower has member role, fewer than 5 open loans and book has no open loan"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "saved loan",
+          "kind": "return",
+          "condition": "lending succeeded"
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Loan confirmation HTML with due date 21 days after today",
+          "kind": "return",
+          "condition": "lending succeeded"
+        }
+      ]
+    },
+    {
+      "name": "return-book",
+      "use_case": "UC-5",
+      "participants": [
+        "Librarian",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository",
+        "Loan"
+      ],
+      "steps": [
+        {
+          "source": "Librarian",
+          "target": "LibraryController",
+          "message": "return_book(session, book_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "return_book(session['user_id'], book_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'librarian')",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized librarian",
+          "kind": "return",
+          "condition": "actor exists and role is librarian"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "Capture today's application-local date.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "close_loan(book_id, today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryRepository",
+          "message": "Begin relational transaction; locate and lock the book's open loan, serializing competing circulation writes.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "Loan",
+          "message": "close(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Loan",
+          "target": "LibraryRepository",
+          "message": "returned_on set to today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryRepository",
+          "message": "Persist the closed loan and commit. The book is available because it now has no open loan.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "closed loan",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "closed loan",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "Return confirmation HTML: loan closed and book available",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "see-own-loans",
+      "use_case": "UC-6",
+      "participants": [
+        "Member",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository"
+      ],
+      "steps": [
+        {
+          "source": "Member",
+          "target": "LibraryController",
+          "message": "see_own_loans(session)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "see_own_loans(session['user_id'])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'member')",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized member",
+          "kind": "return",
+          "condition": "actor exists and role is member"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "list_open_loans(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryRepository",
+          "message": "Query relational data for every loan with member.id=actor_id and returned_on IS NULL; materialize related books and members.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "all open loans belonging to the authenticated member",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "member's open loans",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "Member",
+          "message": "HTML listing each open loan's book title and due date, or an empty list",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "list-overdue-loans",
+      "use_case": "UC-7",
+      "participants": [
+        "Librarian",
+        "LibraryController",
+        "LibraryService",
+        "LibraryRepository"
+      ],
+      "steps": [
+        {
+          "source": "Librarian",
+          "target": "LibraryController",
+          "message": "list_overdue_loans(session)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "LibraryService",
+          "message": "list_overdue_loans(session['user_id'])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "require_role(actor_id, 'librarian')",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "get_user(actor_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "persisted actor",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "authorized librarian",
+          "kind": "return",
+          "condition": "actor exists and role is librarian"
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryService",
+          "message": "Capture today's application-local date.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryRepository",
+          "message": "list_overdue_loans(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryRepository",
+          "message": "Query relational data for every loan with returned_on IS NULL and due_date < today; materialize member and book references.",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "LibraryRepository",
+          "target": "LibraryService",
+          "message": "all overdue open loans with members and books",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryService",
+          "target": "LibraryController",
+          "message": "overdue loans",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "LibraryController",
+          "target": "Librarian",
+          "message": "HTML listing every overdue loan with member, book and due date, or an empty list",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "WebUi",
+      "kind": "ui",
+      "description": "Server-rendered HTML endpoints, forms, role-specific navigation, and trusted session handling.",
+      "classes": [
+        "LibraryController"
+      ],
+      "depends_on": [
+        "ApplicationService",
+        "Storage"
+      ],
+      "technology": "Python 3.12, Flask, Jinja2, Flask-WTF, Flask-Session with SQLAlchemy backend"
+    },
+    {
+      "name": "ApplicationService",
+      "kind": "service",
+      "description": "Coordinates authentication, persisted-role authorization, registration, circulation, and loan queries.",
+      "classes": [
+        "LibraryService"
+      ],
+      "depends_on": [
+        "Domain",
+        "Storage"
+      ],
+      "technology": "Python 3.12, zoneinfo"
+    },
+    {
+      "name": "Domain",
+      "kind": "library",
+      "description": "Persistent account, book, and loan entities, including password verification and loan closure.",
+      "classes": [
+        "User",
+        "Book",
+        "Loan"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12, argon2-cffi"
+    },
+    {
+      "name": "Storage",
+      "kind": "library",
+      "description": "Concrete relational repository, schema migrations, transactional circulation writes, and session persistence.",
+      "classes": [
+        "LibraryRepository"
+      ],
+      "depends_on": [
+        "Domain",
+        "Database"
+      ],
+      "technology": "Python 3.12, SQLAlchemy, Alembic, sqlite3"
+    },
+    {
+      "name": "Database",
+      "kind": "database",
+      "description": "Durable relational tables for accounts, books, loans, and server-side sessions.",
+      "classes": [],
+      "depends_on": [],
+      "technology": "SQLite 3, database file on a Docker named volume"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Browser",
+      "kind": "browser",
+      "hosts": [],
+      "technology": "Current Chrome or Firefox; Docker-provided browser instances supported through Selenium standalone Chrome or Firefox images",
+      "connects_to": [
+        {
+          "node": "ApplicationContainer",
+          "protocol": "HTTPS"
+        }
+      ]
+    },
+    {
+      "name": "ApplicationContainer",
+      "kind": "container",
+      "hosts": [
+        "WebUi",
+        "ApplicationService",
+        "Domain",
+        "Storage",
+        "Database"
+      ],
+      "technology": "Docker, python:3.12-slim, Gunicorn with TLS, SQLite, tzdata; named volume mounted at /data; TLS certificate and key mounted as secrets",
+      "connects_to": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "Share login across roles",
+      "context": "Librarians and members both authenticate with email and password, but reach different role-specific start pages.",
+      "decision": "Represent login as one use case shared by Librarian and Member.",
+      "alternatives": [
+        "Create separate login use cases for Librarian and Member."
+      ],
+      "consequences": "Common authentication behavior is defined once while retaining role-specific navigation.",
+      "elements": [
+        "UC-1",
+        "actor:Librarian",
+        "actor:Member"
+      ],
+      "requirements": [
+        "REQ-1"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Model active system users as actors",
+      "context": "The librarian records registration and circulation actions. The member is the subject of some of those actions but directly uses the system to log in and see their own loans. Browser and database requirements constrain implementation.",
+      "decision": "Define Librarian and Member as actors. Assign librarian-operated goals only to Librarian, and do not model the browser or relational database as external actors.",
+      "alternatives": [
+        "List Member as a supporting actor for member registration and circulation.",
+        "Model the browser and relational database as external-system actors."
+      ],
+      "consequences": "Actor assignments identify direct system interaction; browser compatibility and relational persistence remain constraints on the use cases.",
+      "elements": [
+        "actor:Librarian",
+        "actor:Member",
+        "UC-2",
+        "UC-3",
+        "UC-4",
+        "UC-5",
+        "UC-6",
+        "UC-7"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Use one account entity for both roles",
+      "context": "Librarians and members share the login use case and authenticate with email and password; only members borrow books.",
+      "decision": "Represent both roles with User and a constrained role value instead of separate subclasses. User is an entity because account identity persists independently of changes to name or credentials. Only member-role users may be referenced as borrowers.",
+      "alternatives": [
+        "Separate Librarian and Member subclasses."
+      ],
+      "consequences": "Authentication and email uniqueness are shared, while service authorization enforces the distinct permissions. Actor names do not require corresponding domain subclasses.",
+      "elements": [
+        "class:User",
+        "class:LibraryService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Model books and loans as independently identified entities",
+      "context": "Books remain in the catalogue and loan records must survive returns and application restarts.",
+      "decision": "Give Book and Loan persistent identities. Each Loan associates one Book with one member User; these are associations, not composition, because closing a loan does not destroy either participant. Treat each unique ISBN catalogue entry as the lendable book required by the approved scope.",
+      "alternatives": [
+        "Introduce separate bibliographic titles and physical copies.",
+        "Represent a loan as an embedded book value."
+      ],
+      "consequences": "A book and member can have multiple historical loans, but only one open loan may exist per book. No copy-management layer is introduced.",
+      "elements": [
+        "class:Book",
+        "class:Loan",
+        "class:User"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Keep relational persistence concrete and transactional",
+      "context": "Persistent data, duplicate rejection, and borrowing limits must remain correct under concurrent requests.",
+      "decision": "Use one concrete LibraryRepository without an unused repository interface. Persist accounts, books, and loans in relational tables with foreign keys and unique email and ISBN constraints. In add_loan, atomically serialize competing loans for the member and book, verify the borrower has the member role, reject five or more existing open loans or an already-lent book, and insert only after all checks pass. close_loan finds the open loan, calls Loan.close, and saves it in one transaction.",
+      "alternatives": [
+        "Separate repository classes for every entity.",
+        "Check borrowing limits only before starting the database write."
+      ],
+      "consequences": "Successful writes are committed before returning; rejected operations roll back. Duplicate or circulation violations surface as ValueError for presentation by the controller. No partial registration or loan is saved.",
+      "elements": [
+        "class:LibraryRepository",
+        "class:Loan"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "Derive availability and apply date rules centrally",
+      "context": "Lending, returning, and overdue reporting depend on the same definition of an open loan.",
+      "decision": "Do not store a separate availability flag. LibraryService.lend_book creates a Loan with borrowed_on equal to the application's current local date, due_date exactly 21 days later, and returned_on unset. Repository queries consider only loans with no return date; overdue queries additionally require due_date strictly before today.",
+      "alternatives": [
+        "Maintain an independent available flag on Book."
+      ],
+      "consequences": "Closing a loan immediately makes its book available without synchronizing duplicate state. Loans due today are not overdue. Open-loan queries load the related books and members needed for display.",
+      "elements": [
+        "class:Book",
+        "class:Loan",
+        "class:LibraryService",
+        "class:LibraryRepository"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Separate browser handling from authorized use cases",
+      "context": "All use cases run in a browser, with librarian-only operations and member-specific loan visibility.",
+      "decision": "LibraryController renders standard HTML and delegates to LibraryService. Successful login replaces the session identity and renders the role-specific start page; failed login clears authentication and renders only an error. Every protected service operation checks the persisted actor role. see_own_loans uses that actor's ID, never a member ID supplied by the browser. Controller-to-service and service-to-repository links are associations because those collaborators are retained as attributes, without implying lifecycle ownership.",
+      "alternatives": [
+        "Place authorization and business rules directly in page handlers.",
+        "Model the browser and database as additional domain classes."
+      ],
+      "consequences": "Missing authentication or the wrong role yields no library data. Registration, lending, return, and overdue listing are librarian-only; own-loan viewing is member-only. Catalogue listing supports the saved-book acceptance criterion. Own-loan pages show every open loan's book title and due date; overdue pages show the member and book for every matching loan. Framework routing, templates, and session handling need no additional domain classes or browser plug-ins.",
+      "elements": [
+        "class:LibraryController",
+        "class:LibraryService",
+        "class:LibraryRepository",
+        "class:User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Generate an initial member password without adding registration inputs",
+      "context": "Registration asks for name and email, while the resulting member must be able to log in.",
+      "decision": "LibraryService.register_member generates a random initial password, hashes it through User.set_initial_password, persists the member account, and returns the plaintext password alongside the saved user solely for the librarian's registration confirmation.",
+      "alternatives": [
+        "Require the librarian to enter an additional password field.",
+        "Use one shared initial password."
+      ],
+      "consequences": "The librarian can convey the initial password to the member. Plaintext credentials are not persisted or included in later account or loan pages. Email delivery and password-change workflows are outside the approved scope.",
+      "elements": [
+        "class:User",
+        "class:LibraryService",
+        "class:LibraryController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "Treat guarded failures as terminal alternatives",
+      "context": "",
+      "decision": "Conditional error returns terminate the request; later success steps execute only if all preceding checks succeeded. The two initiating login calls are alternatives, not consecutive requests.",
+      "alternatives": [],
+      "consequences": "",
+      "elements": [
+        "sequence:log-in",
+        "sequence:register-book",
+        "sequence:register-member",
+        "sequence:lend-book"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Authorize before accessing library data",
+      "context": "",
+      "decision": "Controllers obtain actor_id only from trusted session state. Each protected service operation invokes require_role, which loads the persisted account and checks its role. Missing session identity stops at the controller; a missing account or wrong role stops at require_role. These failures render error HTML without library data and do not continue into the success steps. Own-loan queries use the authenticated actor ID, never a browser-supplied member ID.",
+      "alternatives": [],
+      "consequences": "",
+      "elements": [
+        "class:LibraryController",
+        "class:LibraryService",
+        "sequence:see-own-loans"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "Validate writes at the transactional persistence boundary",
+      "context": "",
+      "decision": "Reuse add_book and add_user with relational unique constraints rather than adding duplicate lookup operations. In add_loan, serialize competing circulation writes for member and book, verify borrower role, enforce fewer than five existing open loans and require no open loan for the book before insertion. close_loan locates, closes and persists the loan transactionally. Rejections roll back and propagate as ValueError for controller presentation; successful writes return only after commit.",
+      "alternatives": [],
+      "consequences": "Duplicate registration and concurrent lending cannot bypass invariants; committed books, members and loans survive application restarts.",
+      "elements": [
+        "class:LibraryRepository",
+        "sequence:register-book",
+        "sequence:register-member",
+        "sequence:lend-book",
+        "sequence:return-book"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "Keep initial credentials within registration confirmation",
+      "context": "",
+      "decision": "Generate a random initial password in LibraryService, hash it through User.set_initial_password and persist the member before returning the user and plaintext initial password to the librarian's confirmation page. The account subsequently authenticates through UC-1. Do not persist plaintext credentials or expose them in later pages.",
+      "alternatives": [],
+      "consequences": "",
+      "elements": [
+        "sequence:register-member",
+        "sequence:log-in",
+        "class:User",
+        "class:LibraryService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Derive availability and use consistent date predicates",
+      "context": "",
+      "decision": "LibraryService captures the application-local current date. A new loan is due exactly 21 days after borrowed_on. Returning calls Loan.close inside the repository transaction; availability derives solely from the absence of an open loan. Open-loan queries exclude returned loans, and overdue queries additionally require due_date strictly before today. Queries materialize the related books and members needed for display.",
+      "alternatives": [],
+      "consequences": "",
+      "elements": [
+        "sequence:lend-book",
+        "sequence:return-book",
+        "sequence:see-own-loans",
+        "sequence:list-overdue-loans",
+        "class:Loan",
+        "class:LibraryRepository"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Reuse existing operations and browser boundary",
+      "context": "",
+      "decision": "Use notes for entity construction, random password generation, SQL predicates, transaction boundaries and HTML rendering rather than inventing operations or infrastructure participants. Existing controller endpoints return standard HTML usable in current Firefox and Chrome without plug-ins. After book registration, query the catalogue through the existing list_books service operation so the confirmation page includes the saved book.",
+      "alternatives": [],
+      "consequences": "",
+      "elements": [
+        "class:LibraryController",
+        "class:LibraryService",
+        "class:LibraryRepository",
+        "sequence:register-book"
+      ],
+      "requirements": [
+        "REQ-2",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "Deploy a modular monolith",
+      "context": "The approved workflows share account, catalogue, and circulation data and do not require independently deployed services.",
+      "decision": "Run WebUi, ApplicationService, Domain, and Storage in one Python application container. Their dependencies use in-process calls. Preserve the existing controller, service, entity, and concrete repository boundaries without introducing additional domain classes or repository interfaces.",
+      "alternatives": [
+        "Separate authentication, catalogue, and circulation microservices.",
+        "Put all business and persistence logic in page handlers."
+      ],
+      "consequences": "One application deployment keeps transactions and operations simple. Components remain logically separated but are released and scaled together.",
+      "elements": [
+        "component:WebUi",
+        "component:ApplicationService",
+        "component:Domain",
+        "component:Storage",
+        "node:ApplicationContainer"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "Use embedded relational storage with durable persistence",
+      "context": "All data must be relational and survive application restarts; the requirements do not call for distributed deployment or high write throughput.",
+      "decision": "Store accounts, books, loans, and server-side sessions in SQLite at /data/library.db on a Docker named volume. Use schema migrations, foreign keys enabled on every connection, unique constraints on account email and book ISBN, and a constrained account role. Storage accesses the database through the local SQLite driver rather than a network endpoint.",
+      "alternatives": [
+        "Deploy PostgreSQL in a separate container.",
+        "Use in-memory storage or non-relational files."
+      ],
+      "consequences": "No separate database server is needed. Committed data survives application restart and container replacement while the volume is retained. Deployment remains single-host; operators must back up the database using SQLite-compatible backup facilities and must not delete the volume unintentionally.",
+      "elements": [
+        "component:Storage",
+        "component:Database",
+        "node:ApplicationContainer"
+      ],
+      "requirements": [
+        "NFR-1",
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Enforce circulation invariants within serialized transactions",
+      "context": "Concurrent requests must not lend an already-lent book or let a member exceed five open loans. Returns must atomically close the current loan.",
+      "decision": "Use BEGIN IMMEDIATE for repository lending and return transactions, acquiring SQLite's write lock before circulation reads. In add_loan, revalidate borrower existence and member role, count open loans, require fewer than five, and verify book availability before insertion. Add a partial unique index on loan book ID where returned_on IS NULL. In close_loan, locate the open loan, call Loan.close, persist the change, and commit in the same transaction. Roll back rejected writes and commit successful writes before returning.",
+      "alternatives": [
+        "Check limits and availability outside the write transaction.",
+        "Use PostgreSQL row-level locks."
+      ],
+      "consequences": "SQLite's database-wide write serialization supplies the concurrency protection required by the earlier design without row-level locks. Domain violations propagate as ValueError for controller presentation. A bounded busy timeout handles competing writers; exhausted contention returns a retryable error without partial changes. Write throughput is limited but suitable for this scope.",
+      "elements": [
+        "component:Storage",
+        "component:Database",
+        "component:ApplicationService",
+        "class:LibraryRepository",
+        "class:Loan"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Serve standard HTML over HTTPS",
+      "context": "All functions must work in current Firefox and Chrome without plug-ins, and the existing controller returns rendered HTML.",
+      "decision": "Use Flask endpoint handlers and Jinja2 templates with ordinary HTML forms. After successful book registration, use the existing list_books service operation to render the catalogue including the saved book. Serve Gunicorn directly over HTTPS with mounted certificates and keys. Enable template escaping and CSRF protection on state-changing forms, including login. Do not introduce a SPA or separate public REST API.",
+      "alternatives": [
+        "Build a JavaScript SPA backed by a JSON API.",
+        "Add a dedicated TLS reverse-proxy container."
+      ],
+      "consequences": "Browser interactions require no plug-ins or JavaScript framework. The deployment has one application container, but operators must provision and renew trusted TLS certificates. A reverse proxy can be introduced later if operational needs change.",
+      "elements": [
+        "component:WebUi",
+        "class:LibraryController",
+        "node:Browser",
+        "node:ApplicationContainer"
+      ],
+      "requirements": [
+        "CON-1",
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "Keep session identity trusted and authorize through persisted accounts",
+      "context": "Both roles authenticate with email and password, but librarian workflows and member loan visibility have different permissions.",
+      "decision": "Use database-backed framework-managed sessions with opaque Secure, HttpOnly, SameSite cookies. On successful login, rotate the session identifier, replace the authenticated identity, and render the start page selected by the persisted role. Failed login clears authentication and renders only an error. Controllers obtain actor IDs only from session state. Every protected service operation reloads the account and checks its role before accessing library data. Own-loan queries use only the authenticated member's ID.",
+      "alternatives": [
+        "Accept actor IDs or roles from submitted form fields.",
+        "Enforce authorization only through page navigation.",
+        "Introduce an external identity provider."
+      ],
+      "consequences": "Missing authentication, missing accounts, wrong roles, and failed login terminate the request without library data. Member loan pages cannot select another member through browser input. No external authentication service is required.",
+      "elements": [
+        "component:WebUi",
+        "component:ApplicationService",
+        "component:Storage",
+        "component:Database",
+        "class:User",
+        "class:LibraryController",
+        "class:LibraryService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-20",
+      "title": "Generate and securely convey initial member credentials",
+      "context": "Member registration takes only name and email, while the new account must authenticate with an initial password.",
+      "decision": "ApplicationService generates a cryptographically random initial password and calls User.set_initial_password to store an Argon2id salted hash. After committing the member, return the saved user and plaintext initial password only to the librarian's registration confirmation for manual conveyance. Do not persist or log plaintext passwords, and use Cache-Control: no-store on credential-bearing and authenticated responses.",
+      "alternatives": [
+        "Require an extra password input during registration.",
+        "Use a shared initial password.",
+        "Introduce email delivery."
+      ],
+      "consequences": "The member can immediately log in through the existing authentication workflow. Password verification stays in User, while registration coordination stays in LibraryService. Initial passwords are not exposed on later pages; email delivery and password-change workflows remain outside scope.",
+      "elements": [
+        "component:Domain",
+        "component:ApplicationService",
+        "component:WebUi",
+        "class:User",
+        "class:LibraryService",
+        "class:LibraryController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-21",
+      "title": "Preserve loan history and centralize date and availability rules",
+      "context": "Books have unique ISBNs, loans last 21 days, returns restore availability, and overdue reporting excludes loans due today.",
+      "decision": "Keep one lendable Book per unique ISBN and retain Loan records after return. Configure one library timezone; ApplicationService captures today's date in that timezone and creates loans due 21 calendar days later. Persist date-only values using SQLAlchemy Date mappings. Derive book availability solely from the absence of an open loan. Query member loans using member ID and returned_on IS NULL; query overdue loans using returned_on IS NULL AND due_date < today. Materialize associated books and members for rendering.",
+      "alternatives": [
+        "Introduce separate bibliographic titles and physical copies.",
+        "Maintain an independent availability flag.",
+        "Calculate due dates using browser-local time.",
+        "Run a scheduled overdue-processing service."
+      ],
+      "consequences": "Returns require no synchronization of duplicate availability state. Historical loans remain stored, loans due today are not overdue, and all requests use consistent calendar rules. Own-loan pages show every open loan's title and due date; overdue pages show every matching loan with its member and book. No scheduler or copy-management subsystem is needed.",
+      "elements": [
+        "component:ApplicationService",
+        "component:Domain",
+        "component:Storage",
+        "component:Database",
+        "class:Book",
+        "class:Loan"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "NFR-1"
+      ]
+    }
+  ]
+}

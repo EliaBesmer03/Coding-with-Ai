@@ -1,0 +1,15 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant UserRepository
+  participant Session
+  User->>ChatController: sign_up(session, name, language)
+  ChatController->>UserRepository: create(name, language)
+  UserRepository-->>ChatController: [name is already taken] Duplicate-name error#59; no user created
+  ChatController-->>User: [name is already taken] Name already taken#59; terminate sign-up without logging in
+  UserRepository-->>ChatController: [name is available] user with name and language durably saved
+  ChatController->>Session: [user creation succeeded] log_in(user)
+  Session-->>ChatController: [user creation succeeded] Session identifies the new user
+  ChatController-->>User: [user creation succeeded] user#59; logged-in browser session established
+  %% @trace sign-up -> UC-1

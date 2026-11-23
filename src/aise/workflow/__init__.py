@@ -7,6 +7,7 @@ from aise.workflow.proposals import Proposal, ProposalOption, new_proposal
 from aise.workflow.workflow import (
     AcceptsProposals,
     GuardsApproval,
+    HandsOffFixes,
     PhaseAgent,
     PhaseContext,
     PhaseFailedError,
@@ -22,6 +23,7 @@ __all__ = [
     "ConversationEntry",
     "GateError",
     "GuardsApproval",
+    "HandsOffFixes",
     "Phase",
     "PhaseAgent",
     "PhaseContext",

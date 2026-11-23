@@ -3,6 +3,7 @@
 from aise.phases.codegen import CodeAgent
 from aise.phases.refinement import RefiningDesignAgent
 from aise.phases.requirements import RequirementsAgent
+from aise.phases.testing import TestAgent
 from aise.web.standin import stand_in_agents
 from aise.workflow import Phase, PhaseAgent
 
@@ -10,6 +11,7 @@ REAL_AGENTS: dict[Phase, type[PhaseAgent]] = {
     Phase.REQUIREMENTS: RequirementsAgent,
     Phase.DESIGN: RefiningDesignAgent,  # P2 draft/discuss + P3 proposals
     Phase.CODE: CodeAgent,
+    Phase.TESTS: TestAgent,
 }
 
 

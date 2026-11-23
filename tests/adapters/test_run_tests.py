@@ -9,6 +9,7 @@ from aise.adapters.python import PythonAdapter
 from aise.adapters.python.testing import (
     ReportError,
     project_dependencies,
+    project_scripts,
     runner_dockerfile,
     runner_image_tag,
 )
@@ -118,6 +119,7 @@ async def test_pytest_runs_read_only_without_network_and_writes_only_to_out() ->
     assert not mounts["/out"].read_only
     assert run["command"] == [
         "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+        "--import-mode=importlib",
         "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
         "--cov=/work/src", "--cov-report=json:/out/coverage.json",
         "tests",
@@ -213,12 +215,37 @@ def test_test_dockerfile_installs_with_exec_form_only() -> None:
     assert '"evil\\"; rm -rf /"' in run_line  # stays one JSON string, never a shell word
 
 
+def test_console_scripts_from_pyproject_are_validated() -> None:
+    text = '[project]\nscripts = {todo = "todo_cli.cli:main"}\n'
+
+    assert project_scripts(text) == [("todo", "todo_cli.cli:main")]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        '[project.scripts]\n"bad name" = "todo_cli.cli:main"\n',
+        '[project.scripts]\ntodo = "todo_cli.cli"\n',
+        '[project.scripts]\ntodo = "todo_cli.cli:main; rm -rf /"\n',
+    ],
+)
+def test_unsafe_console_scripts_are_rejected(payload: str) -> None:
+    with pytest.raises(ReportError, match="console script"):
+        project_scripts(payload)
+
+
 def test_image_tag_changes_with_dependencies_and_is_docker_safe() -> None:
     first = runner_image_tag("Todo App!", ["a"])
 
     assert first.startswith("aise-test/todo-app:")
     assert first != runner_image_tag("Todo App!", ["a", "b"])
     assert first == runner_image_tag("Todo App!", ["a"])
+
+
+def test_image_tag_changes_with_console_scripts() -> None:
+    plain = runner_image_tag("todo", [])
+
+    assert plain != runner_image_tag("todo", [], [("todo", "todo.cli:main")])
 
 
 # --- real Docker -------------------------------------------------------------------
@@ -252,6 +279,24 @@ async def test_docker_injected_bug_fails_the_test_and_select_reruns_it(tmp_path:
     assert report.status == "failed"
     assert first.message is not None and "buy_milk" in first.message
     assert [t.nodeid for t in rerun.tests] == [first.nodeid]
+
+
+@pytest.mark.docker
+async def test_docker_console_script_runs_the_mounted_project(tmp_path: Path) -> None:
+    root = workspace_copy(tmp_path)
+    script = root / "tests" / "test_cli_smoke.py"
+    script.write_text(
+        "import subprocess\n"
+        "\n"
+        "def test_console_script():\n"
+        "    result = subprocess.run(['todo', 'buy milk'], capture_output=True, text=True)\n"
+        "    assert result.returncode == 0, result.stderr\n"
+        "    assert '1 task(s)' in result.stdout\n"
+    )
+
+    report = await PythonAdapter().run_tests(root, select=["tests/test_cli_smoke.py"])
+
+    assert report.status == "passed", report.output_tail
 
 
 @pytest.mark.docker

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-6, REQ-6, CON-1 -->
+{% block title %}My loans{% endblock %}
+{% block content %}
+<h2>My loans</h2>
+{% if loans %}
+<table>
+    <thead><tr><th>Title</th><th>Due date</th></tr></thead>
+    <tbody>
+    {% for loan in loans %}
+        <tr><td>{{ loan.book.title }}</td><td>{{ loan.due_date }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>You have no open loans.</p>
+{% endif %}
+{% endblock %}

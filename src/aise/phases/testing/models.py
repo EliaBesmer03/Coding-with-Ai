@@ -4,6 +4,9 @@ These models accept LLM output and persisted evidence, so unknown fields, unsafe
 unbounded text and internally inconsistent links are rejected at the boundary.
 """
 
+import difflib
+import hashlib
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Annotated, ClassVar, Literal
@@ -27,6 +30,10 @@ GitSha = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
 Rate = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 TestLevel = Literal["unit", "integration", "system", "acceptance"]
 OracleKind = Literal["exact", "exception", "state", "interaction", "property", "manual"]
+SourceText = Annotated[str, StringConstraints(max_length=256 * 1024)]
+DiffText = Annotated[
+    str, StringConstraints(min_length=1, max_length=16_384, strip_whitespace=False)
+]
 
 
 class ContractModel(BaseModel):
@@ -298,7 +305,11 @@ class MutationPatch(ContractModel):
     mutated_sha256: Sha256
     original_source_sha256: Sha256
     mutated_source_sha256: Sha256
-    unified_diff: LongText
+    unified_diff: DiffText
+    # Optional exact bytes make the patch independently reconstructable. Older evidence that
+    # only contains hashes/diffs remains loadable, but new probes always persist these fields.
+    original_content: SourceText | None = None
+    mutated_content: SourceText | None = None
 
     @field_validator("path")
     @classmethod
@@ -311,6 +322,27 @@ class MutationPatch(ContractModel):
             raise ValueError("mutation must change the file hash")
         if self.original_source_sha256 == self.mutated_source_sha256:
             raise ValueError("mutation must change the source fingerprint")
+        if (self.original_content is None) != (self.mutated_content is None):
+            raise ValueError(
+                "mutation original_content and mutated_content must be provided together"
+            )
+        if self.original_content is not None and self.mutated_content is not None:
+            original_hash = _sha256(self.original_content)
+            mutated_hash = _sha256(self.mutated_content)
+            if original_hash != self.original_sha256:
+                raise ValueError("mutation original_content does not match original_sha256")
+            if mutated_hash != self.mutated_sha256:
+                raise ValueError("mutation mutated_content does not match mutated_sha256")
+            expected = "".join(
+                difflib.unified_diff(
+                    self.original_content.splitlines(keepends=True),
+                    self.mutated_content.splitlines(keepends=True),
+                    fromfile=self.path,
+                    tofile=self.path,
+                )
+            )
+            if self.unified_diff != expected:
+                raise ValueError("mutation unified_diff does not exactly transform the file")
         return self
 
 
@@ -391,13 +423,28 @@ class MutationReport(ContractModel):
     tests_sha256: Sha256
     results: list[MutationResult] = Field(min_length=1, max_length=5)
     defect_proof: DefectProof | None = None
+    source_files: dict[ShortText, SourceText] | None = None
 
     @model_validator(mode="after")
     def _linked_results(self) -> "MutationReport":
         _unique([result.patch.id for result in self.results], "mutation patch ids")
+        if self.source_files is not None:
+            source_bytes: dict[str, bytes] = {}
+            total = 0
+            for path, content in self.source_files.items():
+                if path != "pyproject.toml":
+                    _path(path, root="src")
+                total += len(content.encode("utf-8"))
+                source_bytes[path] = content.encode("utf-8")
+            if total > 4 * 1024 * 1024:
+                raise ValueError("mutation source_files exceed 4 MiB")
+            if _fingerprint(source_bytes) != self.source_sha256:
+                raise ValueError("mutation source_files do not match source_sha256")
         for result in self.results:
             if result.patch.original_source_sha256 != self.source_sha256:
                 raise ValueError("mutation original source must match the report source")
+            if self.source_files is not None:
+                _check_patch_tree(result.patch, self.source_files, self.source_sha256)
             if result.run is not None:
                 if result.run.source_sha256 != result.patch.mutated_source_sha256:
                     raise ValueError("mutation run must use the mutated source fingerprint")
@@ -429,12 +476,39 @@ class MutationReport(ContractModel):
         return self
 
 
+def _check_patch_tree(
+    patch: MutationPatch,
+    source_files: Mapping[str, str],
+    source_sha256: str,
+) -> None:
+    original = source_files.get(patch.path)
+    if original is None:
+        raise ValueError("mutation patch path is missing from source_files")
+    if _sha256(original) != patch.original_sha256:
+        raise ValueError("mutation patch does not match the reported source file")
+    if patch.mutated_content is None:
+        raise ValueError("tree-backed mutation evidence requires exact mutated content")
+    if _fingerprint({path: content.encode() for path, content in source_files.items()}) != (
+        source_sha256
+    ):
+        raise ValueError("mutation source tree changed")
+    mutated_tree = {
+        path: (patch.mutated_content if path == patch.path else content).encode()
+        for path, content in source_files.items()
+    }
+    if _fingerprint(mutated_tree) != patch.mutated_source_sha256:
+        raise ValueError("mutation mutated_content does not produce mutated_source_sha256")
+
+
 class TestRevision(ContractModel):
     explanation: LongText
     oracle_impact: LongText
     trace_impact: LongText
     affected_nodeids: list[ShortText] = Field(default_factory=list, max_length=300)
     edits: list[FileEdit] = Field(min_length=1, max_length=64)
+    # New scenarios for added tests. Their `id` is a placeholder: trusted P5 code assigns the
+    # next stable TST identifiers before the plan is checked, proposed or committed.
+    added_scenarios: list[TestScenario] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
     def _test_only_edits(self) -> "TestRevision":
@@ -482,3 +556,17 @@ def _completed_report(run: RunEvidence | None) -> TestReport | None:
 def _is_passing_full(run: RunEvidence) -> bool:
     report = _completed_report(run)
     return run.kind == "full" and report is not None and report.status == "passed"
+
+
+def _sha256(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _fingerprint(files: Mapping[str, bytes]) -> str:
+    digest = hashlib.sha256()
+    for path, content in sorted(files.items(), key=lambda item: item[0].encode("utf-8")):
+        digest.update(_path(path).encode())
+        digest.update(b"\0")
+        digest.update(len(content).to_bytes(8, "big"))
+        digest.update(content)
+    return digest.hexdigest()

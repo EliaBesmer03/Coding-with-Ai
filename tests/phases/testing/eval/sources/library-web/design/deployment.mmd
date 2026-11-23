@@ -1,0 +1,12 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_ApplicationContainer["ApplicationContainer · container · Docker, python:3.12-slim, Gunicorn with TLS, SQLite, tzdata#59; named volume mounted at /data#59; TLS certificate and key mounted as secrets"]
+    n_ApplicationContainer__ApplicationService["ApplicationService"]
+    n_ApplicationContainer__Database["Database"]
+    n_ApplicationContainer__Domain["Domain"]
+    n_ApplicationContainer__Storage["Storage"]
+    n_ApplicationContainer__WebUi["WebUi"]
+  end
+  %% @trace ApplicationContainer -> component:ApplicationService, component:Database, component:Domain, component:Storage, component:WebUi
+  n_Browser["Browser · browser · Current Chrome or Firefox#59; Docker-provided browser instances supported through Selenium standalone Chrome or Firefox images"]
+  n_Browser -->|"HTTPS"| n_ApplicationContainer

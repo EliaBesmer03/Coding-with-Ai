@@ -1,0 +1,17 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_ApplicationContainer["ApplicationContainer · container · Docker, python:3.12-slim, single Uvicorn worker with TLS, SQLite file on a named volume, mounted certificates and secrets"]
+    n_ApplicationContainer__ChatApplication["ChatApplication"]
+    n_ApplicationContainer__Storage["Storage"]
+  end
+  %% @trace ApplicationContainer -> component:ChatApplication, component:Storage
+  subgraph n_Browser["Browser · browser · Current Chrome or Firefox#59; Docker-provided browsers via selenium/standalone-chrome or selenium/standalone-firefox"]
+    n_Browser__ChatUi["ChatUi"]
+  end
+  %% @trace Browser -> component:ChatUi
+  subgraph n_TranslationApiEndpoint["TranslationApiEndpoint · external · Provider-managed HTTPS/TLS API accessible through Docker container outbound networking#59; no local translation model"]
+    n_TranslationApiEndpoint__TranslationProvider["TranslationProvider"]
+  end
+  %% @trace TranslationApiEndpoint -> component:TranslationProvider
+  n_ApplicationContainer -->|"HTTPS"| n_TranslationApiEndpoint
+  n_Browser -->|"HTTPS, including server-sent events"| n_ApplicationContainer
