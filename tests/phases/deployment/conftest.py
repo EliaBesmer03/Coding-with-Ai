@@ -215,7 +215,11 @@ class FakeSandbox:
                 return RunResult(
                     name=project, exit_code=1, timed_out=False, output="boom", duration_s=1
                 )
-        return ok("logs: Traceback ... RuntimeError: SESSION_SECRET must be set")
+        return ok(
+            self.behaviour.get(
+                "logs", "logs: Traceback ... RuntimeError: SESSION_SECRET must be set"
+            )
+        )
 
     async def remove_labelled(self, label: str) -> None:
         self.calls.append(("remove_labelled", label))

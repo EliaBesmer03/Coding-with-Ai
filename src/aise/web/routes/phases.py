@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
+from aise.phases.deployment import REGENERATE_INSTRUCTION, VERIFY_INSTRUCTION
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.projects import Project, ProjectError, ProjectRegistry
@@ -140,6 +141,58 @@ async def send_test_fix_to_code(
     )
 
 
+@router.post("/phases/{name}/deploy/verify")
+async def verify_deployment(request: Request, slug: str, name: str) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _deploy_phase(phase)
+    project.ensure_idle()
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, phase))
+    project.run(lambda: project.workflow.revise(phase, VERIFY_INSTRUCTION))
+    return _background_notice(
+        request,
+        "Verifying the current deployment files in Docker (no model call); the new evidence "
+        "will appear here.",
+    )
+
+
+@router.post("/phases/{name}/deploy/regenerate")
+async def regenerate_deployment(request: Request, slug: str, name: str) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _deploy_phase(phase)
+    project.ensure_idle()
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, phase))
+    project.run(lambda: project.workflow.revise(phase, REGENERATE_INSTRUCTION))
+    return _background_notice(
+        request,
+        "Re-rendering the deployment from the current approved inputs; changes arrive as a "
+        "proposal.",
+    )
+
+
+@router.post("/phases/{name}/deploy/send-to-code")
+async def send_deploy_fix_to_code(
+    request: Request,
+    slug: str,
+    name: str,
+    diagnosis_id: Annotated[str, Form()] = "",
+) -> Response:
+    project, phase = project_of(request, slug), phase_of(name)
+    _deploy_phase(phase)
+    project.ensure_idle()
+    if not diagnosis_id.strip():
+        raise ProjectError(400, "Choose a code-owned diagnosis to send to the code phase.")
+    _refuse_pending(project, phase)
+    _refuse(can_revise(project.workflow.status().phases, Phase.CODE))
+    project.run(lambda: project.workflow.send_to_code(diagnosis_id.strip(), Phase.DEPLOYMENT))
+    return _background_notice(
+        request,
+        f"Sent diagnosis {diagnosis_id.strip()} to the code phase; its proposal will appear in "
+        "the Code tab. The deployment becomes stale and is verified again afterwards.",
+    )
+
+
 @router.post("/phases/{name}/comment")
 async def comment(
     request: Request,
@@ -171,6 +224,11 @@ async def comment(
 def _refuse(reason: str | None) -> None:
     if reason is not None:
         raise GateError(reason)
+
+
+def _deploy_phase(phase: Phase) -> None:
+    if phase is not Phase.DEPLOYMENT:
+        raise ProjectError(400, "This action is only available for the deployment phase.")
 
 
 def _tests_phase(phase: Phase) -> None:
