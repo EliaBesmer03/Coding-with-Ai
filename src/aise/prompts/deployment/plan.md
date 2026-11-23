@@ -8,9 +8,13 @@ Your job is to make the verification meaningful and the deployment understandabl
 
 1. Smoke probes that exercise real, requirement-backed behaviour.
    - Web targets (`kind: "http"`): GET requests to literal routes listed in `source_facts`
-     (`get_routes`). Expect the status a correct application returns without logging in or
-     sending data (for example 200 for a public page, 302/303 for a page that redirects to a
-     login form). Never invent a route.
+     (`get_routes`), sent without logging in and without data. Never invent a route.
+   - Every expected status must follow from the text of an artefact you cite (an acceptance
+     criterion or a decision that says what happens, for example "renders an error page" or
+     "redirects to the login form"). If the cited artefacts do not say which status a request
+     gets, list every status a correct implementation could return (for example
+     `[200, 302, 303, 401, 403]` for a protected page) instead of guessing one. A probe that
+     fails because you guessed wrong is a false alarm against correct code.
    - Host/CLI targets (`kind: "cli"`): ordered commands that run as fresh processes against
      one shared home directory, so an earlier command's effect must be visible to a later one
      (this proves persistence). Derive arguments and the expected output from the requirements'
