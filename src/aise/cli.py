@@ -24,7 +24,14 @@ def main(argv: list[str] | None = None) -> None:
         workspaces=args.workspaces, showcases=args.showcases, port=args.port, stand_in=args.stand_in
     )
     print(f"aise is running on http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
-    uvicorn.run(create_app(settings), host="127.0.0.1", port=args.port, log_level="warning")
+    # open live-activity streams (SSE) must not keep Ctrl+C waiting forever
+    uvicorn.run(
+        create_app(settings),
+        host="127.0.0.1",
+        port=args.port,
+        log_level="warning",
+        timeout_graceful_shutdown=3,
+    )
 
 
 if __name__ == "__main__":
