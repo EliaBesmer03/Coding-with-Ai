@@ -52,8 +52,12 @@ def test_rendering_is_deterministic(case: str) -> None:
 def test_targets_produce_only_their_files() -> None:
     assert set(rendered("todo-cli")) == {INSTALL, RUN, CONFIG_EXAMPLE, README}
     assert set(rendered("library-web")) == {
-        DOCKERFILE, "deploy/Dockerfile.dockerignore", COMPOSE, ENV_EXAMPLE, README,
-    }  # fmt: skip
+        DOCKERFILE,
+        "deploy/Dockerfile.dockerignore",
+        COMPOSE,
+        ENV_EXAMPLE,
+        README,
+    }
 
 
 def test_every_file_starts_with_trace_tags(case: str) -> None:

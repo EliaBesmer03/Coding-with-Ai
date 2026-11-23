@@ -124,9 +124,14 @@ def test_env_binding_rules() -> None:
     app = plan.application()
     assert "required-env-binding" in plan_rules("library-web", with_app(plan, env=[]))
     unread = EnvBinding(
-        name="UNREAD_THING", kind="config", required=False, value="x",
-        origin="code_observed", reason="r", sources=SRC,
-    )  # fmt: skip
+        name="UNREAD_THING",
+        kind="config",
+        required=False,
+        value="x",
+        origin="code_observed",
+        reason="r",
+        sources=SRC,
+    )
     assert "env-unread" in plan_rules("library-web", with_app(plan, env=[*app.env, unread]))
     wrong_kind = app.env[0].model_copy(update={"kind": "config", "value": "s3cret"})
     assert "env-secret-kind" in plan_rules("library-web", with_app(plan, env=[wrong_kind]))
@@ -143,8 +148,9 @@ def test_volume_rules() -> None:
 
 def test_probe_rules() -> None:
     plan = plan_of("library-web")
-    unknown = HttpProbe(id="PRB-2", service="application-container", path="/nope",
-                        expect_status=[200], sources=SRC)  # fmt: skip
+    unknown = HttpProbe(
+        id="PRB-2", service="application-container", path="/nope", expect_status=[200], sources=SRC
+    )
     found = plan_rules("library-web", plan.model_copy(update={"probes": [*plan.probes, unknown]}))
     assert "probe-route-unknown" in found
     bad_source = plan.probes[0].model_copy(update={"sources": [ArtifactSource(ref="node:Nope")]})
@@ -296,8 +302,17 @@ def test_matrix_covers_every_aspect_for_web_shapes() -> None:
     plan = plan_of("library-web", inventory)
     rows = consistency_matrix(plan, inventory, rendered("library-web"), [])
     aspects = {row.aspect for row in rows}
-    assert aspects >= {"service", "port", "protocol", "volume", "env", "secret", "entrypoint",
-                       "dependency", "trace"}  # fmt: skip
+    assert aspects >= {
+        "service",
+        "port",
+        "protocol",
+        "volume",
+        "env",
+        "secret",
+        "entrypoint",
+        "dependency",
+        "trace",
+    }
     assert all(row.status in ("consistent", "not_applicable") for row in rows)
 
 
