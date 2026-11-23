@@ -103,6 +103,10 @@ All agents are `AgentSpec(name, prompt, role)`. The prompt is a Markdown file in
 | P5 | `test-editor` | coding | Repair tests or propose code fixes |
 | P5 | `test-diagnostician` | reasoning | Explain failures and decide whether test or code is wrong |
 | P5 | `test-discuss` | reasoning | Discuss results with the developer |
+| P6 | `deploy-planner` | reasoning | Requirement-backed smoke probes, README notes, developer-accepted deviations (topology itself is derived deterministically from the deployment diagram) |
+| P6 | `deploy-reviewer` | reasoning | Semantic gaps: unreflected NFRs, weak probes, misleading README |
+| P6 | `deploy-diagnostician` | reasoning | Explain a failed Docker verification and decide which phase owns the fix |
+| P6 | `deploy-discuss` | reasoning | Explain why a service, port, volume or variable exists |
 
 ### Pipeline inside a phase (example: P2 design)
 
@@ -199,7 +203,8 @@ stateDiagram-v2
 | Tool / component | Used by | Purpose |
 |---|---|---|
 | Python adapter (`ast`) | P4, P5, trace index | Extract classes, methods and calls from code |
-| Docker sandbox | P5 (P6) | Run generated tests and apps: no network by default, non-root, read-only root FS, CPU/memory/pid limits |
+| Docker sandbox | P5, P6 | Run generated tests and apps: no network by default (P6: internal network without internet), non-root, read-only root FS, CPU/memory/pid limits, labelled resources always torn down |
+| Deployment renderers + checks | P6 | Dockerfile, compose, start scripts rendered from a typed plan; restricted Dockerfile parser, compose allowlist, consistency matrix design ↔ runtime ↔ artefacts |
 | pytest + coverage reports | P5 | Typed test results, line/branch coverage |
 | Mutation runner | P5 | Inject controlled bugs to prove that tests can fail |
 | Workspace/git | all | Versioned artefacts, diffs, history |
@@ -267,4 +272,7 @@ See the evaluation reports for measured behaviour. In summary:
 
 - The larger showcases (`library-web`, `group-chat`) make P5 runs long (20–35 min, several
   hundred thousand tokens) and in some runs stop at a review finding instead of producing a suite.
-- P6 deployment and P7 maintenance are not implemented yet (see [README](../README.md#status)).
+- P7 maintenance is not implemented yet; P6 exposes `deployment_drift` as its deployment
+  column (see [README](../README.md#status)).
+- P6 never exercises external APIs during verification (no internet); group-chat's translation
+  API is configured but untested, recorded as `external-not-exercised`.

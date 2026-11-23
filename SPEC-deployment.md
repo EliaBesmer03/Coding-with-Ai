@@ -1,6 +1,6 @@
 # Spec: deployment (P6)
 
-Status: **proposed** (2026-11-14)
+Status: **implemented** (2026-11-23) · see [Implementation notes](#implementation-notes-2026-11-23)
 
 Module id: `deployment` · Depends on: `codegen` (and through it on `design`, `python-adapter`,
 `workflow`, `artifact-store` and `agent-core`) · Package: `src/aise/phases/deployment/` ·
@@ -1177,3 +1177,36 @@ tests/web/test_deployment_story.py
    config` (needs the Docker CLI for checks, no new dependency). Alternative: make the already
    locked transitive `pyyaml` a direct dependency and parse with `safe_load`, so checks also work
    without Docker.
+
+## Implementation notes (2026-11-23)
+
+The module is implemented in `src/aise/phases/deployment/` with tests in
+`tests/phases/deployment/` (default suite, scripted LLM, fake sandbox) and
+`tests/phases/deployment/test_sandbox_flow.py` (`-m docker`, real containers). P6 coverage is
+92 %. All three showcase shapes verify in Docker (todo-cli host target with persistence across
+fresh processes, library-web over HTTPS with SQLite volume and restart, group-chat over HTTP after
+an accepted `tls-not-provided` deviation); the AC 23 defects fail at the right stage.
+
+Decisions on the open questions: (1) throwaway TLS certificates use `cryptography`;
+(2) no consent-gated preview, the demo runs the README command; (3) the two waivable rules can be
+accepted by an exact developer message; (4) plain `pip install`, resolved versions are recorded;
+(6) hand-edited compose files are parsed with `pyyaml` (`safe_load`), so checks run without Docker.
+Open question 5 (pointer in the P4 README) is not done.
+
+Deliberate deviations from this specification:
+
+- **Planner scope.** Topology (targets, ports, protocol, env bindings, volumes, secrets, roles) is
+  derived deterministically by `baseline_plan` from the deployment/component diagrams, the runtime
+  contract and `deployment_facts` (ast). The `deploy-planner` only adds requirement-backed probes,
+  README notes and deviations. For a deviation the model names the verbatim excerpt; trusted code
+  locates the developer's current entry and computes index and SHA-256. Reason: fewer tokens, no
+  model influence on security-relevant topology, deterministic docker tests.
+- **Reviewer findings are warnings.** Deterministic checks gate; semantic review informs.
+- **README** carries no verification summary (it would change the artefact fingerprint); the
+  summary is in `aise-deploy-report.json` and the Deploy tab.
+- **Adopt hand edit** is offered as a drift repair option, but turning a parseable hand edit into a
+  plan revision is left to P7.
+- **Catalog services** (PostgreSQL, Redis) are rendered and checked but not exercised in Docker:
+  no showcase uses them.
+- A failed image build is a typed `DeployExecutionError(stage="image_build")`, as required, with the
+  build output tail in its message.
