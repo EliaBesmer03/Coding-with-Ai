@@ -818,7 +818,9 @@ def _planner_task(
         ]
     parts += [
         "",
-        f"Return at most {MAX_PROBES} additional probes. PRB-1 of the baseline stays.",
+        f"Return at most {MAX_PROBES} probes. For a web target the baseline PRB-1 stays; for "
+        "a CLI target your probes replace the baseline `--help` probe, which assumes a flag no "
+        "requirement defines.",
     ]
     return "\n".join(parts)
 
@@ -834,7 +836,10 @@ def _assemble(
     problems: list[DeployFinding] = []
     application = base.application()
     service = application.service if isinstance(application, ComposeTarget) else None
-    probes: list[Probe] = [base.probes[0]]
+    # Web targets keep the baseline readiness probe (GET / below 500). For a CLI the baseline
+    # `--help` probe is an assumption no requirement backs: it is only a fallback when the
+    # planner returns no requirement-backed CLI probe (found in the P1-P7 walkthrough).
+    probes: list[Probe] = [base.probes[0]] if service is not None else []
     for draft in output.probes[:MAX_PROBES]:
         probe_id = f"PRB-{len(probes) + 1}"
         sources = [ArtifactSource(ref=ref.strip()) for ref in draft.sources if ref.strip()]
@@ -865,6 +870,8 @@ def _assemble(
                 )
         except ValidationError as exc:
             problems.append(_finding("probe-invalid", f"{probe_id}: {_short(exc)}"))
+    if not probes:
+        probes = [base.probes[0]]
     deviations = list(current.deviations) if current else []
     for accepted in output.deviations:
         source = _developer_source(entries, ctx, accepted.excerpt)

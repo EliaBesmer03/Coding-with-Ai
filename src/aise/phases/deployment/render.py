@@ -15,6 +15,7 @@ import yaml
 from aise.adapters import DockerfileOptions, LanguageAdapter, ProjectSpec
 from aise.phases.codegen import CodePlan
 from aise.phases.deployment.models import (
+    CliProbe,
     ComposeTarget,
     DeploymentPlan,
     DeploymentRun,
@@ -243,7 +244,7 @@ def _install_script(runtime: ProjectSpec, trace: str) -> str:
     if runtime.dependencies:
         packages = " ".join(shlex.quote(d) for d in runtime.dependencies)
         lines.append(f'"$ROOT/.venv/bin/python" -m pip install --no-cache-dir {packages}')
-    lines.append('echo "Installed. Run: sh deploy/run.sh --help"')
+    lines.append('echo "Installed. Run: sh deploy/run.sh <arguments>"')
     return "\n".join(lines) + "\n"
 
 
@@ -335,7 +336,9 @@ def run_commands(plan: DeploymentPlan) -> list[str]:
             if configured
             else []
         )
-        return [*commands, "sh deploy/install.sh", "sh deploy/run.sh --help"]
+        example = next((p for p in plan.probes if isinstance(p, CliProbe)), None)
+        arguments = " ".join(shlex.quote(a) for a in example.args) if example else ""
+        return [*commands, "sh deploy/install.sh", f"sh deploy/run.sh {arguments}".rstrip()]
     commands = (
         ["cp deploy/.env.example deploy/.env   # then fill in the values"] if configured else []
     )

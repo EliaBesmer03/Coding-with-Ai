@@ -53,7 +53,8 @@ async def test_cli_draft_plans_renders_verifies_and_commits(tmp_path: Path) -> N
     assert {"deploy/install.sh", "deploy/run.sh", "deploy/README.md"} <= set(files)
     plan = load_deployment_plan(workflow.workspace)
     report = load_deployment_report(workflow.workspace)
-    assert plan is not None and [p.id for p in plan.probes] == ["PRB-1", "PRB-2", "PRB-3"]
+    assert plan is not None and [p.id for p in plan.probes] == ["PRB-1", "PRB-2"]
+    assert all("--help" not in p.args for p in plan.probes)  # type: ignore[union-attr]
     assert report is not None and report.status == "passed" and report.trigger == "initial"
     assert "Tasks are stored" in workflow.workspace.read("deploy/README.md")
     commit = workflow.workspace.history(limit=5)

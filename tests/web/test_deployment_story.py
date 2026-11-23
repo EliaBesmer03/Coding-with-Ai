@@ -67,7 +67,8 @@ def test_deploy_tab_story(tmp_path: Path) -> None:
         wait(client, slug)
         page = client.get(f"/p/{slug}/tabs/deploy").text
         assert "state-current" in page and "Diagram → deployment" in page
-        assert "node:TodoRuntime" in page and "PRB-3" in page and "sh deploy/install.sh" in page
+        assert "node:TodoRuntime" in page and "PRB-2" in page and "sh deploy/install.sh" in page
+        assert "--help" not in page  # planner probes replace the unfounded baseline probe
         assert f"/p/{slug}/trace/node:TodoRuntime" in page
         assert "Verify" in page
 
