@@ -238,21 +238,23 @@ class Workflow:
             self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
             return commit
 
-    async def send_to_code(self, diagnosis_id: str) -> PhaseOutcome:
-        """Developer action: turn persisted P5 product-fix evidence into a P4 proposal."""
+    async def send_to_code(self, diagnosis_id: str, source: Phase = Phase.TESTS) -> PhaseOutcome:
+        """Developer action: turn persisted P5/P6 product-fix evidence into a P4 revision."""
         async with self._operation():
             _refuse_if(can_revise(self.state.phases, Phase.CODE))
-            source = self.agents.get(Phase.TESTS)
+            if source not in (Phase.TESTS, Phase.DEPLOYMENT):
+                raise WorkflowError(f"the {source} phase cannot hand off a product fix")
+            handing_off = self.agents.get(source)
             target = self.agents.get(Phase.CODE)
-            if not isinstance(source, HandsOffFixes):
-                raise WorkflowError("the tests agent cannot hand off a product fix")
+            if not isinstance(handing_off, HandsOffFixes):
+                raise WorkflowError(f"the {source} agent cannot hand off a product fix")
             if target is None:
                 raise WorkflowError("there is no code agent to receive a product fix")
-            instruction = source.code_fix_instruction(self._context(Phase.TESTS), diagnosis_id)
+            instruction = handing_off.code_fix_instruction(self._context(source), diagnosis_id)
             self.conversations.append(
                 Phase.CODE,
                 "user",
-                f"Product fix handed off from tests diagnosis {diagnosis_id}:\n{instruction}",
+                f"Product fix handed off from {source} diagnosis {diagnosis_id}:\n{instruction}",
                 author=self.developer.name,
             )
             return await self._run(

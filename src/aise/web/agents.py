@@ -1,6 +1,7 @@
 """Which phase agents the UI uses: real phase modules where they exist, stand-ins otherwise."""
 
 from aise.phases.codegen import CodeAgent
+from aise.phases.deployment import DeploymentAgent
 from aise.phases.refinement import RefiningDesignAgent
 from aise.phases.requirements import RequirementsAgent
 from aise.phases.testing import TestAgent
@@ -12,6 +13,7 @@ REAL_AGENTS: dict[Phase, type[PhaseAgent]] = {
     Phase.DESIGN: RefiningDesignAgent,  # P2 draft/discuss + P3 proposals
     Phase.CODE: CodeAgent,
     Phase.TESTS: TestAgent,
+    Phase.DEPLOYMENT: DeploymentAgent,
 }
 
 

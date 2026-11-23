@@ -33,13 +33,14 @@ def generated_unit(component: str) -> GeneratedUnit:
     )
 
 
-def test_normal_web_mode_registers_real_codegen_and_keeps_only_deployment_as_a_standin() -> None:
+def test_normal_web_mode_registers_real_agents_for_every_phase() -> None:
+    from aise.phases.deployment import DeploymentAgent
+
     agents, standins = phase_agents(stand_in=False)
 
     assert isinstance(agents[Phase.CODE], CodeAgent)
-    assert Phase.CODE not in standins
-    assert Phase.TESTS not in standins
-    assert Phase.DEPLOYMENT in standins
+    assert isinstance(agents[Phase.DEPLOYMENT], DeploymentAgent)
+    assert standins == []
 
 
 def test_explicit_standin_mode_keeps_codegen_on_the_demo_agent() -> None:
