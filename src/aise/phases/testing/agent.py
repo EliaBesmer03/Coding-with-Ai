@@ -294,7 +294,11 @@ class TestAgent:
             return []
 
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
-        candidate = await self._generate(ctx)
+        return await self._draft_flow(ctx, regenerate=False)
+
+    async def _draft_flow(self, ctx: PhaseContext, *, regenerate: bool) -> PhaseOutcome:
+        """Plan, write, review and run a suite; `regenerate` replaces a stale suite."""
+        candidate = await self._generate(ctx, regenerate=regenerate)
         if candidate.plan is not None and candidate.files:
             candidate = await self._review_and_repair(ctx, candidate)
         self.candidate = candidate
@@ -317,12 +321,14 @@ class TestAgent:
                 summary="The proposed test plan is not yet trustworthy:\n" + details,
                 questions=[f"{_finding_text(item)}. {advice}" for item in errors],
             )
-        return await self._execute_and_persist(ctx, candidate)
+        return await self._execute_and_persist(ctx, candidate, replace=regenerate)
 
     async def _execute_and_persist(
         self,
         ctx: PhaseContext,
         candidate: TestDraft,
+        *,
+        replace: bool = False,
     ) -> PhaseOutcome:
         if candidate.plan is None or not candidate.ready:
             raise GateError("only a fully validated candidate test suite may be executed")
@@ -396,7 +402,15 @@ class TestAgent:
             FileChange(path=PLAN_FILE, content=render_plan(candidate.plan)),
             FileChange(path=REPORT_FILE, content=render_run(sequence)),
         ]
-        commit = ctx.workspace.save(changes, ctx.author, "Generate and run test suite")
+        if replace:  # the previous suite and its evidence belong to superseded inputs
+            keep = {*candidate.files, PLAN_FILE, REPORT_FILE}
+            changes += [
+                FileChange(path=path, content=None)
+                for path in sorted(ctx.workspace.files(ArtifactKind.TEST))
+                if path not in keep
+            ]
+        reason = "Regenerate and run test suite" if replace else "Generate and run test suite"
+        commit = ctx.workspace.save(changes, ctx.author, reason)
         if passed:
             return PhaseOutcome(
                 summary=(
@@ -605,11 +619,11 @@ class TestAgent:
             findings=tuple(findings),
         )
 
-    async def _generate(self, ctx: PhaseContext) -> TestDraft:
+    async def _generate(self, ctx: PhaseContext, *, regenerate: bool = False) -> TestDraft:
         base_sha = ctx.workspace.history(limit=1)[0].sha
         inputs = _approved_inputs(ctx)
         existing = sorted(ctx.workspace.files(ArtifactKind.TEST))
-        if existing:
+        if existing and not regenerate:
             return TestDraft(
                 base_sha=base_sha,
                 plan=None,
@@ -732,6 +746,10 @@ class TestAgent:
             return await self._analyze_strength(ctx)
         base_sha = ctx.workspace.history(limit=1)[0].sha
         inputs = _approved_inputs(ctx)
+        if _plan_superseded(ctx, inputs):
+            # requirements, design or the code plan changed: the suite is planned again from
+            # the current approved inputs (same checks, review and isolated run as a draft)
+            return await self._draft_flow(ctx, regenerate=True)
         plan = _load_current_plan(ctx, inputs)
         files = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, files, inputs)
@@ -1694,8 +1712,29 @@ def _load_current_plan(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
     except ValueError as exc:
         raise GateError(f"the current test plan is invalid: {exc}") from exc
     if plan.inputs != inputs.fingerprints:
-        raise GateError("the current test plan is stale: approved inputs changed")
+        raise GateError(
+            "the current test plan is stale: approved inputs changed. Use Revise (for example "
+            "'Regenerate tests') to plan and run the suite for the current inputs, or "
+            "'Re-run failed tests' after a code-only fix."
+        )
     return plan
+
+
+def _plan_superseded(ctx: PhaseContext, inputs: _ApprovedInputs) -> bool:
+    """True when requirements, design or the code plan changed since the current test plan.
+
+    A source-only change keeps the plan: that is the code-fix path ("Re-run failed tests").
+    """
+    try:
+        plan = load_test_plan(ctx.workspace)
+    except ValueError:
+        return False
+    previous, current = plan.inputs, inputs.fingerprints
+    return (
+        previous.requirements_sha256 != current.requirements_sha256
+        or previous.design_sha256 != current.design_sha256
+        or previous.code_plan_sha256 != current.code_plan_sha256
+    )
 
 
 def _revised_plan(plan: TestPlan, files: dict[str, str], revision: TestRevision) -> TestPlan:

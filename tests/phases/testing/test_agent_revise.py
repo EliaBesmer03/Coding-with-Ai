@@ -848,3 +848,42 @@ async def test_test_revision_refuses_an_added_scenario_without_a_source_backed_o
 
     assert "TST-4" in str(refused.value) and "REQ-404" in str(refused.value)
     assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_upstream_design_change_regenerates_the_suite_for_the_current_inputs(
+    tmp_path: Path,
+) -> None:
+    """Found in the P1-P7 walkthrough: after a design change P5 had no way forward."""
+    from aise.phases.design.model import load_model, model_text
+    from aise.phases.testing import load_test_plan
+    from aise.phases.testing.agent import _approved_inputs
+
+    ctx = context(tmp_path, ScriptedLLM([*scripts(), *scripts()]))
+    ctx.adapter = SequenceAdapter([report(), report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+    obsolete = "tests/unit/test_obsolete.py"
+    ctx.workspace.save(
+        [FileChange(path=obsolete, content="def test_old() -> None:\n    pass\n")],
+        Author(kind="developer", name="Eli"),
+        "an old hand-written test",
+    )
+    design = load_model(ctx.workspace)
+    assert design is not None
+    design.decisions[0].consequences += " Revised."
+    ctx.workspace.save(
+        [FileChange(path="design/design.json", content=model_text(design))],
+        Author(kind="developer", name="Eli"),
+        "design change",
+    )
+
+    with pytest.raises(GateError, match="Regenerate tests"):
+        await agent.revise(ctx, "Run all tests")
+    outcome = await agent.revise(ctx, "Regenerate tests")
+
+    assert outcome.commit is not None and outcome.questions == []
+    assert obsolete in outcome.commit.files
+    assert obsolete not in ctx.workspace.files()
+    assert load_test_plan(ctx.workspace).inputs == _approved_inputs(ctx).fingerprints
+    agent.validate_approval(ctx)
