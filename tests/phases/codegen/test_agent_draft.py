@@ -156,6 +156,7 @@ async def test_planner_and_writer_prompts_state_phase_and_exact_path_boundaries(
 
     planner_prompt = prompt(llm, 0)
     writer_prompt = prompt(llm, 1)
+    cli_prompt = prompt(llm, 2)
     assert "Do not plan tests, deployment files, documentation" in planner_prompt
     assert "`README.md` and `pyproject.toml`" in planner_prompt
     assert "generated deterministically" in planner_prompt
@@ -165,6 +166,8 @@ async def test_planner_and_writer_prompts_state_phase_and_exact_path_boundaries(
     assert "`private` means a double-leading-underscore Python name (`__name`)" in writer_prompt
     assert "`protected` means a single-leading-underscore name (`_name`)" in writer_prompt
     assert "Represent every approved association, aggregation and composition" in writer_prompt
+    assert "Mandatory design obligations:" in cli_prompt
+    assert "TaskService.method() calls TaskRepository.save(...)" in cli_prompt
 
 
 @pytest.mark.asyncio
@@ -599,6 +602,7 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert len(llm.calls) == 6
     assert llm.calls[5].role.value == "coding"
     assert "Repair component: Storage" in prompt(llm, 5)
+    assert "Mandatory design obligations:" in prompt(llm, 5)
     assert "placeholder" in prompt(llm, 5)
     assert "Return at least one replacement" in prompt(llm, 5)
     assert "The platform binds the current file hash" in prompt(llm, 5)
@@ -661,4 +665,5 @@ async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
     assert len(llm.calls) == 7
     assert "Repair component: Storage" in prompt(llm, 5)
     assert "Repair component: TodoCli" in prompt(llm, 6)
+    assert "TaskService.method() calls TaskRepository.save(...)" in prompt(llm, 6)
     assert not [item for item in repaired.assessment.findings if item.severity == "error"]

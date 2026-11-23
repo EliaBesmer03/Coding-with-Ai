@@ -126,6 +126,14 @@ def test_dependency_accepts_registry_pep508_requirement() -> None:
     assert dependency.requirement.startswith("httpx[http2]>=0.28")
 
 
+@pytest.mark.parametrize("requirement", ["req-3", "NFR-1", "con-9", "UC-2", "D-4"])
+def test_dependency_rejects_requirement_and_trace_ids_as_package_names(
+    requirement: str,
+) -> None:
+    with pytest.raises(ValidationError, match=r"package name"):
+        Dependency(requirement=requirement, reason="wrong field")
+
+
 @pytest.mark.parametrize(
     "requirement",
     [
