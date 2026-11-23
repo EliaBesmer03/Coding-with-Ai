@@ -170,6 +170,12 @@ def load_runtime(workspace: Workspace) -> ProjectSpec:
         if isinstance(port, bool) or not isinstance(port, int):
             raise RuntimeContractError("tool.aise.port must be an integer")
         runtime_data["port"] = port
+    scripts_value = project.get("scripts", {})
+    if not isinstance(scripts_value, dict) or any(
+        not isinstance(name, str) or not isinstance(target, str)
+        for name, target in scripts_value.items()
+    ):
+        raise RuntimeContractError("project.scripts must map names to 'module:attr' strings")
     try:
         runtime = RuntimeSpec.model_validate(runtime_data)
         return ProjectSpec(
@@ -178,6 +184,7 @@ def load_runtime(workspace: Workspace) -> ProjectSpec:
             dependencies=sorted(normalized_dependencies),
             python=python_match.group(1),
             required_env=sorted(runtime.required_env),
+            scripts=sorted(scripts_value.items()),
         )
     except ValidationError as exc:
         raise RuntimeContractError(f"invalid tool.aise runtime contract: {exc}") from exc

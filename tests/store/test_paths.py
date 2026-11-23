@@ -142,7 +142,9 @@ def test_content_with_an_api_key_from_the_environment_is_rejected(
     ws = new_workspace(tmp_path)
 
     with pytest.raises(RejectedChangeError, match="OPENAI_API_KEY"):
-        ws.save([FileChange(path="deploy/.env", content=f"KEY={secret}\n")], AGENT, "config")
+        ws.save(
+            [FileChange(path="deploy/.env.example", content=f"KEY={secret}\n")], AGENT, "config"
+        )
 
     log = subprocess.run(
         ["git", "-C", str(ws.root), "log", "-p"], capture_output=True, text=True, check=True

@@ -27,6 +27,10 @@ def classify(path: str) -> ArtifactKind:
     if any(p.casefold() == ".git" for p in parts):
         raise UnsafePathError(f"'{path}' points into a git directory")
 
+    if is_local_secret(path):
+        raise UnsafePathError(
+            f"'{path}' holds developer-local deployment secrets and is never stored by aise"
+        )
     if len(parts) == 1 and parts[0] in _FILES:
         return _FILES[parts[0]]
     if (
@@ -42,6 +46,16 @@ def classify(path: str) -> ArtifactKind:
         "(requirements.md, README.md, pyproject.toml, design/*.mmd, design/design.json, "
         "src/, tests/, deploy/)"
     )
+
+
+LOCAL_SECRET_FILES = ("deploy/.env", "deploy/config.env")
+LOCAL_SECRET_DIR = "deploy/secrets"
+
+
+def is_local_secret(path: str) -> bool:
+    """Developer-local deployment values (real secrets): never written, read or committed."""
+    folded = path.casefold()
+    return folded in LOCAL_SECRET_FILES or folded.startswith(LOCAL_SECRET_DIR + "/")
 
 
 def resolve(root: Path, path: str) -> Path:

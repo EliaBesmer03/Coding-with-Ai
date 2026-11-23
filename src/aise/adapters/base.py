@@ -88,6 +88,11 @@ class TestReport(BaseModel):
         return [t for t in self.tests if t.outcome in ("failed", "error")]
 
 
+_SCRIPT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_SCRIPT_TARGET = re.compile(r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*:[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$")
+_DATA_DIR = re.compile(r"^/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+
 class ProjectSpec(BaseModel):
     """What the deployment template needs to know about the developed project."""
 
@@ -96,6 +101,28 @@ class ProjectSpec(BaseModel):
     dependencies: list[str] = Field(default_factory=list)
     python: str = "3.12"
     required_env: list[str] = Field(default_factory=list)
+    scripts: list[tuple[str, str]] = Field(default_factory=list)  # console script → module:attr
+    data_dirs: list[str] = Field(default_factory=list)  # created and owned by the runtime user
+
+    @field_validator("scripts")
+    @classmethod
+    def _scripts(cls, scripts: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        for name, target in scripts:
+            if not _SCRIPT_NAME.fullmatch(name) or not _SCRIPT_TARGET.fullmatch(target):
+                raise ValueError(f"invalid console script {name!r} -> {target!r}")
+        if len({name for name, _ in scripts}) != len(scripts):
+            raise ValueError("console script names must be unique")
+        return scripts
+
+    @field_validator("data_dirs")
+    @classmethod
+    def _data_dirs(cls, paths: list[str]) -> list[str]:
+        for path in paths:
+            if not _DATA_DIR.fullmatch(path) or any(p in (".", "..") for p in path.split("/")):
+                raise ValueError(f"data directory must be a plain absolute path, not {path!r}")
+        if len(set(paths)) != len(paths):
+            raise ValueError("data directories must be unique")
+        return paths
 
     @field_validator("entrypoint")
     @classmethod
@@ -123,6 +150,41 @@ class ProjectSpec(BaseModel):
         return names
 
 
+class EnvRead(BaseModel):
+    """One literal environment-variable read in the source (evidence for P6)."""
+
+    name: str
+    path: str
+    line: int
+    default: str | None  # literal default, if any
+    required: bool  # os.environ["X"]: fails when unset
+
+
+class HttpRoute(BaseModel):
+    """A literal, parameter-free GET route (a candidate smoke probe)."""
+
+    path: str
+    file: str
+    line: int
+
+
+class DeploymentFacts(BaseModel):
+    env_reads: list[EnvRead] = Field(default_factory=list)
+    get_routes: list[HttpRoute] = Field(default_factory=list)
+    path_literals: list[str] = Field(default_factory=list)  # absolute paths in string literals
+
+    def reads(self, name: str) -> bool:
+        return any(item.name == name for item in self.env_reads)
+
+
+class DockerfileOptions(BaseModel):
+    """Deterministic additions to the deployment Dockerfile (P6); all values pre-validated."""
+
+    header: list[str] = Field(default_factory=list)  # comment lines (without '# ')
+    healthcheck: list[str] | None = None  # exec form
+    labels: dict[str, str] = Field(default_factory=dict)
+
+
 class LanguageAdapter(Protocol):
     """Everything target-language specific; phase modules only talk to this."""
 
@@ -138,7 +200,10 @@ class LanguageAdapter(Protocol):
         *,
         branch_coverage: bool = False,
     ) -> TestReport: ...
-    def dockerfile_template(self, project: ProjectSpec) -> str: ...
+    def dockerfile_template(
+        self, project: ProjectSpec, options: DockerfileOptions | None = None
+    ) -> str: ...
+    def deployment_facts(self, files: Mapping[str, str]) -> DeploymentFacts: ...
 
 
 def _rate(covered: int, total: int) -> float:

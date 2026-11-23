@@ -3,8 +3,15 @@
 from collections.abc import Mapping
 from pathlib import Path
 
-from aise.adapters.base import ProjectSpec, TestExecutionError, TestReport
+from aise.adapters.base import (
+    DeploymentFacts,
+    DockerfileOptions,
+    ProjectSpec,
+    TestExecutionError,
+    TestReport,
+)
 from aise.adapters.codemodel import CodeModel
+from aise.adapters.python.facts import deployment_facts
 from aise.adapters.python.structure import build_code_model
 from aise.adapters.python.templates import dockerfile_template
 from aise.adapters.python.testing import run_pytest
@@ -39,9 +46,15 @@ class PythonAdapter:
             self.sandbox, root, select, timeout_s, branch_coverage=branch_coverage
         )
 
-    def dockerfile_template(self, project: ProjectSpec) -> str:
-        """Starting point for deploy/Dockerfile: slim, non-root, exec-form only."""
-        return dockerfile_template(project)
+    def dockerfile_template(
+        self, project: ProjectSpec, options: DockerfileOptions | None = None
+    ) -> str:
+        """deploy/Dockerfile: slim, non-root, exec-form only, deterministic."""
+        return dockerfile_template(project, options)
+
+    def deployment_facts(self, files: Mapping[str, str]) -> DeploymentFacts:
+        """Env reads, literal GET routes and absolute path literals (`ast` only)."""
+        return deployment_facts(files)
 
 
 __all__ = ["PythonAdapter", "TestExecutionError"]
