@@ -1,0 +1,7 @@
+# @trace -> node:ApplicationContainer, component:ChatApplication, component:Storage, node:Browser, node:TranslationApiEndpoint
+# Build context is the workspace root: send only the application code to Docker.
+**
+!src/
+!src/**
+!pyproject.toml
+**/__pycache__
