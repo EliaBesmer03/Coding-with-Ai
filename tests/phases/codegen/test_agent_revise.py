@@ -268,6 +268,33 @@ async def test_revise_creates_validated_proposal_without_changing_workspace(
 
 
 @pytest.mark.asyncio
+async def test_revision_task_supplies_the_exact_hash_of_every_editable_file(
+    tmp_path: Path,
+) -> None:
+    # Recipe-box regression: without the hashes in the task the model invented all-zero
+    # expected_sha256 values and every revision failed with a hash conflict.
+    decision = RevisionDecision(
+        decision=DesignRevisionRequired(
+            blocking_ref="class:TaskService", explanation="Needs a design change first."
+        )
+    )
+    llm = ScriptedLLM([says(decision)])
+    ctx = context(tmp_path, llm)
+
+    await CodeAgent().revise(ctx, "Change TaskService")
+
+    task = prompt(llm)
+    editable = [
+        path
+        for path in ctx.workspace.files()
+        if path.startswith("src/") or path in {"README.md", "pyproject.toml"}
+    ]
+    assert editable
+    for path in editable:
+        assert f'"{path}": "{digest(ctx.workspace.read(path))}"' in task
+
+
+@pytest.mark.asyncio
 async def test_design_contradiction_creates_no_proposal_and_names_blocking_element(
     tmp_path: Path,
 ) -> None:

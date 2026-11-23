@@ -311,10 +311,23 @@ def _alignment_findings(design: DesignModel, model: CodeModel) -> list[CodeFindi
                 or method.returns is None
                 or not _types_compatible(expected_return, method.returns)
             ):
+                expected_signature = (
+                    f"{operation.name}("
+                    + ", ".join(f"{item.name}: {item.type}" for item in operation.parameters)
+                    + f") -> {expected_return}"
+                )
+                actual_signature = (
+                    f"{operation.name}("
+                    + ", ".join(
+                        f"{name}: {annotation or '<missing>'}"
+                        for name, annotation in actual_parameters
+                    )
+                    + f") -> {method.returns or '<missing>'}"
+                )
                 found.append(
                     _error(
                         "operation-signature",
-                        "parameters or return type do not match the approved operation",
+                        f"expected {expected_signature}, found {actual_signature}",
                         path=path,
                         element=element,
                         design_ref=f"class:{approved.name}",
