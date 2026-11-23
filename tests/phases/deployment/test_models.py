@@ -53,8 +53,14 @@ def test_showcase_plans_round_trip(case: str) -> None:
     ],
 )
 def test_env_binding_rejects_unsafe_values(values: dict[str, object]) -> None:
-    base = {"name": "A", "kind": "config", "required": False, "origin": "code_observed",
-            "reason": "r", "sources": SRC}  # fmt: skip
+    base = {
+        "name": "A",
+        "kind": "config",
+        "required": False,
+        "origin": "code_observed",
+        "reason": "r",
+        "sources": SRC,
+    }
     with pytest.raises(ValidationError):
         EnvBinding.model_validate({**base, **values})
 
@@ -77,8 +83,13 @@ def test_cli_probe_args_cannot_contain_newlines() -> None:
 
 
 def _target(**update: object) -> dict[str, object]:
-    return {"node": "node:App", "service": "app", "role": "application",
-            "components": ["component:A"], **update}  # fmt: skip
+    return {
+        "node": "node:App",
+        "service": "app",
+        "role": "application",
+        "components": ["component:A"],
+        **update,
+    }
 
 
 @pytest.mark.parametrize(
@@ -147,10 +158,17 @@ def test_run_status_cannot_contradict_evidence() -> None:
     failed = CompletedVerification(stages=[stage("start", "failed"), stage("teardown")])
     with pytest.raises(ValidationError, match="contradicts"):
         DeploymentRun(
-            id="RUN-1", trigger="initial", started_at=NOW, finished_at=NOW, inputs=INPUTS,
-            plan_sha256="1" * 64, artefacts_sha256="2" * 64, source_commit_sha="3" * 40,
-            verification=failed, status="passed",
-        )  # fmt: skip
+            id="RUN-1",
+            trigger="initial",
+            started_at=NOW,
+            finished_at=NOW,
+            inputs=INPUTS,
+            plan_sha256="1" * 64,
+            artefacts_sha256="2" * 64,
+            source_commit_sha="3" * 40,
+            verification=failed,
+            status="passed",
+        )
 
 
 def test_code_request_only_for_code_owned_diagnosis() -> None:
@@ -161,9 +179,13 @@ def test_code_request_only_for_code_owned_diagnosis() -> None:
     )
     with pytest.raises(ValidationError):
         DeploymentDiagnosis(
-            id="DG-1", owner="deployment", explanation="x", evidence=["e"], action="a",
+            id="DG-1",
+            owner="deployment",
+            explanation="x",
+            evidence=["e"],
+            action="a",
             code_request=request,
-        )  # fmt: skip
+        )
 
 
 def test_drift_in_sync_flag_matches_items() -> None:
