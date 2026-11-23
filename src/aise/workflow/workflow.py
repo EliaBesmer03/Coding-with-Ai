@@ -284,6 +284,32 @@ class Workflow:
             self._store_proposal(phase, remaining if remaining.options else None, "accepted")
             return outcome
 
+    async def propose(self, phase: Phase, proposal: Proposal, request: str) -> None:
+        """Store a proposal prepared outside the phase agent (P7 drift repair).
+
+        The developer still accepts or discards it; accepting runs the phase agent's `accept`.
+        """
+        async with self._operation():
+            _refuse_if(can_revise(self.state.phases, phase))
+            if self.state.phases[phase].proposal_id is not None:
+                raise GateError(f"{phase} already has a pending proposal; accept or discard it")
+            if proposal.phase is not phase:
+                raise WorkflowError(f"the proposal belongs to {proposal.phase}, not {phase}")
+            self.conversations.append(phase, "user", request, author=self.developer.name)
+            self.conversations.append(phase, "assistant", proposal.summary, author="maintenance")
+            self._store_proposal(phase, proposal, "ready")
+
+    async def clear_drift_suspicion(self, reason: str) -> bool:
+        """Drop the design's drift mark once P7 found code and design in sync."""
+        async with self._operation():
+            design = self.state.phases[Phase.DESIGN]
+            if design.drift_suspected is None:
+                return False
+            design.drift_suspected = None
+            self._persist(SYSTEM_AUTHOR, f"Clear drift suspicion ({reason})")
+            self._emit("phase", Phase.DESIGN, status=design.status.value)
+            return True
+
     async def ask(self, phase: Phase, message: str) -> str:
         """The developer asks a phase agent directly (e.g. about a diagram element)."""
         async with self._operation():

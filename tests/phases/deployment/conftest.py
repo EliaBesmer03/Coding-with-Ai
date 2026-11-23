@@ -242,7 +242,11 @@ def reply(payload: object) -> "Completion":
 
 
 def approved_workflow(
-    tmp_path: Path, case: str, script: list[Any], sandbox: Any | None = None
+    tmp_path: Path,
+    case: str,
+    script: list[Any],
+    sandbox: Any | None = None,
+    agents: dict[Any, Any] | None = None,
 ) -> tuple[Any, Any, Any]:
     """A real workspace + workflow whose phases P1-P5 are approved; P6 is the real agent."""
     from aise.core import AgentRunner
@@ -282,9 +286,10 @@ def approved_workflow(
     persist(workspace, state, Conversations(workspace), DEVELOPER, "approve stored inputs")
     llm = ScriptedLLM(script)
     sandbox = sandbox or FakeSandbox()
-    agents = stand_in_agents()
-    agents[Phase.DEPLOYMENT] = DeploymentAgent(sandbox)
+    phase_agents = stand_in_agents()
+    phase_agents[Phase.DEPLOYMENT] = DeploymentAgent(sandbox)
+    phase_agents.update(agents or {})
     workflow = Workflow.open(
-        workspace.root, agents, runner=AgentRunner(llm), adapter=adapter, developer=DEVELOPER
+        workspace.root, phase_agents, runner=AgentRunner(llm), adapter=adapter, developer=DEVELOPER
     )
     return workflow, llm, sandbox
