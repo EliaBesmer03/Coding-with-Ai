@@ -8,6 +8,7 @@ from aise.store import ArtifactKind, FileChange
 from aise.store.errors import ArtifactFormatError, NothingToCommitError
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
+from aise.web.deployment import deployment_view
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 from aise.web.routes.proposals import proposal_context
 from aise.web.testing import testing_view
@@ -112,6 +113,27 @@ async def tests_tab(request: Request, slug: str) -> Response:
         view=view,
         is_trace_link=is_trace_link,
         **proposal_context(project, Phase.TESTS),
+    )
+
+
+@router.get("/tabs/deploy")
+async def deploy_tab(request: Request, slug: str) -> Response:
+    project = project_of(request, slug)
+    views = {view.phase: view for view in rail(project)}
+    view = deployment_view(
+        project.workflow.workspace,
+        project.workflow.adapter,
+        project.workflow.proposal(Phase.DEPLOYMENT),
+        busy=project.busy(),
+        can_revise=views[Phase.DEPLOYMENT].can_revise,
+        code_can_revise=views[Phase.CODE].can_revise,
+    )
+    return render(
+        request,
+        "partials/deploy.html",
+        project=project,
+        view=view,
+        **proposal_context(project, Phase.DEPLOYMENT),
     )
 
 

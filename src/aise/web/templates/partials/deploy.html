@@ -1,0 +1,167 @@
+{% if view.problem %}<div class="error" role="alert">{{ view.problem }}</div>{% endif %}
+{% if view.state == "not_started" %}
+<section class="tests-empty card">
+  <h2>Deployment</h2>
+  <p class="muted">No deployment exists yet. Approve the tests phase, then start the deployment phase:
+    aise derives the deployment files from the approved deployment and component diagrams and verifies them in Docker.</p>
+</section>
+{% if view.has_proposal %}{% include "partials/proposal.html" %}{% endif %}
+{% else %}
+
+<section class="tests-head card state-{{ view.state }}" id="deploy-state">
+  <header class="tests-title">
+    <h2>Deployment</h2>
+    <span class="badge state-badge">{{ view.state }}</span>
+  </header>
+  {% if view.state == "current" %}
+  <p class="small ok">The latest verification passed on exactly these files and inputs. Approval evidence is ready.</p>
+  {% elif view.state == "stale" %}
+  <p class="small warn">Files or inputs changed since the latest verification. Verify (or regenerate) before approving.</p>
+  {% elif view.state == "failing" %}
+  <p class="small warn">The latest verification did not pass. See the stages, findings and diagnoses below.</p>
+  {% endif %}
+  {% if view.report %}
+  <p class="small muted">{{ view.report.id }} · {{ view.report.trigger }} · {{ view.report.status }}
+    · source commit <code>{{ view.report.source_commit_sha[:7] }}</code>{% if view.image %} · image {{ view.image }}{% endif %}
+    {% if view.report.hand_edited %}· hand-edited: {{ view.report.hand_edited | join(", ") }}{% endif %}</p>
+  {% endif %}
+  <div class="actions tests-actions">
+    {% if view.can_verify %}
+    <button hx-post="/p/{{ project.slug }}/phases/deployment/deploy/verify" hx-target="#tab-content">Verify</button>
+    {% endif %}
+    {% if view.can_regenerate %}
+    <button class="secondary" hx-post="/p/{{ project.slug }}/phases/deployment/deploy/regenerate" hx-target="#tab-content">Regenerate from current inputs</button>
+    {% endif %}
+  </div>
+  <p class="small muted">Request a change through the chat or the phase's revise box; changes arrive as a proposal you accept or discard.</p>
+</section>
+
+{% if view.has_proposal %}{% include "partials/proposal.html" %}{% endif %}
+
+<section class="card">
+  <h3>Run it yourself</h3>
+  <pre><code>{% for command in view.commands %}{{ command }}
+{% endfor %}</code></pre>
+</section>
+
+<section class="card">
+  <h3>Diagram → deployment</h3>
+  <table class="tests-table">
+    <thead><tr><th>Node</th><th>Becomes</th><th>Details</th><th>Components</th></tr></thead>
+    <tbody>
+    {% for row in view.nodes %}
+    <tr>
+      <td><a href="#" hx-get="/p/{{ project.slug }}/trace/{{ row.node }}" hx-target="#trace-panel"><code>{{ row.node }}</code></a></td>
+      <td>{{ row.kind }}</td>
+      <td class="small">{{ row.detail }}</td>
+      <td class="small">{% for c in row.components %}<a href="#" hx-get="/p/{{ project.slug }}/trace/{{ c }}" hx-target="#trace-panel"><code>{{ c }}</code></a> {% endfor %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if view.matrix %}
+<section class="card">
+  <h3>Consistency: design ↔ runtime contract ↔ artefacts</h3>
+  <table class="tests-table">
+    <thead><tr><th>Aspect</th><th>Subject</th><th>Design</th><th>Runtime</th><th>Artefact</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for row in view.matrix %}
+    <tr class="matrix-{{ row.status }}">
+      <td>{{ row.aspect }}</td><td><code>{{ row.subject }}</code></td>
+      <td class="small">{{ row.design or "-" }}</td><td class="small">{{ row.runtime or "-" }}</td>
+      <td class="small">{{ row.artefact or "-" }}</td>
+      <td><span class="badge">{{ row.status }}</span>{% if row.finding_rule %} <span class="small muted">{{ row.finding_rule }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if view.execution_error %}
+<section class="card"><div class="error" role="alert"><strong>{{ view.execution_error.stage }}</strong>:
+  {{ view.execution_error.message }}<br>{{ view.execution_error.recovery }}</div></section>
+{% endif %}
+
+{% if view.stages %}
+<section class="card">
+  <h3>Verification in Docker</h3>
+  <ol class="small">
+  {% for stage in view.stages %}
+    <li><strong>{{ stage.stage }}</strong> · {{ stage.outcome }} · {{ stage.duration }} – {{ stage.detail }}
+      {% if stage.output and stage.outcome not in ("passed", "skipped") %}<details><summary>output</summary><pre>{{ stage.output }}</pre></details>{% endif %}</li>
+  {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if view.probes %}
+<section class="card">
+  <h3>Smoke probes</h3>
+  <table class="tests-table">
+    <thead><tr><th>ID</th><th>Request</th><th>Expect</th><th>Why</th><th>Initial</th><th>After restart</th></tr></thead>
+    <tbody>
+    {% for probe in view.probes %}
+    <tr><td><code>{{ probe.id }}</code></td><td><code>{{ probe.request }}</code></td><td class="small">{{ probe.expect }}</td>
+      <td class="small">{{ probe.sources }}</td><td>{{ probe.initial }}</td><td>{{ probe.after_restart }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if view.diagnoses %}
+<section class="card">
+  <h3>Diagnoses</h3>
+  {% for diagnosis in view.diagnoses %}
+  <article class="diagnosis">
+    <p><code>{{ diagnosis.id }}</code> · owner <strong>{{ diagnosis.owner }}</strong>{% if diagnosis.blocking_ref %} · {{ diagnosis.blocking_ref }}{% endif %}</p>
+    <p>{{ diagnosis.explanation }}</p>
+    <p class="small">Next: {{ diagnosis.action }}</p>
+    <ul class="small">{% for line in diagnosis.evidence %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% if diagnosis.code_request and view.can_send_to_code %}
+    <form hx-post="/p/{{ project.slug }}/phases/deployment/deploy/send-to-code" hx-target="#tab-content">
+      <input type="hidden" name="diagnosis_id" value="{{ diagnosis.id }}">
+      <button>Send {{ diagnosis.id }} to the code phase</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if view.errors or view.warnings %}
+<section class="card">
+  <h3>Findings</h3>
+  <ul class="small">
+    {% for line in view.errors %}<li class="warn">{{ line }}</li>{% endfor %}
+    {% for line in view.warnings %}<li class="muted">{{ line }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if view.drift and not view.drift.in_sync %}
+<section class="card">
+  <h3>Drift since the plan</h3>
+  <ul class="small">
+  {% for item in view.drift.items %}
+    <li><strong>{{ item.layer }}</strong> · <code>{{ item.subject }}</code>: {{ item.message }} <span class="muted">({{ item.repair_options | join(", ") }})</span></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if view.plan and view.plan.deviations %}
+<section class="card">
+  <h3>Accepted deviations</h3>
+  <ul class="small">{% for d in view.plan.deviations %}<li><strong>{{ d.rule }}</strong> ({{ d.subject }}): {{ d.note }} – developer: “{{ d.approval.excerpt }}”</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="card">
+  <h3>Files</h3>
+  <ul class="small">{% for path in view.files %}<li><a href="#" hx-get="/p/{{ project.slug }}/edit/{{ path }}" hx-target="#tab-content"><code>{{ path }}</code></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
