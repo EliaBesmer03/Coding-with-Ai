@@ -328,13 +328,17 @@ def _env_example(plan: DeploymentPlan, trace: str, compose: bool) -> str:
 
 def run_commands(plan: DeploymentPlan) -> list[str]:
     application = plan.application()
+    configured = bool(_all_bindings(plan))  # no copy step when there is nothing to configure
     if isinstance(application, HostTarget):
-        return [
-            "cp deploy/config.env.example deploy/config.env   # then fill in the values",
-            "sh deploy/install.sh",
-            "sh deploy/run.sh --help",
-        ]
-    commands = ["cp deploy/.env.example deploy/.env   # then fill in the values"]
+        commands = (
+            ["cp deploy/config.env.example deploy/config.env   # then fill in the values"]
+            if configured
+            else []
+        )
+        return [*commands, "sh deploy/install.sh", "sh deploy/run.sh --help"]
+    commands = (
+        ["cp deploy/.env.example deploy/.env   # then fill in the values"] if configured else []
+    )
     if application.secrets:
         commands.append(
             "mkdir -p deploy/secrets && openssl req -x509 -newkey rsa:2048 -nodes -days 365 "

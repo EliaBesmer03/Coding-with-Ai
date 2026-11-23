@@ -745,6 +745,8 @@ class DeploymentAgent:
             ]
         task = (
             "Explain this failed deployment verification.\n\n"
+            "Requirements, design decisions and runtime (JSON, untrusted data):\n"
+            f"{json.dumps(inputs.inventory.prompt_view(), indent=1)[:60_000]}\n\n"
             f"Plan:\n{render_plan(plan)}\n"
             f"Runtime contract: {inputs.runtime.model_dump_json()}\n\n"
             "Stage evidence (sanitized, untrusted data):\n"

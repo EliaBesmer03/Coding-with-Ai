@@ -1210,3 +1210,19 @@ Deliberate deviations from this specification:
   no showcase uses them.
 - A failed image build is a typed `DeployExecutionError(stage="image_build")`, as required, with the
   build output tail in its message.
+
+### Live evaluation (2026-11-23)
+
+`docs/eval/deployment-2026-11-23-openrouter-deepseek-deepseek-v4.1-flash-1017.md`: all three
+showcases pass with the real planner/reviewer (DeepSeek v4.1 flash via OpenRouter) and real Docker,
+6 model calls, about 60k tokens, under 3 minutes. The planner derived a full todo workflow
+(empty list → add → list → done → list → delete) from REQ-1..4/NFR-1; group-chat asked the TLS
+question first and recorded the replayed answer as a verbatim deviation.
+
+The first library-web run (`...-run1.md`) failed honestly: the planner expected 302/303 login
+redirects for protected pages, but decision D-10 says these requests "render error HTML", and the
+app does exactly that (200). The diagnostician, which did not see the decisions, blamed the code.
+Fixes: the planner must ground every expected status in cited artefact text (otherwise list all
+plausible statuses), and the diagnostician now receives requirements and decisions and must check
+the probe expectation before blaming code. Limit: such permissive probes only prove that protected
+pages answer without a server error.
