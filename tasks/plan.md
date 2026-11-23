@@ -166,51 +166,57 @@ share `TestAgent` orchestration or persisted evidence contracts.
 
 ### Phase 5: Developer-controlled correction
 
-- [ ] Task 13: Propose and accept hash-safe test revisions
-- [ ] Task 14: Hand product defects to P4 and rerun safely
-- [ ] Task 15: Guard final P5 approval against stale evidence
+- [x] Task 13: Propose and accept hash-safe test revisions
+- [x] Task 14: Hand product defects to P4 and rerun safely
+- [x] Task 15: Guard final P5 approval against stale evidence
 
 ### Checkpoint E: correction and approval
 
-- [ ] Test-only proposals remain atomic and conflict-safe
-- [ ] P4 fixes produce linked selected/full P5 evidence without treating history as current
-- [ ] Approval refuses every post-run requirement/design/code/test change
-- [ ] Integration and workflow tests, Ruff and strict mypy are green
+- [x] Test-only proposals remain atomic and conflict-safe
+- [x] P4 fixes produce linked selected/full P5 evidence without treating history as current
+- [x] Approval refuses every post-run requirement/design/code/test change
+- [x] Integration and workflow tests, Ruff and strict mypy are green
+- [ ] Human review of every developer-only transition
 
 ### Phase 6: Test-strength evidence
 
-- [ ] Task 16: Prove bounded mutations and exact restoration
-- [ ] Task 17: Explain testing evidence without side effects
+- [x] Task 16: Prove bounded mutations and exact restoration
+- [x] Task 17: Explain testing evidence without side effects
 
 ### Checkpoint F: strength and explainability
 
-- [ ] Mutation evidence rejects cross-suite, cross-plan and cross-mutant splicing
-- [ ] The controlled defect fails a mapped test and restored bytes pass the full suite
-- [ ] Discussion changes no file, commit, run or proposal
+- [x] Mutation evidence rejects cross-suite, cross-plan and cross-mutant splicing
+- [x] The controlled defect fails a mapped test and restored bytes pass the full suite
+      (deterministic adapter and real Docker)
+- [x] Discussion changes no file, commit, run or proposal
+- [x] Focused mutation/discussion tests, Ruff and strict mypy are green
+- [ ] Human review of mutation limits and explanation quality
 
 ### Phase 7: Product integration
 
-- [ ] Task 18: Wire P5 agents and developer actions into the web shell
+- [x] Task 18: Wire P5 agents and developer actions into the web shell
 - [ ] Task 19: Present evidence and complete the browser story
 
 ### Checkpoint G: complete local P5 story
 
-- [ ] The Tests tab supports generation, inspection, diagnosis, correction, rerun and approval
-- [ ] Model/report text is escaped and actions obey workflow locks and developer-only gates
-- [ ] Automated web tests and the P5 browser checklist are green
+- [x] The Tests tab supports generation, inspection, diagnosis, correction, rerun and approval
+- [x] Model/report text is escaped and actions obey workflow locks and developer-only gates
+- [x] Automated web tests pass; the P5 browser checklist section is written
+- [ ] Real-browser evidence and human UI review remain open
 
 ### Phase 8: Runtime and evaluation proof
 
-- [ ] Task 20: Verify the real hardened Docker path
+- [x] Task 20: Verify the real hardened Docker path
 - [ ] Task 21: Evaluate all three stored showcase cases
 - [ ] Task 22: Close P5 quality gates and record final evidence
 
 ### Checkpoint H: module complete
 
 - [ ] All 22 P5 acceptance criteria have mapped evidence
-- [ ] P5 implementation coverage is at least 90%
-- [ ] Project-wide pytest, scoped Ruff checks/format and strict mypy are green
-- [ ] Three honest live reports and real-browser evidence exist
+- [x] P5 implementation coverage is at least 90% (91% measured 2026-11-06)
+- [x] Project-wide pytest, scoped Ruff checks/format and strict mypy are green
+- [ ] Three honest live reports and real-browser evidence exist (blocked: P4 source fixtures absent;
+      browser surface unavailable)
 - [ ] Human review is complete before `CAPABILITY-MAP.md` marks P5 done
 - [ ] Carried-over project items remain open until separately completed
 
