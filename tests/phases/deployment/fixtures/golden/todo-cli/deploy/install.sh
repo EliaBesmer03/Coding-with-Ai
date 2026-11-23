@@ -6,4 +6,4 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3.12 -m venv "$ROOT/.venv" 2>/dev/null \
   || python3 -m venv "$ROOT/.venv"
-echo "Installed. Run: sh deploy/run.sh --help"
+echo "Installed. Run: sh deploy/run.sh <arguments>"
