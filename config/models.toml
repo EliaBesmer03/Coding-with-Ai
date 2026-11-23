@@ -3,17 +3,24 @@
 # Change defaults only after asking (cost/quality, see SPEC.md boundaries).
 # 2026-11-07: the course provider changed to OpenRouter/DeepSeek. Every role uses the same
 # explicitly requested model; there is no silent cross-provider fallback.
+# 2026-11-23: GPT-6.2 Sol (same OpenRouter key) added as a fallback so a DeepSeek outage does
+# not break the live demo. Not silent: every completion records the answering model and the
+# failed attempts, and both appear in the agent log and the UI's activity stream.
 
 [roles.reasoning]  # requirements, design, review
-chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017"]
+chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/openai/gpt-6.2-sol"]
 
 [roles.coding]  # codegen, test writing, fixes
-chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017"]
+chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/openai/gpt-6.2-sol"]
 
 [roles.fast]  # summaries, classification
-chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017"]
+chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/openai/gpt-6.2-sol"]
 
 [model_params."openrouter/deepseek/deepseek-v4.1-flash-1017"]
+max_tokens = 32768
+reasoning_effort = "low"
+
+[model_params."openrouter/openai/gpt-6.2-sol"]
 max_tokens = 32768
 reasoning_effort = "low"
 
