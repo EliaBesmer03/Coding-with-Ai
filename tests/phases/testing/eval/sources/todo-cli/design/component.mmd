@@ -1,0 +1,16 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_Storage["Storage · library · Python 3.12 standard-library json, pathlib, and local filesystem<br/>JsonTaskRepository"]
+  %% @trace Storage -> class:JsonTaskRepository
+  c_TaskApplication["TaskApplication · service · Python 3.12<br/>TaskService"]
+  %% @trace TaskApplication -> class:TaskService
+  c_TaskDomain["TaskDomain · library · Python 3.12<br/>Task"]
+  %% @trace TaskDomain -> class:Task
+  c_TodoCli["TodoCli · cli · Python 3.12, argparse, installed todo console entry point<br/>TodoController"]
+  %% @trace TodoCli -> class:TodoController
+  c_Storage --> c_TaskDomain
+  c_TaskApplication --> c_Storage
+  c_TaskApplication --> c_TaskDomain
+  c_TodoCli --> c_Storage
+  c_TodoCli --> c_TaskApplication
+  c_TodoCli --> c_TaskDomain

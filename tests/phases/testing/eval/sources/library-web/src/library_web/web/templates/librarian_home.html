@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, UC-7, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-7, CON-1 -->
+{% block title %}Librarian home{% endblock %}
+{% block content %}
+<h2>Librarian home</h2>
+<ul>
+    <li><a href='{{ url_for('catalogue') }}'>Catalogue</a></li>
+    <li><a href='{{ url_for('register_book') }}'>Register a book</a></li>
+    <li><a href='{{ url_for('register_member') }}'>Register a member</a></li>
+    <li><a href='{{ url_for('lend_book') }}'>Lend a book</a></li>
+    <li><a href='{{ url_for('return_book') }}'>Return a book</a></li>
+    <li><a href='{{ url_for('overdue_loans') }}'>Overdue loans</a></li>
+</ul>
+{% endblock %}

@@ -1,0 +1,9 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_TodoRuntime["TodoRuntime · host · Python 3.12 on the user's machine, local filesystem#59; optionally available through Docker with python:3.12-slim"]
+    n_TodoRuntime__Storage["Storage"]
+    n_TodoRuntime__TaskApplication["TaskApplication"]
+    n_TodoRuntime__TaskDomain["TaskDomain"]
+    n_TodoRuntime__TodoCli["TodoCli"]
+  end
+  %% @trace TodoRuntime -> component:Storage, component:TaskApplication, component:TaskDomain, component:TodoCli

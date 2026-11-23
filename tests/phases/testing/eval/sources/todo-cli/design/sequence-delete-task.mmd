@@ -1,0 +1,19 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant TodoController
+  participant TaskService
+  participant JsonTaskRepository
+  User->>TodoController: run([#34;delete#34;, #34;2#34;])
+  TodoController->>TaskService: delete_task(2)
+  TaskService->>JsonTaskRepository: load()
+  JsonTaskRepository-->>TaskService: tasks reconstructed from the local JSON array in stored order#59; [] if the file is missing
+  Note over TaskService: Find the task whose number is 2 before changing the collection.
+  Note over TaskService: [task with number 2 exists] Remove the selected task from tasks, preserving remaining tasks' numbers and order.
+  TaskService->>JsonTaskRepository: [task with number 2 exists] save(tasks)
+  JsonTaskRepository-->>TaskService: [task with number 2 exists] Local JSON file saved without task 2.
+  TaskService-->>TodoController: [task with number 2 exists] Deletion succeeded.
+  TodoController-->>User: [task with number 2 exists] Return exit status 0.
+  TaskService-->>TodoController: [no task has number 2] ValueError: unknown task number 2#59; no mutation or save performed.
+  TodoController-->>User: [no task has number 2] Print unknown-number error#59; return exit status 1.
+  %% @trace delete-task -> UC-4

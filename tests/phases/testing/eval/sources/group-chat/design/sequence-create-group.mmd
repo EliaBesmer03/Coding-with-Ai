@@ -1,0 +1,23 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant Session
+  participant GroupRepository
+  participant Group
+  User->>ChatController: create_group(session)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: user
+  ChatController->>GroupRepository: create(user.user_id)
+  Note over GroupRepository: Allocate a new group with stable identity
+  GroupRepository->>Group: add_member(user.user_id)
+  Note over GroupRepository: Persist the new group and creator membership atomically
+  GroupRepository-->>ChatController: group
+  ChatController-->>User: group
+  User->>ChatController: list_groups(session)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: user
+  ChatController->>GroupRepository: list_for_user(user.user_id)
+  GroupRepository-->>ChatController: groups including the new group
+  ChatController-->>User: Updated group list containing the new group
+  %% @trace create-group -> UC-2

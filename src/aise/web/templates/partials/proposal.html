@@ -4,7 +4,7 @@
   hx-trigger="sse:rail delay:50ms" hx-swap="outerHTML">
   <h3>Proposal for {{ phase }}</h3>
   <p class="small muted">Nothing is changed until you accept an option.
-    <button class="secondary" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/discard" hx-target="#rail">Discard all</button></p>
+    <button class="secondary" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/discard" hx-target="#rail" hx-swap="innerHTML">Discard all</button></p>
   {% for index, option, views in options %}
   <article class="proposal-option">
     <h4>{{ option.title }}</h4>
@@ -17,7 +17,7 @@
     </section>
     {% else %}<p class="small warn">This option no longer applies to the current design.</p>
     {% endfor %}
-    <button class="approve" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/accept/{{ index }}" hx-target="#rail">Accept</button>
+    <button class="approve" hx-post="/p/{{ project.slug }}/phases/{{ phase }}/proposal/accept/{{ index }}" hx-target="#rail" hx-swap="innerHTML">Accept</button>
   </article>
   {% endfor %}
 </section>

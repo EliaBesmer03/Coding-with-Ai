@@ -12,6 +12,7 @@
       <button class="tab" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-target="#tab-content">Requirements</button>
       <button class="tab" hx-get="/p/{{ project.slug }}/tabs/diagrams" hx-target="#tab-content">Diagrams</button>
       <button class="tab" hx-get="/p/{{ project.slug }}/tabs/code" hx-target="#tab-content">Code, tests &amp; deployment</button>
+      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/tests" hx-target="#tab-content">Tests</button>
       <button class="tab" hx-get="/p/{{ project.slug }}/history" hx-target="#tab-content">History</button>
     </nav>
     <div id="tab-content" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-trigger="load">

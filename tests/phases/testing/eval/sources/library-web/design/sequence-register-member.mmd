@@ -1,0 +1,25 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Librarian
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  participant User
+  Librarian->>LibraryController: register_member(session, name, email)
+  LibraryController->>LibraryService: register_member(session['user_id'], name, email)
+  LibraryService->>LibraryService: require_role(actor_id, 'librarian')
+  LibraryService->>LibraryRepository: get_user(actor_id)
+  LibraryRepository-->>LibraryService: persisted actor
+  LibraryService-->>LibraryService: [actor exists and role is librarian] authorized librarian
+  Note over LibraryService,User: Construct member with name, email and role='member'#59; generate a random initial_password.
+  LibraryService->>User: set_initial_password(initial_password)
+  User-->>LibraryService: Password set as a salted hash
+  LibraryService->>LibraryRepository: add_user(member)
+  LibraryRepository-->>LibraryService: [email already exists] ValueError: email already registered#59; write rolled back
+  LibraryService-->>LibraryController: [email already exists] ValueError: email already registered
+  LibraryController-->>Librarian: [email already exists] Duplicate email error HTML#59; terminate attempt
+  LibraryRepository-->>LibraryService: [email is unique] saved member after relational database commit
+  LibraryService-->>LibraryController: [registration succeeded] (saved member, initial_password)
+  LibraryController-->>Librarian: [registration succeeded] Confirmation HTML with initial password for conveyance to the member
+  Note over LibraryService,User: [registration succeeded] The committed member account can authenticate through UC-1 with its email and initial password. Plaintext password is not persisted.
+  %% @trace register-member -> UC-3

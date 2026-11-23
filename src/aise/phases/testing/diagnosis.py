@@ -5,7 +5,7 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from aise.adapters import TestReport
 from aise.core.events import redact_secret_values
@@ -37,6 +37,15 @@ class DiagnosisDraft(BaseModel):
     action: Annotated[str, StringConstraints(min_length=1, max_length=16_384)]
     blocking_ref: ShortText | None = None
     trace_refs: list[ShortText] = Field(default_factory=list, max_length=64)
+
+    @model_validator(mode="after")
+    def _blocking_ref_only_for_specification_gap(self) -> "DiagnosisDraft":
+        if self.classification != "specification_gap" and self.blocking_ref is not None:
+            raise ValueError(
+                "blocking_ref may only be set when classification is 'specification_gap'; "
+                "use null for every other classification"
+            )
+        return self
 
 
 class DiagnosisOutput(BaseModel):
@@ -151,6 +160,26 @@ def deterministic_diagnosis(diagnosis_id: str, group: FailureGroup) -> FailureDi
     )
 
 
+def unavailable_diagnosis(diagnosis_id: str, group: FailureGroup) -> FailureDiagnosis:
+    """An honest placeholder when the model diagnosis failed; it claims no ownership."""
+    return FailureDiagnosis(
+        id=diagnosis_id,
+        nodeids=list(group.nodeids),
+        classification="unknown",
+        explanation=(
+            "The automated diagnosis could not be completed, so no root cause is claimed.\n\n"
+            "Uncertainty: ownership is unknown until the cited failure evidence is reviewed."
+        ),
+        evidence=list(group.evidence),
+        recommendation=FixRecommendation(
+            owner="unknown",
+            summary="Review the failing tests manually.",
+            evidence=list(group.evidence),
+            action="Inspect the cited evidence, then revise the tests or hand a fix to code.",
+        ),
+    )
+
+
 def trusted_diagnosis(
     diagnosis_id: str,
     group: FailureGroup,
@@ -175,16 +204,7 @@ def trusted_diagnosis(
     ):
         raise ValueError("diagnostician evidence must cite only supplied sanitized evidence")
     scenarios = _group_scenarios(group, plan)
-    trace_refs = {
-        reference
-        for scenario in scenarios
-        for reference in [
-            *scenario.requirements,
-            *scenario.use_cases,
-            *scenario.design_refs,
-            *(item.requirement_id for item in scenario.acceptance),
-        ]
-    }
+    trace_refs = _allowed_trace_refs(scenarios)
     if not set(draft.trace_refs) <= trace_refs:
         raise ValueError("diagnostician trace references must resolve in mapped scenarios")
     if draft.owner in ("requirements", "design"):
@@ -241,6 +261,16 @@ def diagnosis_task(
             + json.dumps([asdict(group) for group in groups], indent=2),
             "Mapped approved scenarios:\n"
             + json.dumps([item.model_dump(mode="json") for item in scenarios.values()], indent=2),
+            "Permitted trace references per failure group (copy them verbatim; cite only the "
+            "references listed for the group you are diagnosing; use an empty list, never "
+            "invented or cross-group references, when a group has none):\n"
+            + json.dumps(
+                {
+                    group.id: sorted(_allowed_trace_refs(_group_scenarios(group, plan)))
+                    for group in groups
+                },
+                indent=2,
+            ),
             "Relevant candidate tests:\n"
             + json.dumps(
                 {path: _safe_excerpt(files[path]) for path in sorted(test_paths) if path in files},
@@ -312,6 +342,20 @@ def _group_scenarios(group: FailureGroup, plan: TestPlan) -> list[TestScenario]:
         if scenario.test_name is not None
         and f"{scenario.target_file}::{scenario.test_name.replace('.', '::')}" in bases
     ]
+
+
+def _allowed_trace_refs(scenarios: list[TestScenario]) -> set[str]:
+    """Every trace reference a group's mapped scenarios allow the model to cite."""
+    return {
+        reference
+        for scenario in scenarios
+        for reference in [
+            *scenario.requirements,
+            *scenario.use_cases,
+            *scenario.design_refs,
+            *(item.requirement_id for item in scenario.acceptance),
+        ]
+    }
 
 
 def _safe_excerpt(value: str) -> str:

@@ -194,6 +194,100 @@ def _check_components(plan: CodePlan, design: DesignModel) -> list[CodeFinding]:
     return found
 
 
+def normalize_design_refs(
+    plan: CodePlan, design: DesignModel, requirements: RequirementsDoc
+) -> CodePlan:
+    """Prefix bare approved design names so the strict reference gate stays meaningful.
+
+    Models occasionally emit ``Task`` instead of ``class:Task``. Rewriting only names that
+    resolve unambiguously to one approved kind keeps unknown or ambiguous refs failing the gate.
+    """
+    candidates: dict[str, str] = {}
+    ambiguous: set[str] = set()
+    for prefix, names in (
+        ("class", [item.name for item in design.classes]),
+        ("component", [item.name for item in design.components]),
+        ("actor", [item.name for item in design.actors]),
+        ("sequence", [item.name for item in design.sequences]),
+    ):
+        for name in names:
+            if name in candidates and candidates[name] != f"{prefix}:{name}":
+                ambiguous.add(name)
+                continue
+            candidates[name] = f"{prefix}:{name}"
+    for name in ambiguous:
+        candidates.pop(name, None)
+    # Exact IDs are already valid; these only fix prefixed/underscored model variants.
+    exact = {
+        **{item.id: item.id for item in design.use_cases},
+        **{item.id: item.id for item in design.decisions},
+        **{item.id: item.id for item in requirements.requirements},
+    }
+    variants: dict[str, str] = {}
+    for use_case in design.use_cases:
+        variants[f"use_case:{use_case.id}"] = use_case.id
+        variants[f"use-case:{use_case.id}"] = use_case.id
+    for decision in design.decisions:
+        variants[f"decision:{decision.id}"] = decision.id
+    for requirement in requirements.requirements:
+        variants[f"requirement:{requirement.id}"] = requirement.id
+    variants.update(exact)
+    changed = False
+    units = []
+    for unit in plan.units:
+        files = []
+        for file in unit.files:
+            normalized = [
+                variants.get(ref, candidates.get(ref, ref)) for ref in file.design_elements
+            ]
+            if normalized != file.design_elements:
+                changed = True
+                file = file.model_copy(update={"design_elements": normalized})
+            files.append(file)
+        if files != unit.files:
+            changed = True
+            unit = unit.model_copy(update={"files": files})
+        units.append(unit)
+    dependencies = [
+        dependency.model_copy(
+            update={
+                "design_refs": [
+                    variants.get(ref, candidates.get(ref, ref)) for ref in dependency.design_refs
+                ]
+            }
+        )
+        for dependency in plan.dependencies
+    ]
+    if dependencies != plan.dependencies:
+        changed = True
+    return (
+        plan.model_copy(update={"units": units, "dependencies": dependencies}) if changed else plan
+    )
+
+
+def normalize_component_dependencies(plan: CodePlan, design: DesignModel) -> CodePlan:
+    """Add approved dependencies the planner omitted, including external components.
+
+    External components have no generation unit, so models sometimes drop them from a
+    consumer's ``depends_on``. The approved design remains authoritative; unexpected
+    dependencies are left untouched for ``check_plan`` to reject.
+    """
+    components = {component.name: component for component in design.components}
+    changed = False
+    units = []
+    for unit in plan.units:
+        component = components.get(unit.component)
+        if component is None or component.kind == "external":
+            units.append(unit)
+            continue
+        missing = [name for name in component.depends_on if name not in unit.depends_on]
+        if missing:
+            changed = True
+            unit = unit.model_copy(update={"depends_on": [*unit.depends_on, *missing]})
+        units.append(unit)
+    return plan.model_copy(update={"units": units}) if changed else plan
+
+
 def _known_design_refs(design: DesignModel) -> set[str]:
     refs = {f"actor:{item.name}" for item in design.actors}
     refs |= {item.id for item in design.use_cases}
@@ -459,7 +553,8 @@ def _check_runtime(plan: CodePlan) -> list[CodeFinding]:
         found.append(
             _error(
                 "invalid-entrypoint",
-                "runtime entrypoint is not provided by a planned module or resource",
+                "runtime entrypoint is not provided by a planned module or resource "
+                f"(entrypoint={entrypoint!r}, planned modules={sorted(modules)!r})",
             )
         )
     return found

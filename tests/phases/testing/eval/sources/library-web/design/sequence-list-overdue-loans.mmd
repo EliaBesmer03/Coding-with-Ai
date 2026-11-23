@@ -1,0 +1,19 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Librarian
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  Librarian->>LibraryController: list_overdue_loans(session)
+  LibraryController->>LibraryService: list_overdue_loans(session['user_id'])
+  LibraryService->>LibraryService: require_role(actor_id, 'librarian')
+  LibraryService->>LibraryRepository: get_user(actor_id)
+  LibraryRepository-->>LibraryService: persisted actor
+  LibraryService-->>LibraryService: [actor exists and role is librarian] authorized librarian
+  Note over LibraryService: Capture today's application-local date.
+  LibraryService->>LibraryRepository: list_overdue_loans(today)
+  Note over LibraryRepository: Query relational data for every loan with returned_on IS NULL and due_date #60; today#59; materialize member and book references.
+  LibraryRepository-->>LibraryService: all overdue open loans with members and books
+  LibraryService-->>LibraryController: overdue loans
+  LibraryController-->>Librarian: HTML listing every overdue loan with member, book and due date, or an empty list
+  %% @trace list-overdue-loans -> UC-7

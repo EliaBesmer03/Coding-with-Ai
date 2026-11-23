@@ -2,15 +2,27 @@
 
 import hashlib
 import json
+import re
 from collections import defaultdict
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 
-from aise.adapters import CodeModel, TestExecutionError
+from aise.adapters import CodeModel, ModuleModel, TestCase, TestExecutionError, TestReport
+from aise.adapters.python.testing import ReportError, dependency_imports, validate_nodeids
 from aise.core import AgentSpec, ModelRole
+from aise.core.events import redact_secret_values
 from aise.phases.codegen import CodePlan, load_plan
 from aise.phases.codegen import check_plan as check_code_plan
 from aise.phases.codegen.checks import check_code
@@ -25,15 +37,30 @@ from aise.phases.testing.diagnosis import (
     failure_groups,
     sanitize_report,
     trusted_diagnosis,
+    unavailable_diagnosis,
+)
+from aise.phases.testing.evidence import (
+    accepted_code_fix_commit,
+    authenticate_evidence,
+    authenticate_report,
+    current_test_files,
+    final_evidence_problem,
+    mutation_report_is_current,
+    newest_commit,
 )
 from aise.phases.testing.models import (
     AcceptanceRef,
+    CodeFixRequest,
     CodeTarget,
     CompletedExecution,
+    DefectProof,
     ExecutionError,
     FailureDiagnosis,
     InputFingerprints,
     ManagedTestFile,
+    MutationPatch,
+    MutationReport,
+    MutationResult,
     Oracle,
     RunEvidence,
     RunSequence,
@@ -42,27 +69,76 @@ from aise.phases.testing.models import (
     TestFinding,
     TestLevel,
     TestPlan,
+    TestProposalPayload,
+    TestRevision,
     TestScenario,
+)
+from aise.phases.testing.mutations import (
+    apply_mutation,
+    candidate_mutations,
+    file_sha256,
+    mutation_score,
 )
 from aise.phases.testing.planning import build_inventory, check_test_plan
 from aise.phases.testing.render import (
+    DEFECT_PROOF_FILE,
+    MUTATION_FILE,
     PLAN_FILE,
     REPORT_FILE,
+    load_mutation_report,
+    load_run_sequence,
+    load_test_plan,
     render_acceptance,
+    render_defect_proof,
+    render_mutations,
     render_plan,
     render_run,
 )
 from aise.phases.testing.reporting import check_test_run
+from aise.phases.testing.revision import (
+    TestEditConflictError,
+    apply_test_edits,
+    predicted_nodeids,
+    refreshed_plan,
+    revision_input_sha256,
+    weakened_oracles,
+)
 from aise.phases.testing.staging import (
     canonical_sha256,
     fingerprint,
     input_fingerprints,
+    source_snapshot,
     staged_workspace,
 )
-from aise.store import ArtifactKind, FileChange
+from aise.store import ArtifactKind, FileChange, Workspace
 from aise.store.requirements import RequirementsDoc
 from aise.store.requirements import render as render_requirements
-from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome, Status
+from aise.workflow import (
+    GateError,
+    Phase,
+    PhaseContext,
+    PhaseOutcome,
+    Proposal,
+    ProposalOption,
+    Status,
+    new_proposal,
+)
+
+ORACLE_CONTRACT = """\
+Oracle source contract (enforced exactly):
+- Artefact source object: {"kind": "artifact", "ref": "<approved reference>"} plus optional
+  "acceptance": {"requirement_id": "<REQ-id>", "criterion": <1-based int>}.
+- <approved reference> must appear verbatim in one of the inventory lists above:
+  functional_requirements, acceptance (REQ-n#k), use_cases, design_refs, or an approved
+  decision id. The same scenario must also map that reference in requirements, acceptance,
+  use_cases or design_refs.
+- Developer source object: {"kind": "developer", "entry_index": <int>,
+  "entry_sha256": "<64 hex>", "excerpt": "<verbatim from the exact entry>"}.
+- Never put code in oracle.sources. "CodeModel:src/pkg/module.py:function" is invalid as
+  oracle source ref: oracle truth must come from requirements, design or developer entries.
+  Bind implementation code only through code_targets: {"path": "src/...", "element": "..."}.
+- oracle.expected states observable behaviour supported by the sources; never copy or assert
+  the current implementation output as truth."""
 
 PLANNER = AgentSpec(name="test-planner", prompt="testing/plan", role=ModelRole.REASONING)
 WRITER = AgentSpec(name="test-writer", prompt="testing/write", role=ModelRole.CODING)
@@ -73,6 +149,7 @@ DIAGNOSTICIAN = AgentSpec(
     prompt="testing/diagnose",
     role=ModelRole.REASONING,
 )
+DISCUSS = AgentSpec(name="test-discuss", prompt="testing/discuss", role=ModelRole.REASONING)
 _MAX_SUITE_BYTES = 4 * 1024 * 1024
 
 TestSource = Annotated[str, StringConstraints(min_length=1, max_length=256 * 1024)]
@@ -97,9 +174,22 @@ class TestScenarioDraft(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16_384)
     ]
     oracle: Oracle
-    target_file: ShortText
+    target_file: ShortText = Field(
+        description=(
+            "Relative path of the pytest file under tests/ that will contain this test, for "
+            "example tests/unit/test_models.py. Never a src/ product module: the product "
+            "module under test belongs in code_targets."
+        )
+    )
     test_name: ShortText | None = None
     manual_reason: ShortText | None = None
+
+    @model_validator(mode="after")
+    def _scenario_contract(self) -> "TestScenarioDraft":
+        """Apply the persisted `TestScenario` rules here so a violation is reported to the
+        planner inside its structured-output repair turn instead of crashing afterwards."""
+        TestScenario.model_validate({"id": "TST-0", **self.model_dump()})
+        return self
 
 
 class TestPlanningOutput(BaseModel):
@@ -175,6 +265,34 @@ class TestAgent:
     def __init__(self) -> None:
         self.candidate: TestDraft | None = None
 
+    def preview(
+        self,
+        workspace: Workspace,
+        proposal: Proposal,
+        option: int,
+    ) -> list[tuple[str, str, str]]:
+        if proposal.phase is not Phase.TESTS or not 0 <= option < len(proposal.options):
+            return []
+        try:
+            payload = TestProposalPayload.model_validate(proposal.options[option].payload)
+            plan = load_test_plan(workspace)
+            files = _current_test_files(workspace)
+            if payload.input_sha256 != revision_input_sha256(plan, files):
+                return []
+            applied = apply_test_edits(files, payload.revision.edits)
+            candidate = refreshed_plan(plan, applied.files, payload.revision.added_scenarios)
+            if candidate != payload.plan:
+                return []
+            if predicted_nodeids(candidate, applied.changed_paths) != sorted(
+                payload.revision.affected_nodeids
+            ):
+                return []
+            if weakened_oracles(files, applied.files, payload.revision.affected_nodeids):
+                return []
+            return applied.previews
+        except (ValidationError, OSError, ValueError):
+            return []
+
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
         candidate = await self._generate(ctx)
         if candidate.plan is not None and candidate.files:
@@ -189,9 +307,15 @@ class TestAgent:
         errors = [item for item in candidate.findings if item.severity == "error"]
         if errors:
             details = "\n".join(f"- {_finding_text(item)}" for item in errors)
+            advice = (
+                "It remained after the one permitted test-only repair; resolve it before the "
+                "suite can run."
+                if candidate.files
+                else "Resolve this test-plan finding before generation."
+            )
             return PhaseOutcome(
                 summary="The proposed test plan is not yet trustworthy:\n" + details,
-                questions=["Resolve the listed test-plan findings before generation continues."],
+                questions=[f"{_finding_text(item)}. {advice}" for item in errors],
             )
         return await self._execute_and_persist(ctx, candidate)
 
@@ -253,14 +377,13 @@ class TestAgent:
             and not any(item.severity == "error" for item in run.findings)
         )
         if not passed:
-            diagnoses = await self._diagnose(
+            run = await self._diagnose(
                 ctx,
                 run,
                 candidate.plan,
                 candidate.files,
                 current_inputs,
             )
-            run = run.model_copy(update={"diagnoses": diagnoses})
         sequence = RunSequence(
             id="SEQ-1",
             trigger="initial",
@@ -301,6 +424,40 @@ class TestAgent:
         )
 
     async def _diagnose(
+        self,
+        ctx: PhaseContext,
+        run: RunEvidence,
+        plan: TestPlan,
+        files: dict[str, str],
+        inputs: _ApprovedInputs,
+    ) -> RunEvidence:
+        """Attach diagnoses to a non-passing run; a diagnosis failure never loses the run."""
+        try:
+            diagnoses = await self._model_diagnoses(ctx, run, plan, files, inputs)
+        except Exception as exc:  # model, budget, structured-output or trust-check failure
+            groups = failure_groups(run)
+            finding = TestFinding(
+                rule="diagnosis-unavailable",
+                severity="warning",
+                message=(
+                    f"Automated failure diagnosis failed ({type(exc).__name__}); the run evidence "
+                    "is preserved unchanged and its failures need manual review."
+                ),
+            )
+            return run.model_copy(
+                update={
+                    "findings": [*run.findings, finding],
+                    "diagnoses": [
+                        deterministic_diagnosis(f"DIA-{index}", group)
+                        if group.kind != "test_failure"
+                        else unavailable_diagnosis(f"DIA-{index}", group)
+                        for index, group in enumerate(groups, start=1)
+                    ],
+                }
+            )
+        return run.model_copy(update={"diagnoses": diagnoses})
+
+    async def _model_diagnoses(
         self,
         ctx: PhaseContext,
         run: RunEvidence,
@@ -425,7 +582,13 @@ class TestAgent:
             ctx.developer,
             exact_files,
         )
-        findings += check_test_files(plan, files, ctx.workspace.trace_index(), inputs.code)
+        findings += check_test_files(
+            plan,
+            files,
+            ctx.workspace.trace_index(),
+            inputs.code,
+            allowed_imports=_dependency_imports(inputs.code_plan),
+        )
         findings += [
             item
             for item in reviewed
@@ -457,42 +620,52 @@ class TestAgent:
                 ),
             )
 
-        task = _planning_task(inputs, ctx)
+        traceable = ctx.workspace.trace_index().known_ids()
+        task = _planning_task(inputs, ctx, traceable)
         decision = await ctx.runner.run_structured(
             PLANNER,
             task,
             TestPlanningOutput,
             project_name=ctx.workspace.info.name,
         )
-        if decision.questions:
-            return TestDraft(
-                base_sha=base_sha,
-                plan=None,
-                files={},
-                questions=tuple(decision.questions),
+        for attempt in range(2):
+            if decision.questions:
+                return TestDraft(
+                    base_sha=base_sha,
+                    plan=None,
+                    files={},
+                    questions=tuple(decision.questions),
+                )
+            scenarios = _finalize_scenarios(decision.scenarios)
+            target_paths = sorted({item.target_file for item in scenarios})
+            placeholder_files = {path: b"" for path in target_paths}
+            provisional = _test_plan(inputs, scenarios, placeholder_files)
+            findings = check_test_plan(
+                provisional,
+                inputs.requirements,
+                inputs.design,
+                inputs.code_plan,
+                inputs.code,
+                inputs.fingerprints,
+                ctx.conversation_entries,
+                ctx.developer,
+                placeholder_files,
             )
-
-        scenarios = _finalize_scenarios(decision.scenarios)
-        target_paths = sorted({item.target_file for item in scenarios})
-        placeholder_files = {path: b"" for path in target_paths}
-        provisional = _test_plan(inputs, scenarios, placeholder_files)
-        findings = check_test_plan(
-            provisional,
-            inputs.requirements,
-            inputs.design,
-            inputs.code_plan,
-            inputs.code,
-            inputs.fingerprints,
-            ctx.conversation_entries,
-            ctx.developer,
-            placeholder_files,
-        )
-        if findings:
-            return TestDraft(
-                base_sha=base_sha,
-                plan=provisional,
-                files={},
-                findings=tuple(findings),
+            findings += _untraceable_findings(scenarios, traceable)
+            if not findings:
+                break
+            if attempt == 1:
+                return TestDraft(
+                    base_sha=base_sha,
+                    plan=provisional,
+                    files={},
+                    findings=tuple(findings),
+                )
+            decision = await ctx.runner.run_structured(
+                PLANNER,
+                _plan_correction_task(task, decision, findings),
+                TestPlanningOutput,
+                project_name=ctx.workspace.info.name,
             )
 
         files: dict[str, str] = {}
@@ -536,7 +709,13 @@ class TestAgent:
             ctx.developer,
             exact_files,
         )
-        findings += check_test_files(plan, files, ctx.workspace.trace_index(), inputs.code)
+        findings += check_test_files(
+            plan,
+            files,
+            ctx.workspace.trace_index(),
+            inputs.code,
+            allowed_imports=_dependency_imports(inputs.code_plan),
+        )
         return TestDraft(
             base_sha=base_sha,
             plan=plan,
@@ -545,10 +724,927 @@ class TestAgent:
         )
 
     async def revise(self, ctx: PhaseContext, instruction: str) -> PhaseOutcome:
-        raise GateError("test revisions are introduced after the in-memory generation slice")
+        if _is_rerun_failed(instruction):
+            return await self._rerun_failed_after_code_fix(ctx)
+        if _is_run_all(instruction):
+            return await self._run_all_tests(ctx)
+        if _is_strength_request(instruction):
+            return await self._analyze_strength(ctx)
+        base_sha = ctx.workspace.history(limit=1)[0].sha
+        inputs = _approved_inputs(ctx)
+        plan = _load_current_plan(ctx, inputs)
+        files = _current_test_files(ctx.workspace)
+        _checked_revision_suite(ctx, plan, files, inputs)
+        revision = await ctx.runner.run_structured(
+            EDITOR,
+            _revision_task(instruction, plan, files, inputs),
+            TestRevision,
+            project_name=ctx.workspace.info.name,
+        )
+        try:
+            applied = apply_test_edits(files, revision.edits)
+        except TestEditConflictError as exc:
+            raise GateError(f"test revision no longer applies: {exc}") from exc
+        if not applied.changed_paths:
+            return PhaseOutcome(summary="No test change proposed: the request changes nothing.")
+        candidate_plan = _revised_plan(plan, applied.files, revision)
+        expected_nodeids = predicted_nodeids(candidate_plan, applied.changed_paths)
+        if sorted(revision.affected_nodeids) != expected_nodeids:
+            raise GateError("test revision affected node IDs do not match its edited files")
+        weakened = weakened_oracles(files, applied.files, expected_nodeids)
+        if weakened:
+            raise GateError("test revision weakens an existing oracle: " + ", ".join(weakened))
+        findings = _checked_revision_suite(ctx, candidate_plan, applied.files, inputs)
+        current_sha = ctx.workspace.history(limit=1)[0].sha
+        pending = ctx.workspace.uncommitted_changes()
+        if current_sha != base_sha or pending:
+            raise GateError(
+                "workspace changed during test revision; refusing stale proposal "
+                f"(base {base_sha}, current {current_sha}, pending {pending})"
+            )
+        payload = TestProposalPayload(
+            plan=candidate_plan,
+            revision=revision,
+            input_sha256=revision_input_sha256(plan, files),
+            findings=findings,
+        )
+        impact = f"Oracle impact: {revision.oracle_impact}\nTrace impact: {revision.trace_impact}"
+        option = ProposalOption(
+            title=instruction.strip()[:80] or "Test revision",
+            explanation=revision.explanation,
+            impact_text=impact,
+            payload=payload.model_dump(mode="json"),
+        )
+        summary = (
+            f"Proposed {len(applied.changed_paths)} hash-guarded test file change"
+            f"{'s' if len(applied.changed_paths) != 1 else ''} (accept or discard).\n{impact}"
+        )
+        return PhaseOutcome(
+            summary=summary,
+            proposal=new_proposal(ctx.workspace, Phase.TESTS, summary, [option]),
+        )
+
+    async def accept(
+        self,
+        ctx: PhaseContext,
+        proposal: Proposal,
+        option: int,
+    ) -> PhaseOutcome:
+        if proposal.phase is not Phase.TESTS or not 0 <= option < len(proposal.options):
+            raise GateError("this is not a valid test proposal option")
+        try:
+            payload = TestProposalPayload.model_validate(proposal.options[option].payload)
+        except ValidationError as exc:
+            raise GateError(f"invalid proposal payload: {exc}") from exc
+
+        inputs = _approved_inputs(ctx)
+        plan = _load_current_plan(ctx, inputs)
+        files = _current_test_files(ctx.workspace)
+        _checked_revision_suite(ctx, plan, files, inputs)
+        if payload.input_sha256 != revision_input_sha256(plan, files):
+            raise GateError("this test proposal is stale because its approved inputs changed")
+        try:
+            applied = apply_test_edits(files, payload.revision.edits)
+        except TestEditConflictError as exc:
+            raise GateError(f"this test proposal no longer applies: {exc}") from exc
+        if not applied.changed_paths:
+            raise GateError("this test proposal no longer applies: it changes no file")
+        candidate_plan = _revised_plan(plan, applied.files, payload.revision)
+        expected_nodeids = predicted_nodeids(candidate_plan, applied.changed_paths)
+        if sorted(payload.revision.affected_nodeids) != expected_nodeids:
+            raise GateError("this test proposal contains stale affected node IDs")
+        weakened = weakened_oracles(files, applied.files, expected_nodeids)
+        if weakened:
+            raise GateError("test revision weakens an existing oracle: " + ", ".join(weakened))
+        if candidate_plan != payload.plan:
+            raise GateError("this test proposal contains a stale or tampered managed-file plan")
+        findings = _checked_revision_suite(ctx, candidate_plan, applied.files, inputs)
+        if findings != payload.findings:
+            raise GateError("this test proposal contains stale or tampered findings")
+
+        try:
+            load_run_sequence(ctx.workspace)
+        except ValueError as exc:
+            raise GateError(f"the current test report is invalid: {exc}") from exc
+        previous_text = ctx.workspace.read(REPORT_FILE)
+        supersedes = hashlib.sha256(previous_text.encode()).hexdigest()
+        base_sha = ctx.workspace.history(limit=1)[0].sha
+        candidate_bytes = {path: content.encode() for path, content in applied.files.items()}
+        plan_sha256 = canonical_sha256(candidate_plan)
+        tests_sha256 = fingerprint(candidate_bytes)
+        runs: list[RunEvidence] = []
+        with staged_workspace(ctx.workspace, candidate_bytes) as staged:
+            selected = await self._run_accepted_revision(
+                ctx,
+                staged,
+                candidate_plan,
+                inputs,
+                run_id="RUN-1",
+                previous_run_id=None,
+                selected_nodeids=expected_nodeids,
+                plan_sha256=plan_sha256,
+                tests_sha256=tests_sha256,
+                source_commit_sha=base_sha,
+            )
+            runs.append(selected)
+            full = await self._run_accepted_revision(
+                ctx,
+                staged,
+                candidate_plan,
+                inputs,
+                run_id="RUN-2",
+                previous_run_id=selected.id,
+                selected_nodeids=None,
+                plan_sha256=plan_sha256,
+                tests_sha256=tests_sha256,
+                source_commit_sha=base_sha,
+            )
+            runs.append(full)
+
+        latest_sha = ctx.workspace.history(limit=1)[0].sha
+        pending = ctx.workspace.uncommitted_changes()
+        if latest_sha != base_sha or pending:
+            raise GateError(
+                "workspace changed while accepting the test proposal; refusing stale save "
+                f"(base {base_sha}, current {latest_sha}, pending {pending})"
+            )
+        sequence = RunSequence(
+            id="SEQ-1",
+            trigger="test_revision",
+            trigger_commit_sha=None,
+            supersedes_report_sha256=supersedes,
+            runs=runs,
+            final_full_run_id=full.id,
+        )
+        changes = [
+            FileChange(path=path, content=applied.files.get(path)) for path in applied.changed_paths
+        ]
+        changes += [
+            FileChange(path=PLAN_FILE, content=render_plan(candidate_plan)),
+            FileChange(path=REPORT_FILE, content=render_run(sequence)),
+        ]
+        chosen = proposal.options[option]
+        commit = ctx.workspace.save(
+            changes,
+            ctx.author,
+            f"Revise tests: {chosen.title[:60]}",
+        )
+        return PhaseOutcome(
+            summary=(
+                f"Accepted {len(applied.changed_paths)} test file change"
+                f"{'s' if len(applied.changed_paths) != 1 else ''} after passing selected and "
+                "full isolated runs."
+            ),
+            commit=commit,
+        )
+
+    async def _run_accepted_revision(
+        self,
+        ctx: PhaseContext,
+        staged: Path,
+        plan: TestPlan,
+        inputs: _ApprovedInputs,
+        *,
+        run_id: str,
+        previous_run_id: str | None,
+        selected_nodeids: list[str] | None,
+        plan_sha256: str,
+        tests_sha256: str,
+        source_commit_sha: str,
+    ) -> RunEvidence:
+        started_at = datetime.now(UTC)
+        try:
+            report = sanitize_report(
+                await ctx.adapter.run_tests(
+                    staged,
+                    select=selected_nodeids,
+                    branch_coverage=True,
+                )
+            )
+        except TestExecutionError as exc:
+            raise GateError(
+                f"test revision execution failed at {exc.stage}: {exc.safe_message}"
+            ) from exc
+        finished_at = datetime.now(UTC)
+        run = RunEvidence(
+            id=run_id,
+            kind="selected" if selected_nodeids is not None else "full",
+            previous_run_id=previous_run_id,
+            selected_nodeids=selected_nodeids or [],
+            started_at=started_at,
+            finished_at=finished_at,
+            plan_sha256=plan_sha256,
+            source_sha256=plan.inputs.source_sha256,
+            tests_sha256=tests_sha256,
+            source_commit_sha=source_commit_sha,
+            execution=CompletedExecution(report=report),
+        )
+        findings = check_test_run(
+            plan,
+            run,
+            inputs.code,
+            expected_plan_sha256=plan_sha256,
+            expected_tests_sha256=tests_sha256,
+            expected_source_commit_sha=source_commit_sha,
+        )
+        run = run.model_copy(update={"findings": findings})
+        errors = [item for item in findings if item.severity == "error"]
+        if report.status != "passed" or errors:
+            detail = "; ".join(_finding_text(item) for item in errors)
+            suffix = f": {detail}" if detail else ""
+            raise GateError(f"{run.kind} test revision run did not pass ({report.status}){suffix}")
+        return run
+
+    def validate_approval(self, ctx: PhaseContext) -> None:
+        """Refuse approval unless the last linked run is current passing full evidence."""
+        inputs = _approved_inputs(ctx)
+        plan = _load_current_plan(ctx, inputs)
+        sequence = _load_current_sequence(ctx.workspace)
+        final_id = sequence.final_full_run_id
+        if final_id is None:
+            raise GateError("test approval requires a completed passing full test run")
+        final = sequence.runs[-1]
+        if final.id != final_id or final.kind != "full":
+            raise GateError("the final full test run is not the last linked record")
+        if not _run_passed(final):
+            raise GateError("the final full test run is not passing or has invalid evidence")
+        report = _completed_report(final)
+        assert report is not None
+        if report.status != "passed":
+            raise GateError("the final full test run is not passing")
+        if final.source_commit_sha is None:
+            raise GateError("the final full test run has no source commit")
+        current_tests = {
+            path: content.encode() for path, content in _current_test_files(ctx.workspace).items()
+        }
+        findings = check_test_run(
+            plan,
+            final,
+            inputs.code,
+            expected_plan_sha256=canonical_sha256(plan),
+            expected_tests_sha256=fingerprint(current_tests),
+            expected_source_commit_sha=final.source_commit_sha,
+        )
+        errors = [item for item in findings if item.severity == "error"]
+        if errors:
+            details = "; ".join(_finding_text(item) for item in errors)
+            raise GateError(f"test evidence is stale or invalid: {details}")
+        problem = final_evidence_problem(ctx.workspace, plan, sequence)
+        if problem is not None:
+            raise GateError(problem)
+
+    def code_fix_instruction(self, ctx: PhaseContext, diagnosis_id: str) -> str:
+        """Render one persisted product-defect diagnosis into a deterministic P4 instruction."""
+        sequence = _load_current_sequence(ctx.workspace)
+        run, diagnosis = _find_code_diagnosis(ctx, sequence, diagnosis_id)
+        request = diagnosis.recommendation.code_request
+        if request is None:
+            raise GateError(f"diagnosis {diagnosis_id} has no product-fix request")
+        if request.source_sha256 != run.source_sha256:
+            raise GateError("the product-fix request does not match the recorded source")
+        if request.source_sha256 != _approved_inputs(ctx).fingerprints.source_sha256:
+            raise GateError("the product-fix request is stale because the source changed")
+        authenticate_report(ctx.workspace, sequence)
+        return _render_code_fix(diagnosis, request, run)
+
+    async def _rerun_failed_after_code_fix(self, ctx: PhaseContext) -> PhaseOutcome:
+        base_sha = ctx.workspace.history(limit=1)[0].sha
+        inputs = _approved_inputs(ctx)
+        try:
+            previous = load_test_plan(ctx.workspace)
+        except ValueError as exc:
+            raise GateError(f"the current test plan is invalid: {exc}") from exc
+        if previous.inputs.requirements_sha256 != inputs.fingerprints.requirements_sha256:
+            raise GateError("requirements changed after the recorded test run")
+        if previous.inputs.design_sha256 != inputs.fingerprints.design_sha256:
+            raise GateError("the design changed after the recorded test run")
+        if previous.inputs.code_plan_sha256 != inputs.fingerprints.code_plan_sha256:
+            raise GateError("the code plan changed after the recorded test run")
+        if previous.inputs.source_sha256 == inputs.fingerprints.source_sha256:
+            raise GateError("no approved code change has been recorded since the failed run")
+        files = _current_test_files(ctx.workspace)
+        plan = previous.model_copy(update={"inputs": inputs.fingerprints})
+        _checked_revision_suite(ctx, plan, files, inputs)
+        sequence = _load_current_sequence(ctx.workspace)
+        # The prior report is historical evidence: authenticate its commit, its plan and its
+        # tests from git history, then require the plan/test bytes it ran to be unchanged.
+        report_commit = authenticate_evidence(ctx.workspace, previous, sequence)
+        previous_run = sequence.runs[-1]
+        candidate_bytes = {path: content.encode() for path, content in files.items()}
+        if previous_run.plan_sha256 != canonical_sha256(previous):
+            raise GateError("the test plan changed after the recorded failed run")
+        if previous_run.tests_sha256 != fingerprint(candidate_bytes):
+            raise GateError("the test files changed after the recorded failed run")
+        if previous_run.source_sha256 != previous.inputs.source_sha256:
+            raise GateError("the recorded failed run does not match its plan's source")
+        if previous_run.source_commit_sha is None or not ctx.workspace.is_ancestor(
+            previous_run.source_commit_sha, report_commit.sha
+        ):
+            raise GateError("the recorded failed run is not bound to its source commit")
+        historical = _completed_report(previous_run)
+        if historical is None or not historical.failed():
+            raise GateError("the recorded test evidence has no failed tests to re-run")
+        failed = _selectable_failed_nodeids(plan, historical.failed())
+        if not failed:
+            raise GateError("no recorded failed test maps to the current approved plan")
+        trigger = accepted_code_fix_commit(ctx.workspace, report_commit).sha
+        previous_text = ctx.workspace.read(REPORT_FILE)
+        supersedes = hashlib.sha256(previous_text.encode()).hexdigest()
+        plan_sha256 = canonical_sha256(plan)
+        tests_sha256 = fingerprint(candidate_bytes)
+        runs: list[RunEvidence] = []
+        with staged_workspace(ctx.workspace, candidate_bytes) as staged:
+            selected = await self._run_rerun(
+                ctx,
+                staged,
+                plan,
+                inputs,
+                run_id="RUN-1",
+                previous_run_id=None,
+                selected_nodeids=failed,
+                plan_sha256=plan_sha256,
+                tests_sha256=tests_sha256,
+                source_commit_sha=trigger,
+            )
+            runs.append(selected)
+            if _run_passed(selected):
+                full = await self._run_rerun(
+                    ctx,
+                    staged,
+                    plan,
+                    inputs,
+                    run_id="RUN-2",
+                    previous_run_id=selected.id,
+                    selected_nodeids=None,
+                    plan_sha256=plan_sha256,
+                    tests_sha256=tests_sha256,
+                    source_commit_sha=trigger,
+                )
+                runs.append(full)
+        latest_sha = ctx.workspace.history(limit=1)[0].sha
+        pending = ctx.workspace.uncommitted_changes()
+        if latest_sha != base_sha or pending:
+            raise GateError(
+                "workspace changed while re-running failed tests; refusing stale evidence "
+                f"(base {base_sha}, current {latest_sha}, pending {pending})"
+            )
+        final = runs[-1] if runs[-1].kind == "full" and _run_passed(runs[-1]) else None
+        saved = RunSequence(
+            id="SEQ-1",
+            trigger="code_fix",
+            trigger_commit_sha=trigger,
+            supersedes_report_sha256=supersedes,
+            runs=runs,
+            final_full_run_id=final.id if final is not None else None,
+        )
+        changes = [
+            FileChange(path=PLAN_FILE, content=render_plan(plan)),
+            FileChange(path=REPORT_FILE, content=render_run(saved)),
+        ]
+        commit = ctx.workspace.save(
+            changes, ctx.author, "Re-run failed tests after approved code fix"
+        )
+        if final is not None:
+            return PhaseOutcome(
+                summary=(
+                    "Re-ran the selected previously failing tests, then the complete suite. "
+                    "Both passed under the approved code fix and their linked evidence was "
+                    "committed."
+                ),
+                commit=commit,
+            )
+        if runs[-1].kind == "selected":
+            detail = "the selected failed-test re-run did not pass; the full suite was not claimed"
+            recovery = "Review the new selected-run evidence and correct the remaining failure."
+        else:
+            detail = "the selected tests passed, but the complete suite did not"
+            recovery = "Review the linked full-run evidence before deciding the next correction."
+        return PhaseOutcome(
+            summary=f"Committed honest re-run evidence: {detail}.",
+            commit=commit,
+            questions=[recovery],
+        )
+
+    async def _analyze_strength(self, ctx: PhaseContext) -> PhaseOutcome:
+        """Run one bounded mutation probe without ever changing tracked product source."""
+        base_sha = ctx.workspace.history(limit=1)[0].sha
+        inputs = _approved_inputs(ctx)
+        plan = _load_current_plan(ctx, inputs)
+        tests = _current_test_files(ctx.workspace)
+        _checked_revision_suite(ctx, plan, tests, inputs)
+        previous = _load_current_sequence(ctx.workspace)
+        if previous.final_full_run_id is None or not _run_passed(previous.runs[-1]):
+            raise GateError("a passing final full test run is required before mutation analysis")
+        problem = final_evidence_problem(ctx.workspace, plan, previous)
+        if problem is not None:
+            raise GateError(f"mutation analysis requires current test evidence: {problem}")
+        test_bytes = {path: content.encode() for path, content in tests.items()}
+        plan_sha256 = canonical_sha256(plan)
+        tests_sha256 = fingerprint(test_bytes)
+        source_before = _source_snapshot(ctx.workspace, inputs.source)
+        original_source_sha256 = fingerprint(source_before)
+        if original_source_sha256 != inputs.fingerprints.source_sha256:
+            raise GateError("approved source snapshot no longer matches the test plan")
+        mutations = candidate_mutations(plan, inputs.source, tests)
+        if not mutations:
+            raise GateError("no bounded, traced source mutation could be constructed")
+        baseline = await self._run_mutation_case(
+            ctx,
+            plan,
+            inputs,
+            tests,
+            source_commit_sha=base_sha,
+            run_id="RUN-1",
+            previous_run_id=None,
+            nodeids=None,
+            expected_source_sha256=original_source_sha256,
+            plan_sha256=plan_sha256,
+            tests_sha256=tests_sha256,
+            require_pass=True,
+        )
+        results: list[MutationResult] = []
+        evidence: DefectProof | None = None
+        for index, mutation in enumerate(mutations, start=1):
+            mutated_source = _source_snapshot(
+                ctx.workspace,
+                apply_mutation(inputs.source, mutation),
+            )
+            mutated_sha256 = fingerprint(mutated_source)
+            run = await self._run_mutation_case(
+                ctx,
+                plan,
+                inputs,
+                tests,
+                source_commit_sha=None,
+                run_id=f"RUN-{index + 1}",
+                previous_run_id=baseline.id if index == 1 else None,
+                nodeids=list(mutation.nodeids),
+                expected_source_sha256=mutated_sha256,
+                plan_sha256=plan_sha256,
+                tests_sha256=tests_sha256,
+                require_pass=False,
+                staged_source=mutated_source,
+            )
+            report = _completed_report(run)
+            if report is None:
+                outcome = "error"
+                killing: list[str] = []
+                explanation = "temporary mutation execution did not complete"
+            elif report.status == "failed" and report.failed():
+                outcome = "killed"
+                killing = [case.nodeid for case in report.failed()]
+                explanation = None
+            elif report.status == "passed":
+                outcome = "survived"
+                killing = []
+                explanation = "the mapped tests passed with the mutated behavior"
+            elif report.status == "timeout":
+                outcome = "timeout"
+                killing = []
+                explanation = "the mutated behavior exceeded the execution limit"
+            else:
+                outcome = "invalid"
+                killing = []
+                explanation = "the mutated source could not be collected or executed"
+            patch = MutationPatch(
+                id=mutation.id,
+                path=mutation.path,
+                line=mutation.line,
+                operator=mutation.operator,
+                original_sha256=file_sha256(mutation.original),
+                mutated_sha256=file_sha256(mutation.mutated),
+                original_source_sha256=original_source_sha256,
+                mutated_source_sha256=mutated_sha256,
+                unified_diff=mutation.unified_diff,
+                original_content=mutation.original,
+                mutated_content=mutation.mutated,
+            )
+            results.append(
+                MutationResult(
+                    patch=patch,
+                    outcome=outcome,
+                    run=run,
+                    killing_tests=killing,
+                    explanation=explanation,
+                )
+            )
+            if outcome == "killed" and evidence is None:
+                restored = await self._run_mutation_case(
+                    ctx,
+                    plan,
+                    inputs,
+                    tests,
+                    source_commit_sha=base_sha,
+                    run_id=f"RUN-{len(mutations) + 3}",
+                    previous_run_id=None,
+                    nodeids=None,
+                    expected_source_sha256=original_source_sha256,
+                    plan_sha256=plan_sha256,
+                    tests_sha256=tests_sha256,
+                    require_pass=False,
+                )
+                if _run_passed(restored):
+                    evidence = DefectProof(
+                        baseline=baseline,
+                        mutation=patch,
+                        injected_failure=run.model_copy(update={"source_commit_sha": None}),
+                        restored=restored,
+                    )
+        source_after = _source_snapshot(ctx.workspace, _approved_inputs(ctx).source)
+        if source_after != source_before:
+            raise GateError("tracked product source changed during mutation analysis")
+        mutation_report = MutationReport(
+            plan_sha256=plan_sha256,
+            source_sha256=original_source_sha256,
+            tests_sha256=tests_sha256,
+            results=results,
+            defect_proof=evidence,
+            source_files={path: content.decode("utf-8") for path, content in source_before.items()},
+        )
+        after_sha = ctx.workspace.history(limit=1)[0].sha
+        pending = ctx.workspace.uncommitted_changes()
+        if after_sha != base_sha or pending:
+            raise GateError("workspace changed during mutation analysis; evidence discarded")
+        changes = [FileChange(path=MUTATION_FILE, content=render_mutations(mutation_report))]
+        if evidence is not None:
+            changes.append(
+                FileChange(path=DEFECT_PROOF_FILE, content=render_defect_proof(evidence))
+            )
+        elif (ctx.workspace.root / DEFECT_PROOF_FILE).exists():
+            # An older probe's proof bound other inputs; never leave it beside new evidence.
+            changes.append(FileChange(path=DEFECT_PROOF_FILE, content=None))
+        commit = ctx.workspace.save(
+            changes, ctx.author, "Analyze test strength with bounded mutations"
+        )
+        killed = sum(item.outcome == "killed" for item in results)
+        survived = sum(item.outcome == "survived" for item in results)
+        score = mutation_score(killed, survived)
+        score_text = "not scored" if score is None else f"{score:.2f}"
+        proof = "with a complete defect proof" if evidence is not None else "without a defect proof"
+        return PhaseOutcome(
+            summary=(
+                f"Analyzed {len(results)} bounded source mutations {proof}: "
+                f"{killed} killed, {survived} survived, score {score_text}. "
+                "No tracked product source was changed."
+            ),
+            commit=commit,
+        )
+
+    async def _run_all_tests(self, ctx: PhaseContext) -> PhaseOutcome:
+        """Run the complete current suite once and append honest linked evidence."""
+        base_sha = ctx.workspace.history(limit=1)[0].sha
+        inputs = _approved_inputs(ctx)
+        plan = _load_current_plan(ctx, inputs)
+        tests = _current_test_files(ctx.workspace)
+        _checked_revision_suite(ctx, plan, tests, inputs)
+        previous = _load_current_sequence(ctx.workspace)
+        authenticate_evidence(ctx.workspace, plan, previous)
+        test_bytes = {path: content.encode() for path, content in tests.items()}
+        if previous.runs[-1].plan_sha256 != canonical_sha256(plan) or (
+            previous.runs[-1].tests_sha256 != fingerprint(test_bytes)
+        ):
+            raise GateError("the test plan or files changed after the recorded test evidence")
+        latest_input = newest_commit(ctx.workspace, "src", "pyproject.toml")
+        if latest_input is None:
+            raise GateError("no approved input commit exists to bind the manual rerun")
+        trigger = latest_input.sha
+        if len(previous.runs) >= 20:
+            if previous.trigger == "manual_rerun":
+                raise GateError(
+                    "this reviewed rerun sequence reached 20 attempts; stop and review the evidence"
+                )
+            rolled = True
+            runs: list[RunEvidence] = []
+            previous_id = None
+            supersedes: str | None = hashlib.sha256(
+                ctx.workspace.read(REPORT_FILE).encode()
+            ).hexdigest()
+        else:
+            rolled = False
+            runs = [*previous.runs]
+            previous_id = runs[-1].id
+            supersedes = previous.supersedes_report_sha256
+        # An appended attempt keeps the sequence's own trigger (None for initial and
+        # test-revision sequences) and runs against the source commit its records already bind.
+        trigger_commit_sha = trigger if rolled else previous.trigger_commit_sha
+        source_commit_sha = trigger if rolled else (previous.runs[-1].source_commit_sha or trigger)
+        plan_sha256 = canonical_sha256(plan)
+        tests_sha256 = fingerprint(test_bytes)
+        run_id = f"RUN-{len(runs) + 1}"
+        with staged_workspace(ctx.workspace, test_bytes) as staged:
+            run = await self._run_rerun(
+                ctx,
+                staged,
+                plan,
+                inputs,
+                run_id=run_id,
+                previous_run_id=previous_id,
+                selected_nodeids=None,
+                plan_sha256=plan_sha256,
+                tests_sha256=tests_sha256,
+                source_commit_sha=source_commit_sha,
+            )
+        runs.append(run)
+        if ctx.workspace.history(limit=1)[0].sha != base_sha or ctx.workspace.uncommitted_changes():
+            raise GateError("workspace changed while running the complete test suite")
+        final = run.id if _run_passed(run) else None
+        sequence = RunSequence(
+            id=_next_sequence_id(previous.id) if rolled else previous.id,
+            trigger="manual_rerun" if rolled else previous.trigger,
+            trigger_commit_sha=trigger_commit_sha,
+            supersedes_report_sha256=supersedes,
+            runs=runs,
+            final_full_run_id=final,
+        )
+        # The plan is unchanged, so the evidence commit records only the report; the guard
+        # authenticates the plan through its own history and the report's plan hash.
+        commit = ctx.workspace.save(
+            [FileChange(path=REPORT_FILE, content=render_run(sequence))],
+            ctx.author,
+            "Run all tests without regenerating the suite",
+        )
+        if final is not None:
+            return PhaseOutcome(
+                summary=(
+                    "Ran the complete unchanged test suite once; it passed and the linked "
+                    "evidence was committed."
+                ),
+                commit=commit,
+            )
+        report = _completed_report(run)
+        status = report.status if report is not None else "execution error"
+        return PhaseOutcome(
+            summary=(
+                f"Ran the complete unchanged test suite once ({status}); the honest non-passing "
+                "evidence was committed and is not a final success."
+            ),
+            commit=commit,
+            questions=["Review the persisted failure evidence before choosing the next action."],
+        )
+
+    async def _run_mutation_case(
+        self,
+        ctx: PhaseContext,
+        plan: TestPlan,
+        inputs: _ApprovedInputs,
+        tests: dict[str, str],
+        *,
+        source_commit_sha: str | None,
+        run_id: str,
+        previous_run_id: str | None,
+        nodeids: list[str] | None,
+        expected_source_sha256: str,
+        plan_sha256: str,
+        tests_sha256: str,
+        require_pass: bool,
+        staged_source: dict[str, bytes] | None = None,
+    ) -> RunEvidence:
+        candidate_bytes = {path: content.encode() for path, content in tests.items()}
+        source_bytes = staged_source or _source_snapshot(ctx.workspace, inputs.source)
+        if fingerprint(source_bytes) != expected_source_sha256:
+            raise GateError("mutation source fingerprint does not match the staged tree")
+        started_at = datetime.now(UTC)
+        try:
+            with staged_workspace(ctx.workspace, candidate_bytes, source=source_bytes) as staged:
+                report = sanitize_report(
+                    await ctx.adapter.run_tests(staged, select=nodeids, branch_coverage=True)
+                )
+                execution: CompletedExecution | ExecutionError = CompletedExecution(report=report)
+        except TestExecutionError as exc:
+            execution = ExecutionError(
+                stage=exc.stage,
+                error_type=type(exc).__name__,
+                message=exc.safe_message or "Test execution failed.",
+                recovery=_execution_recovery(exc.stage),
+            )
+        finished_at = datetime.now(UTC)
+        run = RunEvidence(
+            id=run_id,
+            kind="selected" if nodeids is not None else "full",
+            previous_run_id=previous_run_id,
+            selected_nodeids=nodeids or [],
+            started_at=started_at,
+            finished_at=finished_at,
+            plan_sha256=plan_sha256,
+            source_sha256=expected_source_sha256,
+            tests_sha256=tests_sha256,
+            source_commit_sha=source_commit_sha,
+            execution=execution,
+        )
+        findings = (
+            check_test_run(
+                plan,
+                run,
+                inputs.code,
+                expected_plan_sha256=plan_sha256,
+                expected_tests_sha256=tests_sha256,
+                expected_source_commit_sha=source_commit_sha or "",
+            )
+            if source_commit_sha is not None
+            else []
+        )
+        run = run.model_copy(update={"findings": findings})
+        if require_pass and not _run_passed(run):
+            raise GateError("the mutation baseline did not pass on the approved source")
+        return run
+
+    async def _run_rerun(
+        self,
+        ctx: PhaseContext,
+        staged: Path,
+        plan: TestPlan,
+        inputs: _ApprovedInputs,
+        *,
+        run_id: str,
+        previous_run_id: str | None,
+        selected_nodeids: list[str] | None,
+        plan_sha256: str,
+        tests_sha256: str,
+        source_commit_sha: str,
+    ) -> RunEvidence:
+        started_at = datetime.now(UTC)
+        try:
+            report = sanitize_report(
+                await ctx.adapter.run_tests(
+                    staged,
+                    select=selected_nodeids,
+                    branch_coverage=True,
+                )
+            )
+            execution: CompletedExecution | ExecutionError = CompletedExecution(report=report)
+        except TestExecutionError as exc:
+            execution = ExecutionError(
+                stage=exc.stage,
+                error_type=type(exc).__name__,
+                message=exc.safe_message or "Test execution failed.",
+                recovery=_execution_recovery(exc.stage),
+            )
+        finished_at = datetime.now(UTC)
+        run = RunEvidence(
+            id=run_id,
+            kind="selected" if selected_nodeids is not None else "full",
+            previous_run_id=previous_run_id,
+            selected_nodeids=selected_nodeids or [],
+            started_at=started_at,
+            finished_at=finished_at,
+            plan_sha256=plan_sha256,
+            source_sha256=plan.inputs.source_sha256,
+            tests_sha256=tests_sha256,
+            source_commit_sha=source_commit_sha,
+            execution=execution,
+        )
+        findings = check_test_run(
+            plan,
+            run,
+            inputs.code,
+            expected_plan_sha256=plan_sha256,
+            expected_tests_sha256=tests_sha256,
+            expected_source_commit_sha=source_commit_sha,
+        )
+        run = run.model_copy(update={"findings": findings})
+        if not _run_passed(run):
+            test_files = _current_test_files(ctx.workspace)
+            run = await self._diagnose(ctx, run, plan, test_files, inputs)
+        return run
 
     async def discuss(self, ctx: PhaseContext, message: str) -> str:
-        raise GateError("test discussion is introduced with persisted P5 evidence")
+        """Explain persisted P5 evidence without running, writing or approving anything."""
+        inputs = _approved_inputs(ctx)
+        plan = _load_current_plan(ctx, inputs)
+        sequence = _load_current_sequence(ctx.workspace)
+        mutation_text = _current_mutation_text(ctx.workspace, plan)
+        task = _discussion_task(message, plan, sequence, inputs, ctx, mutation_text)
+        result = await ctx.runner.run(DISCUSS, task, project_name=ctx.workspace.info.name)
+        return result.output
+
+
+def _current_mutation_text(workspace: Workspace, plan: TestPlan) -> str | None:
+    """Mutation evidence for discussion, labelled historical when it binds other inputs."""
+    if not (workspace.root / MUTATION_FILE).is_file():
+        return None
+    try:
+        report = load_mutation_report(workspace)
+    except ValueError:
+        return "STALE OR INVALID: the persisted mutation report does not satisfy its contract."
+    text = workspace.read(MUTATION_FILE)
+    if mutation_report_is_current(workspace, plan, report):
+        return text
+    return (
+        "HISTORICAL, NOT CURRENT EVIDENCE: this mutation report was produced for a different "
+        "test plan, test suite or source tree and must not be described as current.\n" + text
+    )
+
+
+def _is_strength_request(instruction: str) -> bool:
+    normalized = " ".join(instruction.casefold().split())
+    return normalized in {"analyze test strength", "analyse test strength"}
+
+
+def _is_rerun_failed(instruction: str) -> bool:
+    normalized = " ".join(instruction.casefold().split())
+    return normalized in {"re-run failed tests", "rerun failed tests", "run failed tests"}
+
+
+def _is_run_all(instruction: str) -> bool:
+    normalized = " ".join(instruction.casefold().split())
+    return normalized in {"run all tests", "run the full test suite", "run full test suite"}
+
+
+def _load_current_sequence(workspace: Workspace) -> RunSequence:
+    try:
+        return load_run_sequence(workspace)
+    except ValueError as exc:
+        raise GateError(f"the current test-run evidence is invalid: {exc}") from exc
+
+
+def _find_code_diagnosis(
+    ctx: PhaseContext,
+    sequence: RunSequence,
+    diagnosis_id: str,
+) -> tuple[RunEvidence, FailureDiagnosis]:
+    for run in reversed(sequence.runs):
+        for diagnosis in run.diagnoses:
+            if diagnosis.id != diagnosis_id:
+                continue
+            if (
+                diagnosis.recommendation.owner != "code"
+                or diagnosis.recommendation.code_request is None
+            ):
+                raise GateError(f"diagnosis {diagnosis_id} is not a product-code fix request")
+            return run, diagnosis
+    raise GateError(f"the current test evidence has no diagnosis {diagnosis_id}")
+
+
+def _render_code_fix(
+    diagnosis: FailureDiagnosis,
+    request: CodeFixRequest,
+    run: RunEvidence,
+) -> str:
+    evidence = "\n".join(f"- {item}" for item in request.evidence)
+    traces = ", ".join(request.trace_refs) or "none recorded"
+    nodes = ", ".join(diagnosis.nodeids) or "no test node IDs"
+    return "\n".join(
+        [
+            "Approved product fix requested from P5 testing evidence.",
+            f"Diagnosis: {diagnosis.id}",
+            f"Failed tests: {nodes}",
+            f"Trace references: {traces}",
+            f"Recorded source SHA-256: {request.source_sha256}",
+            f"Recorded run: {run.id}",
+            "Sanitized evidence:",
+            evidence,
+            "Requested correction:",
+            request.instruction,
+            "Change only approved product source and its deterministic metadata. "
+            "Do not edit or weaken tests, and do not change requirements or design.",
+        ]
+    )
+
+
+def _selectable_failed_nodeids(
+    plan: TestPlan,
+    failed: Sequence[TestCase],
+) -> list[str]:
+    planned = {
+        f"{scenario.target_file}::{scenario.test_name.replace('.', '::')}"
+        for scenario in plan.scenarios
+        if scenario.automated and scenario.test_name is not None
+    }
+    selected: list[str] = []
+    for item in failed:
+        nodeid = getattr(item, "nodeid", "")
+        if not isinstance(nodeid, str):
+            continue
+        try:
+            validate_nodeids([nodeid])
+        except ReportError:
+            continue
+        base = nodeid.split("[", 1)[0]
+        if base in planned and nodeid not in selected:
+            selected.append(nodeid)
+    return selected[:300]
+
+
+def _run_passed(run: RunEvidence) -> bool:
+    report = _completed_report(run)
+    return (
+        report is not None
+        and report.status == "passed"
+        and not any(item.severity == "error" for item in run.findings)
+    )
+
+
+def _completed_report(run: RunEvidence) -> TestReport | None:
+    if not isinstance(run.execution, CompletedExecution):
+        return None
+    return run.execution.report
+
+
+def _next_sequence_id(previous: str) -> str:
+    prefix, separator, number = previous.rpartition("-")
+    if separator and prefix == "SEQ" and number.isdigit():
+        return f"SEQ-{int(number) + 1}"
+    return f"{previous}-rollover"
 
 
 def _approved_inputs(ctx: PhaseContext) -> _ApprovedInputs:
@@ -585,6 +1681,223 @@ def _approved_inputs(ctx: PhaseContext) -> _ApprovedInputs:
         code=code,
         fingerprints=input_fingerprints(ctx.workspace, code_plan),
     )
+
+
+def _source_snapshot(workspace: Workspace, source: dict[str, str]) -> dict[str, bytes]:
+    """Return the exact path-bound source fingerprint input for isolated test execution."""
+    return source_snapshot(workspace, {path: content.encode() for path, content in source.items()})
+
+
+def _load_current_plan(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
+    try:
+        plan = load_test_plan(ctx.workspace)
+    except ValueError as exc:
+        raise GateError(f"the current test plan is invalid: {exc}") from exc
+    if plan.inputs != inputs.fingerprints:
+        raise GateError("the current test plan is stale: approved inputs changed")
+    return plan
+
+
+def _revised_plan(plan: TestPlan, files: dict[str, str], revision: TestRevision) -> TestPlan:
+    try:
+        return refreshed_plan(plan, files, revision.added_scenarios)
+    except ValueError as exc:
+        raise GateError(f"test revision is invalid: added scenarios break the plan: {exc}") from exc
+
+
+def _current_test_files(workspace: Workspace) -> dict[str, str]:
+    return current_test_files(workspace)
+
+
+def _checked_revision_suite(
+    ctx: PhaseContext,
+    plan: TestPlan,
+    files: dict[str, str],
+    inputs: _ApprovedInputs,
+) -> list[TestFinding]:
+    exact = {path: content.encode() for path, content in files.items()}
+    with staged_workspace(ctx.workspace, exact):
+        pass
+    findings = check_test_plan(
+        plan,
+        inputs.requirements,
+        inputs.design,
+        inputs.code_plan,
+        inputs.code,
+        inputs.fingerprints,
+        ctx.conversation_entries,
+        ctx.developer,
+        exact,
+    )
+    findings += check_test_files(
+        plan,
+        files,
+        ctx.workspace.trace_index(),
+        inputs.code,
+        allowed_imports=_dependency_imports(inputs.code_plan),
+    )
+    errors = [item for item in findings if item.severity == "error"]
+    if errors:
+        details = "; ".join(_finding_text(item) for item in errors)
+        raise GateError(f"test revision is invalid: {details}")
+    return findings
+
+
+def _discussion_task(
+    message: str,
+    plan: TestPlan,
+    sequence: RunSequence,
+    inputs: _ApprovedInputs,
+    ctx: PhaseContext,
+    mutation_text: str | None,
+) -> str:
+    terms = {
+        match.group(0).casefold()
+        for match in re.finditer(r"[A-Za-z_][A-Za-z0-9_.:/-]*", message)
+        if len(match.group(0)) >= 3
+    }
+    scenarios = [
+        scenario
+        for scenario in plan.scenarios
+        if _matches_terms(
+            [
+                scenario.id,
+                scenario.title,
+                scenario.action,
+                scenario.target_file,
+                scenario.test_name or "",
+                *scenario.requirements,
+                *scenario.use_cases,
+                *scenario.design_refs,
+                *(target.path for target in scenario.code_targets),
+                *(target.element for target in scenario.code_targets),
+            ],
+            terms,
+        )
+    ]
+    chosen = scenarios or list(plan.scenarios)
+    test_paths = {scenario.target_file for scenario in chosen}
+    source_paths = {target.path for scenario in chosen for target in scenario.code_targets}
+    tests = {
+        path: redact_secret_values(content[:8192])
+        for path, content in _current_test_files(ctx.workspace).items()
+        if path in test_paths
+    }
+    relevant_source = {
+        path: redact_secret_values(inputs.source[path][:8192])
+        for path in sorted(source_paths)
+        if path in inputs.source
+    }
+    trace_refs = sorted(
+        {
+            reference
+            for scenario in chosen
+            for reference in [
+                *scenario.requirements,
+                *scenario.use_cases,
+                *scenario.design_refs,
+                *(item.requirement_id for item in scenario.acceptance),
+            ]
+        }
+    )
+    traces = [
+        ref.model_dump(mode="json")
+        for ref in ctx.workspace.trace_index().refs
+        if set(ref.ids) & set(trace_refs)
+    ]
+    relevant_nodeids = {
+        f"{scenario.target_file}::{scenario.test_name.replace('.', '::')}"
+        for scenario in chosen
+        if scenario.test_name is not None
+    }
+    reports = [_discussion_run(run, relevant_nodeids, source_paths) for run in sequence.runs]
+    mutations = redact_secret_values(mutation_text[:32768]) if mutation_text is not None else "none"
+    requirement_ids = ", ".join(trace_refs) or "none"
+    return "\n\n".join(
+        [
+            "Read-only question. Do not return edits, tool calls or claims of a workspace change.",
+            f"Approved requirements (relevant IDs: {requirement_ids}):\n"
+            + render_requirements(inputs.requirements),
+            "Approved design excerpt:\n" + design_json(inputs.design),
+            "Current typed test plan:\n" + json.dumps(plan.model_dump(mode="json"), indent=2),
+            "Relevant scenarios:\n"
+            + json.dumps([item.model_dump(mode="json") for item in chosen], indent=2),
+            "Bounded relevant test excerpts:\n" + json.dumps(tests, indent=2),
+            "Bounded relevant source excerpts:\n" + json.dumps(relevant_source, indent=2),
+            "Relevant trace references:\n" + json.dumps(traces, indent=2),
+            "Linked run evidence and bounded report records:\n" + json.dumps(reports, indent=2),
+            "Latest bounded mutation evidence:\n" + mutations,
+            f"Developer question:\n{redact_secret_values(message)}",
+        ]
+    )
+
+
+def _discussion_run(
+    run: RunEvidence,
+    relevant_nodeids: set[str],
+    source_paths: set[str],
+) -> dict[str, object]:
+    execution = run.execution
+    if isinstance(execution, CompletedExecution):
+        report = execution.report
+        evidence: dict[str, object] = {
+            "kind": "completed",
+            "status": report.status,
+            "duration_s": report.duration_s,
+            "output_tail": redact_secret_values(report.output_tail[:2048]),
+            "tests": [
+                item.model_dump(mode="json")
+                for item in report.tests
+                if item.nodeid.split("[", 1)[0] in relevant_nodeids
+            ][:64],
+            "coverage": {
+                path: rate for path, rate in report.coverage.items() if path in source_paths
+            },
+            "coverage_details": {
+                path: detail.model_dump(mode="json")
+                for path, detail in report.coverage_details.items()
+                if path in source_paths
+            },
+        }
+    else:
+        evidence = execution.model_dump(mode="json")
+    return {
+        "id": run.id,
+        "kind": run.kind,
+        "selected_nodeids": run.selected_nodeids,
+        "execution": evidence,
+        "findings": [item.model_dump(mode="json") for item in run.findings][:64],
+        "diagnoses": [item.model_dump(mode="json") for item in run.diagnoses][:64],
+    }
+
+
+def _revision_task(
+    instruction: str,
+    plan: TestPlan,
+    files: dict[str, str],
+    inputs: _ApprovedInputs,
+) -> str:
+    return "\n\n".join(
+        [
+            "Prepare one hash-guarded test-only revision for this developer instruction:\n"
+            + instruction,
+            "Current approved test plan:\n" + plan.model_dump_json(indent=2),
+            "Current managed test files:\n" + json.dumps(files, indent=2),
+            f"Approved requirements:\n{render_requirements(inputs.requirements)}",
+            f"Approved design:\n{design_json(inputs.design)}",
+            "Approved code contract:\n" + inputs.code.model_dump_json(indent=2),
+            "Approved product source surfaces:\n" + json.dumps(inputs.source, indent=2),
+            "Return complete full-file edits with exact current hashes, explicit oracle and trace "
+            "impact, and every conservatively affected pytest node ID. To add a test for behaviour "
+            "the plan does not yet cover, also return its scenario in added_scenarios with a "
+            "source-backed oracle and exact traces (its id is a placeholder; P5 assigns the next "
+            "TST id), and add the matching test function with its @trace tag.",
+        ]
+    )
+
+
+def _matches_terms(values: list[str], terms: set[str]) -> bool:
+    return any(term in value.casefold() for value in values for term in terms)
 
 
 def _finalize_scenarios(drafts: list[TestScenarioDraft]) -> list[TestScenario]:
@@ -639,12 +1952,18 @@ def _writer_groups(
     )
 
 
-def _planning_task(inputs: _ApprovedInputs, ctx: PhaseContext) -> str:
+def _planning_task(inputs: _ApprovedInputs, ctx: PhaseContext, traceable: set[str]) -> str:
     inventory = build_inventory(
         inputs.requirements,
         inputs.design,
         inputs.code_plan,
         inputs.code,
+    )
+    # Every mapped design reference becomes a required `@trace` id of the test, so the planner
+    # only sees references the trace index can resolve (actors carry no trace tag).
+    inventory = replace(
+        inventory,
+        design_refs=tuple(item for item in inventory.design_refs if item in traceable),
     )
     conversation = [
         {"index": index, **entry.model_dump(mode="json")}
@@ -657,11 +1976,48 @@ def _planning_task(inputs: _ApprovedInputs, ctx: PhaseContext) -> str:
             f"Approved requirements:\n{render_requirements(inputs.requirements)}",
             f"Approved design:\n{design_json(inputs.design)}",
             f"Approved CodePlan:\n{inputs.code_plan.model_dump_json(indent=2)}",
-            f"Approved CodeModel:\n{inputs.code.model_dump_json(indent=2)}",
+            # Compact JSON: the indented CodeModel was the largest planner input section.
+            f"Approved CodeModel:\n{inputs.code.model_dump_json()}",
             "Approved test inventory:\n" + json.dumps(inventory.__dict__, indent=2),
+            _forbidden_private_api_text(
+                [item for item in inputs.code.modules if item.path.startswith("src/")]
+            ).replace("for this file", "across the approved code"),
+            ORACLE_CONTRACT,
             f"Input fingerprints:\n{inputs.fingerprints.model_dump_json(indent=2)}",
             "Exact developer testing entries:\n" + json.dumps(conversation, indent=2),
         ]
+    )
+
+
+TRACE_CONTRACT = """\
+Trace contract (checked mechanically):
+- Add one adjacent `# @trace -> ...` tag per test definition containing every scenario
+  requirement id, acceptance requirement id, use-case id and design reference verbatim.
+- Design references such as `sequence:name`, `class:Name` or `D-1` are trace ids and must be
+  copied exactly as they appear in the scenario; do not prefix them with `design:`.
+- Use no other trace ids. The approved trace index defines requirements, use cases and
+  decisions; unknown ids are dangling references and fail the build.
+- Assertions must come from the oracle text. Never store a result in a variable and compare
+  that same variable to the same call: expected values copied from the current implementation
+  output are rejected as unsourced snapshots."""
+
+
+def _plan_correction_task(
+    task: str, decision: TestPlanningOutput, findings: list[TestFinding]
+) -> str:
+    feedback = "\n".join(
+        f"- {item.rule} ({item.scenario_id or 'plan'}): {item.message}" for item in findings
+    )
+    return (
+        f"{task}\n\nYour previous test planning answer:\n"
+        f"{decision.model_dump_json(indent=2)}\n\n"
+        "Return the complete corrected answer after fixing every listed finding. Keep every valid "
+        "scenario. For an `unmapped-oracle-source` finding, either map that exact design reference "
+        "in the scenario's `design_refs` or remove it from the oracle sources. For an "
+        "`untraceable-reference` finding, remove that reference from the scenario (and from its "
+        "oracle sources); keep the use case or sequence that already covers the behaviour. Do not "
+        "drop valid coverage:\n"
+        f"{feedback}"
     )
 
 
@@ -689,13 +2045,20 @@ def _writer_task(
     return "\n\n".join(
         [
             f"Write exactly one candidate test file at {path}.",
+            f'The returned `path` field must be exactly "{path}" (same directories and '
+            "filename). Do not shorten it, drop a directory segment or rename the file.",
             "Mapped scenarios:\n"
             + json.dumps([item.model_dump(mode="json") for item in scenarios], indent=2),
+            "Exact required trace tag for every test definition in this file:\n"
+            + _trace_contract_text(scenarios),
             f"Relevant approved requirements:\n{render_requirements(requirements)}",
             f"Relevant approved design:\n{design_json(_design_slice(inputs.design, scenarios))}",
             "Relevant approved code contract:\n"
             + inputs.code.model_copy(update={"modules": modules}).model_dump_json(indent=2),
             "Relevant approved source surfaces:\n" + json.dumps(source, indent=2),
+            _approved_imports_text(inputs),
+            _forbidden_private_api_text(modules),
+            TRACE_CONTRACT,
             "Return the exact requested path and complete source; do not return any other file.",
         ]
     )
@@ -758,6 +2121,7 @@ def _edit_task(
     source = {
         target: inputs.source[target] for target in sorted(target_paths) if target in inputs.source
     }
+    modules = [item for item in inputs.code.modules if item.path in target_paths]
     current_sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
     return "\n\n".join(
         [
@@ -765,13 +2129,72 @@ def _edit_task(
             f"Expected current SHA-256: {current_sha256}",
             "Mapped scenarios:\n"
             + json.dumps([item.model_dump(mode="json") for item in scenarios], indent=2),
+            "Exact required trace tag for every test definition in this file:\n"
+            + _trace_contract_text(scenarios),
             "Errors to repair:\n"
             + json.dumps([item.model_dump(mode="json") for item in findings], indent=2),
             "Relevant approved source surfaces:\n" + json.dumps(source, indent=2),
+            _approved_imports_text(inputs),
+            _forbidden_private_api_text(modules),
             "Current candidate source:\n" + content,
             "Return the exact path, expected current hash and complete repaired source only.",
         ]
     )
+
+
+def _trace_contract_text(scenarios: list[TestScenario]) -> str:
+    """The exact trace ids each generated test definition must carry."""
+    lines: list[str] = []
+    for scenario in scenarios:
+        if not scenario.automated or scenario.test_name is None:
+            continue
+        references = sorted(
+            {
+                *scenario.requirements,
+                *scenario.use_cases,
+                *scenario.design_refs,
+                *(item.requirement_id for item in scenario.acceptance),
+            }
+        )
+        if references:
+            lines.append(f"- {scenario.test_name}: # @trace -> {', '.join(references)}")
+        else:
+            lines.append(f"- {scenario.test_name}: no trace tag is required")
+    return "\n".join(lines) if lines else "- no automated test definitions in this file"
+
+
+def _untraceable_findings(scenarios: list[TestScenario], traceable: set[str]) -> list[TestFinding]:
+    """Reject trace references no `@trace` tag can carry before any writer call.
+
+    `check_test_files` requires every mapped reference of an automated scenario as a test trace
+    tag but reports tags the trace index cannot resolve as dangling; such a scenario could never
+    pass both checks (for example `actor:Librarian`, which diagrams render without a tag).
+    """
+    found: list[TestFinding] = []
+    for scenario in scenarios:
+        if not scenario.automated:
+            continue
+        references = {
+            *scenario.requirements,
+            *scenario.use_cases,
+            *scenario.design_refs,
+            *(item.requirement_id for item in scenario.acceptance),
+        }
+        for reference in sorted(references - traceable):
+            found.append(
+                TestFinding(
+                    rule="untraceable-reference",
+                    severity="error",
+                    message=(
+                        f"{reference} is not defined in the approved trace index, so no test "
+                        "@trace tag can carry it; remove it from this scenario"
+                    ),
+                    scenario_id=scenario.id,
+                    path=scenario.target_file,
+                    trace_ref=reference,
+                )
+            )
+    return found
 
 
 def _finding_path(
@@ -789,6 +2212,45 @@ def _finding_path(
         if scenario is not None and scenario.target_file in files:
             return scenario.target_file
     return None
+
+
+def _forbidden_private_api_text(modules: list[ModuleModel]) -> str:
+    """Exact private names the static checker rejects when a test reaches them.
+
+    A class-private `__name` is listed in its name-mangled spelling `_Class__name`, which is the
+    only way a test could reach it and is exactly what the `private-api` check reports.
+    """
+    names: set[str] = set()
+    for module in modules:
+        for cls in module.classes:
+            for member in [*(item.name for item in cls.attributes), *(m.name for m in cls.methods)]:
+                if member.startswith("__") and not member.endswith("__"):
+                    names.add(f"{cls.name}._{cls.name.lstrip('_')}{member}")
+                elif member.startswith("_") and not member.startswith("__"):
+                    names.add(f"{cls.name}.{member}")
+    if not names:
+        return "Forbidden private product APIs for this file: none in the relevant source."
+    return (
+        "Forbidden private product APIs for this file (never reference these in tests; "
+        "use the approved public operation instead):\n" + json.dumps(sorted(names), indent=2)
+    )
+
+
+def _dependency_imports(code_plan: CodePlan) -> frozenset[str]:
+    """Declared project dependencies the test image installs and tests may import directly."""
+    return dependency_imports([item.requirement for item in code_plan.dependencies])
+
+
+def _approved_imports_text(inputs: _ApprovedInputs) -> str:
+    """The exact import roots the deterministic checker will accept for this suite."""
+    approved = sorted(
+        {"pytest", "unittest", inputs.code_plan.package}
+        | set(_dependency_imports(inputs.code_plan))
+    )
+    return (
+        "Approved third-party import roots for this suite (anything else is rejected; the "
+        "standard library is always allowed):\n" + json.dumps(approved, indent=2)
+    )
 
 
 def _design_slice(design: DesignModel, scenarios: list[TestScenario]) -> DesignModel:

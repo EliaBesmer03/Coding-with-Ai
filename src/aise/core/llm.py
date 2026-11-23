@@ -115,7 +115,15 @@ class LiteLLMClient:
         retries = self._config.limits.retries_per_model
         for attempt in range(retries + 1):
             try:
-                return await self._completion(**kwargs)
+                return await asyncio.wait_for(
+                    self._completion(**kwargs), timeout=self._config.limits.timeout_s
+                )
+            except TimeoutError as exc:
+                raise Timeout(
+                    f"model call exceeded {self._config.limits.timeout_s:.0f}s",
+                    model=model,
+                    llm_provider=model.split("/", 1)[0],
+                ) from exc
             except RETRY_SAME_MODEL:
                 if attempt == retries:
                     raise

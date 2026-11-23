@@ -1,3 +1,5 @@
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -15,8 +17,12 @@ from aise.phases.testing import (
     load_run_sequence,
     load_test_plan,
 )
+from aise.phases.testing.mutations import apply_mutation, candidate_mutations
 from aise.phases.testing.render import PLAN_FILE, REPORT_FILE
+from aise.phases.testing.staging import source_snapshot, staged_workspace
+from aise.store import Author, FileChange, Workspace
 
+from .conftest import approved_inputs, valid_plan
 from .test_agent_draft import clean_reviews, context, generated_files, planning_output, says
 from .test_models import GIT_SHA, run
 
@@ -241,3 +247,194 @@ async def test_unexpected_execution_failure_does_not_persist_candidate(tmp_path:
     assert ctx.workspace.history(limit=1)[0].sha == before
     assert not (ctx.workspace.root / PLAN_FILE).exists()
     assert not (ctx.workspace.root / REPORT_FILE).exists()
+
+
+# --- real Docker P5 path -------------------------------------------------------------
+
+DOCKER_FIXTURE = Path(__file__).parents[2] / "adapters" / "fixtures" / "todo"
+
+
+def docker_fixture(tmp_path: Path) -> Path:
+    target = tmp_path / "todo"
+    shutil.copytree(
+        DOCKER_FIXTURE,
+        target,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"),
+    )
+    return target
+
+
+@pytest.mark.docker
+async def test_real_docker_pass_has_count_backed_coverage_and_selected_rerun(
+    tmp_path: Path,
+) -> None:
+    root = docker_fixture(tmp_path)
+    adapter = PythonAdapter()
+
+    full = await adapter.run_tests(root, branch_coverage=True, timeout_s=180)
+    helper = "tests/test_service.py::test_add_task"
+    selected = await adapter.run_tests(root, select=[helper], branch_coverage=True, timeout_s=180)
+
+    assert full.status == "passed", full.output_tail
+    assert full.coverage_details
+    assert any(
+        item.branches_total and item.branches_total > 0 for item in full.coverage_details.values()
+    )
+    assert [item.outcome for item in full.tests] and all(
+        item.outcome == "passed" for item in full.tests
+    )
+    assert selected.status == "passed"
+    assert [item.nodeid for item in selected.tests] == [helper]
+    assert selected.tests[0].outcome == "passed"
+
+
+@pytest.mark.docker
+async def test_real_docker_injected_bug_fails_and_selected_rerun_is_exact(
+    tmp_path: Path,
+) -> None:
+    root = docker_fixture(tmp_path)
+    util = root / "src/todo/util.py"
+    util.write_text(util.read_text().replace('"-".join', '"_".join'))
+
+    report = await PythonAdapter().run_tests(root, branch_coverage=True, timeout_s=180)
+    assert report.status == "failed"
+    first = next(item for item in report.tests if "::test_normalise[" in item.nodeid)
+    assert first.outcome == "failed"
+
+    rerun = await PythonAdapter().run_tests(root, select=[first.nodeid], timeout_s=180)
+
+    assert [item.nodeid for item in rerun.tests] == [first.nodeid]
+    assert rerun.tests[0].outcome == "failed"
+
+
+@pytest.mark.docker
+async def test_real_docker_collection_error_is_typed_as_an_error_report(tmp_path: Path) -> None:
+    root = docker_fixture(tmp_path)
+    (root / "tests/test_broken.py").write_text("def test_broken(:\n    pass\n")
+
+    report = await PythonAdapter().run_tests(root, timeout_s=180)
+
+    assert report.status == "error"
+    assert "SyntaxError" in report.output_tail or "invalid syntax" in report.output_tail
+
+
+@pytest.mark.docker
+async def test_real_docker_timeout_is_reported_and_leaves_no_running_container(
+    tmp_path: Path,
+) -> None:
+    root = docker_fixture(tmp_path)
+    (root / "tests/test_slow.py").write_text(
+        "import time\n\ndef test_slow():\n    time.sleep(30)\n"
+    )
+
+    report = await PythonAdapter().run_tests(root, timeout_s=2)
+
+    assert report.status == "timeout"
+    running = subprocess.run(
+        ["docker", "ps", "--filter", "name=aise-", "--format", "{{.Names}}"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "aise-" not in running
+
+
+@pytest.mark.docker
+async def test_real_docker_candidates_cannot_write_the_workspace_or_reach_the_network(
+    tmp_path: Path,
+) -> None:
+    root = docker_fixture(tmp_path)
+    source = root / "src/todo/util.py"
+    before = source.read_bytes()
+    (root / "tests/test_hostile.py").write_text(
+        "import socket\n"
+        "def test_write_workspace():\n"
+        "    open('/work/src/todo/util.py', 'w').write('pwned')\n"
+        "def test_network():\n"
+        "    socket.create_connection(('1.1.1.1', 53), timeout=3)\n"
+    )
+
+    report = await PythonAdapter().run_tests(root, timeout_s=180)
+
+    outcomes = {item.nodeid.split("::")[-1]: item.outcome for item in report.tests}
+    assert outcomes["test_write_workspace"] == "failed"
+    assert outcomes["test_network"] == "failed"
+    assert source.read_bytes() == before
+
+
+def mutation_workspace(tmp_path: Path) -> Workspace:
+    fixture = docker_fixture(tmp_path / "fixture")
+    workspace = Workspace.create(
+        tmp_path / "workspace" / "todo", name="todo", description="P5 Docker fixture"
+    )
+    files = []
+    for path in sorted(fixture.rglob("*")):
+        if path.is_file() and ".git" not in path.parts:
+            relative = path.relative_to(fixture).as_posix()
+            if "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            files.append(FileChange(path=relative, content=path.read_text()))
+    workspace.save(files, Author(kind="agent", name="test-agent"), "P5 Docker fixture")
+    return workspace
+
+
+def mutation_plan(workspace: Workspace):
+    plan = valid_plan(
+        approved_inputs()[-1],
+        {path: content.encode() for path, content in _current_tests(workspace).items()},
+    )
+    scenario = plan.scenarios[0].model_copy(update={"target_file": "tests/test_service.py"})
+    return plan.model_copy(update={"scenarios": [scenario]})
+
+
+def _current_tests(workspace: Workspace) -> dict[str, str]:
+    return {
+        path: workspace.read(path)
+        for path in workspace.files()
+        if path.startswith("tests/") and path.endswith(".py")
+    }
+
+
+def _test_bytes(workspace: Workspace) -> dict[str, bytes]:
+    return {path: content.encode() for path, content in _current_tests(workspace).items()}
+
+
+@pytest.mark.docker
+async def test_real_docker_mutation_fails_mapped_test_and_exact_restoration_passes(
+    tmp_path: Path,
+) -> None:
+    workspace = mutation_workspace(tmp_path)
+    source = {
+        path: content.decode()
+        for path, content in source_snapshot(workspace).items()
+        if path.endswith(".py")
+    }
+    plan = mutation_plan(workspace)
+    mutations = candidate_mutations(plan, source, _current_tests(workspace))
+    mutation = next(item for item in mutations if item.path == "src/todo/service.py")
+    original = workspace.read("src/todo/service.py")
+    adapter = PythonAdapter()
+    candidates = _test_bytes(workspace)
+
+    with staged_workspace(workspace, candidates, source=source_snapshot(workspace)) as staged:
+        baseline = await adapter.run_tests(staged, branch_coverage=True, timeout_s=180)
+    mutated_source = source_snapshot(
+        workspace,
+        {mutation.path: mutation.mutated.encode()},
+    )
+    with staged_workspace(workspace, candidates, source=mutated_source) as staged:
+        injected = await adapter.run_tests(
+            staged,
+            select=list(mutation.nodeids),
+            branch_coverage=True,
+            timeout_s=180,
+        )
+    with staged_workspace(workspace, candidates, source=source_snapshot(workspace)) as staged:
+        restored = await adapter.run_tests(staged, branch_coverage=True, timeout_s=180)
+
+    assert baseline.status == "passed", baseline.output_tail
+    assert injected.status == "failed"
+    assert any(item.nodeid in mutation.nodeids for item in injected.failed())
+    assert restored.status == "passed", restored.output_tail
+    assert workspace.read("src/todo/service.py") == original
+    assert apply_mutation(source, mutation)[mutation.path] == mutation.mutated

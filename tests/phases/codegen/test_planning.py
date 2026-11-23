@@ -2,7 +2,13 @@ import pytest
 
 from aise.adapters.python import PythonAdapter
 from aise.phases.codegen import Dependency, PlannedFile
-from aise.phases.codegen.planning import check_plan, code_contract, ordered_units
+from aise.phases.codegen.planning import (
+    check_plan,
+    code_contract,
+    normalize_component_dependencies,
+    normalize_design_refs,
+    ordered_units,
+)
 from aise.phases.design.model import Component, DesignClass
 
 from .conftest import REQUIREMENTS, todo_model, todo_plan
@@ -105,6 +111,27 @@ def test_unknown_and_mismatched_references_are_focused() -> None:
     }
 
 
+def test_bare_design_names_are_prefixed_before_the_reference_gate() -> None:
+    plan = todo_plan()
+    plan.units[0].files[1].design_elements = ["Task"]
+    plan.units[0].files[2].design_elements = ["TaskRepository"]
+    plan.units[1].files[0].design_elements = ["TaskService"]
+    plan.units[1].files[1].design_elements = ["component:TodoCli", "component:Storage"]
+
+    assert any(
+        item.rule == "unknown-design-ref" for item in check_plan(plan, todo_model(), REQUIREMENTS)
+    )
+
+    normalized = normalize_design_refs(plan, todo_model(), REQUIREMENTS)
+
+    elements = {
+        ref for unit in normalized.units for file in unit.files for ref in file.design_elements
+    }
+    assert {"class:Task", "class:TaskRepository", "class:TaskService"} <= elements
+    assert {"component:TodoCli", "component:Storage"} <= elements
+    assert check_plan(normalized, todo_model(), REQUIREMENTS) == []
+
+
 def test_every_internal_class_is_assigned_to_one_python_file() -> None:
     plan = todo_plan()
     plan.units[0].files[1].design_elements = []
@@ -161,6 +188,31 @@ def test_component_dependencies_must_match_the_design() -> None:
     assert "missing Storage" in found[0].message
 
 
+def test_missing_approved_dependencies_are_restored_but_invented_ones_are_rejected() -> None:
+    design = todo_model()
+    consumer = next(item for item in design.components if item.name == "TodoCli")
+    consumer.depends_on = ["Storage", "ExternalPayments"]
+    design.components.append(
+        Component(name="ExternalPayments", kind="external", classes=[], depends_on=[])
+    )
+    plan = todo_plan()
+    plan.units[1].depends_on = []
+
+    normalized = normalize_component_dependencies(plan, design)
+
+    assert normalized.units[1].depends_on == ["Storage", "ExternalPayments"]
+    assert check_plan(normalized, design, REQUIREMENTS) == []
+
+    normalized.units[1].depends_on.append("Invented")
+    found = [
+        item
+        for item in check_plan(normalized, design, REQUIREMENTS)
+        if item.rule == "component-dependencies"
+    ]
+    assert len(found) == 1
+    assert "unexpected Invented" in found[0].message
+
+
 def test_component_cycle_names_the_complete_cycle() -> None:
     design = todo_model()
     design.components[1].depends_on = ["TodoCli"]
@@ -185,6 +237,10 @@ def test_package_initialisers_and_runtime_module_are_required() -> None:
     found = check_plan(plan, todo_model(), REQUIREMENTS)
 
     assert {item.rule for item in found} >= {"missing-package-init", "invalid-entrypoint"}
+    errors = [item for item in found if item.rule == "invalid-entrypoint"]
+    assert any(
+        "entrypoint=" in item.message and "planned modules=" in item.message for item in errors
+    )
 
 
 def test_dependency_needs_a_known_design_justification() -> None:

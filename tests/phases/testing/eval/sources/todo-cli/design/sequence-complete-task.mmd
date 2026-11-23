@@ -1,0 +1,21 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant TodoController
+  participant TaskService
+  participant JsonTaskRepository
+  participant Task
+  User->>TodoController: run([#34;done#34;, #34;2#34;])
+  TodoController->>TaskService: mark_done(2)
+  TaskService->>JsonTaskRepository: load()
+  JsonTaskRepository-->>TaskService: tasks reconstructed from the local JSON array in stored order#59; [] if the file is missing
+  Note over TaskService: Find the task whose number is 2 before mutating any task.
+  TaskService->>Task: [task with number 2 exists] mark_done()
+  Task-->>TaskService: [task with number 2 exists] Selected task's is_done is true.
+  TaskService->>JsonTaskRepository: [task with number 2 exists] save(tasks)
+  JsonTaskRepository-->>TaskService: [task with number 2 exists] Updated completion state persisted to the local JSON file.
+  TaskService-->>TodoController: [task with number 2 exists] Completion succeeded.
+  TodoController-->>User: [task with number 2 exists] Return exit status 0.
+  TaskService-->>TodoController: [no task has number 2] ValueError: unknown task number 2#59; no mutation or save performed.
+  TodoController-->>User: [no task has number 2] Print unknown-number error#59; return exit status 1.
+  %% @trace complete-task -> UC-3

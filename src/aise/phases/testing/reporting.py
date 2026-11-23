@@ -92,7 +92,8 @@ def check_test_run(
                         trace_ref=unknown,
                     )
                 )
-        elif reported != run.selected_nodeids:
+        # pytest reports in collection (file) order, while requests are sorted node IDs.
+        elif sorted(reported) != sorted(run.selected_nodeids):
             found.append(
                 _error(
                     "selected-result-mismatch",

@@ -1,0 +1,20 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_Translation_API(("Translation API"))
+  a_User(("User"))
+  UC_1(["UC-1: Sign up"])
+  %% @trace UC-1 -> CON-2, REQ-1
+  UC_2(["UC-2: Create a group"])
+  %% @trace UC-2 -> CON-2, REQ-2
+  UC_3(["UC-3: Join a group"])
+  %% @trace UC-3 -> CON-2, REQ-3
+  UC_4(["UC-4: Send a message"])
+  %% @trace UC-4 -> CON-2, NFR-1, REQ-4
+  UC_5(["UC-5: Read group messages"])
+  %% @trace UC-5 -> CON-1, CON-2, NFR-1, REQ-5, REQ-6, REQ-7
+  a_User --- UC_1
+  a_User --- UC_2
+  a_User --- UC_3
+  a_User --- UC_4
+  a_Translation_API --- UC_5
+  a_User --- UC_5

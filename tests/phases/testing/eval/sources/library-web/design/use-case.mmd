@@ -1,0 +1,26 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_Librarian(("Librarian"))
+  a_Member(("Member"))
+  UC_1(["UC-1: Log in"])
+  %% @trace UC-1 -> CON-1, NFR-1, REQ-1
+  UC_2(["UC-2: Register a book"])
+  %% @trace UC-2 -> CON-1, NFR-1, REQ-2
+  UC_3(["UC-3: Register a member"])
+  %% @trace UC-3 -> CON-1, NFR-1, REQ-3
+  UC_4(["UC-4: Lend a book"])
+  %% @trace UC-4 -> CON-1, NFR-1, REQ-4
+  UC_5(["UC-5: Return a book"])
+  %% @trace UC-5 -> CON-1, NFR-1, REQ-5
+  UC_6(["UC-6: See own loans"])
+  %% @trace UC-6 -> CON-1, NFR-1, REQ-6
+  UC_7(["UC-7: List overdue loans"])
+  %% @trace UC-7 -> CON-1, NFR-1, REQ-7
+  a_Librarian --- UC_1
+  a_Member --- UC_1
+  a_Librarian --- UC_2
+  a_Librarian --- UC_3
+  a_Librarian --- UC_4
+  a_Librarian --- UC_5
+  a_Member --- UC_6
+  a_Librarian --- UC_7

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+<!-- @trace -> UC-3, REQ-3, NFR-1, CON-1 -->
+{% block title %}Member registered{% endblock %}
+{% block content %}
+<h2>Member registered</h2>
+<p>Name: {{ member.name }}</p>
+<p>Email: {{ member.email }}</p>
+<p>Initial password: <strong>{{ initial_password }}</strong></p>
+<p>Please convey this initial password to the member. It is shown only on this page.</p>
+{% endblock %}

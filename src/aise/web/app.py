@@ -72,7 +72,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     from aise.store.errors import StoreError, UnsafePathError
     from aise.web.projects import ProjectError
-    from aise.workflow import GateError, WorkflowBusyError
+    from aise.workflow import GateError, PhaseFailedError, WorkflowBusyError
 
     @app.exception_handler(ProjectError)
     async def project_error(request: Request, exc: ProjectError) -> Response:
@@ -80,6 +80,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.exception_handler(GateError)
     @app.exception_handler(WorkflowBusyError)
+    @app.exception_handler(PhaseFailedError)  # a synchronous agent step (accept) refused
     async def conflict(request: Request, exc: Exception) -> Response:
         return error_response(request, 409, str(exc))
 

@@ -1,5 +1,6 @@
 """One developed project = one workspace = one git repository (see SPEC-artifact-store.md)."""
 
+import contextlib
 import hashlib
 import json
 import os
@@ -20,7 +21,7 @@ from aise.store.errors import (
     WorkspaceNotFoundError,
 )
 from aise.store.models import Adoption, ArtifactKind, Author, Commit, FileChange, ProjectInfo
-from aise.store.paths import classify, resolve, resolve_system
+from aise.store.paths import DESIGN_MODEL, classify, resolve, resolve_system
 from aise.store.requirements import FILE as REQUIREMENTS_FILE
 from aise.store.requirements import RequirementsDoc, parse, render
 from aise.store.trace import (
@@ -28,6 +29,7 @@ from aise.store.trace import (
     TraceIndex,
     TraceIssue,
     TraceRef,
+    design_definitions,
     diagram_refs,
     extracted_refs,
     file_level_refs,
@@ -158,6 +160,10 @@ class Workspace:
                 issues += problems
 
         definitions = use_case_definitions(refs)
+        design_model = self.root / DESIGN_MODEL
+        if design_model.is_file():
+            with contextlib.suppress(OSError, UnicodeDecodeError):
+                definitions |= design_definitions(DESIGN_MODEL, design_model.read_text())
         if self.files(ArtifactKind.REQUIREMENTS):
             try:
                 self.requirements()
@@ -211,6 +217,10 @@ class Workspace:
 
     def history(self, path: str | None = None, limit: int = 50) -> list[Commit]:
         return git.log(self.root, path, limit)
+
+    def is_ancestor(self, ancestor: str, descendant: str) -> bool:
+        """True when commit `ancestor` is `descendant` or one of its ancestors."""
+        return git.is_ancestor(self.root, ancestor, descendant)
 
     def diff(self, sha: str) -> str:
         return git.show_patch(self.root, sha)

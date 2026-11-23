@@ -61,6 +61,9 @@ _PHASE_OF_KIND = {
 }
 _HAS_OUTPUT = {Status.NEEDS_INPUT, Status.IN_REVIEW, Status.APPROVED, Status.STALE}
 _DRIFT_SOURCES = {Phase.CODE, Phase.TESTS, Phase.DEPLOYMENT}
+# Any reviewable output was built from the old upstream artefacts, so a draft still in review
+# (or waiting for an answer) must not stay approvable as if nothing had changed.
+_STALE_ON_UPSTREAM_CHANGE = {Status.NEEDS_INPUT, Status.IN_REVIEW, Status.APPROVED}
 
 
 def initial_states() -> States:
@@ -121,7 +124,7 @@ def after_change(
     order = list(Phase)
     result = {phase: state.model_copy(deep=True) for phase, state in states.items()}
     for phase in order[order.index(changed) + 1 :]:
-        if result[phase].status is Status.APPROVED:
+        if result[phase].status in _STALE_ON_UPSTREAM_CHANGE:
             result[phase].status = Status.STALE
             result[phase].stale_reason = reason
     design = result[Phase.DESIGN]

@@ -1,6 +1,8 @@
 """Real-model P4 evaluation harness with static-only generated-code inspection."""
 
 import json
+import os
+import shutil
 import time
 from collections import Counter
 from pathlib import Path
@@ -20,6 +22,8 @@ from aise.workflow import PhaseContext
 
 from .cases import EvalCase
 from .reporting import Coverage, EvalResult
+
+FIXTURES = Path(__file__).parents[2] / "testing" / "eval" / "sources"
 
 _STAGES = {
     "code-planner": "planner",
@@ -100,12 +104,81 @@ async def run_case(case: EvalCase, root: Path, models: Counter[str]) -> EvalResu
         if outcome.commit is None:
             raise RuntimeError("code agent returned no committed draft")
         inspect_result(result, workspace, adapter, design)
+        if os.environ.get("AISE_EVAL_EXPORT_FIXTURES") == "1" and _fixture_ready(result):
+            export_fixture(workspace, FIXTURES / case.name)
     except Exception as exc:  # the report is the durable failure evidence
         result.error = repr(exc)
         result.error_findings.append(f"run-failure ({result.stage}): {type(exc).__name__}: {exc}")
     finally:
         result.seconds = time.monotonic() - started
     return result
+
+
+def _fixture_ready(result: EvalResult) -> bool:
+    """A P4 fixture may only be stored from a run that passes every P4 live gate."""
+    return (
+        result.stage == "complete"
+        and result.error is None
+        and not result.error_findings
+        and not any(item.casefold().startswith("placeholder (") for item in result.warning_findings)
+        and result.class_alignment.complete
+        and result.requirement_traces.complete
+        and result.use_case_traces.complete
+        and result.class_traces.complete
+        and bool(result.files)
+        and result.calls > 0
+    )
+
+
+def export_fixture(workspace: Workspace, target: Path) -> None:
+    """Store a successful, validated P4 workspace as immutable P5 input.
+
+    The target is replaced only after the complete fixture has been written and verified, so a
+    failed export never leaves a half-written P4 source fixture behind.
+    """
+    required = {"pyproject.toml", "README.md", "design/design.json", "requirements.md"}
+    available = set(workspace.files())
+    missing = sorted(required - available)
+    if missing:
+        raise ValueError("cannot export an incomplete P4 fixture: missing " + ", ".join(missing))
+
+    paths = sorted(
+        path
+        for path in available
+        if path.startswith("src/")
+        or path.startswith("design/")
+        or path in {"pyproject.toml", "README.md", "requirements.md"}
+    )
+    plan = load_plan(workspace)
+    staging = target.with_name(f".{target.name}.exporting")
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    try:
+        for path in paths:
+            destination = staging / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(workspace.read(path))
+        (staging / "code-plan.json").write_text(plan.model_dump_json(indent=2) + "\n")
+        if not (staging / "code-plan.json").is_file():
+            raise ValueError("cannot export a P4 fixture without its code plan")
+
+        if target.exists():
+            previous = target.with_name(f".{target.name}.previous")
+            if previous.exists():
+                shutil.rmtree(previous)
+            target.rename(previous)
+            try:
+                staging.rename(target)
+            except Exception:
+                previous.rename(target)
+                raise
+            shutil.rmtree(previous)
+        else:
+            staging.rename(target)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
 
 
 def inspect_result(

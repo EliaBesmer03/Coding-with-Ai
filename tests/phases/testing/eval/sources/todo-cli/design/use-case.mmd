@@ -1,0 +1,15 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_User(("User"))
+  UC_1(["UC-1: Add a task"])
+  %% @trace UC-1 -> CON-1, NFR-1, REQ-1
+  UC_2(["UC-2: List open tasks"])
+  %% @trace UC-2 -> CON-1, NFR-1, REQ-2
+  UC_3(["UC-3: Mark a task as done"])
+  %% @trace UC-3 -> CON-1, NFR-1, REQ-3
+  UC_4(["UC-4: Delete a task"])
+  %% @trace UC-4 -> CON-1, NFR-1, REQ-4
+  a_User --- UC_1
+  a_User --- UC_2
+  a_User --- UC_3
+  a_User --- UC_4

@@ -1,3 +1,5 @@
+import difflib
+import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -24,6 +26,7 @@ from aise.phases.testing import (
     TestProposalPayload,
     TestRevision,
     TestScenario,
+    fingerprint,
 )
 
 SHA_A = "a" * 64
@@ -132,6 +135,59 @@ def patch() -> MutationPatch:
         original_source_sha256=SHA_D,
         mutated_source_sha256=SHA_C,
         unified_diff="@@ -12 +12 @@\n-if ready:\n+if not ready:\n",
+    )
+
+
+SOURCE_BEFORE = "def ready(value: bool) -> bool:\n    return value\n"
+SOURCE_AFTER = "def ready(value: bool) -> bool:\n    return None\n"
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def exact_patch(
+    *,
+    original: str = SOURCE_BEFORE,
+    mutated: str = SOURCE_AFTER,
+    source_files: dict[str, str] | None = None,
+) -> MutationPatch:
+    files = source_files or {"src/todo/service.py": original}
+    original_source = fingerprint({path: text.encode() for path, text in files.items()})
+    mutated_files = {**files, "src/todo/service.py": mutated}
+    unified = "".join(
+        difflib.unified_diff(
+            original.splitlines(keepends=True),
+            mutated.splitlines(keepends=True),
+            fromfile="src/todo/service.py",
+            tofile="src/todo/service.py",
+        )
+    )
+    return MutationPatch(
+        id="MUT-EXACT",
+        path="src/todo/service.py",
+        line=2,
+        operator="replace-return",
+        original_sha256=digest(original),
+        mutated_sha256=digest(mutated),
+        original_source_sha256=original_source,
+        mutated_source_sha256=fingerprint(
+            {path: text.encode() for path, text in mutated_files.items()}
+        ),
+        unified_diff=unified,
+        original_content=original,
+        mutated_content=mutated,
+    )
+
+
+def second_patch() -> MutationPatch:
+    return patch().model_copy(
+        update={
+            "id": "MUT-2",
+            "line": 20,
+            "original_sha256": SHA_B,
+            "mutated_sha256": SHA_C,
+        }
     )
 
 
@@ -324,6 +380,73 @@ def test_valid_mutation_proof_round_trips() -> None:
     assert MutationReport.model_validate_json(mutation_report.model_dump_json()) == mutation_report
 
 
+def test_exact_mutation_patch_reconstructs_file_and_tree() -> None:
+    files = {
+        "pyproject.toml": "[project]\nname = 'todo'\n",
+        "src/todo/service.py": SOURCE_BEFORE,
+        "src/todo/domain.py": "class Task:\n    pass\n",
+    }
+    patch = exact_patch(source_files=files)
+    report = MutationReport(
+        plan_sha256=SHA_A,
+        source_sha256=patch.original_source_sha256,
+        tests_sha256=SHA_B,
+        results=[MutationResult(patch=patch, outcome="equivalent", explanation="same result")],
+        source_files=files,
+    )
+    mutated_tree = {**files, patch.path: patch.mutated_content or ""}
+
+    assert report.source_files == files
+    assert patch.original_sha256 == digest(files[patch.path])
+    assert patch.mutated_sha256 == digest(patch.mutated_content or "")
+    assert patch.mutated_source_sha256 == fingerprint(
+        {path: text.encode() for path, text in mutated_tree.items()}
+    )
+    assert MutationReport.model_validate_json(report.model_dump_json()) == report
+
+
+def test_exact_mutation_patch_rejects_tampered_diff_and_content_hashes() -> None:
+    patch = exact_patch()
+    tampered = patch.model_copy(update={"unified_diff": patch.unified_diff + " "})
+    wrong_hash = patch.model_copy(update={"mutated_sha256": SHA_A})
+
+    with pytest.raises(ValidationError, match="unified_diff"):
+        MutationPatch.model_validate(tampered.model_dump())
+    with pytest.raises(ValidationError, match="mutated_content"):
+        MutationPatch.model_validate(wrong_hash.model_dump())
+
+
+def test_mutation_report_rejects_tampered_source_tree_and_mutated_fingerprint() -> None:
+    files = {
+        "pyproject.toml": "[project]\nname = 'todo'\n",
+        "src/todo/service.py": SOURCE_BEFORE,
+    }
+    patch = exact_patch(source_files=files)
+    result = MutationResult(patch=patch, outcome="equivalent", explanation="same result")
+    with pytest.raises(ValidationError, match=r"source_files|source_sha256"):
+        MutationReport(
+            plan_sha256=SHA_A,
+            source_sha256=patch.original_source_sha256,
+            tests_sha256=SHA_B,
+            results=[result],
+            source_files={**files, patch.path: SOURCE_BEFORE + "\n"},
+        )
+    with pytest.raises(ValidationError, match="mutated_source_sha256"):
+        MutationReport(
+            plan_sha256=SHA_A,
+            source_sha256=patch.original_source_sha256,
+            tests_sha256=SHA_B,
+            results=[
+                MutationResult(
+                    patch=patch.model_copy(update={"mutated_source_sha256": SHA_A}),
+                    outcome="equivalent",
+                    explanation="same result",
+                )
+            ],
+            source_files=files,
+        )
+
+
 @pytest.mark.parametrize(
     "result",
     [
@@ -346,6 +469,77 @@ def test_valid_mutation_proof_round_trips() -> None:
 def test_mutation_outcomes_require_matching_evidence(result: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         MutationResult.model_validate({"patch": patch(), **result})
+
+
+def test_mutation_evidence_rejects_spliced_plan_suite_source_and_killing_tests() -> None:
+    mutation = patch()
+    injected = run(
+        "injected", kind="selected", status="failed", source_sha=SHA_C, source_commit=None
+    )
+    killed = MutationResult(
+        patch=mutation,
+        outcome="killed",
+        run=injected,
+        killing_tests=["tests/unit/test_service.py::test_create_task_stores_new_task"],
+    )
+    for fields in (
+        {"source_sha256": SHA_B},
+        {"plan_sha256": SHA_B},
+        {"tests_sha256": SHA_C},
+    ):
+        with pytest.raises(ValidationError):
+            MutationReport(
+                **{
+                    "plan_sha256": SHA_A,
+                    "source_sha256": SHA_D,
+                    "tests_sha256": SHA_B,
+                    **fields,
+                },
+                results=[killed],
+            )
+    with pytest.raises(ValidationError, match="killing_tests"):
+        MutationResult(
+            patch=mutation,
+            outcome="killed",
+            run=injected,
+            killing_tests=["tests/unit/test_service.py::test_other"],
+        )
+
+
+def test_defect_proof_rejects_cross_mutant_and_failed_restoration_evidence() -> None:
+    mutation = patch()
+    baseline = run("baseline")
+    injected = run(
+        "injected", kind="selected", status="failed", source_sha=SHA_C, source_commit=None
+    )
+    restored = run("restored")
+    with pytest.raises(ValidationError, match="passing full"):
+        DefectProof(
+            baseline=baseline,
+            mutation=mutation,
+            injected_failure=injected,
+            restored=run("restored", status="failed"),
+        )
+    with pytest.raises(ValidationError, match="exactly one killed"):
+        MutationReport(
+            plan_sha256=SHA_A,
+            source_sha256=SHA_D,
+            tests_sha256=SHA_B,
+            results=[
+                MutationResult(
+                    patch=second_patch(),
+                    outcome="killed",
+                    run=injected,
+                    killing_tests=["tests/unit/test_service.py::test_create_task_stores_new_task"],
+                )
+            ],
+            defect_proof=DefectProof(
+                baseline=baseline,
+                mutation=mutation,
+                injected_failure=injected,
+                restored=restored,
+            ),
+        )
 
 
 def test_public_revision_and_proposal_payload_validate_nested_contracts() -> None:

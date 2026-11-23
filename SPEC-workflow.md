@@ -27,7 +27,7 @@ receive a `PhaseContext`).
 
 | Topic | Decision |
 |---|---|
-| Phase flow | **Forward with gates + stale marking.** A phase starts only when its predecessor is approved. A later change to an upstream artefact marks approved downstream phases `stale`; they must be re-reviewed. |
+| Phase flow | **Forward with gates + stale marking.** A phase starts only when its predecessor is approved. A later change to an upstream artefact marks downstream phases with reviewable output (`needs_input`, `in_review`, `approved`) `stale`; they must be re-reviewed. |
 | Routing | **Orchestrator agent + fixed UI actions.** Buttons (start, approve, regenerate) call the workflow directly. Free chat goes to an orchestrator LLM agent whose tools delegate to phase agents. **Approving is never a tool**: only the developer approves. |
 | State | **In the workspace, committed.** `.aise/workflow.json` (phase states) and `.aise/conversations/<phase>.jsonl` are committed; every approval is a commit by the developer, so the git history tells the whole story and the export contains it. |
 
@@ -54,8 +54,12 @@ not_started ──────► working ────────────�
 ```
 
 - **Gate:** `start(p)` needs the previous phase `approved` (not `stale`).
-- **Stale:** a commit that changes artefacts of phase *k* marks every **approved** phase after
-  *k* as `stale`, with the reason (commit sha, files). A stale phase is revised or re-approved.
+- **Stale:** a commit that changes artefacts of phase *k* marks every phase after *k* that has
+  reviewable output (`needs_input`, `in_review` or `approved`) as `stale`, with the reason (commit
+  sha, files). A stale phase is revised or re-approved. (Amended 2026-11-18: drafts still in
+  review were previously left approvable after an upstream change.)
+- **Approval guard:** a phase agent may implement `validate_approval`; the code phase re-runs its
+  deterministic design-alignment checks against the current design immediately before approval.
 - **Drift suspected:** a change to code, tests or deployment by **hand** (adopted from the
   working tree) also sets `drift_suspected` on the approved phases *before* it (e.g. design
   after a code edit). `maintenance` later checks and repairs; `workflow` only records it.

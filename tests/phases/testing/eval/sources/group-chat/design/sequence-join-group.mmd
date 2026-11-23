@@ -1,0 +1,31 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant Session
+  participant GroupRepository
+  participant Group
+  participant MessageRepository
+  participant TranslationService
+  User->>ChatController: join_group(session, group_id)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: user
+  ChatController->>GroupRepository: get(group_id)
+  GroupRepository-->>ChatController: group
+  ChatController->>Group: add_member(user.user_id)
+  ChatController->>GroupRepository: save(group)
+  GroupRepository-->>ChatController: Membership committed
+  ChatController->>ChatController: open_group(session, group_id)
+  ChatController->>Session: require_user()
+  Session-->>ChatController: user
+  ChatController->>GroupRepository: get(group_id)
+  GroupRepository-->>ChatController: group
+  ChatController->>Group: require_member(user.user_id)
+  ChatController->>MessageRepository: get_recent(group_id, 100)
+  MessageRepository-->>ChatController: Last 100 messages, or all if fewer, in chronological order
+  ChatController->>TranslationService: [for each retained message] render(message, user.language)
+  TranslationService-->>ChatController: [for each retained message] DisplayedMessage using the unchanged, translated, or failure branch detailed in read-group-messages
+  ChatController-->>ChatController: open_group result: reader-specific history
+  ChatController-->>User: join_group result: display reader-specific history
+  Note over User,ChatController: Continue with read-group-messages: establish the subscription, then request a fresh history snapshot and merge by message_id. The fresh snapshot recovers messages sent between joining and subscribing.
+  %% @trace join-group -> UC-3

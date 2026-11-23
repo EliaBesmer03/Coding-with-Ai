@@ -1,0 +1,83 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class Book {
+    <<entity>>
+    +id: int
+    +title: str
+    +author: str
+    +isbn: str
+  }
+  %% @trace Book -> NFR-1, REQ-2, REQ-4, REQ-5, REQ-6, REQ-7, UC-2
+  class LibraryController {
+    <<controller>>
+    -service: LibraryService
+    +log_in(session: dict~str, int~, email: str, password: str) str
+    +register_book(session: dict~str, int~, title: str, author: str, isbn: str) str
+    +register_member(session: dict~str, int~, name: str, email: str) str
+    +list_books(session: dict~str, int~) str
+    +lend_book(session: dict~str, int~, book_id: int, member_id: int) str
+    +return_book(session: dict~str, int~, book_id: int) str
+    +see_own_loans(session: dict~str, int~) str
+    +list_overdue_loans(session: dict~str, int~) str
+  }
+  %% @trace LibraryController -> CON-1, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7
+  class LibraryRepository {
+    <<repository>>
+    +get_user(user_id: int) User None
+    +find_user_by_email(email: str) User None
+    +add_user(user: User) User
+    +get_book(book_id: int) Book None
+    +add_book(book: Book) Book
+    +list_books() list~Book~
+    +add_loan(loan: Loan) Loan
+    +close_loan(book_id: int, returned_on: date) Loan
+    +list_open_loans(member_id: int) list~Loan~
+    +list_overdue_loans(today: date) list~Loan~
+  }
+  %% @trace LibraryRepository -> NFR-1, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7
+  class LibraryService {
+    <<service>>
+    -repository: LibraryRepository
+    +log_in(email: str, password: str) User None
+    +register_book(actor_id: int, title: str, author: str, isbn: str) Book
+    +register_member(actor_id: int, name: str, email: str) tuple~User, str~
+    +list_books(actor_id: int) list~Book~
+    +lend_book(actor_id: int, book_id: int, member_id: int) Loan
+    +return_book(actor_id: int, book_id: int) Loan
+    +see_own_loans(actor_id: int) list~Loan~
+    +list_overdue_loans(actor_id: int) list~Loan~
+    -require_role(actor_id: int, role: Literal~ librarian , member ~) User
+  }
+  %% @trace LibraryService -> REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7
+  class Loan {
+    <<entity>>
+    +id: int
+    +member: User
+    +book: Book
+    +borrowed_on: date
+    +due_date: date
+    +returned_on: date None
+    +close(returned_on: date)
+  }
+  %% @trace Loan -> NFR-1, REQ-4, REQ-5, REQ-6, REQ-7, UC-4, UC-5
+  class User {
+    <<entity>>
+    +id: int
+    +name: str
+    +email: str
+    -password_hash: str
+    +role: Literal~ librarian , member ~
+    +verify_password(password: str) bool
+    +set_initial_password(password: str)
+  }
+  %% @trace User -> NFR-1, REQ-1, REQ-3, REQ-4, REQ-6, REQ-7, UC-1, UC-3
+  LibraryController "*" --> "1" LibraryService : delegates use cases to
+  LibraryService "*" --> "1" LibraryRepository : uses for persistence
+  Loan "*" --> "1" Book : records borrowing of
+  Loan "*" --> "1" User : borrowed by a user whose role is member
+  LibraryRepository ..> Book : persists and loads
+  LibraryRepository ..> Loan : persists, queries, and closes transactionally
+  LibraryRepository ..> User : persists and loads
+  LibraryService ..> Book : registers and retrieves
+  LibraryService ..> Loan : creates and queries
+  LibraryService ..> User : authenticates, authorizes, and registers

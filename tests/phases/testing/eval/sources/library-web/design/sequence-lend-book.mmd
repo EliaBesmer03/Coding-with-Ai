@@ -1,0 +1,31 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Librarian
+  participant LibraryController
+  participant LibraryService
+  participant LibraryRepository
+  participant Loan
+  Librarian->>LibraryController: lend_book(session, book_id, member_id)
+  LibraryController->>LibraryService: lend_book(session['user_id'], book_id, member_id)
+  LibraryService->>LibraryService: require_role(actor_id, 'librarian')
+  LibraryService->>LibraryRepository: get_user(actor_id)
+  LibraryRepository-->>LibraryService: persisted actor
+  LibraryService-->>LibraryService: [actor exists and role is librarian] authorized librarian
+  LibraryService->>LibraryRepository: get_user(member_id)
+  LibraryRepository-->>LibraryService: member
+  LibraryService->>LibraryRepository: get_book(book_id)
+  LibraryRepository-->>LibraryService: book
+  Note over LibraryService: Validate book existence and borrower member role#59; capture today's application-local date.
+  Note over LibraryService,Loan: Construct loan with member, book, borrowed_on=today, due_date=today + 21 days and returned_on=None.
+  LibraryService->>LibraryRepository: add_loan(loan)
+  Note over LibraryRepository: In one relational transaction, serialize competing circulation writes for member and book#59; verify borrower member role, count member's open loans and check book has no open loan.
+  LibraryRepository-->>LibraryService: [member has at least 5 open loans] ValueError: member loan limit reached#59; transaction rolled back
+  LibraryService-->>LibraryController: [member has at least 5 open loans] ValueError: member loan limit reached
+  LibraryController-->>Librarian: [member has at least 5 open loans] Loan limit error HTML#59; terminate attempt
+  LibraryRepository-->>LibraryService: [member has fewer than 5 open loans and book has an open loan] ValueError: book already lent#59; transaction rolled back
+  LibraryService-->>LibraryController: [member has fewer than 5 open loans and book has an open loan] ValueError: book already lent
+  LibraryController-->>Librarian: [member has fewer than 5 open loans and book has an open loan] Book unavailable error HTML#59; terminate attempt
+  LibraryRepository-->>LibraryService: [borrower has member role, fewer than 5 open loans and book has no open loan] saved loan after insertion and commit
+  LibraryService-->>LibraryController: [lending succeeded] saved loan
+  LibraryController-->>Librarian: [lending succeeded] Loan confirmation HTML with due date 21 days after today
+  %% @trace lend-book -> UC-4
