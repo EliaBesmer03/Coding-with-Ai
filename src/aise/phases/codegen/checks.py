@@ -217,7 +217,9 @@ def _alignment_findings(design: DesignModel, model: CodeModel) -> list[CodeFindi
         for attribute in approved.attributes:
             element = f"{approved.name}.{attribute.name}"
             attribute_candidates = [
-                item for item in code_class.attributes if _visible_name(item.name) == attribute.name
+                item
+                for item in code_class.attributes
+                if _visible_name(item.name) == _visible_name(attribute.name)
             ]
             if not attribute_candidates:
                 found.append(
@@ -259,7 +261,9 @@ def _alignment_findings(design: DesignModel, model: CodeModel) -> list[CodeFindi
         for operation in approved.operations:
             element = f"{approved.name}.{operation.name}"
             method_candidates = [
-                item for item in code_class.methods if _visible_name(item.name) == operation.name
+                item
+                for item in code_class.methods
+                if _visible_name(item.name) == _visible_name(operation.name)
             ]
             if not method_candidates:
                 found.append(
@@ -541,7 +545,8 @@ def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFindin
                 or step.target in actor_names
             ):
                 continue
-            operation = _message_operation(step.message)
+            # privacy is expressed by visibility: `_helper` and `__helper` name `helper`
+            operation = _visible_name(_message_operation(step.message))
             element = f"{step.source}->{step.target}.{operation}"
             source_class = classes.get(step.source)
             calls = (
