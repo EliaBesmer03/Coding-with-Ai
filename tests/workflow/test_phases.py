@@ -121,7 +121,7 @@ def test_change_upstream_marks_approved_downstream_phases_stale() -> None:
     assert after[Phase.REQUIREMENTS].status is Status.APPROVED
     assert after[Phase.DESIGN].status is Status.STALE
     assert after[Phase.CODE].status is Status.STALE
-    assert after[Phase.TESTS].status is Status.IN_REVIEW  # not approved → untouched
+    assert after[Phase.TESTS].status is Status.STALE  # drafts built on old inputs go stale too
     reason = after[Phase.CODE].stale_reason
     assert reason is not None
     assert (reason.phase, reason.sha, reason.files) == (
@@ -129,6 +129,28 @@ def test_change_upstream_marks_approved_downstream_phases_stale() -> None:
         "abc123",
         ["requirements.md"],
     )
+
+
+@pytest.mark.parametrize("status", [Status.IN_REVIEW, Status.NEEDS_INPUT])
+def test_change_upstream_marks_unapproved_downstream_drafts_stale(status: Status) -> None:
+    before = states(requirements=Status.APPROVED, design=Status.APPROVED, code=status)
+
+    after = after_change(before, Phase.DESIGN, "abc123", ["design/design.json"], by_hand=False)
+
+    assert after[Phase.CODE].status is Status.STALE
+    reason = after[Phase.CODE].stale_reason
+    assert reason is not None
+    assert reason.phase is Phase.DESIGN
+
+
+@pytest.mark.parametrize("status", [Status.NOT_STARTED, Status.WORKING])
+def test_change_upstream_leaves_phases_without_a_reviewable_draft_alone(status: Status) -> None:
+    before = states(requirements=Status.APPROVED, design=Status.APPROVED, code=status)
+
+    after = after_change(before, Phase.DESIGN, "abc123", ["design/design.json"], by_hand=False)
+
+    assert after[Phase.CODE].status is status
+    assert after[Phase.CODE].stale_reason is None
 
 
 def test_after_change_does_not_mutate_its_input() -> None:
