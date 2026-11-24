@@ -205,3 +205,21 @@ def test_snapshot_requires_regular_files_and_owned_inputs(tmp_path: Path) -> Non
         source_snapshot(target, {"requirements.md": b"bad"})
     with pytest.raises(TestingArtifactError, match="bytes"):
         source_snapshot(target, {"src/todo/app.py": "text"})
+
+
+def test_snapshot_ignores_python_bytecode_caches(tmp_path: Path) -> None:
+    """Found in the expenses walkthrough: running the generated code locally left
+    src/expenses/__pycache__/*.pyc in the workspace; the strength analysis decoded every
+    snapshot file as UTF-8 and failed with UnicodeDecodeError. Caches are not source."""
+    from aise.phases.testing.staging import source_snapshot
+
+    target, code_plan = populated_workspace(tmp_path)
+    before = input_fingerprints(target, code_plan)
+    cache = target.root / "src/todo/__pycache__"
+    cache.mkdir(parents=True)
+    (cache / "app.cpython-313.pyc").write_bytes(b"\xf3\r\r\n\x00binary")
+
+    snapshot = source_snapshot(target)
+
+    assert not any("__pycache__" in path or path.endswith(".pyc") for path in snapshot)
+    assert input_fingerprints(target, code_plan) == before
