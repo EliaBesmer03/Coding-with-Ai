@@ -1312,6 +1312,8 @@ class TestAgent:
         """Run the complete current suite once and append honest linked evidence."""
         base_sha = ctx.workspace.history(limit=1)[0].sha
         inputs = _approved_inputs(ctx)
+        if _source_only_change(ctx, inputs):
+            return await self._run_all_after_source_change(ctx, inputs)
         plan = _load_current_plan(ctx, inputs)
         tests = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, tests, inputs)
@@ -1398,6 +1400,80 @@ class TestAgent:
             ),
             commit=commit,
             questions=["Review the persisted failure evidence before choosing the next action."],
+        )
+
+    async def _run_all_after_source_change(
+        self, ctx: PhaseContext, inputs: _ApprovedInputs
+    ) -> PhaseOutcome:
+        """Run the unchanged suite against changed source (requirements, design, plan equal).
+
+        Found in the P1-P7 walkthrough: after an accepted code change with green tests no
+        action could re-run the suite. The plan is rebound to the current inputs, the suite is
+        statically re-checked against the new code, run once in isolation and committed with
+        the plan as a new sequence; no model is called and no test file changes.
+        """
+        base_sha = ctx.workspace.history(limit=1)[0].sha
+        try:
+            previous_plan = load_test_plan(ctx.workspace)
+        except ValueError as exc:
+            raise GateError(f"the current test plan is invalid: {exc}") from exc
+        plan = previous_plan.model_copy(update={"inputs": inputs.fingerprints})
+        tests = _current_test_files(ctx.workspace)
+        _checked_revision_suite(ctx, plan, tests, inputs)
+        previous = _load_current_sequence(ctx.workspace)
+        source_commit = newest_commit(ctx.workspace, "src", "pyproject.toml")
+        if source_commit is None:
+            raise GateError("no approved input commit exists to bind the test run")
+        test_bytes = {path: content.encode() for path, content in tests.items()}
+        plan_sha256 = canonical_sha256(plan)
+        tests_sha256 = fingerprint(test_bytes)
+        with staged_workspace(ctx.workspace, test_bytes) as staged:
+            run = await self._run_rerun(
+                ctx,
+                staged,
+                plan,
+                inputs,
+                run_id="RUN-1",
+                previous_run_id=None,
+                selected_nodeids=None,
+                plan_sha256=plan_sha256,
+                tests_sha256=tests_sha256,
+                source_commit_sha=source_commit.sha,
+            )
+        if ctx.workspace.history(limit=1)[0].sha != base_sha or ctx.workspace.uncommitted_changes():
+            raise GateError("workspace changed while running the complete test suite")
+        final = run.id if _run_passed(run) else None
+        sequence = RunSequence(
+            id=_next_sequence_id(previous.id),
+            trigger="manual_rerun",
+            trigger_commit_sha=source_commit.sha,
+            supersedes_report_sha256=hashlib.sha256(
+                ctx.workspace.read(REPORT_FILE).encode()
+            ).hexdigest(),
+            runs=[run],
+            final_full_run_id=final,
+        )
+        commit = ctx.workspace.save(
+            [
+                FileChange(path=PLAN_FILE, content=render_plan(plan)),
+                FileChange(path=REPORT_FILE, content=render_run(sequence)),
+            ],
+            ctx.author,
+            "Run all tests against the changed code",
+        )
+        if final is not None:
+            return PhaseOutcome(
+                summary="Ran the unchanged suite against the changed code; it passed.",
+                commit=commit,
+            )
+        return PhaseOutcome(
+            summary="Ran the unchanged suite against the changed code; it did not pass and the "
+            "honest evidence was committed.",
+            commit=commit,
+            questions=[
+                "Review the failing tests: the code change broke them (Send to code) or "
+                "they need updating (Revise)."
+            ],
         )
 
     async def _run_mutation_case(
@@ -1718,6 +1794,16 @@ def _load_current_plan(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
             "'Re-run failed tests' after a code-only fix."
         )
     return plan
+
+
+def _source_only_change(ctx: PhaseContext, inputs: _ApprovedInputs) -> bool:
+    """True when only `src/**`/`pyproject.toml` changed since the current test plan."""
+    try:
+        plan = load_test_plan(ctx.workspace)
+    except ValueError:
+        return False
+    previous, current = plan.inputs, inputs.fingerprints
+    return previous.source_sha256 != current.source_sha256 and not _plan_superseded(ctx, inputs)
 
 
 def _plan_superseded(ctx: PhaseContext, inputs: _ApprovedInputs) -> bool:
