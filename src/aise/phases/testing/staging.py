@@ -162,6 +162,8 @@ def _tree(root: Path, relative: str, required: str | None = None) -> dict[str, b
     files: dict[str, bytes] = {}
     for target in sorted(base.rglob("*")):
         path = target.relative_to(root).as_posix()
+        if "__pycache__" in target.relative_to(base).parts or target.suffix == ".pyc":
+            continue  # bytecode caches from running the code locally are not source
         if target.is_symlink():
             raise TestingArtifactError(f"refusing symbolic link {path}")
         if target.is_file():
