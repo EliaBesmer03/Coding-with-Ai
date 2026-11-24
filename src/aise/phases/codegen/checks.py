@@ -562,14 +562,25 @@ def _component_findings(plan: CodePlan, design: DesignModel, model: CodeModel) -
     return found
 
 
+def _reachable_classes(start: str, related: Mapping[str, set[str]]) -> set[str]:
+    reachable: set[str] = set()
+    pending = list(related.get(start, ()))
+    while pending:
+        name = pending.pop()
+        if name not in reachable:
+            reachable.add(name)
+            pending.extend(related.get(name, ()))
+    return reachable
+
+
 def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFinding]:
     found: list[CodeFinding] = []
     local_names = {item.name for item in design.classes if item.stereotype != "external"}
     actor_names = {item.name for item in design.actors}
     classes = {item.name: item for item in model.classes()}
-    relation_pairs = {
-        (item.source.split(".")[-1], item.target.split(".")[-1]) for item in model.relations
-    }
+    related: dict[str, set[str]] = {}
+    for item in model.relations:
+        related.setdefault(item.source.split(".")[-1], set()).add(item.target.split(".")[-1])
     for sequence in design.sequences:
         for step in sequence.steps:
             if (
@@ -595,7 +606,10 @@ def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFindin
                 else []
             )
             resolved = any(_call_matches(call.target, step.target, operation) for call in calls)
-            dynamic = (step.source, step.target) in relation_pairs and any(
+            # The receiver of `expense.category.display_name()` or of a tuple-unpacked local has
+            # no static type; accept the call when the target class is reachable through code
+            # relations (Controller -> Service -> Expense -> Category), as a visible warning.
+            dynamic = step.target in _reachable_classes(step.source, related) and any(
                 call.target is None
                 and re.search(rf"\.{re.escape(operation)}\s*\(", call.expression)
                 for call in calls
