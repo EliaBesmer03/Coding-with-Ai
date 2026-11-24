@@ -16,9 +16,11 @@ async function renderDiagrams(root) {
 function candidatesOf(element) {
   const names = [];
   if (element.id) {
-    names.push(element.id);
-    const bare = element.id.replace(/^[A-Za-z]+-/, "").replace(/-\d+$/, "");
-    names.push(bare);
+    // mermaid.run() prefixes ids with the diagram's svg id: "mermaid-1795…-classId-Task-0",
+    // "mermaid-1795…-flowchart-UC_1-1", "mermaid-1795…-n_AppServer".
+    const id = element.id.replace(/^mermaid-\d+-/, "");
+    names.push(element.id, id);
+    names.push(id.replace(/^[A-Za-z]+-/, "").replace(/-\d+$/, ""));
   }
   const name = element.getAttribute("name");
   if (name) names.push(name);
