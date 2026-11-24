@@ -917,3 +917,35 @@ async def test_run_all_tests_after_a_passing_source_only_change(tmp_path: Path) 
     sequence = load_run_sequence(ctx.workspace)
     assert sequence.trigger == "manual_rerun" and sequence.final_full_run_id == "RUN-1"
     agent.validate_approval(ctx)
+
+
+@pytest.mark.asyncio
+async def test_a_test_revision_after_a_source_only_change_rebinds_the_plan(
+    tmp_path: Path,
+) -> None:
+    """Found in the expenses walkthrough: after an accepted code fix, revising a test
+    ('expect food, not Food') failed with 'the current test plan is stale', and the
+    suggested 'Regenerate tests' hit the same check, so a test defect could no longer be
+    fixed. A source-only change keeps the plan, so the revision rebinds it, as Run all does."""
+    from aise.phases.testing.agent import _approved_inputs
+
+    llm = ScriptedLLM([*scripts(), says(revision())])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter([report(), selected_report(), report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+    service = ctx.workspace.read("src/todo/service.py")
+    ctx.workspace.save(
+        [FileChange(path="src/todo/service.py", content=service + "\n# an accepted code fix\n")],
+        CODE_AGENT,
+        "accepted code change",
+    )
+
+    proposed = await agent.revise(ctx, "Strengthen the initial task-state test")
+    assert proposed.proposal is not None
+    accepted = await agent.accept(ctx, proposed.proposal, 0)
+
+    assert accepted.commit is not None
+    assert load_test_plan(ctx.workspace).inputs == _approved_inputs(ctx).fingerprints
+    assert ctx.workspace.read("tests/unit/test_service.py") == strengthened_unit_test()
+    assert load_run_sequence(ctx.workspace).final_full_run_id is not None

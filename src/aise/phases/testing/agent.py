@@ -750,7 +750,7 @@ class TestAgent:
             # requirements, design or the code plan changed: the suite is planned again from
             # the current approved inputs (same checks, review and isolated run as a draft)
             return await self._draft_flow(ctx, regenerate=True)
-        plan = _load_current_plan(ctx, inputs)
+        plan = _plan_for_revision(ctx, inputs)
         files = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, files, inputs)
         revision = await ctx.runner.run_structured(
@@ -816,7 +816,7 @@ class TestAgent:
             raise GateError(f"invalid proposal payload: {exc}") from exc
 
         inputs = _approved_inputs(ctx)
-        plan = _load_current_plan(ctx, inputs)
+        plan = _plan_for_revision(ctx, inputs)
         files = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, files, inputs)
         if payload.input_sha256 != revision_input_sha256(plan, files):
@@ -1794,6 +1794,19 @@ def _load_current_plan(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
             "'Re-run failed tests' after a code-only fix."
         )
     return plan
+
+
+def _plan_for_revision(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
+    """The plan a test revision builds on: after a source-only change (an accepted code fix)
+    the plan is unchanged and is rebound to the current inputs, as Run all does; otherwise it
+    must be current."""
+    if not _source_only_change(ctx, inputs):
+        return _load_current_plan(ctx, inputs)
+    try:
+        plan = load_test_plan(ctx.workspace)
+    except ValueError as exc:
+        raise GateError(f"the current test plan is invalid: {exc}") from exc
+    return plan.model_copy(update={"inputs": inputs.fingerprints})
 
 
 def _source_only_change(ctx: PhaseContext, inputs: _ApprovedInputs) -> bool:
