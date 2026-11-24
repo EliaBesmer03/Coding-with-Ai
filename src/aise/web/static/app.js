@@ -192,7 +192,11 @@ const refreshTab = debounce(() => {
 
 document.addEventListener("htmx:afterSwap", (event) => {
   if (event.target.id === "tab-content") {
-    currentTab = event.detail.pathInfo && event.detail.pathInfo.requestPath;
+    // only a GET can be repeated: a POST (e.g. "Start change") leaves the tab address as it was
+    const verb = event.detail.requestConfig && event.detail.requestConfig.verb;
+    if (!verb || verb.toLowerCase() === "get") {
+      currentTab = event.detail.pathInfo && event.detail.pathInfo.requestPath;
+    }
   } else if (event.target.id === "rail") {
     refreshTab();
   }
