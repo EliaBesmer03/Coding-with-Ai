@@ -943,6 +943,10 @@ async def test_a_test_revision_after_a_source_only_change_rebinds_the_plan(
 
     proposed = await agent.revise(ctx, "Strengthen the initial task-state test")
     assert proposed.proposal is not None
+    # the UI shows the diff from the preview; an empty preview reads "no longer applies"
+    assert [path for path, _, _ in agent.preview(ctx.workspace, proposed.proposal, 0)] == [
+        "tests/unit/test_service.py"
+    ]
     accepted = await agent.accept(ctx, proposed.proposal, 0)
 
     assert accepted.commit is not None

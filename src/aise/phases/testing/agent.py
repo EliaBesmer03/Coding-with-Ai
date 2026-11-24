@@ -276,6 +276,9 @@ class TestAgent:
         try:
             payload = TestProposalPayload.model_validate(proposal.options[option].payload)
             plan = load_test_plan(workspace)
+            if _only_source_differs(plan.inputs, payload.plan.inputs):
+                # proposed after an accepted code fix: revise/accept rebind the plan the same way
+                plan = plan.model_copy(update={"inputs": payload.plan.inputs})
             files = _current_test_files(workspace)
             if payload.input_sha256 != revision_input_sha256(plan, files):
                 return []
@@ -1794,6 +1797,15 @@ def _load_current_plan(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
             "'Re-run failed tests' after a code-only fix."
         )
     return plan
+
+
+def _only_source_differs(previous: InputFingerprints, current: InputFingerprints) -> bool:
+    return (
+        previous.source_sha256 != current.source_sha256
+        and previous.requirements_sha256 == current.requirements_sha256
+        and previous.design_sha256 == current.design_sha256
+        and previous.code_plan_sha256 == current.code_plan_sha256
+    )
 
 
 def _plan_for_revision(ctx: PhaseContext, inputs: _ApprovedInputs) -> TestPlan:
