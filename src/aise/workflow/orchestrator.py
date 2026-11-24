@@ -72,10 +72,14 @@ def orchestrator_agent(workflow: "Workflow", actions: list[str]) -> AgentSpec:
 
     async def answer_questions(args: _AnswerArgs) -> str:
         state = workflow.state.phases[args.phase]
-        if state.status is not Status.NEEDS_INPUT:
-            raise GateError(f"{args.phase} has no open questions (it is {state.status})")
-        asked = "\n".join(f"- {q}" for q in state.questions)
-        instruction = f"Answers to your questions:\n{asked}\n\n{args.answers}"
+        if state.status is Status.NEEDS_INPUT:
+            asked = "\n".join(f"- {q}" for q in state.questions)
+            instruction = f"Answers to your questions:\n{asked}\n\n{args.answers}"
+        elif state.status in (Status.IN_REVIEW, Status.STALE):
+            # Non-blocking open questions are listed in the artefact itself, not in the state.
+            instruction = f"Answers to the open questions in your document:\n\n{args.answers}"
+        else:
+            raise GateError(f"{args.phase} has nothing to answer (it is {state.status})")
         outcome = await workflow._revise(args.phase, instruction)
         return _with_stale(workflow, outcome.summary)
 
@@ -139,7 +143,9 @@ def orchestrator_agent(workflow: "Workflow", actions: list[str]) -> AgentSpec:
             ),
             tool(
                 "answer_questions",
-                "Pass the developer's answers to a phase that is waiting for input.",
+                "Pass the developer's answers to a phase's questions: the blocking ones of a "
+                "phase waiting for input, or the open questions listed in a phase's document "
+                "(e.g. requirements.md) while it is in review.",
                 _AnswerArgs,
                 answer_questions,
                 phase_of,

@@ -115,6 +115,47 @@ async def test_answers_to_open_questions_continue_the_phase(tmp_path: Path) -> N
     assert "Is there more than one user?" in instruction
 
 
+async def test_answers_to_the_documents_open_questions_revise_a_phase_in_review(
+    tmp_path: Path, agents: dict[Phase, FakeAgent]
+) -> None:
+    # Non-blocking open questions live in the artefact (e.g. requirements.md), not in the
+    # workflow state, so the phase is in review. Answering them must still reach the agent.
+    llm = ScriptedLLM(
+        [
+            calls("answer_questions", phase="requirements", answers="Store data in SQLite."),
+            says("The requirements agent applied your answers."),
+        ]
+    )
+    workflow = make_workflow(tmp_path, agents, llm)
+    await workflow.start(Phase.REQUIREMENTS)
+    assert workflow.status().phases[Phase.REQUIREMENTS].status is Status.IN_REVIEW
+
+    reply = await workflow.chat("Answers to the open questions: store data in SQLite.")
+
+    assert reply.actions == ["answer_questions(requirements)"]
+    assert workflow.status().phases[Phase.REQUIREMENTS].status is Status.IN_REVIEW
+    instruction = agents[Phase.REQUIREMENTS].calls[-1][2]
+    assert instruction is not None and "Store data in SQLite." in instruction
+    assert "open questions" in instruction
+
+
+async def test_answers_to_a_phase_without_output_are_a_gate_error(
+    tmp_path: Path, agents: dict[Phase, FakeAgent]
+) -> None:
+    llm = ScriptedLLM(
+        [
+            calls("answer_questions", phase="design", answers="Use SQLite."),
+            says("Design has not started."),
+        ]
+    )
+    workflow = make_workflow(tmp_path, agents, llm)
+
+    reply = await workflow.chat("Use SQLite.")
+
+    assert reply.actions == ["answer_questions(design) failed"]
+    assert workflow.status().phases[Phase.DESIGN].status is Status.NOT_STARTED
+
+
 async def test_gate_violations_come_back_to_the_model_as_tool_errors(
     tmp_path: Path, agents: dict[Phase, FakeAgent]
 ) -> None:
