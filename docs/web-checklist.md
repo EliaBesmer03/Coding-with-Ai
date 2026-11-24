@@ -21,6 +21,8 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 - [x] Click **Start** on Requirements → the activity log shows "requirements → working", then a
       commit, then "requirements → in review"; the rail updates without a page reload.
 - [x] Click **Approve** → Design gets a **Start** button.
+- [ ] With the Requirements tab open, answer the open questions in the chat → once the rail shows
+      "in review" again, the tab shows the revised requirements without clicking the tab.
 - [x] Send a chat message → it appears with "thinking…", then the reply (or a readable error if no
       model is configured).
 
