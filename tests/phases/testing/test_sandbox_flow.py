@@ -308,14 +308,20 @@ async def test_real_docker_injected_bug_fails_and_selected_rerun_is_exact(
 
 
 @pytest.mark.docker
-async def test_real_docker_collection_error_is_typed_as_an_error_report(tmp_path: Path) -> None:
+async def test_real_docker_collection_error_is_reported_without_hiding_other_tests(
+    tmp_path: Path,
+) -> None:
     root = docker_fixture(tmp_path)
     (root / "tests/test_broken.py").write_text("def test_broken(:\n    pass\n")
 
     report = await PythonAdapter().run_tests(root, timeout_s=180)
 
-    assert report.status == "error"
-    assert "SyntaxError" in report.output_tail or "invalid syntax" in report.output_tail
+    assert report.status == "failed"
+    [broken] = [item for item in report.failed() if item.nodeid.startswith("tests/test_broken.py")]
+    assert broken.outcome == "error"
+    evidence = f"{broken.message} {broken.details} {report.output_tail}"
+    assert "SyntaxError" in evidence or "invalid syntax" in evidence
+    assert any(item.outcome == "passed" for item in report.tests)
 
 
 @pytest.mark.docker
