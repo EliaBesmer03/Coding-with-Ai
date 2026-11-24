@@ -201,7 +201,9 @@ class TestPlanningOutput(BaseModel):
 
     @model_validator(mode="after")
     def _decision(self) -> "TestPlanningOutput":
-        if bool(self.scenarios) == bool(self.questions):
+        # A complete plan with side questions is still a plan (the draft uses the scenarios);
+        # only an answer with neither is invalid.
+        if not self.scenarios and not self.questions:
             raise ValueError("return either scenarios or focused questions")
         return self
 
@@ -646,7 +648,7 @@ class TestAgent:
             project_name=ctx.workspace.info.name,
         )
         for attempt in range(2):
-            if decision.questions:
+            if decision.questions and not decision.scenarios:
                 return TestDraft(
                     base_sha=base_sha,
                     plan=None,

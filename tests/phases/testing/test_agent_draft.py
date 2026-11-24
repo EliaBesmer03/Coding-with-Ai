@@ -591,3 +591,23 @@ async def test_writer_wrong_path_is_rejected_without_workspace_write(tmp_path: P
         await TestAgent()._generate(ctx)
 
     assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_a_complete_plan_with_side_questions_is_used_not_refused(tmp_path: Path) -> None:
+    """Found in the expenses walkthrough (CHG-1): the planner returned 57 scenarios plus two
+    non-blocking questions three times in a row; 'either scenarios or questions' rejected every
+    answer and P5 failed after seven minutes. A complete plan is not blocked by side questions."""
+    from .test_sandbox_flow import RecordingAdapter, report, scripts
+
+    with_questions = planning_output().model_copy(
+        update={"questions": ["Is an HTML inspection enough for CON-3?"]}
+    )
+    llm = ScriptedLLM([says(with_questions), *scripts()[1:]])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = RecordingAdapter(report())
+
+    outcome = await TestAgent().draft(ctx)
+
+    assert outcome.commit is not None
+    assert outcome.questions == []
