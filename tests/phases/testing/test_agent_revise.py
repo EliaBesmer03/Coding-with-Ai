@@ -887,3 +887,33 @@ async def test_upstream_design_change_regenerates_the_suite_for_the_current_inpu
     assert obsolete not in ctx.workspace.files()
     assert load_test_plan(ctx.workspace).inputs == _approved_inputs(ctx).fingerprints
     agent.validate_approval(ctx)
+
+
+@pytest.mark.asyncio
+async def test_run_all_tests_after_a_passing_source_only_change(tmp_path: Path) -> None:
+    """Found in the P1-P7 walkthrough: after a code change with green tests, no test action
+    could run the unchanged suite against the new code ('plan is stale')."""
+    from aise.phases.testing import load_test_plan
+    from aise.phases.testing.agent import _approved_inputs
+
+    ctx = context(tmp_path, ScriptedLLM(scripts()))
+    ctx.adapter = SequenceAdapter([report(), report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+    calls = len(ctx.runner._llm.calls)  # type: ignore[attr-defined]
+    service = ctx.workspace.read("src/todo/service.py")
+    ctx.workspace.save(
+        [FileChange(path="src/todo/service.py", content=service + "\n# a reviewed refactoring\n")],
+        Author(kind="agent", name="code-agent"),
+        "accepted code change",
+    )
+
+    outcome = await agent.revise(ctx, "Run all tests")
+
+    assert outcome.questions == [] and outcome.commit is not None
+    assert sorted(outcome.commit.files) == ["tests/aise-plan.json", "tests/aise-report.json"]
+    assert load_test_plan(ctx.workspace).inputs == _approved_inputs(ctx).fingerprints
+    assert len(ctx.runner._llm.calls) == calls  # the unchanged suite ran; no model call
+    sequence = load_run_sequence(ctx.workspace)
+    assert sequence.trigger == "manual_rerun" and sequence.final_full_run_id == "RUN-1"
+    agent.validate_approval(ctx)
