@@ -44,6 +44,30 @@ def test_env_reads_with_defaults_and_required_subscripts() -> None:
     assert "/data" in facts.path_literals
 
 
+def test_env_reads_through_module_constants_are_resolved() -> None:
+    """Found in the expenses walkthrough: `os.environ.get(_DB_PATH_ENV, _DEFAULT_DB_PATH)` with
+    module-level string constants was not recognised, so P6 asked where the SQLite file goes
+    although the code reads EXPENSES_DB_PATH."""
+    facts = PythonAdapter().deployment_facts(
+        {
+            "src/expenses/web.py": (
+                "import os\n"
+                "_DB_PATH_ENV: str = 'EXPENSES_DB_PATH'\n"
+                "_DEFAULT_DB_PATH = 'expenses.db'\n"
+                "_SECRET = 'APP_SECRET'\n"
+                "def path():\n"
+                "    local = 'NOT_A_MODULE_CONSTANT'\n"
+                "    os.getenv(local)\n"
+                "    os.environ[_SECRET]\n"
+                "    return os.environ.get(_DB_PATH_ENV, _DEFAULT_DB_PATH)\n"
+            ),
+        }
+    )
+
+    reads = {(r.name, r.default, r.required) for r in facts.env_reads}
+    assert reads == {("EXPENSES_DB_PATH", "expenses.db", False), ("APP_SECRET", None, True)}
+
+
 def test_routes_only_literal_get_routes() -> None:
     facts = PythonAdapter().deployment_facts(
         {
