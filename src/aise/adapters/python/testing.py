@@ -35,7 +35,8 @@ TEST_TOOLS = ["pytest>=8", "pytest-cov>=5"]
 OUTPUT_TAIL = 8192
 PYTEST_COMMAND = [
     "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-    "--import-mode=importlib",
+    # a module that fails to import is reported as an error, the other modules still run
+    "--import-mode=importlib", "--continue-on-collection-errors",
     "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
     "--cov=/work/src", "--cov-report=json:/out/coverage.json",
 ]  # fmt: skip

@@ -119,7 +119,7 @@ async def test_pytest_runs_read_only_without_network_and_writes_only_to_out() ->
     assert not mounts["/out"].read_only
     assert run["command"] == [
         "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-        "--import-mode=importlib",
+        "--import-mode=importlib", "--continue-on-collection-errors",
         "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
         "--cov=/work/src", "--cov-report=json:/out/coverage.json",
         "tests",
@@ -279,6 +279,30 @@ async def test_docker_injected_bug_fails_the_test_and_select_reruns_it(tmp_path:
     assert report.status == "failed"
     assert first.message is not None and "buy_milk" in first.message
     assert [t.nodeid for t in rerun.tests] == [first.nodeid]
+
+
+@pytest.mark.docker
+async def test_docker_a_module_that_cannot_be_imported_does_not_hide_the_other_tests(
+    tmp_path: Path,
+) -> None:
+    """Found in the expenses walkthrough: importing the web module crashed in src/ during
+    collection, pytest stopped the whole run, and no other test ran, so the defects in the
+    other modules stayed hidden. The broken module is reported, and the rest still runs."""
+    root = workspace_copy(tmp_path)
+    (root / "src/todo/broken.py").write_text("raise TypeError('missing db_path')\n")
+    (root / "tests/test_broken.py").write_text(
+        "from todo.broken import nothing\n\n\ndef test_never_collected():\n    assert nothing\n"
+    )
+    util = root / "src/todo/util.py"
+    util.write_text(util.read_text().replace('"-".join', '"_".join'))
+
+    report = await PythonAdapter().run_tests(root)
+
+    assert report.status == "failed", report.output_tail
+    failed = {item.nodeid.partition("::")[0] for item in report.failed()}
+    assert "tests/test_broken.py" in failed
+    assert failed - {"tests/test_broken.py"}, "the other test modules must still run"
+    assert len(report.tests) > 1
 
 
 @pytest.mark.docker
