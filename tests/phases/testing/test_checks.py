@@ -487,6 +487,20 @@ def test_approved_trace_issues_are_not_silently_ignored() -> None:
     assert any(item.rule == "trace-tag" and item.path == "design/class.mmd" for item in found)
 
 
+def test_deployment_evidence_quoting_trace_tags_does_not_block_p5() -> None:
+    """Found in the expenses walkthrough: the P6 report stores probe bodies, and an HTML page
+    with `<!-- @trace -> ... -->` cut off mid-line was read as a broken trace declaration.
+    Every later P5 plan then asked the developer to fix aise's own evidence file."""
+    trace = approved_trace()
+    trace.issues.append(
+        TraceIssue(path="deploy/aise-deploy-report.json", line=186, message="bad trace")
+    )
+
+    found = checked(trace=trace)
+
+    assert not any(item.path == "deploy/aise-deploy-report.json" for item in found)
+
+
 @pytest.mark.parametrize(
     ("body", "rule"),
     [
@@ -738,3 +752,30 @@ def test_static_checks_never_import_or_execute_test_source(tmp_path: Path) -> No
 
     assert not marker.exists()
     assert any(item.rule == "module-side-effect" for item in found)
+
+
+def test_shared_state_names_the_variable_and_the_immutable_alternative() -> None:
+    """Found in the expenses walkthrough: the editor kept `_VOID_TAGS = {...}` through its one
+    repair because the finding did not say which module statement was meant."""
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] = (
+        "_VOID_TAGS = {'br', 'hr'}\n" + files["tests/unit/test_service.py"]
+    )
+
+    found = [item for item in checked(files) if item.rule == "shared-state"]
+
+    assert len(found) == 1
+    assert "_VOID_TAGS" in found[0].message and "line 1" in found[0].message
+    assert "frozenset" in found[0].message
+
+
+def test_immutable_module_constants_are_not_shared_state() -> None:
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] = (
+        "_VOID_TAGS = frozenset({'br', 'hr'})\n_NAMES = ('a', 'b')\n"
+        + files["tests/unit/test_service.py"]
+    )
+
+    found = {item.rule for item in checked(files) if item.path == "tests/unit/test_service.py"}
+
+    assert not found & {"shared-state", "module-side-effect"}

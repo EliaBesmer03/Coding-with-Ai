@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from aise.adapters import CodeModel, ModuleModel
 from aise.adapters.python.traces import extract_tags
+from aise.phases.deployment.render import METADATA_FILES as _DEPLOY_EVIDENCE
 from aise.phases.testing.models import TestFinding, TestPlan, TestScenario
 from aise.store.trace import TraceIndex
 
@@ -138,7 +139,9 @@ def check_test_files(
 
 def _approved_trace_findings(trace: TraceIndex) -> list[TestFinding]:
     # P5 evidence files quote source and test text as data (mutation diffs, report output);
-    # tags inside them are not trace declarations and must not block later P5 actions.
+    # tags inside them are not trace declarations and must not block later P5 actions. The same
+    # holds for P6 evidence: its report stores probe bodies, i.e. rendered pages with tags.
+    evidence = _RESERVED_PATHS | set(_DEPLOY_EVIDENCE)
     found = [
         _error(
             "trace-tag",
@@ -146,10 +149,10 @@ def _approved_trace_findings(trace: TraceIndex) -> list[TestFinding]:
             path=issue.path,
         )
         for issue in trace.issues
-        if issue.path not in _RESERVED_PATHS
+        if issue.path not in evidence
     ]
     for ref in trace.dangling():
-        if ref.path in _RESERVED_PATHS:
+        if ref.path in evidence:
             continue
         for trace_id in ref.ids:
             found.append(
@@ -627,6 +630,8 @@ def _module_findings(path: str, tree: ast.Module, approved: set[str]) -> list[Te
                     path=path,
                 )
             )
+        elif isinstance(statement, ast.Assign) and _frozen_literal(statement.value):
+            continue  # `NAMES = frozenset({...})`: the immutable form the shared-state hint names
         elif isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Call):
             found.append(
                 _error(
@@ -638,14 +643,34 @@ def _module_findings(path: str, tree: ast.Module, approved: set[str]) -> list[Te
         elif isinstance(statement, ast.Assign) and isinstance(
             statement.value, ast.List | ast.Dict | ast.Set
         ):
+            names = ", ".join(ast.unparse(target) for target in statement.targets)
             found.append(
                 _error(
                     "shared-state",
-                    "test module defines mutable shared global state",
+                    f"test module defines mutable shared global state {names} (line "
+                    f"{statement.lineno}); use a tuple or frozenset, or build it in a fixture",
                     path=path,
                 )
             )
     return found
+
+
+def _frozen_literal(value: ast.expr) -> bool:
+    """`frozenset({...})` or `tuple([...])` over constants only."""
+    if not (
+        isinstance(value, ast.Call)
+        and isinstance(value.func, ast.Name)
+        and value.func.id in {"frozenset", "tuple"}
+        and len(value.args) <= 1
+        and not value.keywords
+    ):
+        return False
+    if not value.args:
+        return True
+    items = value.args[0]
+    return isinstance(items, ast.List | ast.Set | ast.Tuple) and all(
+        isinstance(item, ast.Constant) for item in items.elts
+    )
 
 
 def _helper_findings(path: str, source: str, tree: ast.Module, package: str) -> list[TestFinding]:
