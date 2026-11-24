@@ -29,16 +29,17 @@ def deployment_facts(files: Mapping[str, str]) -> DeploymentFacts:
             tree = ast.parse(text, filename=path)
         except SyntaxError:
             continue  # P4 owns syntax errors
+        constants = _module_constants(tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
-                read = _env_read(node, path)
+                read = _env_read(node, path, constants)
                 if read is not None:
                     env.append(read)
                 route = _route(node, path)
                 if route is not None:
                     routes.append(route)
             elif isinstance(node, ast.Subscript):
-                read = _env_subscript(node, path)
+                read = _env_subscript(node, path, constants)
                 if read is not None:
                     env.append(read)
             elif isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -53,24 +54,47 @@ def deployment_facts(files: Mapping[str, str]) -> DeploymentFacts:
     )
 
 
-def _env_read(node: ast.Call, path: str) -> EnvRead | None:
+def _module_constants(tree: ast.Module) -> dict[str, str]:
+    """Module-level `NAME = "text"` / `NAME: str = "text"`; resolves `os.getenv(_DB_PATH_ENV)`."""
+    constants: dict[str, str] = {}
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1:
+            target, value = statement.targets[0], statement.value
+        elif isinstance(statement, ast.AnnAssign) and statement.value is not None:
+            target, value = statement.target, statement.value
+        else:
+            continue
+        text = _str_value(value)
+        if isinstance(target, ast.Name) and text is not None:
+            constants[target.id] = text
+    return constants
+
+
+def _resolved(node: ast.AST | None, constants: Mapping[str, str]) -> str | None:
+    if isinstance(node, ast.Name):
+        return constants.get(node.id)
+    return _str_value(node)
+
+
+def _env_read(node: ast.Call, path: str, constants: Mapping[str, str]) -> EnvRead | None:
     """`os.environ.get("X", d)`, `os.getenv("X", d)`, `environ.get(...)`, `getenv(...)`."""
     function = _dotted(node.func)
     if function not in {"os.environ.get", "environ.get", "os.getenv", "getenv"}:
         return None
-    name = _str_value(node.args[0]) if node.args else None
+    name = _resolved(node.args[0], constants) if node.args else None
     if name is None or not _ENV_NAME.fullmatch(name):
         return None
     default_node = node.args[1] if len(node.args) > 1 else _keyword(node, "default")
-    default = _literal_text(default_node)
+    default = _resolved(default_node, constants) if isinstance(default_node, ast.Name) else None
+    default = default if default is not None else _literal_text(default_node)
     return EnvRead(name=name, path=path, line=node.lineno, default=default, required=False)
 
 
-def _env_subscript(node: ast.Subscript, path: str) -> EnvRead | None:
+def _env_subscript(node: ast.Subscript, path: str, constants: Mapping[str, str]) -> EnvRead | None:
     """`os.environ["X"]` (a required read: KeyError when unset)."""
     if _dotted(node.value) not in {"os.environ", "environ"}:
         return None
-    name = _str_value(node.slice) if isinstance(node.ctx, ast.Load) else None
+    name = _resolved(node.slice, constants) if isinstance(node.ctx, ast.Load) else None
     if name is None or not _ENV_NAME.fullmatch(name):
         return None
     return EnvRead(name=name, path=path, line=node.lineno, default=None, required=True)
