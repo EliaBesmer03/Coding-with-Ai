@@ -55,6 +55,7 @@ def check(
         *_duplicate_decisions(model),
         *_orphans(model),
         *_component_dependencies(model),
+        *_component_cycles(model),
     ]
     if files is not None:
         found += _hand_edits(model, files)
@@ -325,6 +326,57 @@ def _orphans(model: DesignModel) -> Iterator[Finding]:
                 message=f"component {component.name} runs on no deployment node",
                 stage="architecture",
             )
+
+
+def component_cycle(model: DesignModel) -> list[str]:
+    """One dependency cycle between components, e.g. [A, B, A] (canonical start), or []."""
+    graph = {component.name: list(component.depends_on) for component in model.components}
+    visited: set[str] = set()
+    active: list[str] = []
+
+    def visit(name: str) -> list[str]:
+        if name in active:
+            start = active.index(name)
+            return _canonical_cycle([*active[start:], name])
+        if name in visited:
+            return []
+        active.append(name)
+        for dependency in sorted(graph.get(name, [])):
+            cycle = visit(dependency)
+            if cycle:
+                return cycle
+        active.pop()
+        visited.add(name)
+        return []
+
+    for name in sorted(graph):
+        cycle = visit(name)
+        if cycle:
+            return cycle
+    return []
+
+
+def _canonical_cycle(cycle: list[str]) -> list[str]:
+    body = cycle[:-1]
+    start = min(range(len(body)), key=body.__getitem__)
+    rotated = [*body[start:], *body[:start]]
+    return [*rotated, rotated[0]]
+
+
+def _component_cycles(model: DesignModel) -> Iterator[Finding]:
+    """Components that depend on each other in a cycle cannot be generated in any order (P4
+    refuses them), so the design must break the cycle, e.g. with a separate domain component."""
+    cycle = component_cycle(model)
+    if cycle:
+        yield Finding(
+            rule="component-cycle",
+            element=f"component:{cycle[0]}",
+            message="component dependencies form a cycle: "
+            + " -> ".join(cycle)
+            + "; move the shared classes into their own component or drop one dependency",
+            severity="error",
+            stage="architecture",
+        )
 
 
 def _component_dependencies(model: DesignModel) -> Iterator[Finding]:

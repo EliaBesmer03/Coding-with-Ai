@@ -5,6 +5,7 @@ from pathlib import PurePosixPath
 
 from aise.adapters.codemodel import CodeModel
 from aise.phases.codegen.models import CodeContract, CodeFinding, CodePlan, GenerationUnit
+from aise.phases.design.checks import component_cycle
 from aise.phases.design.model import DesignModel
 from aise.store.requirements import RequirementsDoc
 
@@ -429,7 +430,7 @@ def _check_component_dependencies(plan: CodePlan, design: DesignModel) -> list[C
                 )
             )
 
-    cycle = _component_cycle(design)
+    cycle = component_cycle(design)
     if cycle:
         found.append(
             _error(
@@ -452,40 +453,6 @@ def _check_component_dependencies(plan: CodePlan, design: DesignModel) -> list[C
                     )
                 )
     return found
-
-
-def _component_cycle(design: DesignModel) -> list[str]:
-    graph = {component.name: list(component.depends_on) for component in design.components}
-    visited: set[str] = set()
-    active: list[str] = []
-
-    def visit(name: str) -> list[str]:
-        if name in active:
-            start = active.index(name)
-            return _canonical_cycle([*active[start:], name])
-        if name in visited:
-            return []
-        active.append(name)
-        for dependency in sorted(graph.get(name, [])):
-            cycle = visit(dependency)
-            if cycle:
-                return cycle
-        active.pop()
-        visited.add(name)
-        return []
-
-    for name in sorted(graph):
-        cycle = visit(name)
-        if cycle:
-            return cycle
-    return []
-
-
-def _canonical_cycle(cycle: list[str]) -> list[str]:
-    body = cycle[:-1]
-    start = min(range(len(body)), key=body.__getitem__)
-    rotated = [*body[start:], *body[:start]]
-    return [*rotated, rotated[0]]
 
 
 def _module_for(path: str, package: str) -> str | None:

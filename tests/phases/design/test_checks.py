@@ -251,6 +251,23 @@ def test_orphan_elements() -> None:
     assert [f.element for f in findings(model, "orphan-element")] == ["actor:Admin"]
 
 
+def test_a_component_dependency_cycle_is_an_architecture_error() -> None:
+    """Found in the expenses walkthrough: storage was made to depend back on the core that
+    uses it. P2 accepted the design and only P4 refused it as a component cycle."""
+    model = todo_model()
+    model.components[1].depends_on = ["TodoCli"]
+
+    found = findings(model, "component-cycle")
+
+    assert [(f.element, f.severity, f.stage) for f in found] == [
+        ("component:Storage", "error", "architecture")
+    ]
+    assert "Storage -> TodoCli -> Storage" in found[0].message
+
+    model.components[1].depends_on = []
+    assert findings(model, "component-cycle") == []
+
+
 def test_class_usage_across_components_needs_a_component_dependency() -> None:
     """Found in the P1-P7 walkthrough: P4 could not satisfy a design where TaskRepository
     (component Storage) uses Task (component Domain) but Storage does not depend on Domain."""
