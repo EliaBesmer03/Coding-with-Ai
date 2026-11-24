@@ -262,3 +262,63 @@ async def test_failure_evidence_is_redacted_before_diagnostician_and_persistence
     [diagnosis] = stored_run.diagnoses
     assert diagnosis.evidence == [evidence]
     assert secret not in diagnosis.model_dump_json()
+
+
+@pytest.mark.asyncio
+async def test_a_module_that_fails_to_import_in_product_code_can_be_sent_to_code(
+    tmp_path: Path,
+) -> None:
+    """Found in the expenses walkthrough: the diagnostician only saw `collection failure` for a
+    test module whose import crashed in src/, called it unknown, and nothing reached code."""
+    from aise.adapters import TestCase
+
+    from .test_sandbox_flow import report
+
+    failed = report("failed")
+    broken = TestCase(
+        nodeid="tests/integration/test_web.py::tests.integration.test_web",
+        file="tests/integration/test_web.py",
+        line=None,
+        outcome="error",
+        duration_s=0.0,
+        message="collection failure",
+        details=(
+            "tests/integration/test_web.py:3: in <module>\n"
+            "    from todo.web import create_app\n"
+            "src/todo/web.py:30: in create_app\n"
+            "    repository = TaskRepository()\n"
+            "E   TypeError: TaskRepository.__init__() missing 1 required positional argument:"
+            " 'db_path'"
+        ),
+    )
+    failed = failed.model_copy(update={"tests": [broken, *failed.tests[1:]]})
+    evidence = (
+        "error: collection failure: tests/integration/test_web.py:3 -> src/todo/web.py:30; "
+        "E TypeError: TaskRepository.__init__() missing 1 required positional argument: "
+        "'db_path'"
+    )
+    diagnosis = DiagnosisOutput(
+        diagnoses=[
+            DiagnosisDraft(
+                group_id="GRP-1",
+                classification="product_defect",
+                explanation="Importing the web module raises in product code.",
+                uncertainty="Only the constructor call is proven wrong.",
+                evidence=[evidence],
+                owner="code",
+                summary="Pass the database path when the repository is created.",
+                action="Create TaskRepository with its db_path in todo.web.",
+            )
+        ]
+    )
+    llm = ScriptedLLM([*scripts(), says(diagnosis)])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = RecordingAdapter(failed)
+
+    await TestAgent().draft(ctx)
+
+    prompt = "\n".join(message.content or "" for message in llm.calls[-1].messages)
+    assert "src/todo/web.py:30" in prompt and "TypeError" in prompt
+    [stored] = load_run_sequence(ctx.workspace).runs[0].diagnoses
+    assert stored.classification == "product_defect"
+    assert stored.recommendation.code_request is not None

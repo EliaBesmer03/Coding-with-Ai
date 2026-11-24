@@ -1,6 +1,7 @@
 """Trusted failure grouping, sanitization and diagnosis contracts for P5."""
 
 import json
+import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from typing import Annotated, Literal
@@ -114,7 +115,7 @@ def failure_groups(run: RunEvidence) -> list[FailureGroup]:
 
     grouped: dict[tuple[str, str], list[str]] = defaultdict(list)
     for item in failures:
-        summary = safe_evidence(item.message or item.details or "no failure message")
+        summary = safe_evidence(_failure_summary(item.message, item.details))
         grouped[(item.outcome, summary)].append(item.nodeid)
     return [
         FailureGroup(
@@ -125,6 +126,25 @@ def failure_groups(run: RunEvidence) -> list[FailureGroup]:
         )
         for index, ((outcome, summary), nodeids) in enumerate(grouped.items(), start=1)
     ]
+
+
+_FRAME = re.compile(r"^(\S+\.py:\d+): in ")
+
+
+def _failure_summary(message: str | None, details: str | None) -> str:
+    """The evidence line for one failed test.
+
+    pytest reports a module that cannot be imported only as "collection failure"; where it was
+    raised (tests/ or src/) and the error itself are in the traceback, so they are added as
+    `frame -> frame; E error`. Other failures keep their own message.
+    """
+    if message == "collection failure" and details:
+        lines = details.splitlines()
+        frames = [match.group(1) for line in lines if (match := _FRAME.match(line))]
+        errors = [line.strip() for line in lines if line.startswith("E ")]
+        chain = " -> ".join([*frames[:1], *frames[-1:]] if len(frames) > 1 else frames)
+        return f"{message}: {chain}; {errors[-1] if errors else ''}".rstrip("; ")
+    return message or details or "no failure message"
 
 
 def deterministic_diagnosis(diagnosis_id: str, group: FailureGroup) -> FailureDiagnosis:
