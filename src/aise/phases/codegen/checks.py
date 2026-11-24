@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from aise.adapters import ClassModel, CodeModel
 from aise.phases.codegen.models import CodeFinding, CodePlan
 from aise.phases.codegen.trace_checks import trace_findings
-from aise.phases.design.model import DesignModel
+from aise.phases.design.model import Component, DesignModel
 from aise.store.requirements import RequirementsDoc
 
 _DEFINITION = ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
@@ -476,12 +476,45 @@ def _class_import_pairs(model: CodeModel) -> set[tuple[str, str]]:
     return pairs
 
 
+def _entry_modules(plan: CodePlan) -> set[str]:
+    """Modules the program starts from: `python -m pkg.mod`, `pkg.mod:app`, the script callable.
+
+    They are the composition root: they create the objects of the components below and wire
+    them together, so they may import every component their own component reaches.
+    """
+    found: set[str] = set()
+    if plan.script_callable:
+        found.add(plan.script_callable.partition(":")[0])
+    entrypoint = plan.runtime.entrypoint
+    for index, argument in enumerate(entrypoint):
+        if argument == "-m" and index + 1 < len(entrypoint):
+            found.add(entrypoint[index + 1])
+        module, colon, _ = argument.partition(":")
+        if colon and module.startswith(f"{plan.package}."):
+            found.add(module)
+    return found
+
+
+def _reachable_components(start: str, components: Mapping[str, Component]) -> set[str]:
+    reachable: set[str] = set()
+    pending = list(components[start].depends_on) if start in components else []
+    while pending:
+        name = pending.pop()
+        if name in reachable:
+            continue
+        reachable.add(name)
+        if name in components:
+            pending.extend(components[name].depends_on)
+    return reachable
+
+
 def _component_findings(plan: CodePlan, design: DesignModel, model: CodeModel) -> list[CodeFinding]:
     found: list[CodeFinding] = []
     path_component = {file.path: file.component for unit in plan.units for file in unit.files}
     module_component = {module.name: path_component.get(module.path) for module in model.modules}
     approved_class_components: dict[str, set[str]] = {}
     components = {item.name: item for item in design.components}
+    entry_modules = _entry_modules(plan)
     for component in design.components:
         for class_name in component.classes:
             approved_class_components.setdefault(class_name, set()).add(component.name)
@@ -504,6 +537,8 @@ def _component_findings(plan: CodePlan, design: DesignModel, model: CodeModel) -
             continue
         source_component = components.get(actual_component)
         approved_dependencies = set(source_component.depends_on) if source_component else set()
+        if module.name in entry_modules:
+            approved_dependencies = _reachable_components(actual_component, components)
         for imported in module.imports:
             if not imported.internal:
                 continue

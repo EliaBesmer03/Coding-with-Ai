@@ -505,6 +505,36 @@ def test_component_reports_wrong_class_ownership_and_provider_to_consumer_import
     )
 
 
+def test_the_entrypoint_module_may_wire_components_it_reaches_transitively() -> None:
+    """Found in the expenses walkthrough: web.py (WebInterface, the gunicorn entrypoint) had to
+    create ExpenseRepository (ExpenseStorage) for ExpenseService (ExpenseCore). WebInterface
+    reaches ExpenseStorage only through ExpenseCore, so P4 refused the import and no repair
+    could satisfy both the wiring decision and the rule. The composition root may wire what its
+    component reaches transitively; every other module keeps the direct-dependency rule."""
+    design = todo_model()
+    storage = next(item for item in design.components if item.name == "Storage")
+    storage.classes = ["TaskRepository"]
+    storage.depends_on = ["Domain"]
+    design.components.append(Component(name="Domain", kind="library", classes=["Task"]))
+    plan = todo_plan()
+    domain_file = next(
+        file for unit in plan.units for file in unit.files if file.path == "src/todo/domain.py"
+    )
+    domain_file.component = "Domain"
+    files = clean_files()
+    files["src/todo/cli.py"] = "from todo.domain import Task\n" + files["src/todo/cli.py"]
+
+    found = [
+        item
+        for item in findings(files, design=design, plan=plan)
+        if item.rule == "component-import"
+    ]
+
+    assert [(item.path, item.design_ref) for item in found] == [
+        ("src/todo/service.py", "TodoCli->Domain")
+    ]
+
+
 def test_component_external_dependency_requires_a_local_interface_boundary() -> None:
     design = todo_model()
     design.components.append(Component(name="Payments", kind="external"))
