@@ -144,6 +144,8 @@ def _unknown_references(model: DesignModel, requirements: RequirementsDoc) -> It
     }
     for decision in model.decisions:
         for address in decision.elements:
+            if address in requirement_ids:
+                continue  # a requirement the decision serves is a valid trace element
             kind, _, name = address.partition(":") if ":" in address else ("use-case", "", address)
             if name not in known.get(kind, set()):
                 yield _unknown(decision.id, _ADDRESS_STAGE.get(kind), f"'{address}'")
