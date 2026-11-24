@@ -218,6 +218,20 @@ def test_decision_elements_may_name_any_model_element() -> None:
     assert check(model, REQUIREMENTS) == []
 
 
+def test_decision_elements_may_name_requirements() -> None:
+    """Found in the expenses walkthrough: a decision listed REQ-6 among its elements; the
+    check read it as a use case and said 'REQ-6 does not exist', so the design agent removed
+    the decision's (correct) requirements instead. A requirement id is a valid element."""
+    model = todo_model()
+    model.decisions.append(
+        Decision(id="D-2", title="t", decision="d", elements=["class:Task", "REQ-1", "REQ-9"])
+    )
+
+    found = findings(model, "unknown-reference")
+
+    assert [f.message for f in found] == ["D-2 refers to 'REQ-9', which does not exist"]
+
+
 def test_duplicate_decisions() -> None:
     model = todo_model()
     model.decisions += [
