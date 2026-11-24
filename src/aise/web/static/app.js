@@ -167,6 +167,35 @@ document.addEventListener("htmx:afterSwap", (event) => {
   mountDiffs(event.target);
 });
 
+// Keep the open artefact tab in step with the workflow. The rail is refreshed whenever a phase
+// changes (run finished, revision from the chat, approval); then the tab is reloaded too, unless
+// the developer is typing in it, so no unsaved input is lost.
+let currentTab = null;
+
+function isEditing(content) {
+  if (content.contains(document.activeElement) && document.activeElement !== content) return true;
+  if (Array.from(content.querySelectorAll(".editor-status")).some((s) => s.textContent.includes("unsaved"))) {
+    return true;
+  }
+  return Array.from(content.querySelectorAll("textarea, input[type=text], input:not([type])")).some(
+    (field) => field.value.trim() !== "",
+  );
+}
+
+const refreshTab = debounce(() => {
+  const content = document.getElementById("tab-content");
+  if (!content || !currentTab || !window.htmx || isEditing(content)) return;
+  window.htmx.ajax("GET", currentTab, { target: "#tab-content", swap: "innerHTML" });
+}, 150);
+
+document.addEventListener("htmx:afterSwap", (event) => {
+  if (event.target.id === "tab-content") {
+    currentTab = event.detail.pathInfo && event.detail.pathInfo.requestPath;
+  } else if (event.target.id === "rail") {
+    refreshTab();
+  }
+});
+
 // Adopt edits made in another editor (e.g. VS Code) when the developer comes back.
 window.addEventListener("focus", () => {
   const layout = document.querySelector("[data-project]");
