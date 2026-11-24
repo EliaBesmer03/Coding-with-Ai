@@ -1,5 +1,6 @@
 """FastAPI app factory: settings, security middleware, templates, routes (see SPEC-web-shell.md)."""
 
+import hashlib
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,6 +48,16 @@ class Settings:
 
 
 templates = Jinja2Templates(directory=WEB / "templates")
+
+
+def asset_url(name: str) -> str:
+    """URL of an own static file with a content version, so browsers fetch it again after a
+    change instead of running a cached copy (Safari caches heuristically without one)."""
+    content = (WEB / "static" / name).read_bytes()
+    return f"/static/{name}?v={hashlib.sha256(content).hexdigest()[:12]}"
+
+
+templates.env.globals["asset_url"] = asset_url
 
 
 def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:

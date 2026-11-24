@@ -1,7 +1,11 @@
+import hashlib
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
 from aise.cli import main
+from aise.web.app import WEB
 
 
 def test_start_page_lists_no_projects_at_first(client: TestClient) -> None:
@@ -50,6 +54,20 @@ def test_vendored_scripts_are_served_locally(client: TestClient) -> None:
         assert f'src="/static/vendor/{script}"' in page
         assert client.get(f"/static/vendor/{script}").status_code == 200
     assert "cdn" not in page.lower()
+
+
+def test_own_assets_are_versioned_by_content_so_browsers_load_updates(
+    client: TestClient,
+) -> None:
+    # Without a version in the URL, Safari may keep running a stale app.js after an update.
+    page = client.get("/").text
+
+    for asset in ("app.js", "app.css"):
+        match = re.search(rf'/static/{re.escape(asset)}\?v=([0-9a-f]{{12}})"', page)
+        assert match, f"{asset} has no content version"
+        content = (WEB / "static" / asset).read_bytes()
+        assert match.group(1) == hashlib.sha256(content).hexdigest()[:12]
+        assert client.get(f"/static/{asset}?v={match.group(1)}").status_code == 200
 
 
 def test_cli_offers_serve_with_options(capsys: pytest.CaptureFixture[str]) -> None:
