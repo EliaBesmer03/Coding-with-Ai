@@ -63,3 +63,20 @@ def test_empty_change_text_is_refused(tmp_path: Path) -> None:
             client.post(f"/p/{project.slug}/maintenance/changes", data={"text": " "}).status_code
             == 400
         )
+
+
+def test_a_finished_background_action_signals_the_browser_to_refresh(tmp_path: Path) -> None:
+    """Found in the expenses walkthrough: after 'Start change' the tab showed its notice and
+    stayed there; the intake finished, but nothing told the browser to load the result."""
+    import asyncio
+
+    with make_client(make_settings(tmp_path)) as client:
+        project = seeded_project(client, "todo-cli", [], FakeSandbox())
+        queue: asyncio.Queue[object] = asyncio.Queue()
+        project.listeners.add(queue)
+
+        client.post(f"/p/{project.slug}/maintenance/continue")
+        wait(client, project.slug)
+
+        signals = [queue.get_nowait() for _ in range(queue.qsize())]
+        assert "rail" in signals

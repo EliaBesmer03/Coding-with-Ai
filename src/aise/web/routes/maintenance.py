@@ -37,6 +37,9 @@ def _background(
             project.maintenance_note = await work()
         except (GateError, WorkflowError, ValueError) as exc:
             project.maintenance_note = f"Not done: {exc}"
+        finally:
+            # the tab shows only a notice meanwhile; refresh the rail, which reloads the tab
+            project.publish("rail")
 
     project.ensure_idle()
     project.maintenance_note = None

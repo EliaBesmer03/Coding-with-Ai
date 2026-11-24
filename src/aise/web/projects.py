@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 log = logging.getLogger("aise.web")
-Signal = Literal["chat"]  # UI-only refresh signals besides workflow events
+Signal = Literal["chat", "rail"]  # UI-only refresh signals besides workflow events
 Item = WorkflowEvent | Signal
 
 
