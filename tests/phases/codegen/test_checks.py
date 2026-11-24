@@ -604,6 +604,47 @@ def test_call_missing_names_sequence_source_target_and_operation() -> None:
     )
 
 
+def test_call_through_an_indirectly_reached_class_is_a_dynamic_call_not_missing() -> None:
+    """Found in the expenses walkthrough: `expense.category.display_name()` in the controller
+    and `total.add(...)` on a tuple-unpacked Money in the service have no resolvable receiver
+    type. The fallback only accepted them with a direct code relation, but the controller
+    reaches Category (and the service Money) through Expense, so P4 reported calls that were
+    there as missing."""
+    files = clean_files()
+    files["src/todo/service.py"] = """\
+from todo.repository import TaskRepository
+
+
+# @trace -> class:TaskService
+class TaskService:
+    def __init__(self, repository: TaskRepository) -> None:
+        self._repository = repository
+
+    # @trace -> UC-1, REQ-1
+    def add(self, title: str) -> None:
+        self._repository.save(title)
+
+    # @trace -> UC-2, REQ-2
+    def complete(self, task_id: int) -> None:
+        pending = {task_id: self._repository.get(task_id)}
+        for _, task in pending.items():
+            task.complete()
+"""
+
+    found = findings(files)
+
+    assert not any(
+        item.rule == "sequence-call" and item.element == "TaskService->Task.complete"
+        for item in found
+    )
+    assert any(
+        item.rule == "dynamic-call"
+        and item.severity == "warning"
+        and item.element == "TaskService->Task.complete"
+        for item in found
+    )
+
+
 def test_call_async_step_requires_an_async_target_operation() -> None:
     design = todo_model()
     save_step = next(
