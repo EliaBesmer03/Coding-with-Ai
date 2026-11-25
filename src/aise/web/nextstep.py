@@ -90,7 +90,14 @@ def decide(given: StepInput) -> NextStep:
             if state.status is Status.NOT_STARTED
             else given.revise_refused is None
         )
-        retry = Action("Try again", "post", f"{post}/retry") if why.retry and can_retry else None
+        # a failed generation (nothing exists yet) is always worth another attempt: the model
+        # writes something different next time, and nothing would be lost
+        fresh = state.status is Status.NOT_STARTED
+        retry = (
+            Action("Try again", "post", f"{post}/retry")
+            if (why.retry or fresh) and can_retry
+            else None
+        )
         return NextStep("error", why.summary, why.hint, raw=state.last_error, action=retry)
     if state.status is Status.NEEDS_INPUT:
         return NextStep(

@@ -145,3 +145,13 @@ def test_problems_the_phase_found_itself_block_approval_with_a_one_click_fix() -
     assert step.tone == "error"
     assert "must be fixed before approval" in step.title
     assert action(step) == ("post", "/p/todo/phases/design/fix")
+
+
+def test_a_failed_generation_can_always_be_tried_again() -> None:
+    """Found in the habit-tracker walkthrough: P4 stopped on a plan check before writing
+    anything, and the card offered no way to run it again."""
+    failed = "GateError: code plan remains invalid after one correction: class-resource"
+
+    step = decide(given(Status.NOT_STARTED, Phase.CODE, last_error=failed))
+
+    assert action(step) == ("post", "/p/todo/phases/code/retry")
