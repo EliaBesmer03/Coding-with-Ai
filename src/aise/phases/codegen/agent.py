@@ -35,6 +35,7 @@ from aise.phases.codegen.planning import (
     ordered_units,
 )
 from aise.phases.codegen.render import load_plan, render_pyproject, render_readme
+from aise.phases.codegen.trace_checks import complete_interaction_traces
 from aise.phases.design.agent import decision_log, design_json
 from aise.phases.design.checks import check as check_design
 from aise.phases.design.model import DESIGN_FILE, DesignModel, DesignModelError, load_model
@@ -442,6 +443,10 @@ class CodeAgent:
                 raise GateError(f"repair for {unit.component} changed no source file")
             files = applied.files
 
+        # mechanical trace ids are added by aise itself, not left to the model
+        files = complete_interaction_traces(
+            draft.plan, design, requirements, files, ctx.adapter.code_model(files)
+        )
         repaired = CodeDraft(base_sha=draft.base_sha, plan=draft.plan, files=files)
         model = ctx.adapter.code_model(files)
         deterministic = check_code(draft.plan, design, requirements, files, model)

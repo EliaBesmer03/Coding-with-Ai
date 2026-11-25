@@ -878,3 +878,29 @@ def test_trace_in_memory_index_accepts_decisions_and_deployment_nodes() -> None:
     assert not any(
         item.rule == "trace-dangling" and item.path == "src/todo/schema.json" for item in found
     )
+
+
+def test_missing_interaction_trace_ids_are_added_deterministically() -> None:
+    """Found in the habit-tracker walkthrough: P4 stopped after nine minutes because one
+    method lacked six trace ids, which neither the writer nor its repair added. aise knows
+    exactly which ids belong to which method, so it adds them itself."""
+    from aise.phases.codegen.trace_checks import complete_interaction_traces
+
+    files = clean_files()
+    files["src/todo/service.py"] = (
+        files["src/todo/service.py"]
+        .replace("    # @trace -> UC-1, REQ-1\n    def add", "    def add")
+        .replace(
+            "    # @trace -> UC-2, REQ-2\n    def complete",
+            "    # @trace -> REQ-2\n    def complete",
+        )
+    )
+    assert any(item.rule == "trace-interaction" for item in findings(files))
+
+    completed = complete_interaction_traces(
+        todo_plan(), todo_model(), REQUIREMENTS, files, PythonAdapter().code_model(files)
+    )
+
+    assert not any(item.rule == "trace-interaction" for item in findings(completed))
+    assert "    # @trace -> REQ-1, UC-1\n    def add" in completed["src/todo/service.py"]
+    assert completed["src/todo/domain.py"] == files["src/todo/domain.py"]  # untouched

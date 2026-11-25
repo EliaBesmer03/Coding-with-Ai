@@ -1,5 +1,6 @@
 """Traceability checks over generated in-memory artefacts using the store's real index."""
 
+import ast
 import re
 from collections.abc import Mapping
 
@@ -86,6 +87,58 @@ def trace_findings(
                 )
             )
     return found
+
+
+def complete_interaction_traces(
+    plan: CodePlan,
+    design: DesignModel,
+    requirements: RequirementsDoc,
+    files: Mapping[str, str],
+    model: CodeModel,
+) -> dict[str, str]:
+    """Add the trace ids an interaction method must carry but lacks, as one extra
+    `# @trace -> …` line above its definition. aise derives these ids from the sequences, so no
+    model has to guess them (found in the habit-tracker walkthrough: P4 failed on six missing
+    ids that neither the writer nor its repair added). Existing tags stay as they are."""
+    index = _in_memory_trace_index(plan, design, requirements, files)
+    missing_by_file: dict[str, list[tuple[str, list[str]]]] = {}
+    for (path, element), expected in _interaction_trace_requirements(
+        design, requirements, model
+    ).items():
+        missing = sorted(expected - set(index.ids_of(path, element)))
+        if missing and path.endswith(".py") and path in files:
+            missing_by_file.setdefault(path, []).append((element, missing))
+    completed = dict(files)
+    for path, items in missing_by_file.items():
+        completed[path] = _insert_tags(files[path], items)
+    return completed
+
+
+def _insert_tags(text: str, items: list[tuple[str, list[str]]]) -> str:
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text
+    starts: dict[str, int] = {}
+
+    def visit(body: list[ast.stmt], prefix: str) -> None:
+        for node in body:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+                qualname = f"{prefix}{node.name}"
+                starts[qualname] = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+                if isinstance(node, ast.ClassDef):
+                    visit(node.body, f"{qualname}.")
+
+    visit(tree.body, "")
+    lines = text.splitlines(keepends=True)
+    inserts = sorted(
+        ((starts[element], ids) for element, ids in items if element in starts), reverse=True
+    )
+    for line, ids in inserts:
+        target = lines[line - 1]
+        indent = target[: len(target) - len(target.lstrip())]
+        lines.insert(line - 1, f"{indent}# @trace -> {', '.join(ids)}\n")
+    return "".join(lines)
 
 
 def _in_memory_trace_index(
