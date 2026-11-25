@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ info.name }} · aise{% endblock %}
+{% block crumbs %}<span class="crumb-sep">/</span><a href="/p/{{ project.slug }}">{{ info.name }}</a>{% if page != "overview" %}<span class="crumb-sep">/</span><span class="crumb-current">{{ page | capitalize }}</span>{% endif %}{% endblock %}
 {% block main %}
 <div class="workspace" data-project="{{ project.slug }}" data-page="{{ page }}" hx-ext="sse" sse-connect="/p/{{ project.slug }}/events">
   <header class="project-head">
     <div class="project-title">
-      <h1><a href="/p/{{ project.slug }}">{{ info.name }}</a></h1>
+      <h1><a href="/p/{{ project.slug }}">{{ info.name }}</a>{% if page != "overview" %} <span class="page-name">{{ page | capitalize }}</span>{% endif %}</h1>
       <p class="muted small one-line" title="{{ info.description }}">{{ info.description }}</p>
     </div>
     <div id="banner" data-refresh="/p/{{ project.slug }}/banner">{% include "partials/change_banner.html" %}</div>

@@ -264,8 +264,7 @@ def change_progress(workflow: Workflow) -> ChangeProgress | None:
 
 def _name(phase: Phase, capital: bool = False) -> str:
     """'the tests', 'the design', … for titles that read naturally for every phase."""
-    name = f"the {phase.value}"
-    return name.capitalize() if capital else name
+    return phase.value.capitalize() if capital else f"the {phase.value}"
 
 
 def _count(number: int, noun: str) -> str:

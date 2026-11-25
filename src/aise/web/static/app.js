@@ -150,7 +150,28 @@ async function mountDiffs(root) {
 document.addEventListener("DOMContentLoaded", () => {
   if (window.mermaid) {
     // Diagrams are LLM-written: strict mode (no click handlers, no HTML labels).
-    window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+    const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    window.mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif",
+      themeVariables: dark
+        ? {
+            darkMode: true, background: "#18181d", primaryColor: "#23233a", primaryBorderColor: "#7c7cf0",
+            primaryTextColor: "#ececf1", secondaryColor: "#1f1f25", tertiaryColor: "#18181d",
+            lineColor: "#74747f", textColor: "#ececf1", noteBkgColor: "#2a2618", noteTextColor: "#ececf1",
+            actorBkg: "#23233a", actorBorder: "#7c7cf0", actorTextColor: "#ececf1", signalColor: "#a9a9b5",
+            signalTextColor: "#ececf1", labelBoxBkgColor: "#1f1f25", fontSize: "13px",
+          }
+        : {
+            background: "#fafafb", primaryColor: "#eeeefc", primaryBorderColor: "#8b8be6",
+            primaryTextColor: "#17171c", secondaryColor: "#f2f2f4", tertiaryColor: "#ffffff",
+            lineColor: "#8b8b96", textColor: "#17171c", noteBkgColor: "#fdf3e4", noteTextColor: "#17171c",
+            actorBkg: "#eeeefc", actorBorder: "#8b8be6", actorTextColor: "#17171c", signalColor: "#55555f",
+            signalTextColor: "#17171c", labelBoxBkgColor: "#f2f2f4", fontSize: "13px",
+          },
+    });
   }
   renderDiagrams(document);
   mountEditors(document);
@@ -272,6 +293,16 @@ function applyMode(form) {
       mode === "answer" ? "Anything else? (optional)" : mode === "ask" ? "Ask a question…" : "Describe the change…";
   }
 }
+
+// Cmd/Ctrl + Enter sends the composer.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+  const form = event.target.closest && event.target.closest("[data-composer]");
+  if (form) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
 
 document.addEventListener("change", (event) => {
   const form = event.target.closest && event.target.closest("[data-composer]");

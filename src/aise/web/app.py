@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from aise.core import LLMClient
@@ -58,6 +60,20 @@ def asset_url(name: str) -> str:
 
 
 templates.env.globals["asset_url"] = asset_url
+
+_BOLD = re.compile(r"\*\*([^*\n]+)\*\*")
+_CODE = re.compile(r"`([^`\n]+)`")
+
+
+def inline_markdown(text: str) -> Markup:
+    """Bold and inline code from agent messages; everything is escaped first, so no HTML from
+    the model ever reaches the page."""
+    safe = str(escape(text))
+    safe = _BOLD.sub(r"<strong>\1</strong>", safe)
+    return Markup(_CODE.sub(r"<code>\1</code>", safe))
+
+
+templates.env.filters["md"] = inline_markdown
 
 
 def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:

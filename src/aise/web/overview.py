@@ -71,7 +71,7 @@ def _metric(project: Project, phase: Phase) -> str:
             counts = latest.counts
             total = sum(counts.values())
             if not total:
-                return "no test results (run failed)"
+                return "run failed"
             return f"{counts['passed']}/{total} tests pass"
         deploy = deployment_view(
             workspace,

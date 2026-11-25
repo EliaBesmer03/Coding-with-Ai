@@ -14,9 +14,11 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">aise</a>
-    <span class="tagline">AI-assisted software engineering</span>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">a</span><span class="brand-name">aise</span></a>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Projects</a>{% block crumbs %}{% endblock %}</nav>
+    <span class="topbar-spacer"></span>
     {% if stand_in_phases %}<span class="banner">stand-in agents: {{ stand_in_phases | join(", ") }}</span>{% endif %}
+    <span class="tagline">AI-assisted software engineering</span>
   </header>
   <main>{% block main %}{% endblock %}</main>
 </body>

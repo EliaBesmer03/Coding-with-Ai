@@ -17,7 +17,7 @@
   <textarea name="message" rows="3" maxlength="4000" placeholder="Write here…"></textarea>
   <div class="composer-row">
     <span class="small muted">{% if busy %}aise is working…{% endif %}</span>
-    <button type="submit"{% if busy %} disabled{% endif %}>Send</button>
+    <button type="submit" class="send"{% if busy %} disabled{% endif %}>Send <kbd>⌘↵</kbd></button>
   </div>
 </form>
 {% else %}

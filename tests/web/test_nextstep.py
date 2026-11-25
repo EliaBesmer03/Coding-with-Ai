@@ -128,3 +128,12 @@ def test_a_proposal_that_fails_its_precheck_is_discarded_first() -> None:
 
     assert step.tone == "error"
     assert action(step) == ("post", "/p/todo/phases/design/proposal/discard")
+
+
+def test_agent_markdown_is_rendered_but_never_html() -> None:
+    from aise.web.app import inline_markdown
+
+    html = str(inline_markdown("**tests agent** ran `pytest` <script>x</script>"))
+
+    assert "<strong>tests agent</strong>" in html and "<code>pytest</code>" in html
+    assert "<script>" not in html and "&lt;script&gt;" in html

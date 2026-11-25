@@ -3,8 +3,8 @@
   {% set first = message.text.strip().split("\n")[0] %}
   <li class="msg msg-{{ message.role }}"><span class="who">{{ message.who }}{% if message.at %} · {{ message.at }}{% endif %}</span>
     {% if message.text | length > 220 or message.text.strip() != first %}
-    <details class="msg-more"{% if loop.last %} open{% endif %}><summary>{{ first | truncate(160) }}</summary><p>{{ message.text }}</p></details>
-    {% else %}<p>{{ message.text }}</p>{% endif %}</li>
+    <details class="msg-more"{% if loop.last %} open{% endif %}><summary>{{ first | truncate(160) | md }}</summary><p>{{ message.text | md }}</p></details>
+    {% else %}<p>{{ message.text | md }}</p>{% endif %}</li>
 {% else %}
   <li class="muted small empty">No messages yet.</li>
 {% endfor %}

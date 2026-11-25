@@ -1,34 +1,43 @@
 {% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
 {% block main %}
-<section class="card">
-  <h1>Projects</h1>
-  {% if projects %}
-  <table class="projects">
-    <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
-    <tbody>
-    {% for project in projects %}
-      <tr>
-        <td>{{ project.name }}</td>
-        <td>{{ project.description }}</td>
-        <td>{{ project.created.strftime("%Y-%m-%d") }}</td>
-        <td class="row-actions"><a class="button" href="/p/{{ project.slug }}">Open</a>
-          <button class="secondary" hx-post="/p/{{ project.slug }}/export" hx-target="#export-{{ project.slug }}">Export</button>
-          <div id="export-{{ project.slug }}" class="small"></div></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p class="muted">No projects yet. Describe what you want to build below.</p>
-  {% endif %}
-</section>
-<section class="card">
-  <h2>New project</h2>
-  <form method="post" action="/projects" class="stack">
-    <label>Name <input name="name" required maxlength="80" placeholder="Todo App"></label>
-    <label>What should it do? <textarea name="description" rows="4" maxlength="4000"
-      placeholder="A small todo list where I can add, complete and delete tasks."></textarea></label>
-    <button type="submit">Create project</button>
-  </form>
-</section>
+<div class="home">
+  <header class="home-head">
+    <h1>Projects</h1>
+    <p class="muted">Describe what you want to build. aise turns it into requirements, a design, code, tests and a deployment, and you stay in control of every step.</p>
+  </header>
+  <div class="home-grid">
+    <section class="project-list">
+      {% if projects %}
+      {% for project in projects %}
+      <article class="project-card">
+        <a class="project-link" href="/p/{{ project.slug }}">
+          <span class="project-icon">{{ icon("folder", 18) }}</span>
+          <span class="project-body">
+            <span class="project-name">{{ project.name }}</span>
+            <span class="project-desc">{{ project.description }}</span>
+          </span>
+          <span class="project-date">{{ project.created.strftime("%d %b %Y") }}</span>
+        </a>
+        <div class="project-actions">
+          <button class="ghost small-button" hx-post="/p/{{ project.slug }}/export" hx-target="#export-{{ project.slug }}">Export</button>
+          <div id="export-{{ project.slug }}" class="small"></div>
+        </div>
+      </article>
+      {% endfor %}
+      {% else %}
+      <p class="empty-state">No projects yet. Create the first one.</p>
+      {% endif %}
+    </section>
+    <section class="card new-project">
+      <h2>{{ icon("plus", 16) }} New project</h2>
+      <form method="post" action="/projects" class="stack">
+        <label>Name <input name="name" required maxlength="80" placeholder="Todo App"></label>
+        <label>What should it do? <textarea name="description" rows="5" maxlength="4000"
+          placeholder="A small todo list where I can add, complete and delete tasks."></textarea></label>
+        <button type="submit">Create project</button>
+      </form>
+    </section>
+  </div>
+</div>
 {% endblock %}

@@ -1,10 +1,10 @@
+{% from "partials/icons.html" import status_icon %}
 <div class="tiles">
 {% for tile in tiles %}
   <a class="tile status-{{ tile.status }}" href="/p/{{ project.slug }}?phase={{ tile.phase }}">
-    <span class="tile-head"><span class="stage-icon" aria-hidden="true">{% if tile.status == "approved" %}✓{% elif tile.status == "working" %}⟳{% elif tile.status == "needs_input" %}?{% elif tile.status == "stale" %}!{% elif tile.status == "in_review" %}●{% else %}○{% endif %}</span>
-      <span class="tile-name">{{ loop.index }}. {{ tile.phase | capitalize }}</span></span>
+    <span class="tile-head"><span class="tile-index">{{ "%02d" | format(loop.index) }}</span><span class="tile-name">{{ tile.phase | capitalize }}</span><span class="stage-icon">{{ status_icon(tile.status) }}</span></span>
     <span class="tile-metric">{{ tile.metric }}</span>
-    <span class="tile-status">{{ tile.label }}{% if tile.alert %} · <strong class="tile-alert">{{ tile.alert }}</strong>{% endif %}</span>
+    <span class="tile-status"><span class="pill pill-{{ tile.status }}">{{ tile.label }}</span>{% if tile.alert %}<strong class="tile-alert">{{ tile.alert }}</strong>{% endif %}</span>
   </a>
 {% endfor %}
 </div>

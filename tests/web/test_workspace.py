@@ -80,7 +80,7 @@ def test_every_page_has_a_pipeline_a_next_step_and_a_conversation(client: TestCl
     for page in ("requirements", "design", "code", "tests", "deployment", "maintenance", "history"):
         response = client.get(f"/p/{slug}?phase={page}")
         assert response.status_code == 200, page
-        assert 'class="pipeline"' in response.text
+        assert 'class="pipeline timeline"' in response.text
         assert 'id="conversation-log"' in response.text
     assert client.get(f"/p/{slug}?phase=marketing").status_code == 404
 
@@ -90,7 +90,7 @@ def test_a_blocked_phase_says_why(client: TestClient) -> None:
 
     step = client.get(f"/p/{slug}/step/code").text
 
-    assert "The code cannot start yet" in step
+    assert "Code cannot start yet" in step
     assert "must be approved" in step
 
 

@@ -1,25 +1,29 @@
+{% from "partials/icons.html" import icon, status_icon %}
 <ol class="pipeline pipeline-overview">
-  <li class="stage" data-page="overview"><a href="/p/{{ project.slug }}"><span class="stage-icon" aria-hidden="true">▦</span><span class="stage-text"><span class="stage-name">Overview</span></span></a></li>
+  <li class="stage nav" data-page="overview"><a href="/p/{{ project.slug }}"><span class="stage-icon">{{ icon("grid", 15) }}</span><span class="stage-text"><span class="stage-name">Overview</span></span></a></li>
 </ol>
-<ol class="pipeline">
+<p class="rail-label">Pipeline</p>
+<ol class="pipeline timeline">
 {% for view in phases %}
   {% set s = view.state.status.value %}
   <li id="phase-{{ view.phase }}" class="stage status-{{ s }}" data-page="{{ view.phase }}">
     <a href="/p/{{ project.slug }}?phase={{ view.phase }}">
-      <span class="stage-icon" aria-hidden="true">{% if s == "approved" %}✓{% elif s == "working" %}⟳{% elif s == "needs_input" %}?{% elif s == "stale" %}!{% elif s == "in_review" %}●{% else %}○{% endif %}</span>
+      <span class="stage-icon">{{ status_icon(s) }}</span>
       <span class="stage-text">
-        <span class="stage-name">{{ loop.index }}. {{ view.phase | capitalize }}</span>
-        <span class="stage-status">{{ view.label }}{% if view.has_proposal %} · proposal waiting{% endif %}{% if view.state.questions %} · {{ view.state.questions | length }} question{{ "s" if view.state.questions | length != 1 }}{% endif %}{% if view.state.last_error %} · failed{% endif %}{% if view.state.drift_suspected %} · edited by hand{% endif %}</span>
+        <span class="stage-name">{{ view.phase | capitalize }}</span>
+        <span class="stage-status">{{ view.label }}{% if view.has_proposal %} · proposal waiting{% endif %}{% if view.state.questions %} · {{ view.state.questions | length }} question{{ "s" if view.state.questions | length != 1 }}{% endif %}{% if view.state.last_error %} · failed{% endif %}{% if view.state.drift_suspected %} · edited{% endif %}</span>
       </span>
+      {% if view.has_proposal or view.state.questions or view.state.last_error %}<span class="stage-flag" aria-hidden="true"></span>{% endif %}
     </a>
   </li>
 {% endfor %}
 </ol>
+<p class="rail-label">Project</p>
 <ol class="pipeline pipeline-extra">
-  <li class="stage" data-page="maintenance"><a href="/p/{{ project.slug }}?phase=maintenance"><span class="stage-icon" aria-hidden="true">↻</span><span class="stage-text"><span class="stage-name">Maintenance</span><span class="stage-status">changes, bugs, drift</span></span></a></li>
-  <li class="stage" data-page="history"><a href="/p/{{ project.slug }}?phase=history"><span class="stage-icon" aria-hidden="true">≡</span><span class="stage-text"><span class="stage-name">History</span><span class="stage-status">every commit</span></span></a></li>
+  <li class="stage nav" data-page="maintenance"><a href="/p/{{ project.slug }}?phase=maintenance"><span class="stage-icon">{{ icon("refresh", 15) }}</span><span class="stage-text"><span class="stage-name">Maintenance</span></span></a></li>
+  <li class="stage nav" data-page="history"><a href="/p/{{ project.slug }}?phase=history"><span class="stage-icon">{{ icon("history", 15) }}</span><span class="stage-text"><span class="stage-name">History</span></span></a></li>
 </ol>
 <div class="sync">
-  <button class="secondary small-button" hx-post="/p/{{ project.slug }}/sync" hx-target="#sync-status" title="Pick up files you changed in another editor">Check for outside edits</button>
+  <button class="ghost small-button" hx-post="/p/{{ project.slug }}/sync" hx-target="#sync-status" title="Pick up files you changed in another editor">{{ icon("refresh", 13) }} Check for outside edits</button>
   <div id="sync-status" class="small muted"></div>
 </div>

@@ -1,7 +1,10 @@
+{% from "partials/icons.html" import icon %}
 {% if step %}
 <div class="next-step tone-{{ step.tone }}" role="status">
+  <span class="next-icon">{% if step.tone == "working" %}{{ icon("spinner", 18) }}{% elif step.tone == "done" %}{{ icon("check", 18) }}{% elif step.tone == "input" %}{{ icon("question", 18) }}{% elif step.tone in ("error", "stale") %}{{ icon("alert", 18) }}{% else %}{{ icon("arrow", 18) }}{% endif %}</span>
+  <div class="next-body">
   <h2>{{ step.title }}</h2>
-  {% if step.detail %}<p class="small muted">{{ step.detail }}</p>{% endif %}
+  {% if step.detail %}<p class="next-detail">{{ step.detail }}</p>{% endif %}
   {% if step.items %}<ol class="next-items">{% for item in step.items %}<li>{{ item }}</li>{% endfor %}</ol>{% endif %}
   {% if step.raw %}<details class="raw"><summary>Technical details</summary><pre>{{ step.raw }}</pre></details>{% endif %}
   {% if step.action or step.secondary %}
@@ -15,10 +18,11 @@
       {% elif action.kind == "compose" %}
       <button class="{{ cls }}" type="button" data-compose="{{ action.target }}">{{ action.label }}</button>
       {% else %}
-      <a class="button {{ cls }}" href="{{ action.target }}">{{ action.label }}</a>
+      <a class="button {{ cls }}" href="{{ action.target }}">{{ action.label }}{% if not action.target.startswith("#") %} {{ icon("arrow", 14) }}{% endif %}</a>
       {% endif %}
     {% endfor %}
   </div>
   {% endif %}
+  </div>
 </div>
 {% endif %}
