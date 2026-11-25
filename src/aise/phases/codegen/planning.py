@@ -32,7 +32,7 @@ def check_plan(
         *_check_class_coverage(plan, design),
         *_check_component_dependencies(plan, design),
         *_check_runtime(plan),
-        *_check_dependency_justification(plan, design),
+        *_check_dependency_justification(plan, design, requirements),
     ]
     return sorted(
         findings,
@@ -528,9 +528,12 @@ def _check_runtime(plan: CodePlan) -> list[CodeFinding]:
     return found
 
 
-def _check_dependency_justification(plan: CodePlan, design: DesignModel) -> list[CodeFinding]:
+def _check_dependency_justification(
+    plan: CodePlan, design: DesignModel, requirements: RequirementsDoc
+) -> list[CodeFinding]:
     found: list[CodeFinding] = []
-    known = _known_design_refs(design)
+    # the planner prompt asks for requirement, decision or component evidence
+    known = _known_design_refs(design) | {item.id for item in requirements.requirements}
     for dependency in plan.dependencies:
         tied = [
             reference

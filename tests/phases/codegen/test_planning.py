@@ -282,6 +282,26 @@ def test_dependency_needs_a_known_design_justification() -> None:
     assert "known component or decision" in found[0].message
 
 
+def test_a_dependency_may_cite_requirements_next_to_its_component() -> None:
+    """Found in the habit-tracker walkthrough: the planner prompt asks for requirement,
+    decision or component evidence, the planner cited REQ-4 and REQ-7, and the check called
+    them unknown design elements, so P4 stopped twice. Known requirement ids are valid."""
+    plan = todo_plan()
+    plan.dependencies = [
+        Dependency(
+            requirement="fastapi", reason="web", design_refs=["component:TodoCli", "REQ-1", "REQ-9"]
+        )
+    ]
+
+    found = [
+        item.message
+        for item in check_plan(plan, todo_model(), REQUIREMENTS)
+        if item.rule in ("unknown-design-ref", "dependency-justification")
+    ]
+
+    assert found == ["dependency refers to unknown design element REQ-9"]
+
+
 def test_external_components_and_classes_are_not_generated_locally() -> None:
     design = todo_model()
     design.classes.append(DesignClass(name="EmailApi", stereotype="external"))
