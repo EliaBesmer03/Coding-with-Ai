@@ -282,3 +282,24 @@ def test_the_progress_card_names_the_running_operation(client: TestClient) -> No
 
     assert "Working on your change (design)" in log
     assert 'class="spinner"' in log
+
+
+def test_the_end_of_a_run_is_announced_once_the_project_is_idle(client: TestClient) -> None:
+    """Found in the habit-tracker walkthrough: the conversation kept its running timer after the
+    phase was in review. The last phase event arrives while the operation still counts as
+    running, so a refresh then still showed the progress card and nothing refreshed later."""
+    slug = create(client)
+    project = registry(client).get(slug)
+    seen: list[tuple[object, bool]] = []
+    original = project.publish
+
+    def recording(item: object) -> None:
+        seen.append((item, project.busy()))
+        original(item)  # type: ignore[arg-type]
+
+    project.publish = recording  # type: ignore[method-assign]
+    client.post(f"/p/{slug}/phases/requirements/start")
+    wait(client, slug)
+
+    assert seen[-1] == ("rail", False)
+    assert 'class="progress-card"' not in client.get(f"/p/{slug}/conversation/requirements").text

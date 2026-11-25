@@ -44,6 +44,8 @@ class Project:
     operation_label: str | None = None
     operation_started: datetime | None = None
     last_event: WorkflowEvent | None = None
+    # the operation whose work has finished (it may still be unwinding inside asyncio)
+    _finished: "asyncio.Task[Any] | None" = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         self.workflow.subscribe(self.publish)
@@ -74,9 +76,9 @@ class Project:
             self.publish("chat")
 
     def busy(self) -> bool:
-        return self.workflow.status().busy or (
-            self.operation is not None and not self.operation.done()
-        )
+        operation = self.operation
+        running = operation is not None and not operation.done() and operation is not self._finished
+        return self.workflow.status().busy or running
 
     def ensure_idle(self) -> None:
         if self.busy():
@@ -94,6 +96,11 @@ class Project:
                 await work()
             except Exception:  # already reported as a workflow error event / last_error
                 log.info("background operation for %s ended with an error", self.slug)
+            finally:
+                # The last phase event was sent while this still counted as running; tell the
+                # browsers once more now that the project is idle (progress card, buttons).
+                self._finished = self.operation
+                self.publish("rail")
 
         self.operation = asyncio.create_task(guarded())
 
