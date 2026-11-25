@@ -235,7 +235,9 @@ function isEditing(content) {
 
 function refreshRegion(element, url) {
   if (!element || !url || !window.htmx || isEditing(element)) return;
-  window.htmx.ajax("GET", url, { target: element, swap: "innerHTML" });
+  // `source` matters: without it every request comes from <body>, and htmx keeps only the last
+  // one queued per element, so most regions silently never refreshed.
+  window.htmx.ajax("GET", url, { source: element, target: element, swap: "innerHTML" });
 }
 
 const refreshAll = debounce(() => {
