@@ -152,6 +152,31 @@ def test_every_internal_class_is_assigned_to_one_python_file() -> None:
     ]
 
 
+def test_a_resource_may_serve_a_class_that_a_python_file_implements() -> None:
+    """Found in the habit-tracker walkthrough: the template of a controller listed
+    class:HabitController, and P4 refused the plan ('cannot be implemented by a resource
+    file') although web.py implemented the class. A resource serving a class is fine; only a
+    class without a Python implementation is an error."""
+    plan = todo_plan()
+    unit = plan.units[1]
+    owner = next(file for file in unit.files if "class:TaskService" in file.design_elements)
+    template = PlannedFile(
+        path=owner.path.rsplit("/", 1)[0] + "/templates/index.html",
+        component=owner.component,
+        purpose="page template",
+        kind="resource",
+        design_elements=["class:TaskService"],
+    )
+    unit.files.append(template)
+
+    rules = {item.rule for item in check_plan(plan, todo_model(), REQUIREMENTS)}
+    assert "class-resource" not in rules and "class-coverage" not in rules
+
+    owner.design_elements = [e for e in owner.design_elements if e != "class:TaskService"]
+    found = [i for i in check_plan(plan, todo_model(), REQUIREMENTS) if i.rule == "class-resource"]
+    assert [i.design_ref for i in found] == ["class:TaskService"]  # no Python file left
+
+
 def test_class_assignment_must_match_approved_component() -> None:
     plan = todo_plan()
     storage_file = plan.units[0].files[1]

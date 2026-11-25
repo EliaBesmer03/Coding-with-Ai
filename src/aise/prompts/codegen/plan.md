@@ -16,6 +16,10 @@ Do not plan tests, deployment files, documentation or generated project metadata
 `README.md` and `pyproject.toml`
 are generated deterministically after writing; tests and deployment belong to later phases.
 Every Python package directory needs an `__init__.py`; keep resources limited to runtime files.
+A resource file (template, stylesheet, script) lists in `design_elements` the class it serves
+(for example the controller that renders the template) or its component as
+`component:<Name>`; never free text. The class itself is still implemented by exactly one
+Python file.
 
 The runtime entrypoint must be executable from the planned files. Use exactly one of these
 forms: the console script name with a matching `script_callable` module; 

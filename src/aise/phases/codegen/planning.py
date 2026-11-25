@@ -385,7 +385,8 @@ def _check_class_coverage(plan: CodePlan, design: DesignModel) -> list[CodeFindi
                 )
             )
         for path, kind, planned_component in assigned:
-            if kind != "python":
+            # a template or stylesheet may serve a class that one Python file implements
+            if kind != "python" and len(python_assignments) != 1:
                 found.append(
                     _error(
                         "class-resource",
