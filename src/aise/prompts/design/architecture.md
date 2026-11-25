@@ -18,4 +18,8 @@ Rules:
   small app needs no microservices. External services named in the requirements appear as
   `external` components and nodes.
 - Every node technology must be something a Docker deployment can provide.
+- Component dependencies must not form a cycle. Entities and value objects that several
+  components use (for example the storage and the service both use `Task`) go into their own
+  domain component that depends on nothing; storage and service then both depend on it, and
+  storage never depends on the service.
 - When a current design is given, keep the names of components and nodes that do not change.

@@ -303,3 +303,32 @@ def test_the_end_of_a_run_is_announced_once_the_project_is_idle(client: TestClie
 
     assert seen[-1] == ("rail", False)
     assert 'class="progress-card"' not in client.get(f"/p/{slug}/conversation/requirements").text
+
+
+def test_fix_repairs_the_problems_the_design_reported(client: TestClient) -> None:
+    from aise.phases.design.model import DESIGN_FILE
+    from aise.store import Author, FileChange
+
+    from ..phases.design.conftest import todo_model
+
+    slug = create(client)
+    approve(client, slug, "requirements")
+    client.post(f"/p/{slug}/phases/design/start")
+    wait(client, slug)
+    workflow = registry(client).get(slug).workflow
+    model = todo_model()
+    model.components[1].depends_on = [model.components[0].name]  # Storage -> TodoCli -> Storage
+    workflow.workspace.save(
+        [FileChange(path=DESIGN_FILE, content=model.model_dump_json(indent=2))],
+        Author(kind="developer", name="dev"),
+        "a design with a component cycle",
+    )
+
+    step = client.get(f"/p/{slug}/step/design").text
+    response = client.post(f"/p/{slug}/phases/design/fix")
+    wait(client, slug)
+    request = [e.content for e in workflow.conversations.entries(Phase.DESIGN) if e.role == "user"]
+
+    assert "Let aise fix them" in step and "component-cycle" in step
+    assert response.status_code == 202
+    assert "component-cycle" in request[-1] and "Fix exactly these problems" in request[-1]

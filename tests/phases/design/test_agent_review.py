@@ -91,6 +91,8 @@ async def test_findings_that_survive_the_regeneration_are_listed(tmp_path: Path)
                 CriticReview(),
                 broken_behaviour(),
                 architecture,
+                broken_behaviour(),  # the second, targeted repair fails too
+                architecture,
             ]
         ]
     )
@@ -138,3 +140,59 @@ async def test_findings_no_stage_can_fix_are_reported_without_regeneration(
 
     assert len(llm.calls) == 5
     assert "- critic: Consider undo" in outcome.summary
+
+
+async def test_errors_that_survive_the_first_repair_get_a_second_targeted_one(
+    tmp_path: Path,
+) -> None:
+    """Found in the habit-tracker walkthrough: a component cycle and an unknown operation
+    survived the one repair round; the design went to review with a note in the chat, and the
+    developer had to ask for the fix. Remaining errors now get one more, targeted round."""
+    use_cases, domain, behaviour, architecture = stage_outputs(todo_model())
+    llm = ScriptedLLM(
+        [
+            says(o)
+            for o in [
+                use_cases,
+                domain,
+                broken_behaviour(),
+                architecture,
+                CriticReview(),
+                broken_behaviour(),
+                architecture,
+                behaviour,
+                architecture,
+            ]
+        ]
+    )
+    ctx = context(tmp_path, llm)
+
+    outcome = await DesignAgent().draft(ctx)
+
+    assert prompts(llm)[-4:] == ["behaviour", "architect", "behaviour", "architect"]
+    second = llm.calls[7].messages[-1].content or ""
+    assert "unknown-operation" in second and "still" in second
+    assert "remaining" not in outcome.summary
+
+
+async def test_a_design_with_errors_cannot_be_approved(tmp_path: Path) -> None:
+    import pytest
+
+    from aise.workflow import GateError
+
+    use_cases, domain, _, architecture = stage_outputs(todo_model())
+    llm = ScriptedLLM(
+        [
+            says(o)
+            for o in [
+                use_cases, domain, broken_behaviour(), architecture, CriticReview(),
+                broken_behaviour(), architecture, broken_behaviour(), architecture,
+            ]
+        ]
+    )  # fmt: skip
+    ctx = context(tmp_path, llm)
+    agent = DesignAgent()
+    await agent.draft(ctx)
+
+    with pytest.raises(GateError, match="unknown-operation"):
+        agent.validate_approval(ctx)

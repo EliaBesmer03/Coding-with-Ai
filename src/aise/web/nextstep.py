@@ -61,6 +61,7 @@ class StepInput:
     deploy_failing: bool = False
     self_review: bool = False
     proposal_fails: bool = False  # its own pre-check run failed (tests)
+    problems: tuple[str, ...] = ()  # check errors that block approval (design)
 
 
 def decide(given: StepInput) -> NextStep:
@@ -140,6 +141,16 @@ def decide(given: StepInput) -> NextStep:
             action=Action("Ask for a correction", "compose", "change"),
             secondary=(Action("Verify again", "post", f"{post}/deploy/verify", "secondary"),),
         )
+    if (problems := given.problems) and state.status in (Status.IN_REVIEW, Status.STALE):
+        return NextStep(
+            "error",
+            f"{_count(len(problems), 'problem')} must be fixed before approval",
+            "aise found them itself; one click lets it repair exactly these.",
+            items=problems,
+            action=Action("Let aise fix them", "post", f"{post}/fix")
+            if given.revise_refused is None
+            else None,
+        )
     if state.status is Status.STALE:
         reason = state.stale_reason
         cause = f"The {reason.phase} changed ({', '.join(reason.files)})." if reason else ""
@@ -195,6 +206,7 @@ def phase_step(
     failing_tests: int = 0,
     deploy_failing: bool = False,
     self_review: bool = False,
+    problems: tuple[str, ...] = (),
 ) -> NextStep:
     states = workflow.status().phases
     order = list(Phase)
@@ -217,6 +229,7 @@ def phase_step(
             deploy_failing=deploy_failing,
             self_review=self_review,
             proposal_fails=_proposal_fails(workflow, phase),
+            problems=problems,
         )
     )
 

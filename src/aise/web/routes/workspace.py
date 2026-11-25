@@ -10,6 +10,8 @@ from fastapi.responses import Response
 
 from aise.phases import maintenance
 from aise.phases.deployment import REGENERATE_INSTRUCTION
+from aise.phases.design import DesignModelError, check, load_model
+from aise.store.errors import ArtifactFormatError
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.deployment import deployment_view
@@ -164,6 +166,23 @@ async def retry(request: Request, slug: str, name: str) -> Response:
         raise ProjectError(409, "There is no earlier request to repeat; describe it again.")
     _refuse(can_revise(states, phase))
     project.run(lambda: project.workflow.revise(phase, last), f"Trying the {phase} again")
+    return _rail(request, project, 202)
+
+
+@router.post("/phases/{name}/fix")
+async def fix(request: Request, slug: str, name: str) -> Response:
+    """Let the phase repair the problems it reported itself (no text from the developer)."""
+    project, phase = project_of(request, slug), _phase(name)
+    problems = blocking_problems(project, phase)
+    if not problems:
+        raise ProjectError(409, f"The {phase} has no open problems to fix.")
+    _refuse(can_revise(project.workflow.status().phases, phase))
+    listed = "\n".join(f"- {problem}" for problem in problems)
+    instruction = (
+        f"Fix exactly these problems that the {phase} checks reported, changing as little else "
+        f"as possible:\n{listed}"
+    )
+    project.run(lambda: project.workflow.revise(phase, instruction), f"Fixing the {phase}")
     return _rail(request, project, 202)
 
 
@@ -342,7 +361,29 @@ def next_step(project: Project, page: str) -> NextStep | None:
         failing_tests=failing,
         deploy_failing=deploy_failing,
         self_review=views[phase].can_self_review,
+        problems=tuple(blocking_problems(project, phase)),
     )
+
+
+def blocking_problems(project: Project, phase: Phase) -> list[str]:
+    """Check errors the phase itself reports and that block its approval (design for now)."""
+    if phase is not Phase.DESIGN:
+        return []
+    workspace = project.workflow.workspace
+    try:
+        model = load_model(workspace)
+        if model is None:
+            return []
+        findings = check(model, workspace.requirements())
+    except (DesignModelError, ArtifactFormatError):
+        return []
+    return [
+        f"{finding.rule} ({finding.element}): {finding.message}"
+        if finding.element
+        else finding.message
+        for finding in findings
+        if finding.severity == "error"
+    ]
 
 
 def _maintenance_step(project: Project) -> NextStep:

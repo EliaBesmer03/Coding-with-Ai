@@ -30,7 +30,7 @@ from aise.phases.design.render import GENERATED, render
 from aise.store import Commit, FileChange
 from aise.store.requirements import RequirementsDoc
 from aise.store.requirements import render as render_requirements
-from aise.workflow import Phase, PhaseContext, PhaseOutcome
+from aise.workflow import GateError, Phase, PhaseContext, PhaseOutcome
 
 
 class UseCasesOutput(BaseModel):
@@ -100,6 +100,16 @@ class DesignAgent:
         summary = _summary(model).replace("Designed ", "Revised the design: ", 1)
         return PhaseOutcome(summary=summary + _remaining(remaining), commit=commit)
 
+    def validate_approval(self, ctx: PhaseContext) -> None:
+        """A design with check errors would only fail later in code generation (P4)."""
+        model = load_model(ctx.workspace)
+        if model is None:
+            return
+        errors = [f for f in check(model, ctx.workspace.requirements()) if f.severity == "error"]
+        if errors:
+            listed = "; ".join(f"{_describe(f)}: {f.message}" for f in errors)
+            raise GateError(f"the design still has {len(errors)} error(s): {listed}")
+
     async def discuss(self, ctx: PhaseContext, message: str) -> str:
         """Answer about the current design from its decision log; never changes anything."""
         model = load_model(ctx.workspace)
@@ -141,6 +151,19 @@ class DesignAgent:
         start = min(STAGES.index(stage) for stage in feedback)
         outputs = await run.stages(outputs, start, feedback)
         model = run.finish(outputs)
+        remaining = check(model, run.requirements)
+
+        # Errors that survived get one more, targeted round (found in the habit-tracker
+        # walkthrough: a component cycle went to review and only a human asked for its fix).
+        errors: dict[Stage, list[Finding]] = {}
+        for finding in remaining:
+            if finding.severity == "error" and finding.stage is not None:
+                errors.setdefault(finding.stage, []).append(finding)
+        if not errors:
+            return model, remaining
+        start = min(STAGES.index(stage) for stage in errors)
+        outputs = await run.stages(outputs, start, errors, still=True)
+        model = run.finish(outputs)
         return model, check(model, run.requirements)
 
     def _save(
@@ -172,7 +195,11 @@ class _Run:
         self.highest = highest_design_ids(ctx.workspace)
 
     async def stages(
-        self, outputs: list[StageOutput], start: int, feedback: dict[Stage, list[Finding]]
+        self,
+        outputs: list[StageOutput],
+        start: int,
+        feedback: dict[Stage, list[Finding]],
+        still: bool = False,
     ) -> list[StageOutput]:
         """Run the stages from `start` on; earlier outputs are kept, later ones redone with
         their own output and findings as feedback."""
@@ -183,7 +210,7 @@ class _Run:
                 self.requirements, _merge(outputs[:index]), self.previous, self.instruction
             )
             if index < len(outputs):
-                task += _redo(outputs[index], feedback.get(STAGES[index], []))
+                task += _redo(outputs[index], feedback.get(STAGES[index], []), still)
             output = await self.ctx.runner.run_structured(
                 spec, task, output_type, project_name=self.ctx.workspace.info.name
             )
@@ -208,7 +235,7 @@ class _Run:
         return assign_design_ids(merged, known, self.highest)
 
 
-def _redo(output: StageOutput, findings: list[Finding]) -> str:
+def _redo(output: StageOutput, findings: list[Finding], still: bool = False) -> str:
     text = f"\n\nYour previous output:\n{output.model_dump_json(indent=1, exclude_defaults=True)}"
     if not findings:
         return text + (
@@ -216,6 +243,11 @@ def _redo(output: StageOutput, findings: list[Finding]) -> str:
             "stay consistent with the earlier stages."
         )
     lines = "\n".join(f"- {_describe(f)}: {f.message}" for f in findings)
+    if still:
+        return (
+            f"{text}\n\nThese errors are still there after your last correction. Fix exactly "
+            f"these, changing as little else as possible, and return your complete output:\n{lines}"
+        )
     return f"{text}\n\nFix these findings and return your complete improved output:\n{lines}"
 
 

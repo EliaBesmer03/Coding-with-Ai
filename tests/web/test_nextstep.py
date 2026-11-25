@@ -137,3 +137,11 @@ def test_agent_markdown_is_rendered_but_never_html() -> None:
 
     assert "<strong>tests agent</strong>" in html and "<code>pytest</code>" in html
     assert "<script>" not in html and "&lt;script&gt;" in html
+
+
+def test_problems_the_phase_found_itself_block_approval_with_a_one_click_fix() -> None:
+    step = decide(given(problems=("component-cycle (component:Core): Core -> Store -> Core",)))
+
+    assert step.tone == "error"
+    assert "must be fixed before approval" in step.title
+    assert action(step) == ("post", "/p/todo/phases/design/fix")
