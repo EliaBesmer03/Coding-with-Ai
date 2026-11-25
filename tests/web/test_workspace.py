@@ -233,6 +233,22 @@ def test_the_project_composer_offers_a_new_change(client: TestClient) -> None:
 # --- retry and update ----------------------------------------------------------------------
 
 
+def test_retry_without_an_earlier_request_generates_again(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+    client.post(f"/p/{slug}/phases/design/start")
+    wait(client, slug)
+
+    response = client.post(f"/p/{slug}/phases/design/retry")
+    wait(client, slug)
+    entries = registry(client).get(slug).workflow.conversations.entries(Phase.DESIGN)
+
+    assert response.status_code == 202
+    assert [e.content for e in entries if e.role == "user"] == [
+        "Generate the design again from the approved inputs."
+    ]
+
+
 def test_retry_repeats_the_last_request(client: TestClient) -> None:
     slug = create(client)
     approve(client, slug, "requirements")

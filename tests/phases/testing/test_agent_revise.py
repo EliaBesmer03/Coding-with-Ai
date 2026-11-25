@@ -971,3 +971,18 @@ async def test_a_proposal_says_before_accept_that_its_tests_still_fail(tmp_path:
     assert "do NOT pass yet" in failing.options[0].impact_text
     assert "changed test(s) pass" in passing.summary
     assert ctx.workspace.uncommitted_changes() == []
+
+
+@pytest.mark.asyncio
+async def test_revise_without_a_saved_plan_drafts_the_suite_again(tmp_path: Path) -> None:
+    """Found in the habit-tracker walkthrough: P5's first draft stopped on its own checks, so no
+    plan was saved, and answering or revising could only fail ('no test plan'). A revision
+    with nothing saved yet runs the draft again."""
+    llm = ScriptedLLM([*scripts()])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = RecordingAdapter(report())
+
+    outcome = await TestAgent().revise(ctx, "Generate the tests again from the approved inputs.")
+
+    assert outcome.commit is not None
+    assert ctx.workspace.read("tests/unit/test_service.py") == generated_files()[0].content

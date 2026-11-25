@@ -164,8 +164,8 @@ async def retry(request: Request, slug: str, name: str) -> Response:
         ),
         None,
     )
-    if last is None:
-        raise ProjectError(409, "There is no earlier request to repeat; describe it again.")
+    if last is None:  # e.g. a first draft that stopped on its own checks
+        last = f"Generate the {phase} again from the approved inputs."
     _refuse(can_revise(states, phase))
     project.run(lambda: project.workflow.revise(phase, last), f"Trying the {phase} again")
     return _rail(request, project, 202)

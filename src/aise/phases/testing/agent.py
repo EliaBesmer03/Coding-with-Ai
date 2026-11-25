@@ -749,6 +749,9 @@ class TestAgent:
             return await self._run_all_tests(ctx)
         if _is_strength_request(instruction):
             return await self._analyze_strength(ctx)
+        if not (ctx.workspace.root / PLAN_FILE).exists():
+            # nothing was saved yet (the first draft stopped on its own checks): draft again
+            return await self._draft_flow(ctx, regenerate=False)
         base_sha = ctx.workspace.history(limit=1)[0].sha
         inputs = _approved_inputs(ctx)
         if _plan_superseded(ctx, inputs):

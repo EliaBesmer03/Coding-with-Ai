@@ -155,3 +155,15 @@ def test_a_failed_generation_can_always_be_tried_again() -> None:
     step = decide(given(Status.NOT_STARTED, Phase.CODE, last_error=failed))
 
     assert action(step) == ("post", "/p/todo/phases/code/retry")
+
+
+def test_check_failures_posing_as_questions_offer_try_again() -> None:
+    question = (
+        "module-side-effect (tests/x.py): test module computes a value at import time. It "
+        "remained after the one permitted test-only repair; resolve it before the suite can run."
+    )
+
+    step = decide(given(Status.NEEDS_INPUT, Phase.TESTS, questions=[question]))
+
+    assert step.tone == "error" and "not a question" in (step.detail or "")
+    assert action(step) == ("post", "/p/todo/phases/tests/retry")

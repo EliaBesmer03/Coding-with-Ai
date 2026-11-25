@@ -630,13 +630,18 @@ def _module_findings(path: str, tree: ast.Module, approved: set[str]) -> list[Te
                     path=path,
                 )
             )
-        elif isinstance(statement, ast.Assign) and _frozen_literal(statement.value):
-            continue  # `NAMES = frozenset({...})`: the immutable form the shared-state hint names
+        elif isinstance(statement, ast.Assign) and (
+            _frozen_literal(statement.value) or _constant_value(statement.value)
+        ):
+            continue  # `NAMES = frozenset({...})`, `TZ = ZoneInfo("Europe/Zurich")`: plain values
         elif isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Call):
+            names = ", ".join(ast.unparse(target) for target in statement.targets)
             found.append(
                 _error(
                     "module-side-effect",
-                    "test module computes a value by calling code at import time",
+                    f"test module computes {names} by calling "
+                    f"{_call_name(statement.value.func)} at import time (line "
+                    f"{statement.lineno}); create it inside the test or a fixture instead",
                     path=path,
                 )
             )
@@ -653,6 +658,27 @@ def _module_findings(path: str, tree: ast.Module, approved: set[str]) -> list[Te
                 )
             )
     return found
+
+
+# Standard-library constructors of plain values: calling them with constants has no effect
+# beyond building the value (found in the habit-tracker walkthrough: ZoneInfo("Europe/Zurich")).
+_VALUE_CONSTRUCTORS = {
+    "ZoneInfo", "zoneinfo.ZoneInfo", "date", "datetime", "time", "timedelta",
+    "datetime.date", "datetime.datetime", "datetime.time", "datetime.timedelta",
+    "Decimal", "decimal.Decimal", "Fraction", "fractions.Fraction", "re.compile",
+}  # fmt: skip
+
+
+def _constant_value(value: ast.expr) -> bool:
+    """`ZoneInfo("Europe/Zurich")`, `date(2024, 1, 1)`, `timedelta(days=1)` over constants."""
+    if not isinstance(value, ast.Call) or _call_name(value.func) not in _VALUE_CONSTRUCTORS:
+        return False
+    arguments = [*value.args, *(keyword.value for keyword in value.keywords)]
+    return all(
+        isinstance(item, ast.Constant)
+        or (isinstance(item, ast.UnaryOp) and isinstance(item.operand, ast.Constant))
+        for item in arguments
+    )
 
 
 def _frozen_literal(value: ast.expr) -> bool:

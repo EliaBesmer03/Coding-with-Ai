@@ -15,6 +15,9 @@ from aise.workflow.phases import can_approve, can_revise, can_start
 Tone = Literal["working", "input", "review", "error", "done", "blocked", "stale", "idle"]
 Kind = Literal["post", "link", "view", "compose"]  # view: load into the artefact area
 
+# how P5 phrases a finding that survived its repair (it arrives as a "question")
+CHECK_FAILURE = "It remained after the one permitted"
+
 START_LABELS = {
     Phase.REQUIREMENTS: "Generate requirements",
     Phase.DESIGN: "Generate the design",
@@ -99,6 +102,21 @@ def decide(given: StepInput) -> NextStep:
             else None
         )
         return NextStep("error", why.summary, why.hint, raw=state.last_error, action=retry)
+    if (
+        state.status is Status.NEEDS_INPUT
+        and state.questions
+        and all(CHECK_FAILURE in question for question in state.questions)
+    ):
+        return NextStep(
+            "error",
+            "aise's own checks rejected its draft",
+            "This is not a question for you: one repair attempt was not enough. Trying again "
+            "writes a new draft with the corrected rules.",
+            items=tuple(q.split(CHECK_FAILURE)[0].strip() for q in state.questions),
+            action=Action("Try again", "post", f"{post}/retry")
+            if given.revise_refused is None
+            else None,
+        )
     if state.status is Status.NEEDS_INPUT:
         return NextStep(
             "input",

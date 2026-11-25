@@ -779,3 +779,24 @@ def test_immutable_module_constants_are_not_shared_state() -> None:
     found = {item.rule for item in checked(files) if item.path == "tests/unit/test_service.py"}
 
     assert not found & {"shared-state", "module-side-effect"}
+
+
+def test_constant_values_from_the_standard_library_are_not_side_effects() -> None:
+    """Found in the habit-tracker walkthrough: `_ZURICH = ZoneInfo("Europe/Zurich")` stopped
+    P5 as 'computes a value by calling code at import time', and the finding did not say
+    which line, so the one repair left it. Pure value constructors over constants are fine."""
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] = (
+        "from datetime import date, timedelta\n"
+        "from zoneinfo import ZoneInfo\n"
+        "_ZURICH = ZoneInfo('Europe/Zurich')\n"
+        "_START = date(2024, 1, 1)\n"
+        "_DAY = timedelta(days=1)\n" + files["tests/unit/test_service.py"]
+    )
+
+    found = {item.rule for item in checked(files) if item.path == "tests/unit/test_service.py"}
+    assert "module-side-effect" not in found
+
+    files["tests/unit/test_service.py"] += "\n_SERVICE = make_service()\n"
+    [finding] = [i for i in checked(files) if i.rule == "module-side-effect"]
+    assert "_SERVICE" in finding.message and "fixture" in finding.message
