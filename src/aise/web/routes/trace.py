@@ -6,6 +6,14 @@ from aise.web.app import render
 from aise.web.projects import ProjectError, ProjectRegistry
 
 router = APIRouter(prefix="/p/{slug}")
+# artefact kind → the phase page that owns it (links in the trace drawer)
+PHASE_OF_KIND = {
+    "requirements": "requirements",
+    "diagram": "design",
+    "code": "code",
+    "test": "tests",
+    "deployment": "deployment",
+}
 
 
 @router.get("/trace/{trace_id}")
@@ -28,4 +36,5 @@ async def trace(request: Request, slug: str, trace_id: str) -> Response:
         direct=direct,
         is_requirement=trace_id.startswith(("REQ-", "NFR-", "CON-")),
         coverage=coverage,
+        phase_of_kind=PHASE_OF_KIND,
     )

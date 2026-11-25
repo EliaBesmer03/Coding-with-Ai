@@ -13,7 +13,7 @@ from aise.web.projects import Project, ProjectError, ProjectRegistry
 from aise.web.routes.proposals import proposal_context
 from aise.web.testing import testing_view
 from aise.web.views import rail
-from aise.workflow import Phase
+from aise.workflow import Phase, Status
 
 router = APIRouter(prefix="/p/{slug}")
 FILE_GROUPS = (
@@ -183,12 +183,25 @@ async def save(
 ) -> Response:
     project = project_of(request, slug)
     project.ensure_idle()
+    before = {phase: state.status for phase, state in project.workflow.status().phases.items()}
     try:
         commit = await project.workflow.save_edit([FileChange(path=path, content=content)])
     except NothingToCommitError:
         return render(request, "partials/notice.html", message="No changes to save.")
-    message = f"Saved {path} as commit {commit.sha[:7]}. Later approved phases may now be stale."
-    return render(request, "partials/notice.html", message=message)
+    states = project.workflow.status().phases
+    now_stale = [
+        phase for phase, state in states.items()
+        if state.status is Status.STALE and before[phase] is not Status.STALE
+    ]  # fmt: skip
+    return render(
+        request,
+        "partials/saved.html",
+        project=project,
+        path=path,
+        sha=commit.sha[:7],
+        stale=now_stale,
+        drift=states[Phase.DESIGN].drift_suspected is not None,
+    )
 
 
 @router.post("/sync")

@@ -1,0 +1,13 @@
+<div class="saved-card" role="status">
+  <p><strong>Saved</strong> <code>{{ path }}</code> as your commit <code>{{ sha }}</code>.</p>
+  {% if stale %}
+  <p class="small">These phases were built on the old version and are now out of date:
+    {% for phase in stale %}<a href="/p/{{ project.slug }}?phase={{ phase }}">{{ phase }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+    Open each one and choose <em>Update</em>, or approve it as it is.</p>
+  {% endif %}
+  {% if drift %}
+  <p class="small warn">The code may no longer match the design diagrams.
+    <a href="/p/{{ project.slug }}?phase=maintenance">Compare code and design</a> and let one follow the other.</p>
+  {% endif %}
+  {% if not stale and not drift %}<p class="small muted">Nothing else is affected.</p>{% endif %}
+</div>

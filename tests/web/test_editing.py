@@ -108,3 +108,25 @@ def test_the_bundle_exposes_the_editor_api() -> None:
 
     assert "aiseEditor" in bundle
     assert "mergeView" in bundle
+
+
+def test_saving_says_which_phases_now_follow_the_edit(client: TestClient) -> None:
+    slug, registry = setup_project(client, "requirements", "design")
+    workspace = registry.get(slug).workflow.workspace
+    text = workspace.read("requirements.md").replace("Add a task", "Add a task quickly")
+
+    response = client.post(f"/p/{slug}/files/requirements.md", data={"content": text})
+
+    assert "now out of date" in response.text
+    assert f'href="/p/{slug}?phase=design"' in response.text
+
+
+def test_a_hand_edit_to_code_points_to_the_design_comparison(client: TestClient) -> None:
+    slug, registry = setup_project(client, "requirements", "design", "code")
+    workspace = registry.get(slug).workflow.workspace
+    text = workspace.read("src/app/task.py") + "\n# tweak\n"
+
+    response = client.post(f"/p/{slug}/files/src/app/task.py", data={"content": text})
+
+    assert "may no longer match the design" in response.text
+    assert f'href="/p/{slug}?phase=maintenance"' in response.text

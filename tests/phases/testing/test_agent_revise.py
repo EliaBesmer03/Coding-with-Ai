@@ -98,7 +98,10 @@ async def prepared_revision(
 ):
     llm = ScriptedLLM([*scripts(), says(proposed or revision())])
     ctx = context(tmp_path, llm)
-    adapter = SequenceAdapter(reports or [report()])
+    reports = reports or [report()]
+    # revise pre-checks the changed tests once (the same selection Accept runs first)
+    precheck = reports[1] if len(reports) > 1 else selected_report()
+    adapter = SequenceAdapter([reports[0], precheck, *reports[1:]])
     ctx.adapter = adapter
     agent = TestAgent()
     initial = await agent.draft(ctx)
@@ -149,9 +152,9 @@ async def test_test_revision_accept_runs_selected_then_full_and_commits_once(
         "tests/aise-report.json",
         "tests/unit/test_service.py",
     ]
-    assert len(adapter.calls) == 3
-    assert adapter.calls[1][1] == ["tests/unit/test_service.py::test_add_task"]
-    assert adapter.calls[2][1] is None
+    assert len(adapter.calls) == 4  # draft, pre-check, selected, full
+    assert adapter.calls[2][1] == ["tests/unit/test_service.py::test_add_task"]
+    assert adapter.calls[3][1] is None
     assert all(call[2] is True for call in adapter.calls)
     plan = load_test_plan(ctx.workspace)
     sequence = load_run_sequence(ctx.workspace)
@@ -188,7 +191,7 @@ async def test_test_revision_accept_rejects_stale_hash_and_preserves_newer_file(
     assert ctx.workspace.history(limit=1)[0].sha == commit.sha
     assert ctx.workspace.read("tests/unit/test_service.py") == newer
     assert agent.preview(ctx.workspace, proposal, 0) == []
-    assert len(adapter.calls) == 1
+    assert len(adapter.calls) == 2  # draft and the pre-check; accept ran nothing
 
 
 @pytest.mark.asyncio
@@ -208,7 +211,7 @@ async def test_test_revision_accept_rejects_stale_upstream_inputs_without_writes
 
     assert ctx.workspace.history(limit=1)[0].sha == commit.sha
     assert ctx.workspace.read("tests/unit/test_service.py") == current
-    assert len(adapter.calls) == 1
+    assert len(adapter.calls) == 2  # draft and the pre-check; accept ran nothing
 
 
 @pytest.mark.asyncio
@@ -248,7 +251,7 @@ async def test_test_revision_accept_rejects_unsafe_payload_without_writes(
 
     assert ctx.workspace.history(limit=1)[0].sha == before
     assert not (ctx.workspace.root.parent / "escape.py").exists()
-    assert len(adapter.calls) == 1
+    assert len(adapter.calls) == 2  # draft and the pre-check; accept ran nothing
 
 
 @pytest.mark.asyncio
@@ -274,7 +277,7 @@ async def test_test_revision_accept_preserves_every_file_when_selected_run_fails
 
     assert ctx.workspace.history(limit=1)[0].sha == before
     assert {path: ctx.workspace.read(path) for path in before_files} == before_files
-    assert len(adapter.calls) == 2
+    assert len(adapter.calls) == 3  # draft, pre-check, failing selected run
 
 
 @pytest.mark.asyncio
@@ -931,7 +934,7 @@ async def test_a_test_revision_after_a_source_only_change_rebinds_the_plan(
 
     llm = ScriptedLLM([*scripts(), says(revision())])
     ctx = context(tmp_path, llm)
-    ctx.adapter = SequenceAdapter([report(), selected_report(), report()])
+    ctx.adapter = SequenceAdapter([report(), selected_report(), selected_report(), report()])
     agent = TestAgent()
     await agent.draft(ctx)
     service = ctx.workspace.read("src/todo/service.py")
@@ -953,3 +956,18 @@ async def test_a_test_revision_after_a_source_only_change_rebinds_the_plan(
     assert load_test_plan(ctx.workspace).inputs == _approved_inputs(ctx).fingerprints
     assert ctx.workspace.read("tests/unit/test_service.py") == strengthened_unit_test()
     assert load_run_sequence(ctx.workspace).final_full_run_id is not None
+
+
+@pytest.mark.asyncio
+async def test_a_proposal_says_before_accept_that_its_tests_still_fail(tmp_path: Path) -> None:
+    """Found in the expenses walkthrough: a red test proposal was only discovered at Accept
+    ('selected test revision run did not pass'); the proposal now carries a pre-check."""
+    _, ctx, _, failing = await prepared_revision(
+        tmp_path, reports=[report(), selected_report(status="failed")]
+    )
+    _, _, _, passing = await prepared_revision(tmp_path / "ok")
+
+    assert "do NOT pass yet" in failing.summary
+    assert "do NOT pass yet" in failing.options[0].impact_text
+    assert "changed test(s) pass" in passing.summary
+    assert ctx.workspace.uncommitted_changes() == []

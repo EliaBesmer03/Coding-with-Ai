@@ -117,7 +117,17 @@ async function mountEditors(root) {
     shell.querySelector("[data-editor-save]").addEventListener("click", async () => {
       const body = new URLSearchParams({ content: current });
       const saved = await fetch(host.dataset.save, { method: "POST", body });
-      status.textContent = (await saved.text()).replace(/<[^>]*>/g, "").trim();
+      const html = await saved.text();
+      const result = shell.querySelector(".editor-result");
+      if (saved.ok && result) {
+        // our own server-rendered (escaped) partial: what the edit means for the other phases
+        result.innerHTML = html;
+        status.textContent = "saved";
+        const rail = document.getElementById("rail");
+        if (rail && window.htmx) window.htmx.trigger(rail, "sse:rail");
+      } else {
+        status.textContent = html.replace(/<[^>]*>/g, "").trim();
+      }
     });
   }
 }
@@ -278,6 +288,10 @@ document.addEventListener("click", (event) => {
     applyMode(form);
     const first = form.querySelector("[data-mode-only]:not([hidden]) textarea, textarea[name=message]");
     if (first) first.focus();
+    return;
+  }
+  if (event.target.closest && event.target.closest("[data-close-trace]")) {
+    document.getElementById("trace-panel").innerHTML = "";
     return;
   }
   const chip = event.target.closest && event.target.closest("[data-chip]");

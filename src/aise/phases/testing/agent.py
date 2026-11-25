@@ -791,7 +791,13 @@ class TestAgent:
             input_sha256=revision_input_sha256(plan, files),
             findings=findings,
         )
-        impact = f"Oracle impact: {revision.oracle_impact}\nTrace impact: {revision.trace_impact}"
+        check = await self._precheck_revision(
+            ctx, candidate_plan, applied.files, inputs, expected_nodeids, base_sha
+        )
+        impact = (
+            f"{check}\nOracle impact: {revision.oracle_impact}\n"
+            f"Trace impact: {revision.trace_impact}"
+        )
         option = ProposalOption(
             title=instruction.strip()[:80] or "Test revision",
             explanation=revision.explanation,
@@ -977,6 +983,40 @@ class TestAgent:
             suffix = f": {detail}" if detail else ""
             raise GateError(f"{run.kind} test revision run did not pass ({report.status}){suffix}")
         return run
+
+    async def _precheck_revision(
+        self,
+        ctx: PhaseContext,
+        plan: TestPlan,
+        files: dict[str, str],
+        inputs: _ApprovedInputs,
+        nodeids: list[str],
+        base_sha: str,
+    ) -> str:
+        """Run the changed tests once before the proposal is shown (found in the expenses
+        walkthrough: a red proposal was only discovered at Accept, and discarding it lost the
+        good half). Nothing is recorded; Accept still runs the selected and the full suite."""
+        candidate = {path: content.encode() for path, content in files.items()}
+        try:
+            with staged_workspace(ctx.workspace, candidate) as staged:
+                await self._run_accepted_revision(
+                    ctx,
+                    staged,
+                    plan,
+                    inputs,
+                    run_id="RUN-1",
+                    previous_run_id=None,
+                    selected_nodeids=nodeids,
+                    plan_sha256=canonical_sha256(plan),
+                    tests_sha256=fingerprint(candidate),
+                    source_commit_sha=base_sha,
+                )
+        except GateError as exc:
+            return (
+                "Pre-check: the changed tests do NOT pass yet, so Accept will refuse this "
+                f"proposal. Discard it and describe the correction again. ({exc})"
+            )
+        return f"Pre-check: the {len(nodeids)} changed test(s) pass."
 
     def validate_approval(self, ctx: PhaseContext) -> None:
         """Refuse approval unless the last linked run is current passing full evidence."""

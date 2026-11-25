@@ -1,6 +1,10 @@
 <div class="trace-card card">
   <header><strong>{{ trace_id }}</strong>
-    <button class="secondary small" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-target="#tab-content">requirements</button></header>
+    <span class="row-actions">
+      <button type="button" class="link-button" data-chip="{{ trace_id }}">↳ refer in conversation</button>
+      <button type="button" class="secondary small-button" data-close-trace aria-label="Close">×</button>
+    </span></header>
+  <p class="small muted">Where it is defined, and what realises it: requirement → design → code → tests.</p>
   {% if definition %}
   <p class="small">defined in <code>{{ definition.path }}:{{ definition.line }}</code></p>
   {% endif %}
@@ -8,7 +12,7 @@
   <ol class="trace-refs">
     {% for ref in refs %}
     <li class="ref ref-{{ ref.kind }}">
-      <span class="kind">{{ ref.kind }}</span>
+      <a class="kind" href="/p/{{ project.slug }}?phase={{ phase_of_kind.get(ref.kind | string, "history") }}">{{ ref.kind }}</a>
       <a href="#" hx-get="/p/{{ project.slug }}/edit/{{ ref.path }}" hx-target="#tab-content">{{ ref.path }}:{{ ref.line }}</a>
       {% if ref.element %}<code>{{ ref.element }}</code>{% endif %}
       {% if (ref.path, ref.line) not in direct %}<span class="small muted">(via {{ ref.ids | join(", ") }})</span>{% endif %}

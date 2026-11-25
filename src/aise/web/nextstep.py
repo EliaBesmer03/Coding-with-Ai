@@ -60,6 +60,7 @@ class StepInput:
     failing_tests: int = 0  # tests phase: failed or erroneous tests in the latest run
     deploy_failing: bool = False
     self_review: bool = False
+    proposal_fails: bool = False  # its own pre-check run failed (tests)
 
 
 def decide(given: StepInput) -> NextStep:
@@ -97,6 +98,15 @@ def decide(given: StepInput) -> NextStep:
             "Answer in the conversation on the right; each question has its own field.",
             items=tuple(state.questions),
             action=Action("Answer the questions", "compose", "answer"),
+        )
+    if state.proposal_id is not None and given.proposal_fails:
+        return NextStep(
+            "error",
+            "The proposed change fails its own tests",
+            "aise ran the changed tests before showing the proposal and they did not pass, so "
+            "Accept would be refused. Discard it and describe the correction again; the "
+            "pre-check below says what failed.",
+            action=Action("Discard the proposal", "post", f"{post}/proposal/discard"),
         )
     if state.proposal_id is not None:
         return NextStep(
@@ -210,8 +220,18 @@ def phase_step(
             failing_tests=failing_tests,
             deploy_failing=deploy_failing,
             self_review=self_review,
+            proposal_fails=_proposal_fails(workflow, phase),
         )
     )
+
+
+def _proposal_fails(workflow: Workflow, phase: Phase) -> bool:
+    proposal = workflow.proposal(phase) if states_has_proposal(workflow, phase) else None
+    return proposal is not None and "do NOT pass yet" in proposal.summary
+
+
+def states_has_proposal(workflow: Workflow, phase: Phase) -> bool:
+    return workflow.status().phases[phase].proposal_id is not None
 
 
 @dataclass

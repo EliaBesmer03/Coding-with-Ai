@@ -121,3 +121,10 @@ def test_failing_tests_are_counted_in_words() -> None:
 )
 def test_explanations(message: str, retry: bool) -> None:
     assert explain(message).retry is retry
+
+
+def test_a_proposal_that_fails_its_precheck_is_discarded_first() -> None:
+    step = decide(given(proposal_id="P-1", proposal_fails=True))
+
+    assert step.tone == "error"
+    assert action(step) == ("post", "/p/todo/phases/design/proposal/discard")
