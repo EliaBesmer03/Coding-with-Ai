@@ -130,3 +130,22 @@ def test_a_hand_edit_to_code_points_to_the_design_comparison(client: TestClient)
 
     assert "may no longer match the design" in response.text
     assert f'href="/p/{slug}?phase=maintenance"' in response.text
+
+
+def test_the_automatic_sync_waits_quietly_while_a_phase_runs(client: TestClient) -> None:
+    """Found in the habit-tracker walkthrough: switching back to the browser while P1 ran showed
+    'another operation is still running' as an error toast, because returning to the window
+    checks for outside edits. That check must simply wait for the running step."""
+    slug, registry = setup_project(client)
+    project = registry.get(slug)
+
+    class Running:
+        def done(self) -> bool:
+            return False
+
+    project.operation = Running()  # type: ignore[assignment]
+    response = client.post(f"/p/{slug}/sync")
+    project.operation = None
+
+    assert response.status_code == 200
+    assert "after the running step" in response.text

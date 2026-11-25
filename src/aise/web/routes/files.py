@@ -206,9 +206,12 @@ async def save(
 
 @router.post("/sync")
 async def sync(request: Request, slug: str) -> Response:
-    """Adopt edits made outside aise (e.g. in VS Code)."""
+    """Adopt edits made outside aise (e.g. in VS Code). Also sent whenever the browser window
+    regains focus, so a running step is not an error: the check simply waits."""
     project = project_of(request, slug)
-    project.ensure_idle()
+    if project.busy():
+        message = "Outside edits are checked after the running step."
+        return render(request, "partials/notice.html", message=message)
     adoption = await project.workflow.sync_hand_edits()
     if adoption is None or adoption.commit is None:
         return render(request, "partials/notice.html", message="No changes outside aise.")
