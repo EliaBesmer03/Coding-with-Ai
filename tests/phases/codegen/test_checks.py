@@ -904,3 +904,23 @@ def test_missing_interaction_trace_ids_are_added_deterministically() -> None:
     assert not any(item.rule == "trace-interaction" for item in findings(completed))
     assert "    # @trace -> REQ-1, UC-1\n    def add" in completed["src/todo/service.py"]
     assert completed["src/todo/domain.py"] == files["src/todo/domain.py"]  # untouched
+
+
+def test_an_ignored_exception_is_not_a_placeholder() -> None:
+    """Found in the habit-tracker walkthrough: `except sqlite3.Error: pass` while closing a
+    connection stopped P4 as an 'incomplete implementation marker'. A bare `pass` as the
+    whole handler deliberately ignores that error; a `pass` body elsewhere still counts."""
+    files = clean_files()
+    files["src/todo/repository.py"] = files["src/todo/repository.py"].replace(
+        "        return self._tasks[task_id]\n",
+        "        try:\n            return self._tasks[task_id]\n"
+        "        except KeyError:\n            pass\n"
+        "        raise LookupError(task_id)\n",
+    )
+
+    assert "placeholder" not in rules(findings(files))
+
+    files["src/todo/repository.py"] = files["src/todo/repository.py"].replace(
+        "        raise LookupError(task_id)\n", "        if task_id:\n            pass\n"
+    )
+    assert "placeholder" in rules(findings(files))

@@ -814,6 +814,10 @@ def _first_placeholder(body: list[ast.stmt]) -> ast.AST | None:
             continue
         if _is_placeholder(node):
             return node
+        if isinstance(node, ast.ExceptHandler) and all(isinstance(s, ast.Pass) for s in node.body):
+            # `except SomeError: pass` deliberately ignores that error; it is not unfinished
+            pending[0:0] = [node.type] if node.type is not None else []
+            continue
         pending[0:0] = list(ast.iter_child_nodes(node))
     return None
 
