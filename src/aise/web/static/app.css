@@ -170,7 +170,7 @@ pre.source { background: #f6f7f9; padding: .5rem; overflow: auto; }
 .chip { display: inline-flex; align-items: center; gap: .2rem; background: #e7efff; color: var(--accent);
   border-radius: 99px; padding: .1rem .2rem .1rem .55rem; font-family: ui-monospace, monospace; font-size: .8rem; }
 .chip-remove { background: none; color: inherit; padding: 0 .3rem; }
-.link-button { background: none; color: var(--accent); padding: 0 .2rem; font-size: .78rem; }
+.link-button { background: none; color: var(--accent); padding: 0 .2rem; font-size: .78rem; white-space: nowrap; }
 .activity-box summary { cursor: pointer; font-weight: 600; }
 .change-banner { display: flex; align-items: center; gap: .6rem; background: var(--card); border: 1px solid var(--line);
   border-radius: 8px; padding: .4rem .7rem; }

@@ -1,6 +1,6 @@
 # Plan: UI-Neustrukturierung von aise
 
-Stand: 25.11.2026 · Status: **Entwurf, zur Abstimmung**
+Stand: 25.11.2026 · Status: **Etappen 0–7 umgesetzt** (Branch `ui-redesign`), Etappe 8 offen
 Ziel: aise soll sich wie *eine* zusammenhängende Software bedienen. Man soll immer sehen, **wo man steht, was als Nächstes zu tun ist und wo man etwas schreibt.**
 
 ---
@@ -181,7 +181,19 @@ Grobe Schätzung: 6–8 Arbeitstage. Mit Blick auf die Präsentation am 7. oder 
 
 ---
 
-## 8. Entscheide (bitte abstimmen)
+### Umsetzungsstand (25.11.2026)
+
+| # | Stand | Commit |
+|---|---|---|
+| 0 | Nachtrag in `SPEC-web-shell.md` (Abschnitt Screens) | `30c6dae` |
+| 1–3 | Pipeline, Phasen-Seite mit „Next step“ (`web/nextstep.py`), Gespräch pro Phase mit Eingabefeld (Ask/Change/Answer), Chips, Klartext-Fehler (`web/explain.py`), Fortschrittskarte mit Timer; alter Chat, Revise-Feld und Kommentarbox entfernt | `30c6dae` |
+| 4 | Nach dem Speichern: welche Phasen veraltet sind (mit Links) und Hinweis auf Code↔Design-Abgleich. Inline-Bearbeitung der Anforderungskarten noch offen (Quelltext-Editor vorhanden). | `a5ce5dd` |
+| 5 | Change-Banner, Schritt erst nach Approve erledigt, Changes und Antworten im Projekt-Gespräch | `30c6dae` |
+| 6 | Trace-Schublade mit Links zu den Phasen und „refer“ | `a5ce5dd` |
+| 7 | Test-Vorschläge laufen vor dem Anzeigen; ein roter Vorab-Lauf steht auf dem Vorschlag, die Karte bietet „Discard“ | `a5ce5dd` |
+| 8 | **offen:** Durchlauf mit echtem Modell (To-do), Abbrechen laufender Agenten (Entscheid 5: später) | – |
+
+## 8. Entscheide (abgestimmt 25.11.2026: Empfehlungen übernommen)
 
 1. **Gespräch pro Phase + Projekt-Faden** statt eines globalen Chats? *Empfehlung: ja.* Das Backend speichert Gespräche schon pro Phase (`.aise/conversations/<phase>.jsonl`).
 2. **Automatisch weiter im Change-Modus?** Nach einem Approve startet der nächste Schritt sofort, statt auf „Weiter“ zu warten. *Empfehlung: nein, aber die Karte führt mit einem Klick dorthin.* Der Entwickler behält die Kontrolle, wie die Aufgabenstellung verlangt.
