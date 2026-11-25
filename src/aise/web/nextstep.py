@@ -70,14 +70,14 @@ def decide(given: StepInput) -> NextStep:
         if given.working_phase is phase or state.status is Status.WORKING:
             return NextStep(
                 "working",
-                f"aise is working on the {phase}",
-                "Progress appears in the conversation on the right. You can read and wait.",
+                f"aise is working on {_name(phase)}",
+                "Progress is shown on the right.",
             )
         where = given.working_phase
         return NextStep(
             "working",
             "aise is busy" + (f" with the {where}" if where else ""),
-            "Actions in this phase are available again when that step has finished.",
+            "This phase waits until that step is done.",
             action=Action(f"Go to {where}", "link", f"{base}?phase={where}", "secondary")
             if where
             else None,
@@ -95,7 +95,7 @@ def decide(given: StepInput) -> NextStep:
         return NextStep(
             "input",
             f"aise needs {_count(len(state.questions), 'answer')} before it can continue",
-            "Answer in the conversation on the right; each question has its own field.",
+            "Answer on the right.",
             items=tuple(state.questions),
             action=Action("Answer the questions", "compose", "answer"),
         )
@@ -103,33 +103,30 @@ def decide(given: StepInput) -> NextStep:
         return NextStep(
             "error",
             "The proposed change fails its own tests",
-            "aise ran the changed tests before showing the proposal and they did not pass, so "
-            "Accept would be refused. Discard it and describe the correction again; the "
-            "pre-check below says what failed.",
+            "Discard it and describe the correction again.",
             action=Action("Discard the proposal", "post", f"{post}/proposal/discard"),
         )
     if state.proposal_id is not None:
         return NextStep(
             "review",
             "A proposal is waiting for your decision",
-            "Nothing changes until you accept it. Compare before and after below.",
+            "Compare before and after below.",
             action=Action("Show the proposal", "link", f"#proposal-{phase}"),
         )
     if state.status is Status.NOT_STARTED:
         if given.start_refused is None:
             return NextStep(
                 "idle",
-                f"Ready to start the {phase}",
-                "aise asks you questions when something is unclear.",
+                f"Ready to start: {_name(phase)}",
+                None,
                 action=Action(START_LABELS[phase], "post", f"{post}/start"),
             )
-        return NextStep("blocked", f"The {phase} cannot start yet", given.start_refused)
+        return NextStep("blocked", f"{_name(phase, True)} cannot start yet", given.start_refused)
     if phase is Phase.TESTS and given.failing_tests:
         return NextStep(
             "error",
             f"{_count(given.failing_tests, 'test')} fail{'s' if given.failing_tests == 1 else ''}",
-            "The diagnoses below say whether the test or the code is wrong. Ask for a test "
-            "correction in the conversation, or send a code defect to the code phase.",
+            "The diagnoses below say whether the test or the code is wrong.",
             action=Action("Ask for a correction", "compose", "change"),
             secondary=(
                 Action("Run all tests again", "post", f"{post}/tests/run-all", "secondary"),
@@ -139,7 +136,7 @@ def decide(given: StepInput) -> NextStep:
         return NextStep(
             "error",
             "The deployment does not pass its verification",
-            "The diagnoses below say what failed. Ask for a correction in the conversation.",
+            "The diagnoses below say what failed.",
             action=Action("Ask for a correction", "compose", "change"),
             secondary=(Action("Verify again", "post", f"{post}/deploy/verify", "secondary"),),
         )
@@ -152,10 +149,10 @@ def decide(given: StepInput) -> NextStep:
             actions = (keep,)
         return NextStep(
             "stale",
-            f"The {phase} is out of date",
+            f"{_name(phase, True)} out of date",
             f"{cause} Update it so it follows the change.".strip()
             + (f" First: {given.revise_refused}." if given.revise_refused else ""),
-            action=Action(f"Update the {phase}", "post", f"{post}/update")
+            action=Action(f"Update {_name(phase)}", "post", f"{post}/update")
             if given.revise_refused is None
             else None,
             secondary=actions,
@@ -167,9 +164,8 @@ def decide(given: StepInput) -> NextStep:
             secondary.append(review)
         return NextStep(
             "review",
-            f"Check the {phase} and approve it",
-            "Ask why in the conversation, request a change, or edit it directly. Approving "
-            "unlocks the next phase.",
+            f"Check {_name(phase)} and approve",
+            None,
             action=Action("Approve", "post", f"{post}/approve", "approve")
             if given.approve_refused is None
             else None,
@@ -179,14 +175,14 @@ def decide(given: StepInput) -> NextStep:
     if given.next_phase is not None and given.next_startable:
         return NextStep(
             "done",
-            f"The {phase} is approved",
+            f"{_name(phase, True)} approved",
             f"Continue with the {given.next_phase}.",
             action=Action(f"Go to {given.next_phase}", "link", f"{base}?phase={given.next_phase}"),
         )
     return NextStep(
         "done",
-        f"The {phase} is approved",
-        "You can still ask questions or request a change; the later phases then follow.",
+        f"{_name(phase, True)} approved",
+        None,
     )
 
 
@@ -264,6 +260,12 @@ def change_progress(workflow: Workflow) -> ChangeProgress | None:
         progress.steps.append((step.phase, step.purpose, state))
     progress.complete = active >= len(steps)
     return progress
+
+
+def _name(phase: Phase, capital: bool = False) -> str:
+    """'the tests', 'the design', … for titles that read naturally for every phase."""
+    name = f"the {phase.value}"
+    return name.capitalize() if capital else name
 
 
 def _count(number: int, noun: str) -> str:

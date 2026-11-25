@@ -51,16 +51,27 @@ def approve(client: TestClient, slug: str, *phases: str) -> None:
 # --- page and focus ----------------------------------------------------------------------
 
 
-def test_the_page_opens_where_work_is_waiting(client: TestClient) -> None:
+def test_the_project_opens_on_the_overview_with_the_next_step(client: TestClient) -> None:
     slug = create(client)
     approve(client, slug, "requirements")
 
     page = client.get(f"/p/{slug}").text
 
-    assert 'data-page="design"' in page  # first phase that is not approved
-    assert "Ready to start the design" in page
+    assert 'data-page="overview"' in page
+    assert 'class="tile status-approved"' in page and 'class="tile status-not_started"' in page
+    assert "Ready to start: the design" in page  # first phase that is not approved
     assert f'hx-post="/p/{slug}/phases/design/start"' in page
-    assert "Conversation · design" in page
+    assert f'href="/p/{slug}?phase=design"' in page
+    assert "Project conversation" in page
+
+
+def test_the_tiles_show_one_key_number_per_phase(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements", "design")
+
+    tiles = client.get(f"/p/{slug}/tiles").text
+
+    assert "requirement" in tiles and "diagrams" in tiles
 
 
 def test_every_page_has_a_pipeline_a_next_step_and_a_conversation(client: TestClient) -> None:

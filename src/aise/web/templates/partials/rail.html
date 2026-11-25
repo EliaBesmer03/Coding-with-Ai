@@ -1,3 +1,6 @@
+<ol class="pipeline pipeline-overview">
+  <li class="stage" data-page="overview"><a href="/p/{{ project.slug }}"><span class="stage-icon" aria-hidden="true">▦</span><span class="stage-text"><span class="stage-name">Overview</span></span></a></li>
+</ol>
 <ol class="pipeline">
 {% for view in phases %}
   {% set s = view.state.status.value %}

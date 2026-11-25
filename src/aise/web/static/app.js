@@ -269,7 +269,7 @@ function applyMode(form) {
   const message = form.querySelector("textarea[name=message]");
   if (message) {
     message.placeholder =
-      mode === "answer" ? "Anything else aise should know (optional)" : "Write here…  (click a diagram element or an id to refer to it)";
+      mode === "answer" ? "Anything else? (optional)" : mode === "ask" ? "Ask a question…" : "Describe the change…";
   }
 }
 

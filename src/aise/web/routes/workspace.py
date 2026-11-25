@@ -14,6 +14,7 @@ from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.deployment import deployment_view
 from aise.web.nextstep import Action, NextStep, change_progress, phase_step
+from aise.web.overview import tiles
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 from aise.web.testing import testing_view
 from aise.web.views import activity, rail
@@ -22,7 +23,7 @@ from aise.workflow.phases import can_revise, can_start
 
 router = APIRouter(prefix="/p/{slug}")
 
-PAGES = [*(phase.value for phase in Phase), "maintenance", "history"]
+PAGES = ["overview", *(phase.value for phase in Phase), "maintenance", "history"]
 TABS = {
     "requirements": "requirements",
     "design": "diagrams",
@@ -62,7 +63,7 @@ def focus_page(project: Project) -> str:
 @router.get("")
 async def project_page(request: Request, slug: str, phase: str | None = None) -> Response:
     project = project_of(request, slug)
-    page = page_of(phase) if phase else focus_page(project)
+    page = page_of(phase) if phase else "overview"
     return render(
         request,
         "project.html",
@@ -72,6 +73,7 @@ async def project_page(request: Request, slug: str, phase: str | None = None) ->
         phases=rail(project),
         progress=change_progress(project.workflow),
         step=next_step(project, page),
+        tiles=tiles(project) if page == "overview" else [],
         **conversation_context(project, page),
     )
 
@@ -86,6 +88,12 @@ async def step_card(request: Request, slug: str, name: str) -> Response:
         page=page,
         step=next_step(project, page),
     )
+
+
+@router.get("/tiles")
+async def overview_tiles(request: Request, slug: str) -> Response:
+    project = project_of(request, slug)
+    return render(request, "partials/overview.html", project=project, tiles=tiles(project))
 
 
 @router.get("/banner")
@@ -184,7 +192,7 @@ async def update(request: Request, slug: str, name: str) -> Response:
 
 def thread_of(name: str) -> str:
     """Phase pages talk to their phase agent; maintenance and history to the whole project."""
-    if name in ("project", "maintenance", "history"):
+    if name in ("project", "overview", "maintenance", "history"):
         return "project"
     try:
         return Phase(name).value
@@ -282,6 +290,21 @@ def next_step(project: Project, page: str) -> NextStep | None:
     workflow = project.workflow
     if page == "history":
         return None
+    if page == "overview":
+        focus = focus_page(project)
+        step = next_step(project, focus)
+        if step is None or focus == "overview":
+            return step
+        go = Action(f"Open {focus}", "link", f"/p/{project.slug}?phase={focus}", "secondary")
+        return NextStep(
+            step.tone,
+            step.title,
+            None,
+            step.items,
+            step.raw,
+            step.action,
+            (*step.secondary, go),
+        )
     if page == "maintenance":
         return _maintenance_step(project)
     phase = Phase(page)
@@ -326,13 +349,12 @@ def _maintenance_step(project: Project) -> NextStep:
     progress = change_progress(project.workflow)
     base = f"/p/{project.slug}"
     if project.busy():
-        return NextStep("working", "aise is working", "Progress appears in the conversation.")
+        return NextStep("working", "aise is working", "Progress is shown on the right.")
     if progress is None:
         return NextStep(
             "idle",
             "Describe a change, a bug or a new requirement",
-            "Write it in the conversation on the right (mode Change). aise classifies it, asks "
-            "what is unclear and then walks it through every affected phase.",
+            "aise asks what is unclear and walks it through every affected phase.",
             action=Action("Describe a change", "compose", "change"),
         )
     change = progress.change
@@ -340,7 +362,7 @@ def _maintenance_step(project: Project) -> NextStep:
         return NextStep(
             "input",
             f"{change.id} needs your answers",
-            "Answer in the conversation on the right.",
+            "Answer on the right.",
             items=tuple(change.questions),
             action=Action("Answer the questions", "compose", "answer"),
         )
@@ -348,7 +370,7 @@ def _maintenance_step(project: Project) -> NextStep:
         return NextStep(
             "review",
             f"{change.id} waits for the {progress.waiting_in}",
-            f"Review the {progress.waiting_in} there and approve it; then continue here.",
+            f"Approve the {progress.waiting_in}, then continue here.",
             action=Action(
                 f"Go to {progress.waiting_in}", "link", f"{base}?phase={progress.waiting_in}"
             ),
@@ -357,14 +379,14 @@ def _maintenance_step(project: Project) -> NextStep:
         return NextStep(
             "done",
             f"Every step of {change.id} is approved",
-            "Close the change to get its report.",
+            None,
             action=Action("Close the change", "post", f"{base}/maintenance/continue"),
         )
-    phase, purpose, _ = progress.steps[progress.active]
+    _phase, purpose, _ = progress.steps[progress.active]
     return NextStep(
         "idle",
         f"Next step of {change.id}: {purpose}",
-        f"aise updates the {phase}; you review and approve it there.",
+        None,
         action=Action("Run the next step", "post", f"{base}/maintenance/continue"),
     )
 

@@ -1,9 +1,12 @@
 <ol class="messages">
 {% for message in messages %}
+  {% set first = message.text.strip().split("\n")[0] %}
   <li class="msg msg-{{ message.role }}"><span class="who">{{ message.who }}{% if message.at %} · {{ message.at }}{% endif %}</span>
-    <p>{{ message.text }}</p></li>
+    {% if message.text | length > 220 or message.text.strip() != first %}
+    <details class="msg-more"{% if loop.last %} open{% endif %}><summary>{{ first | truncate(160) }}</summary><p>{{ message.text }}</p></details>
+    {% else %}<p>{{ message.text }}</p>{% endif %}</li>
 {% else %}
-  <li class="muted small empty">{% if thread == "project" %}Ask about the whole project, or describe a change, a bug or a new requirement.{% else %}Questions and changes for the {{ thread }} appear here, together with aise's answers.{% endif %}</li>
+  <li class="muted small empty">No messages yet.</li>
 {% endfor %}
 </ol>
 {% if working %}

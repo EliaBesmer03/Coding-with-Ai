@@ -7,24 +7,17 @@
 {% else %}
 
 <section class="tests-head card state-{{ view.state }}" id="tests-state">
-  <header class="tests-title">
-    <h2>Tests</h2>
+  {% set latest = view.full or view.selected %}
+  <div class="summary-line">
     <span class="badge state-badge">{{ view.state }}</span>
-  </header>
-  {% if view.state == "current" %}
-  <p class="small ok">The final linked run is a current full pass. Approval evidence is ready.</p>
-  {% elif view.state == "stale" %}
-  <p class="small warn">The latest evidence does not match the current approved inputs. Re-run before approving.</p>
-  {% elif view.state == "failing" %}
-  <p class="small warn">The latest full run is not a passing final run. Review the findings and diagnoses below.</p>
-  {% endif %}
-  {% if view.sequence %}
-  <p class="small muted">sequence {{ view.sequence.id }} · trigger {{ view.sequence.trigger }}
-    {% if view.sequence.final_full_run_id %}· final run {{ view.sequence.final_full_run_id }}{% else %}· no final full pass{% endif %}
-    {% if view.sequence.trigger_commit_sha %}· input commit <code>{{ view.sequence.trigger_commit_sha[:7] }}</code>{% endif %}
-  </p>
-  {% endif %}
-
+    {% if latest %}
+    <strong>{{ latest.counts.passed }} of {{ latest.counts.passed + latest.counts.failed + latest.counts.error + latest.counts.skipped }} tests pass</strong>
+    {% if latest.counts.failed or latest.counts.error %}<span class="error-text">{{ latest.counts.failed + latest.counts.error }} failing</span>{% endif %}
+    {% if latest.coverage %}<span class="muted">line coverage {{ "%.0f" | format(latest.coverage.line_rate * 100) }}%</span>{% endif %}
+    {% else %}<span class="muted">no run yet</span>{% endif %}
+    {% if view.plan %}<span class="muted">{{ view.scenarios | length }} scenarios</span>{% endif %}
+  </div>
+  {% if view.state == "stale" %}<p class="small warn">The latest evidence does not match the current approved inputs. Run all before approving.</p>{% endif %}
   <div class="actions tests-actions">
     {% if view.can_run_all %}
     <button hx-post="/p/{{ project.slug }}/phases/tests/tests/run-all" hx-target="#tab-content">Run all</button>
@@ -36,16 +29,13 @@
     <button class="secondary" hx-post="/p/{{ project.slug }}/phases/tests/tests/analyze-strength" hx-target="#tab-content">Analyze test strength</button>
     {% endif %}
   </div>
-  {% if view.state == "current" %}
-  <p class="small muted">Re-running is optional; approval uses the final full-run evidence shown here.</p>
-  {% endif %}
 </section>
 
 {% if proposal %}{% include "partials/proposal.html" %}{% endif %}
 
 {% if view.plan %}
-<section class="card tests-plan">
-  <h3>Plan · {{ view.plan.package }}</h3>
+<details class="card fold tests-plan">
+  <summary>Plan · {{ view.plan.package }}</summary>
   <p class="small muted">Line target {{ view.line_target_percent }}% · branch target {{ view.branch_target_percent }}%.
     Coverage is complementary evidence, not proof of correctness.</p>
   <table class="tests-table">
@@ -81,10 +71,10 @@
     {% endfor %}
     </tbody>
   </table>
-</section>
+</details>
 
-<section class="card tests-files">
-  <h3>Managed test files</h3>
+<details class="card fold tests-files">
+  <summary>Managed test files</summary>
   <ul class="file-list">
     {% for item in view.managed_files %}
     <li>
@@ -95,11 +85,11 @@
     </li>
     {% endfor %}
   </ul>
-</section>
+</details>
 {% endif %}
 
-<section class="card tests-runs">
-  <h3>Linked runs</h3>
+<details class="card fold tests-runs">
+  <summary>Linked runs</summary>
   {% if view.sequence %}
   <table class="tests-table">
     <thead><tr><th>Run</th><th>Kind</th><th>Status</th><th>Counts</th><th>Duration</th><th>Previous</th></tr></thead>
@@ -118,12 +108,12 @@
     </tbody>
   </table>
   {% else %}<p class="muted">No linked runs are recorded.</p>{% endif %}
-</section>
+</details>
 
 {% for label, run in [("Latest selected run", view.selected), ("Latest full run", view.full)] %}
 {% if run %}
-<section class="card tests-run-detail">
-  <h3>{{ label }} · {{ run.run.id }}</h3>
+<details class="card fold tests-run-detail">
+  <summary>{{ label }} · {{ run.run.id }}</summary>
   <p class="small">status <strong>{{ run.status }}</strong>{% if run.duration_s is not none %} · {{ "%.2f" | format(run.duration_s) }} s{% endif %}</p>
   {% if run.error %}<div class="error" role="alert">{{ run.error }}</div>{% endif %}
   {% if run.tests %}
@@ -151,13 +141,13 @@
   </table>
   {% endif %}
   {% endif %}
-</section>
+</details>
 {% endif %}
 {% endfor %}
 
 {% if view.trace_targets %}
-<section class="card tests-trace">
-  <h3>Requirement and use-case trace coverage</h3>
+<details class="card fold tests-trace">
+  <summary>Requirement and use-case trace coverage</summary>
   <p class="small">Covered by plan: {{ view.trace_covered }}/{{ view.trace_targets | length }}</p>
   <ul class="file-list">
     {% for target in view.trace_targets %}
@@ -167,12 +157,12 @@
     </li>
     {% endfor %}
   </ul>
-</section>
+</details>
 {% endif %}
 
 {% if view.findings %}
-<section class="card tests-findings">
-  <h3>Findings</h3>
+<details class="card fold tests-findings" open>
+  <summary>Findings</summary>
   <ul class="findings">
     {% for finding in view.findings %}
     <li class="finding severity-{{ finding.severity }}">
@@ -183,12 +173,12 @@
     </li>
     {% endfor %}
   </ul>
-</section>
+</details>
 {% endif %}
 
 {% if view.diagnosis_groups %}
-<section class="card tests-diagnoses">
-  <h3>Diagnoses</h3>
+<details class="card fold tests-diagnoses" open>
+  <summary>Diagnoses</summary>
   {% for group in view.diagnosis_groups %}
   <section class="diagnosis-group">
     <h4>{{ group.classification }} · owner {{ group.owner }}</h4>
@@ -214,12 +204,12 @@
     {% endfor %}
   </section>
   {% endfor %}
-</section>
+</details>
 {% endif %}
 
 {% if view.mutations %}
-<section class="card tests-mutations">
-  <h3>Mutation probe{% if view.mutations_stale %} <span class="badge state-badge">stale</span>{% endif %}</h3>
+<details class="card fold tests-mutations">
+  <summary>Mutation probe (test strength){% if view.mutations_stale %} <span class="badge state-badge">stale</span>{% endif %}</summary>
   {% if view.mutations_stale %}
   <p class="small warn">This mutation evidence was produced for a different test plan, test suite or source tree. It is historical, not current; analyze test strength again.</p>
   {% endif %}
@@ -237,12 +227,12 @@
     {% endfor %}
     </tbody>
   </table>
-</section>
+</details>
 {% endif %}
 
 {% if view.proof_patch and view.proof_baseline and view.proof_injected and view.proof_restored %}
-<section class="card tests-proof">
-  <h3>Controlled defect proof</h3>
+<details class="card fold tests-proof" open>
+  <summary>Controlled defect proof: an injected bug is caught</summary>
   <p class="small">Passing baseline → exact injected mutation → failing mapped test → restored source → passing full run. The probe uses temporary copies; no tracked source is changed.</p>
   <ol class="proof-steps">
     <li>Baseline <code>{{ view.proof_baseline.run.id }}</code>: {{ view.proof_baseline.status }}</li>
@@ -251,7 +241,7 @@
     <li>Restored <code>{{ view.proof_restored.run.id }}</code>: {{ view.proof_restored.status }}</li>
   </ol>
   <pre class="impact">{{ view.proof_patch.unified_diff }}</pre>
-</section>
+</details>
 {% endif %}
 
 {% endif %}

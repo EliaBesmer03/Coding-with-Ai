@@ -293,7 +293,7 @@ def test_tests_tab_shows_complete_escaped_evidence_and_browser_actions(tmp_path:
             "mutation proof",
         )
         tab = client.get("/p/todo/tabs/tests")
-        shell = client.get("/p/todo")
+        shell = client.get("/p/todo?phase=tests")
 
     assert tab.status_code == 200
     assert "Plan · todo" in tab.text

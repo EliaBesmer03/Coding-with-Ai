@@ -4,20 +4,22 @@
 {% elif not doc or not doc.requirements %}
 <p class="muted">No requirements yet. Start the requirements phase.</p>
 {% else %}
-<p class="small muted">version {{ doc.version }} · <a href="#" hx-get="/p/{{ project.slug }}/edit/requirements.md" hx-target="#tab-content">edit source</a></p>
-<div class="cards">
+<p class="summary-line"><strong>{{ doc.requirements | length }} requirements</strong>
+  <span class="muted">version {{ doc.version }}</span>
+  <a class="small" href="#" hx-get="/p/{{ project.slug }}/edit/requirements.md" hx-target="#tab-content">edit</a></p>
+<div class="req-list">
 {% for req in doc.requirements %}
-  <article class="req-card" id="card-{{ req.id }}">
-    <header>
+  <details class="req-card" id="card-{{ req.id }}">
+    <summary>
       <a class="trace-id" href="#" hx-get="/p/{{ project.slug }}/trace/{{ req.id }}" hx-target="#trace-panel">{{ req.id }}</a>
       <span class="req-title">{{ req.title }}</span>
       <span class="badge">{{ req.priority }}</span>
       <button type="button" class="link-button" data-chip="{{ req.id }}" title="Refer to {{ req.id }} in the conversation">↳ refer</button>
-    </header>
+    </summary>
     {% if req.description %}<p class="req-text">{{ req.description }}</p>{% endif %}
     {% if req.acceptance %}<ul class="acceptance">{% for item in req.acceptance %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
     {% if req.source %}<p class="small muted">from the description: “{{ req.source }}”</p>{% endif %}
-  </article>
+  </details>
 {% endfor %}
 </div>
 {% endif %}

@@ -1,8 +1,7 @@
 {% if step %}
 <div class="next-step tone-{{ step.tone }}" role="status">
-  <p class="next-label">Next step</p>
   <h2>{{ step.title }}</h2>
-  {% if step.detail %}<p>{{ step.detail }}</p>{% endif %}
+  {% if step.detail %}<p class="small muted">{{ step.detail }}</p>{% endif %}
   {% if step.items %}<ol class="next-items">{% for item in step.items %}<li>{{ item }}</li>{% endfor %}</ol>{% endif %}
   {% if step.raw %}<details class="raw"><summary>Technical details</summary><pre>{{ step.raw }}</pre></details>{% endif %}
   {% if step.action or step.secondary %}

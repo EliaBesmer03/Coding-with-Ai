@@ -3,9 +3,9 @@
 {% block main %}
 <div class="workspace" data-project="{{ project.slug }}" data-page="{{ page }}" hx-ext="sse" sse-connect="/p/{{ project.slug }}/events">
   <header class="project-head">
-    <div>
-      <h1>{{ info.name }}</h1>
-      <p class="muted small">{{ info.description }}</p>
+    <div class="project-title">
+      <h1><a href="/p/{{ project.slug }}">{{ info.name }}</a></h1>
+      <p class="muted small one-line" title="{{ info.description }}">{{ info.description }}</p>
     </div>
     <div id="banner" data-refresh="/p/{{ project.slug }}/banner">{% include "partials/change_banner.html" %}</div>
   </header>
@@ -16,7 +16,9 @@
     <section class="page">
       <div id="step-card" data-refresh="/p/{{ project.slug }}/step/{{ page }}">{% include "partials/next_step.html" %}</div>
       <section class="card artefact">
-        {% if tab %}
+        {% if page == "overview" %}
+        <div id="tiles" data-refresh="/p/{{ project.slug }}/tiles">{% include "partials/overview.html" %}</div>
+        {% elif tab %}
         <nav class="subnav" aria-label="Views">
           <button class="tab" hx-get="/p/{{ project.slug }}/tabs/{{ tab }}" hx-target="#tab-content">{{ page | capitalize }}</button>
           {% if page not in ("maintenance",) %}
