@@ -322,3 +322,26 @@ async def test_a_module_that_fails_to_import_in_product_code_can_be_sent_to_code
     [stored] = load_run_sequence(ctx.workspace).runs[0].diagnoses
     assert stored.classification == "product_defect"
     assert stored.recommendation.code_request is not None
+
+
+def test_a_collection_failure_gives_the_diagnosis_its_test_file_and_source() -> None:
+    """Found in the expenses walkthrough: a module failed to import (its top-level import built
+    the app on an unwritable default DB path). The collection nodeid `file::module` matched no
+    scenario, so the diagnosis saw neither the test nor the source and guessed 'environment'."""
+    from aise.phases.testing.diagnosis import FailureGroup, diagnosis_task
+
+    from .conftest import approved_inputs, valid_plan
+
+    plan = valid_plan(approved_inputs()[-1])
+    group = FailureGroup(
+        id="FG-1",
+        kind="collection",
+        nodeids=("tests/unit/test_service.py::tests.unit.test_service",),
+        evidence=("collection failure",),
+    )
+    files = {"tests/unit/test_service.py": "from todo.app import app  # MARKER-TEST\n"}
+    source = {"src/todo/service.py": "class TaskService:  # MARKER-SOURCE\n    pass\n"}
+
+    task = diagnosis_task([group], plan, files, source)
+
+    assert "MARKER-TEST" in task and "MARKER-SOURCE" in task

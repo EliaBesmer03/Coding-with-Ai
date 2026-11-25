@@ -356,12 +356,24 @@ def safe_evidence(value: str) -> str:
 
 def _group_scenarios(group: FailureGroup, plan: TestPlan) -> list[TestScenario]:
     bases = {nodeid.split("[", 1)[0] for nodeid in group.nodeids}
+    modules = {base for base in (_module_of(nodeid) for nodeid in bases) if base is not None}
     return [
         scenario
         for scenario in plan.scenarios
-        if scenario.test_name is not None
-        and f"{scenario.target_file}::{scenario.test_name.replace('.', '::')}" in bases
+        if scenario.target_file in modules
+        or (
+            scenario.test_name is not None
+            and f"{scenario.target_file}::{scenario.test_name.replace('.', '::')}" in bases
+        )
     ]
+
+
+def _module_of(nodeid: str) -> str | None:
+    """The test file of a module-level nodeid: `a/b.py` or the collection form `a/b.py::a.b`."""
+    path, _, rest = nodeid.partition("::")
+    if not rest or rest == path.removesuffix(".py").replace("/", "."):
+        return path
+    return None
 
 
 def _allowed_trace_refs(scenarios: list[TestScenario]) -> set[str]:
