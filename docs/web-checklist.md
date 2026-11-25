@@ -123,6 +123,8 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 - [x] The composer shows only the modes that apply (Ask / Change / Answer) and one field per
       open question.
 - [x] Wide tables scroll inside the artefact area instead of covering the conversation.
+- [x] After clicking a Next step button (focus stays on it) the card still updates when the run
+      ends; returning to a background tab reloads every region (2026-11-25, habit tracker).
 - [x] The project opens on an overview: one tile per phase with status and one key number.
 - [x] Long details are folded: test plan/runs/coverage, requirement criteria, long messages.
 - [ ] A long run shows the progress card with a running timer (needs a live model run).

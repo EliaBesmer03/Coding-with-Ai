@@ -217,8 +217,13 @@ document.addEventListener("htmx:afterSwap", (event) => {
 // unless the developer is typing in it, so no unsaved input is lost.
 let currentTab = null;
 
+// Only typing counts: a focused button (e.g. the "Generate requirements" just clicked) or a mode
+// radio must not stop the region from showing the new state.
 function isEditing(content) {
-  if (content.contains(document.activeElement) && document.activeElement !== content) return true;
+  const active = document.activeElement;
+  if (active && content.contains(active) && active.matches("textarea, select, input:not([type=radio]):not([type=checkbox]):not([type=hidden]), [contenteditable]")) {
+    return true;
+  }
   if (Array.from(content.querySelectorAll(".editor-status")).some((s) => s.textContent.includes("unsaved"))) {
     return true;
   }
@@ -294,6 +299,10 @@ function applyMode(form) {
   }
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshAll();
+});
+
 // Cmd/Ctrl + Enter sends the composer.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
@@ -363,6 +372,7 @@ document.addEventListener("htmx:afterSettle", (event) => {
 
 // Adopt edits made in another editor (e.g. VS Code) when the developer comes back.
 window.addEventListener("focus", () => {
+  refreshAll(); // a background tab may have missed an update
   const layout = document.querySelector("[data-project]");
   if (layout && window.htmx) {
     window.htmx.ajax("POST", `/p/${layout.dataset.project}/sync`, { target: "#sync-status" });
