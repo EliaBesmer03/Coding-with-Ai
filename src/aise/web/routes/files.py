@@ -35,7 +35,14 @@ async def requirements_tab(request: Request, slug: str) -> Response:
         doc, problem = project.workflow.workspace.requirements(), None
     except ArtifactFormatError as exc:
         doc, problem = None, str(exc)
-    return render(request, "partials/requirements.html", project=project, doc=doc, problem=problem)
+    return render(
+        request,
+        "partials/requirements.html",
+        project=project,
+        doc=doc,
+        problem=problem,
+        **proposal_context(project, Phase.REQUIREMENTS),
+    )
 
 
 @router.get("/tabs/diagrams")

@@ -114,6 +114,17 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
       Anthropic auth and Ollama timeouts; it is saved as
       `docs/eval/codegen-2026-11-06-gemini-gemini-3-flash-preview-partial-library-web-group-chat.md`.
 
+**Project screen (restructured 2026-11-25)**
+- [x] Every phase, Maintenance and History open as their own page; the pipeline marks the open one.
+- [x] The Next step card names one action that fits the state (start, answer, review proposal,
+      approve, update stale, try again, go to next phase).
+- [x] Clicking a diagram element adds a reference chip to the composer; "refer" on a
+      requirement or decision does the same.
+- [x] The composer shows only the modes that apply (Ask / Change / Answer) and one field per
+      open question.
+- [x] Wide tables scroll inside the artefact area instead of covering the conversation.
+- [ ] A long run shows the progress card with a running timer (needs a live model run).
+
 **Errors are visible**
 - [x] Stop the server and click a button → a toast says the server cannot be reached.
 - [x] Click *Approve* on a phase whose predecessor is not approved (e.g. via a stale tab) →
@@ -126,3 +137,4 @@ Open <http://127.0.0.1:8000> in Chrome (or Safari). Keep the developer console o
 | 2026-11-05 | Codex in-app browser | Codex | P4 pass: draft diff, trace, accept and discard; console clean. |
 | 2026-11-06 | — | Codex | P5 browser pass not performed (no browser surface); real Docker tests passed, live evaluation blocked by unavailable P4 fixtures/providers. |
 | 2026-11-14 | Playwright Chromium (headless) | Claude | P5 pass (rerun 2026-11-18, all 16 checks green) with real `TestAgent`/`CodeAgent` revise+accept, seeded P1-P4 drafts, `ScriptedLLM` and a deterministic fake test adapter (no Docker): generation, failure+diagnosis, Send to code, stale/unreadable labels, Re-run failed, Run all, double-click refusals, proposal accept (selected→full; selected-only pass refused), mutation proof, Approve, both error toasts. Console: 0 warnings, 0 page errors, no CSP violations; only errors are the deliberately provoked 409 refusals and the stopped-server step. Fixed: proposal Accept/Discard replaced the whole `#rail` (inherited `outerHTML`), failed accept showed a generic 500, busy second click said "nothing to revise". |
+| 2026-11-25 | Playwright Chrome | Claude | Restructured project screen on the expenses, recipe-box and todo-demo workspaces: pipeline, Next step card, per-phase conversation, Answer mode with question fields, chip from a diagram click. Console: only the missing favicon. Fixed: wide test tables overlapped the conversation. |

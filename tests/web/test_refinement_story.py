@@ -54,6 +54,7 @@ def test_a_requested_change_is_shown_as_a_proposal_and_accepted(tmp_path: Path) 
         client.post("/p/todo/phases/design/revise", data={"instruction": "Call it TodoItem"})
         wait(client)
         rail = client.get("/p/todo/rail").text
+        step = client.get("/p/todo/step/design").text
         tab = client.get("/p/todo/tabs/diagrams").text
         after = client.get("/p/todo/phases/design/proposal/0/after/design/class.mmd").text
         before = client.get("/p/todo/phases/design/proposal/0/before/design/class.mmd").text
@@ -62,15 +63,16 @@ def test_a_requested_change_is_shown_as_a_proposal_and_accepted(tmp_path: Path) 
         class_view = workflow.workspace.read("design/class.mmd")
         tab_after = client.get("/p/todo/tabs/diagrams").text
 
-    assert "proposal pending" in rail
-    assert "/phases/design/approve" not in rail  # approving waits for the decision
+    assert "proposal waiting" in rail
+    assert "A proposal is waiting for your decision" in step
+    assert "/phases/design/approve" not in step  # approving waits for the decision
     assert "&lt;b&gt;Clearer&lt;/b&gt; name" in tab and "<b>Clearer</b>" not in tab
     assert "Renamed: class:Task → class:TodoItem" in tab
     assert 'data-after="/p/todo/phases/design/proposal/0/after/design/class.mmd"' in tab
     assert 'hx-post="/p/todo/phases/design/proposal/accept/0"' in tab
     assert "class Task {" in before and "class TodoItem {" in after
     assert accepted.status_code == 200
-    assert "proposal pending" not in accepted.text
+    assert "proposal waiting" not in accepted.text
     assert "class TodoItem {" in class_view
     assert workflow.proposal(Phase.DESIGN) is None
     assert "proposal/accept" not in tab_after
@@ -83,7 +85,7 @@ def test_discarding_leaves_the_design_as_it_was(tmp_path: Path) -> None:
         client.post("/p/todo/phases/design/revise", data={"instruction": "Call it TodoItem"})
         wait(client)
         discarded = client.post("/p/todo/phases/design/proposal/discard")
-        rail = client.get("/p/todo/rail").text
+        rail = client.get("/p/todo/step/design").text
 
     assert discarded.status_code == 200
     assert workflow.workspace.read("design/class.mmd") == before
@@ -98,7 +100,7 @@ def test_review_design_button_creates_independent_options(tmp_path: Path) -> Non
         edits=[AddOperation(class_name="Task", operation=Operation(name="reopen"))],
     )
     with designed_project(tmp_path, Suggestions(suggestions=[reopen])) as client:
-        tab = client.get("/p/todo/tabs/diagrams").text
+        tab = client.get("/p/todo/step/design").text
         started = client.post("/p/todo/phases/design/self-review")
         wait(client)
         panel = client.get("/p/todo/phases/design/proposal").text

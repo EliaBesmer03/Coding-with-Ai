@@ -58,27 +58,14 @@
     {% for phase, purpose, state in view.steps %}<li class="step-{{ state }}"><strong>{{ phase }}</strong> – {{ purpose }} <span class="badge">{{ state }}</span></li>{% endfor %}
   </ol>
   {% if view.change.questions %}
-  <form hx-post="/p/{{ project.slug }}/maintenance/answer" hx-target="#tab-content">
-    <ul>{% for q in view.change.questions %}<li>{{ q }}</li>{% endfor %}</ul>
-    <textarea name="answers" rows="3" placeholder="Your answers"></textarea>
-    <button>Answer</button>
-  </form>
-  {% else %}
-  <div class="actions">
-    <button hx-post="/p/{{ project.slug }}/maintenance/continue" hx-target="#tab-content" {% if view.busy %}disabled{% endif %}>Continue</button>
-    <button class="secondary" hx-post="/p/{{ project.slug }}/maintenance/abandon" hx-target="#tab-content">Abandon</button>
-  </div>
-  <p class="small muted">Continue runs the next step once you have accepted and approved the previous phase.</p>
+  <p class="small">Open questions are answered in the project conversation on the right.</p>
   {% endif %}
+  <div class="actions">
+    <button class="secondary" hx-post="/p/{{ project.slug }}/maintenance/abandon" hx-target="#tab-content"{% if view.busy %} disabled{% endif %}>Abandon this change</button>
+  </div>
 </section>
 {% elif view.can_start %}
-<section class="card">
-  <h3>New change</h3>
-  <form hx-post="/p/{{ project.slug }}/maintenance/changes" hx-target="#tab-content">
-    <textarea name="text" rows="3" placeholder="A change request, a bug report or a new requirement"></textarea>
-    <button>Start change</button>
-  </form>
-</section>
+<p class="muted">No change is open. Describe one in the project conversation on the right (mode “Start a change”).</p>
 {% endif %}
 
 {% for item in view.history %}

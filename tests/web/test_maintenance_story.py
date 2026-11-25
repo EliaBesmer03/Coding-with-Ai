@@ -25,7 +25,7 @@ def test_maintenance_tab_story(tmp_path: Path) -> None:
         project.workflow.agents[Phase.DESIGN] = RefiningDesignAgent()
         slug = project.slug
         page = client.get(f"/p/{slug}/tabs/maintenance").text
-        assert "in sync" in page and "Start change" in page
+        assert "in sync" in page and "project conversation" in page
 
         service = project.workflow.workspace.root / "src" / "todo_cli" / "service.py"
         service.write_text(
@@ -40,10 +40,19 @@ def test_maintenance_tab_story(tmp_path: Path) -> None:
         assert project.workflow.proposal(Phase.DESIGN) is not None
         assert "Design proposal ready" in client.get(f"/p/{slug}/tabs/maintenance").text
 
-        client.post(f"/p/{slug}/maintenance/changes", data={"text": f"Due dates {HOSTILE}"})
+        client.post(
+            f"/p/{slug}/conversation/project",
+            data={"mode": "change", "message": f"Due dates {HOSTILE}"},
+        )
         wait(client, slug)
         page = client.get(f"/p/{slug}/tabs/maintenance").text
-        assert "CHG-1" in page and "additive" in page and "Continue" in page
+        step = client.get(f"/p/{slug}/step/maintenance").text
+        log = client.get(f"/p/{slug}/conversation/project").text
+        banner = client.get(f"/p/{slug}/banner").text
+        assert "CHG-1" in page and "additive" in page
+        assert "Next step of CHG-1" in step and "Run the next step" in step
+        assert "CHG-1 opened" in log
+        assert "CHG-1" in banner
         assert HOSTILE not in page and "&lt;img src=x" in page
 
 

@@ -1,0 +1,18 @@
+<ol class="messages">
+{% for message in messages %}
+  <li class="msg msg-{{ message.role }}"><span class="who">{{ message.who }}{% if message.at %} · {{ message.at }}{% endif %}</span>
+    <p>{{ message.text }}</p></li>
+{% else %}
+  <li class="muted small empty">{% if thread == "project" %}Ask about the whole project, or describe a change, a bug or a new requirement.{% else %}Questions and changes for the {{ thread }} appear here, together with aise's answers.{% endif %}</li>
+{% endfor %}
+</ol>
+{% if working %}
+<div class="progress-card" role="status">
+  <span class="spinner" aria-hidden="true"></span>
+  <div>
+    <strong>{{ progress_label or "aise is working" }}</strong>{% if progress_since %} · <time data-since="{{ progress_since }}"></time>{% endif %}
+    {% if progress_event %}<p class="small muted">{{ progress_event }}</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% if note %}<p class="notice small">{{ note }}</p>{% endif %}

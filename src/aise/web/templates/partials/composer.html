@@ -1,0 +1,28 @@
+{% if modes %}
+<form class="composer" hx-post="/p/{{ project.slug }}/conversation/{{ thread }}" hx-target="#conversation-log" hx-swap="innerHTML" data-composer>
+  <div class="modes" role="radiogroup" aria-label="What should your message do?">
+    {% for mode in modes %}
+    <label class="mode"><input type="radio" name="mode" value="{{ mode }}"{% if mode == default_mode %} checked{% endif %}>
+      {% if mode == "ask" %}Ask{% elif mode == "change" %}{% if thread == "project" %}Start a change{% else %}Change{% endif %}{% else %}Answer{% endif %}</label>
+    {% endfor %}
+  </div>
+  <p class="mode-hint small muted" data-hint="ask">A question to aise. Nothing is changed.</p>
+  <p class="mode-hint small muted" data-hint="change">{% if thread == "project" %}A change request, bug report or new requirement; aise walks it through every phase.{% else %}aise revises the {{ thread }}; you see the result before anything is approved.{% endif %}</p>
+  <p class="mode-hint small muted" data-hint="answer">Answer each question; leave one empty to let aise decide.</p>
+  {% if questions %}
+  <ol class="answer-fields" data-mode-only="answer">
+    {% for question in questions %}
+    <li><label>{{ question }}<textarea name="answers" rows="2" maxlength="2000"></textarea></label></li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  <div class="chips" data-chips></div>
+  <textarea name="message" rows="3" maxlength="4000" placeholder="Write here…  (click an element in a diagram or a requirement id to refer to it)"></textarea>
+  <div class="composer-row">
+    <span class="small muted">{% if busy %}aise is working; you can write meanwhile.{% endif %}</span>
+    <button type="submit"{% if busy %} disabled{% endif %}>Send</button>
+  </div>
+</form>
+{% else %}
+<p class="muted small">Start this phase first (see “Next step”).</p>
+{% endif %}

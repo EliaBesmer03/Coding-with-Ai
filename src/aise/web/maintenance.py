@@ -10,9 +10,9 @@ from aise.phases.maintenance import (
     drift,
     load_changes,
     open_change,
-    plan,
     report,
 )
+from aise.web.nextstep import change_progress
 from aise.workflow import GateError, Phase, Workflow
 
 
@@ -52,11 +52,9 @@ def maintenance_view(workflow: Workflow, *, busy: bool, note: str | None) -> Mai
     view.can_sync_code = not busy and no_pending and bool(view.drift and view.drift.items)
     view.change = open_change(workflow.workspace)
     view.can_start = not busy and view.change is None
-    if view.change is not None:
-        done = len(view.change.steps)
-        for index, step in enumerate(plan(view.change)):
-            state = "done" if index < done else ("next" if index == done else "later")
-            view.steps.append((step.phase, step.purpose, state))
+    progress = change_progress(workflow)
+    if progress is not None:
+        view.steps = progress.steps
     for change in reversed(load_changes(workflow.workspace)):
         if change.status == "done" and len(view.history) < 5:
             view.history.append(report(workflow, change.id))

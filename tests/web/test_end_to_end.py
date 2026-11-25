@@ -48,7 +48,10 @@ def test_the_demo_story_end_to_end(tmp_path: Path) -> None:
             assert client.post(f"/p/todo/phases/{phase}/approve").status_code == 200
 
         assert (
-            client.post("/p/todo/chat", data={"message": "Tasks need a due date"}).status_code
+            client.post(
+                "/p/todo/conversation/project",
+                data={"mode": "ask", "message": "Tasks need a due date"},
+            ).status_code
             == 202
         )
         wait()

@@ -205,12 +205,13 @@ def test_developer_accepts_a_pending_code_proposal_before_approval(tmp_path: Pat
 
         blocked_approval = client.post("/p/todo/phases/code/approve")
         accepted = client.post("/p/todo/phases/code/proposal/accept/0")
+        step = client.get("/p/todo/step/code").text
         approved = client.post("/p/todo/phases/code/approve")
 
     assert blocked_approval.status_code == 409
     assert accepted.status_code == 200
-    assert "proposal pending" not in accepted.text
-    assert "/phases/code/approve" in accepted.text
+    assert "proposal waiting" not in accepted.text
+    assert "/phases/code/approve" in step
     assert project.workflow.workspace.read("src/todo/service.py") == expected
     assert project.workflow.proposal(Phase.CODE) is None
     assert approved.status_code == 200

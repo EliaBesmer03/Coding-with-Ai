@@ -38,6 +38,29 @@ New dependencies (part of this approval): Python `fastapi`, `uvicorn`, `jinja2`,
 
 ## Screens
 
+> **Restructured 2026-11-25** (plan: `tasks/ui-redesign-plan.md`). The project page is now
+> *pipeline | phase page | conversation*:
+> - **Pipeline (left):** one link per phase with status icon and hints (questions, proposal,
+>   failure, hand edit), then Maintenance and History. It carries no actions.
+> - **Phase page (middle):** a **Next step** card computed by `web/nextstep.py` (`decide` is a
+>   pure, table-tested function) with exactly one main action, then the phase's artefact view
+>   (the former tab) and "Changes since approval". Errors are explained in plain language
+>   (`web/explain.py`) with the raw message under "Technical details".
+> - **Conversation (right):** the phase's own conversation (`.aise/conversations/<phase>.jsonl`;
+>   maintenance/history use the orchestrator's "project conversation") and **one composer**
+>   with modes *Ask* (changes nothing), *Change* (revise; on the project thread: start a P7
+>   change) and *Answer* (one field per open question). Clicking a diagram element or "refer"
+>   on an id adds a reference chip (`[focus: …]`). A progress card names the running
+>   operation and its elapsed time.
+> - **Change banner (header):** the steps of an open P7 change; a step counts as done only
+>   when its phase is approved again.
+>
+> Routes: `GET /p/{slug}?phase=…`, `GET /p/{slug}/step/{page}`, `GET|POST
+> /p/{slug}/conversation/{page}`, `GET /p/{slug}/composer/{page}`, `GET /p/{slug}/banner`,
+> `POST /p/{slug}/phases/{name}/retry|update`. The old chat panel, the rail's revise field
+> and the diagram comment box were removed. The sketch below is the original layout.
+
+
 ```
 ┌ Start page ──────────────────────────────────────────────────────────────────┐
 │ Projects: todo · library · ...   [Open] [Export]      [+ New project: name, description] │

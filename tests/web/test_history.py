@@ -104,7 +104,7 @@ def test_the_rail_offers_review_for_phases_in_review(client: TestClient) -> None
     client.post(f"/p/{slug}/phases/design/start")
     wait(client, registry, slug)
 
-    assert f'hx-get="/p/{slug}/phases/design/review"' in client.get(f"/p/{slug}/rail").text
+    assert f'hx-get="/p/{slug}/phases/design/review"' in client.get(f"/p/{slug}/step/design").text
 
 
 def test_bad_inputs_are_rejected(client: TestClient) -> None:

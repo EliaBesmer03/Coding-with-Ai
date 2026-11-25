@@ -6,6 +6,7 @@ import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal
 
 from aise.store import ProjectInfo, Workspace
@@ -39,12 +40,18 @@ class Project:
     last_actions: list[str] = field(default_factory=list)
     chat_error: str | None = None
     maintenance_note: str | None = None  # last P7 action result or error, shown in its tab
+    # what the running operation is, since when, and the latest agent event (progress card)
+    operation_label: str | None = None
+    operation_started: datetime | None = None
+    last_event: WorkflowEvent | None = None
 
     def __post_init__(self) -> None:
         self.workflow.subscribe(self.publish)
 
     def publish(self, item: Item) -> None:
         """Fan a workflow event (or UI signal) out to every connected browser (SSE)."""
+        if isinstance(item, WorkflowEvent) and item.kind not in ("phase", "commit", "stale"):
+            self.last_event = item
         for queue in list(self.listeners):
             if queue.full():  # a stalled client must not grow memory without bound
                 queue.get_nowait()
@@ -53,7 +60,7 @@ class Project:
     def start_chat(self, message: str, focus: Phase | None) -> None:
         self.ensure_idle()
         self.pending_message, self.chat_error = message, None
-        self.run(lambda: self._chat(message, focus))
+        self.run(lambda: self._chat(message, focus), "Answering in the project conversation")
 
     async def _chat(self, message: str, focus: Phase | None) -> None:
         try:
@@ -75,9 +82,12 @@ class Project:
         if self.busy():
             raise WorkflowBusyError("another operation is still running for this project")
 
-    def run(self, work: Callable[[], Awaitable[Any]]) -> None:
+    def run(self, work: Callable[[], Awaitable[Any]], label: str | None = None) -> None:
         """Start a long operation in the background; its outcome arrives as workflow events."""
         self.ensure_idle()
+        self.operation_label = label
+        self.operation_started = datetime.now(UTC)
+        self.last_event = None
 
         async def guarded() -> None:
             try:

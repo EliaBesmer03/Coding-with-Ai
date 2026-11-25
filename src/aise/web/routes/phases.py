@@ -30,20 +30,6 @@ def rail_response(request: Request, project: Project, status_code: int = 200) ->
     return render(request, "partials/rail.html", status_code, project=project, phases=rail(project))
 
 
-@router.get("")
-async def project_page(request: Request, slug: str) -> Response:
-    project = project_of(request, slug)
-    return render(
-        request,
-        "project.html",
-        project=project,
-        info=project.workflow.workspace.info,
-        phases=rail(project),
-        messages=project.workflow.conversations.read("orchestrator"),
-        focus_phases=list(Phase),
-    )
-
-
 @router.get("/rail")
 async def rail_fragment(request: Request, slug: str) -> Response:
     return rail_response(request, project_of(request, slug))

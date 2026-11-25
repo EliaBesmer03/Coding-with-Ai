@@ -1,21 +1,5 @@
-<div class="tab-actions">
-  {% if can_self_review %}<button class="secondary" hx-post="/p/{{ project.slug }}/phases/design/self-review" hx-target="#rail">Review design</button>{% endif %}
-</div>
 {% if proposal %}{% include "partials/proposal.html" %}{% endif %}
-{% if elements %}<p class="small muted">Click an element in a diagram to ask about it or request a change.</p>{% endif %}
-<div id="comment-box" class="comment-box" hidden>
-  <form hx-post="/p/{{ project.slug }}/phases/design/comment" hx-target="#comment-result">
-    <p><strong data-comment-address></strong></p>
-    <input type="hidden" name="address">
-    <textarea name="message" rows="3" maxlength="2000" placeholder="Your question or the change you want"></textarea>
-    <div class="actions">
-      <button type="submit" name="mode" value="ask" class="secondary">Ask</button>
-      <button type="submit" name="mode" value="change">Request change</button>
-      <button type="button" class="secondary" data-comment-close>Close</button>
-    </div>
-  </form>
-  <div id="comment-result"></div>
-</div>
+{% if elements %}<p class="small muted">Click an element in a diagram to refer to it in the conversation: then ask about it or request a change.</p>{% endif %}
 {% if not diagrams %}<p class="muted">No diagrams yet. The design phase creates them.</p>{% endif %}
 {% for path, source in diagrams %}
 <figure class="diagram" data-path="{{ path }}" data-elements="{{ (elements.get(path) or {}) | tojson | forceescape }}">
@@ -30,7 +14,7 @@
   <h3>Decisions</h3>
   {% for d in decisions %}
   <article class="decision">
-    <h4>{{ d.id }} · {{ d.title }}</h4>
+    <h4>{{ d.id }} · {{ d.title }} <button type="button" class="link-button" data-chip="{{ d.id }}" title="Refer to {{ d.id }} in the conversation">↳ refer</button></h4>
     {% if d.context %}<p><strong>Context:</strong> {{ d.context }}</p>{% endif %}
     <p><strong>Decision:</strong> {{ d.decision }}</p>
     {% if d.alternatives %}<p><strong>Alternatives:</strong></p>

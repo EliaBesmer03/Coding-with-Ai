@@ -1,0 +1,11 @@
+{% if progress %}
+<div class="change-banner">
+  <a href="/p/{{ project.slug }}?phase=maintenance"><strong>{{ progress.change.id }}</strong></a>
+  <span class="muted small">{{ progress.change.kind }} · {{ progress.change.category }}</span>
+  <ol class="change-steps">
+    {% for phase, purpose, state in progress.steps %}
+    <li class="cs-{{ state }}" title="{{ purpose }}"><a href="/p/{{ project.slug }}?phase={{ phase }}">{{ phase }}</a></li>
+    {% endfor %}
+  </ol>
+</div>
+{% endif %}

@@ -1,0 +1,123 @@
+"""The rules behind the "Next step" card, one row per situation."""
+
+from dataclasses import replace
+
+import pytest
+
+from aise.web.explain import explain
+from aise.web.nextstep import NextStep, StepInput, decide
+from aise.workflow import Phase, PhaseState, Status
+from aise.workflow.phases import ChangeReason
+
+
+def given(
+    status: Status = Status.IN_REVIEW, phase: Phase = Phase.DESIGN, **extra: object
+) -> StepInput:
+    state = PhaseState(status=status)
+    for key in ("questions", "proposal_id", "last_error", "stale_reason"):
+        if key in extra:
+            setattr(state, key, extra.pop(key))
+    base = StepInput(
+        slug="todo",
+        phase=phase,
+        state=state,
+        busy=False,
+        working_phase=None,
+        start_refused=None,
+        revise_refused=None,
+        approve_refused=None,
+        next_phase=Phase.CODE,
+        next_startable=False,
+    )
+    return replace(base, **extra)  # type: ignore[arg-type]
+
+
+def action(step: NextStep) -> tuple[str, str] | None:
+    return (step.action.kind, step.action.target) if step.action else None
+
+
+@pytest.mark.parametrize(
+    ("situation", "tone", "expected"),
+    [
+        (given(Status.WORKING, busy=True), "working", None),
+        (given(Status.NOT_STARTED), "idle", ("post", "/p/todo/phases/design/start")),
+        (given(Status.NOT_STARTED, start_refused="requirements must be approved"), "blocked", None),
+        (given(Status.NEEDS_INPUT, questions=["Who uses it?"]), "input", ("compose", "answer")),
+        (given(proposal_id="P-1"), "review", ("link", "#proposal-design")),
+        (given(), "review", ("post", "/p/todo/phases/design/approve")),
+        (given(Status.APPROVED, next_startable=True), "done", ("link", "/p/todo?phase=code")),
+        (given(Status.APPROVED), "done", None),
+        (
+            given(
+                Status.STALE,
+                stale_reason=ChangeReason(
+                    phase=Phase.REQUIREMENTS, sha="a", files=["requirements.md"]
+                ),
+            ),
+            "stale",
+            ("post", "/p/todo/phases/design/update"),
+        ),
+        (
+            given(Status.IN_REVIEW, Phase.TESTS, failing_tests=3),
+            "error",
+            ("compose", "change"),
+        ),
+    ],
+)
+def test_one_card_per_situation(
+    situation: StepInput, tone: str, expected: tuple[str, str] | None
+) -> None:
+    step = decide(situation)
+
+    assert step.tone == tone
+    assert action(step) == expected
+
+
+def test_another_phase_running_points_there() -> None:
+    step = decide(given(Status.IN_REVIEW, busy=True, working_phase=Phase.TESTS))
+
+    assert step.tone == "working"
+    assert action(step) == ("link", "/p/todo?phase=tests")
+
+
+def test_a_retryable_failure_offers_try_again_with_the_raw_message() -> None:
+    message = "ModelUnavailableError: no model available for role 'coding'"
+
+    step = decide(given(last_error=message))
+
+    assert step.tone == "error"
+    assert "did not answer" in step.title
+    assert step.raw == message
+    assert action(step) == ("post", "/p/todo/phases/design/retry")
+
+
+def test_a_refused_check_is_explained_without_retry() -> None:
+    step = decide(given(last_error="GateError: selected test revision run did not pass (failed)"))
+
+    assert "failed when aise ran it" in step.title
+    assert step.action is None
+
+
+def test_review_never_offers_approve_when_the_gate_refuses() -> None:
+    step = decide(given(approve_refused="requirements must be approved"))
+
+    assert step.action is None
+
+
+def test_failing_tests_are_counted_in_words() -> None:
+    assert decide(given(phase=Phase.TESTS, failing_tests=1)).title == "1 test fails"
+    assert decide(given(phase=Phase.TESTS, failing_tests=2)).title == "2 tests fail"
+
+
+@pytest.mark.parametrize(
+    ("message", "retry"),
+    [
+        ("ModelUnavailableError: x", True),
+        ("StructuredOutputError: agent did not return valid structured output", True),
+        ("design has a pending proposal; accept or discard it first", False),
+        ("design must be approved", False),
+        ("something odd", True),
+    ],
+)
+def test_explanations(message: str, retry: bool) -> None:
+    assert explain(message).retry is retry

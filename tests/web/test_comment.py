@@ -29,7 +29,7 @@ def test_each_figure_carries_its_element_index(tmp_path: Path) -> None:
     assert indexes["design/class.mmd"]["Task"] == "class:Task"
     assert indexes["design/use-case.mmd"]["UC_1"] == "UC-1"
     assert indexes["design/deployment.mmd"]["n_Laptop"] == "node:Laptop"
-    assert 'id="comment-box"' in tab
+    assert "refer to it in the conversation" in tab
 
 
 def test_request_change_on_an_element_creates_a_focused_proposal(tmp_path: Path) -> None:

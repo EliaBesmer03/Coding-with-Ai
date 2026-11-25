@@ -134,7 +134,10 @@ def test_hostile_content_is_escaped_in_every_tab(tmp_path: Path) -> None:
 def test_project_page_offers_the_tabs(client: TestClient) -> None:
     slug, _ = setup_project(client)
 
-    page = client.get(f"/p/{slug}").text
+    page = client.get(f"/p/{slug}?phase=requirements").text
 
-    for tab in ("requirements", "diagrams", "code"):
-        assert f'hx-get="/p/{slug}/tabs/{tab}"' in page
+    for phase in ("requirements", "design", "code", "tests", "deployment"):
+        assert f'href="/p/{slug}?phase={phase}"' in page  # the pipeline links every phase
+    assert f'hx-get="/p/{slug}/tabs/requirements"' in page  # the open phase shows its artefact
+    design = client.get(f"/p/{slug}?phase=design").text
+    assert f'hx-get="/p/{slug}/tabs/diagrams"' in design

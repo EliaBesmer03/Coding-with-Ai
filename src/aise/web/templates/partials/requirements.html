@@ -1,3 +1,4 @@
+{% if proposal %}{% include "partials/proposal.html" %}{% endif %}
 {% if problem %}
 <div class="error">requirements.md cannot be read: {{ problem }}</div>
 {% elif not doc or not doc.requirements %}
@@ -11,6 +12,7 @@
       <a class="trace-id" href="#" hx-get="/p/{{ project.slug }}/trace/{{ req.id }}" hx-target="#trace-panel">{{ req.id }}</a>
       <span class="req-title">{{ req.title }}</span>
       <span class="badge">{{ req.priority }}</span>
+      <button type="button" class="link-button" data-chip="{{ req.id }}" title="Refer to {{ req.id }} in the conversation">↳ refer</button>
     </header>
     {% if req.description %}<p class="req-text">{{ req.description }}</p>{% endif %}
     {% if req.acceptance %}<ul class="acceptance">{% for item in req.acceptance %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}

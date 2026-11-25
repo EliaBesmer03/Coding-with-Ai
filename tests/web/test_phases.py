@@ -46,8 +46,9 @@ def test_start_returns_202_and_finishes_in_the_background(client: TestClient) ->
     assert response.status_code == 202
     assert status(client, slug, Phase.REQUIREMENTS) is Status.IN_REVIEW
     rail = client.get(f"/p/{slug}/rail").text
+    step = client.get(f"/p/{slug}/step/requirements").text
     assert "in review" in rail
-    assert f'hx-post="/p/{slug}/phases/requirements/approve"' in rail
+    assert f'hx-post="/p/{slug}/phases/requirements/approve"' in step
 
 
 def test_approve_is_immediate_and_opens_the_next_gate(client: TestClient) -> None:
@@ -59,8 +60,10 @@ def test_approve_is_immediate_and_opens_the_next_gate(client: TestClient) -> Non
 
     assert response.status_code == 200
     assert status(client, slug, Phase.REQUIREMENTS) is Status.APPROVED
-    assert f'hx-post="/p/{slug}/phases/design/start"' in response.text
-    assert "approved by" in response.text
+    assert "status-approved" in response.text
+    step = client.get(f"/p/{slug}/step/requirements").text
+    assert f'href="/p/{slug}?phase=design"' in step  # go on to the next phase
+    assert f'hx-post="/p/{slug}/phases/design/start"' in client.get(f"/p/{slug}/step/design").text
 
 
 def test_closed_gate_gives_409_with_the_reason(client: TestClient) -> None:
@@ -141,10 +144,11 @@ def test_agent_failure_in_the_background_shows_up_in_the_rail(tmp_path: Path) ->
 
         client.post(f"/p/{slug}/phases/requirements/start")
         wait(client, slug)
-        rail = client.get(f"/p/{slug}/rail").text
+        rail = client.get(f"/p/{slug}/step/requirements").text
 
     assert "model unreachable" in rail
     assert "<script>x</script>" not in rail
+    assert f'hx-post="/p/{slug}/phases/requirements/retry"' in rail
     assert status(client, slug, Phase.REQUIREMENTS) is Status.NOT_STARTED
 
 
@@ -167,6 +171,9 @@ def test_stale_reason_and_questions_are_rendered(client: TestClient) -> None:
     wait(client, slug)
 
     rail = client.get(f"/p/{slug}/rail").text
+    step = client.get(f"/p/{slug}/step/design").text
     assert "stale" in rail
-    assert "requirements changed" in rail
-    assert "requirements.md" in rail
+    assert "The requirements changed (requirements.md)" in step
+    assert "requirements must be approved" in step  # updating waits for the upstream approval
+    client.post(f"/p/{slug}/phases/requirements/approve")
+    assert f'hx-post="/p/{slug}/phases/design/update"' in client.get(f"/p/{slug}/step/design").text

@@ -1,0 +1,273 @@
+"""The project screen: one page per phase, its conversation and the one composer."""
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from aise.core import Completion, Message, ScriptedLLM, ToolCall
+from aise.web.projects import ProjectRegistry
+from aise.workflow import Phase, Status
+
+from .conftest import make_client, make_settings
+
+
+def calls(tool: str, **arguments: str) -> Completion:
+    call = ToolCall(id=f"call-{tool}", name=tool, arguments=json.dumps(arguments))
+    return Completion(message=Message(role="assistant", tool_calls=[call]), model="scripted")
+
+
+def says(text: str) -> Completion:
+    return Completion(message=Message(role="assistant", content=text), model="scripted")
+
+
+def scripted(tmp_path: Path, script: list[Completion]) -> Iterator[TestClient]:
+    with make_client(make_settings(tmp_path, llm=ScriptedLLM(script))) as client:
+        yield client
+
+
+def create(client: TestClient) -> str:
+    response = client.post("/projects", data={"name": "Todo", "description": "x"})
+    return str(response.headers["location"]).removeprefix("/p/")
+
+
+def registry(client: TestClient) -> ProjectRegistry:
+    projects: ProjectRegistry = client.app.state.projects  # type: ignore[attr-defined]
+    return projects
+
+
+def wait(client: TestClient, slug: str) -> None:
+    client.portal.call(registry(client).get(slug).wait)  # type: ignore[union-attr]
+
+
+def approve(client: TestClient, slug: str, *phases: str) -> None:
+    for phase in phases:
+        client.post(f"/p/{slug}/phases/{phase}/start")
+        wait(client, slug)
+        client.post(f"/p/{slug}/phases/{phase}/approve")
+
+
+# --- page and focus ----------------------------------------------------------------------
+
+
+def test_the_page_opens_where_work_is_waiting(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+
+    page = client.get(f"/p/{slug}").text
+
+    assert 'data-page="design"' in page  # first phase that is not approved
+    assert "Ready to start the design" in page
+    assert f'hx-post="/p/{slug}/phases/design/start"' in page
+    assert "Conversation · design" in page
+
+
+def test_every_page_has_a_pipeline_a_next_step_and_a_conversation(client: TestClient) -> None:
+    slug = create(client)
+
+    for page in ("requirements", "design", "code", "tests", "deployment", "maintenance", "history"):
+        response = client.get(f"/p/{slug}?phase={page}")
+        assert response.status_code == 200, page
+        assert 'class="pipeline"' in response.text
+        assert 'id="conversation-log"' in response.text
+    assert client.get(f"/p/{slug}?phase=marketing").status_code == 404
+
+
+def test_a_blocked_phase_says_why(client: TestClient) -> None:
+    slug = create(client)
+
+    step = client.get(f"/p/{slug}/step/code").text
+
+    assert "The code cannot start yet" in step
+    assert "must be approved" in step
+
+
+# --- composer: ask, change, answer -------------------------------------------------------
+
+
+def test_ask_changes_nothing_and_shows_question_and_answer(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+    before = registry(client).get(slug).workflow.status().phases[Phase.REQUIREMENTS].status
+
+    response = client.post(
+        f"/p/{slug}/conversation/requirements",
+        data={"mode": "ask", "message": "Why is REQ-1 a must?", "refs": "REQ-1"},
+    )
+    wait(client, slug)
+    log = client.get(f"/p/{slug}/conversation/requirements").text
+    after = registry(client).get(slug).workflow.status().phases[Phase.REQUIREMENTS].status
+
+    assert response.status_code == 202
+    assert "[focus: REQ-1] Why is REQ-1 a must?" in log
+    assert before is after is Status.APPROVED
+
+
+def test_change_revises_the_phase(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+
+    client.post(
+        f"/p/{slug}/conversation/requirements",
+        data={"mode": "change", "message": "Tasks need a due date"},
+    )
+    wait(client, slug)
+    state = registry(client).get(slug).workflow.status().phases[Phase.REQUIREMENTS]
+
+    assert state.status is Status.IN_REVIEW
+    assert "Tasks need a due date" in client.get(f"/p/{slug}/conversation/requirements").text
+
+
+def test_invalid_references_are_dropped(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+
+    client.post(
+        f"/p/{slug}/conversation/requirements",
+        data={"mode": "ask", "message": "Hi", "refs": ["REQ-1", "<script>", "class:Task"]},
+    )
+    wait(client, slug)
+    log = client.get(f"/p/{slug}/conversation/requirements").text
+
+    assert "[focus: REQ-1, class:Task] Hi" in log
+    assert "<script>" not in log
+
+
+def test_empty_messages_and_unknown_modes_are_refused(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+    url = f"/p/{slug}/conversation/requirements"
+
+    assert client.post(url, data={"mode": "ask", "message": "  "}).status_code == 400
+    assert client.post(url, data={"mode": "shout", "message": "x"}).status_code == 400
+    assert client.post(url, data={"mode": "answer", "answers": "x"}).status_code == 409
+
+
+def test_a_phase_that_has_not_started_offers_no_composer(client: TestClient) -> None:
+    slug = create(client)
+
+    composer = client.get(f"/p/{slug}/composer/requirements").text
+
+    assert "data-composer" not in composer
+    assert "Start this phase first" in composer
+
+
+# --- project conversation (orchestrator, changes) -----------------------------------------
+
+
+def test_the_project_conversation_uses_the_orchestrator(tmp_path: Path) -> None:
+    script = [
+        calls("change_phase", phase="requirements", instruction="Tasks get a due date"),
+        says("I asked the requirements agent; design is now stale."),
+    ]
+    for client in scripted(tmp_path, script):
+        slug = create(client)
+        approve(client, slug, "requirements", "design")
+
+        response = client.post(
+            f"/p/{slug}/conversation/project",
+            data={"mode": "ask", "message": "Tasks need a due date"},
+        )
+        pending = response.text
+        wait(client, slug)
+        log = client.get(f"/p/{slug}/conversation/maintenance").text
+        design = registry(client).get(slug).workflow.status().phases[Phase.DESIGN].status
+
+    assert response.status_code == 202
+    assert "Tasks need a due date" in pending
+    assert "I asked the requirements agent; design is now stale." in log
+    assert design is Status.STALE
+
+
+def test_orchestrator_failure_is_readable(tmp_path: Path) -> None:
+    for client in scripted(tmp_path, []):  # exhausted script = failing model
+        slug = create(client)
+        client.post(f"/p/{slug}/conversation/project", data={"mode": "ask", "message": "Hello?"})
+        wait(client, slug)
+
+        log = client.get(f"/p/{slug}/conversation/project").text
+        start = client.post(f"/p/{slug}/phases/requirements/start")
+
+    assert "orchestrator failed" in log
+    assert "Traceback" not in log
+    assert start.status_code == 202
+
+
+def test_conversation_text_is_escaped(tmp_path: Path) -> None:
+    for client in scripted(tmp_path, [says("<img src=x onerror=alert(1)>")]):
+        slug = create(client)
+        client.post(
+            f"/p/{slug}/conversation/project",
+            data={"mode": "ask", "message": "<script>alert(2)</script>"},
+        )
+        wait(client, slug)
+
+        log = client.get(f"/p/{slug}/conversation/project").text
+
+    assert "<script>alert(2)</script>" not in log
+    assert "<img src=x" not in log
+    assert "&lt;img src=x onerror=alert(1)&gt;" in log
+
+
+def test_the_project_composer_offers_a_new_change(client: TestClient) -> None:
+    slug = create(client)
+
+    composer = client.get(f"/p/{slug}/composer/maintenance").text
+
+    assert 'value="ask"' in composer and 'value="change"' in composer
+    assert "Start a change" in composer
+
+
+# --- retry and update ----------------------------------------------------------------------
+
+
+def test_retry_repeats_the_last_request(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements")
+    client.post(f"/p/{slug}/phases/requirements/revise", data={"instruction": "Add due dates"})
+    wait(client, slug)
+
+    response = client.post(f"/p/{slug}/phases/requirements/retry")
+    wait(client, slug)
+    entries = registry(client).get(slug).workflow.conversations.entries(Phase.REQUIREMENTS)
+
+    assert response.status_code == 202
+    assert [e.content for e in entries if e.role == "user"][-2:] == ["Add due dates"] * 2
+
+
+def test_update_brings_a_stale_phase_back_into_review(client: TestClient) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements", "design")
+    client.post(f"/p/{slug}/phases/requirements/revise", data={"instruction": "Add due dates"})
+    wait(client, slug)
+    client.post(f"/p/{slug}/phases/requirements/approve")
+
+    response = client.post(f"/p/{slug}/phases/design/update")
+    wait(client, slug)
+    state = registry(client).get(slug).workflow.status().phases[Phase.DESIGN]
+    entries = registry(client).get(slug).workflow.conversations.entries(Phase.DESIGN)
+
+    assert response.status_code == 202
+    assert state.status is Status.IN_REVIEW
+    assert (
+        "follows the approved change in the requirements (requirements.md)" in entries[-2].content
+    )
+
+
+def test_the_progress_card_names_the_running_operation(client: TestClient) -> None:
+    slug = create(client)
+    project = registry(client).get(slug)
+    project.operation_label = "Working on your change (design)"
+    project.operation_started = None
+
+    class Running:
+        def done(self) -> bool:
+            return False
+
+    project.operation = Running()  # type: ignore[assignment]
+    log = client.get(f"/p/{slug}/conversation/design").text
+    project.operation = None
+
+    assert "Working on your change (design)" in log
+    assert 'class="spinner"' in log

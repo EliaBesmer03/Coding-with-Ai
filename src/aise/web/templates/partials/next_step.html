@@ -1,0 +1,25 @@
+{% if step %}
+<div class="next-step tone-{{ step.tone }}" role="status">
+  <p class="next-label">Next step</p>
+  <h2>{{ step.title }}</h2>
+  {% if step.detail %}<p>{{ step.detail }}</p>{% endif %}
+  {% if step.items %}<ol class="next-items">{% for item in step.items %}<li>{{ item }}</li>{% endfor %}</ol>{% endif %}
+  {% if step.raw %}<details class="raw"><summary>Technical details</summary><pre>{{ step.raw }}</pre></details>{% endif %}
+  {% if step.action or step.secondary %}
+  <div class="actions">
+    {% for action in ([step.action] if step.action else []) + (step.secondary | list) %}
+      {% set cls = "approve" if action.style == "approve" else ("secondary" if action.style == "secondary" else "") %}
+      {% if action.kind == "post" %}
+      <button class="{{ cls }}" hx-post="{{ action.target }}" hx-swap="none" data-refresh-after>{{ action.label }}</button>
+      {% elif action.kind == "view" %}
+      <button class="{{ cls }}" hx-get="{{ action.target }}" hx-target="#tab-content">{{ action.label }}</button>
+      {% elif action.kind == "compose" %}
+      <button class="{{ cls }}" type="button" data-compose="{{ action.target }}">{{ action.label }}</button>
+      {% else %}
+      <a class="button {{ cls }}" href="{{ action.target }}">{{ action.label }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}

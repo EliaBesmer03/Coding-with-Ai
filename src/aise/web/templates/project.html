@@ -1,30 +1,47 @@
 {% extends "base.html" %}
 {% block title %}{{ info.name }} · aise{% endblock %}
 {% block main %}
-<div class="project-head">
-  <h1>{{ info.name }}</h1>
-  <p class="muted">{{ info.description }}</p>
-</div>
-<div class="layout" data-project="{{ project.slug }}" hx-ext="sse" sse-connect="/p/{{ project.slug }}/events">
-  <aside id="rail" class="rail" hx-get="/p/{{ project.slug }}/rail" hx-trigger="sse:rail delay:50ms" hx-swap="innerHTML">{% include "partials/rail.html" %}</aside>
-  <section id="artefacts" class="artefacts card">
-    <nav class="tabs" role="tablist">
-      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-target="#tab-content">Requirements</button>
-      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/diagrams" hx-target="#tab-content">Diagrams</button>
-      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/code" hx-target="#tab-content">Code, tests &amp; deployment</button>
-      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/tests" hx-target="#tab-content">Tests</button>
-      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/deploy" hx-target="#tab-content">Deploy</button>
-      <button class="tab" hx-get="/p/{{ project.slug }}/tabs/maintenance" hx-target="#tab-content">Maintenance</button>
-      <button class="tab" hx-get="/p/{{ project.slug }}/history" hx-target="#tab-content">History</button>
-    </nav>
-    <div id="tab-content" hx-get="/p/{{ project.slug }}/tabs/requirements" hx-trigger="load">
-      <p class="muted">Loading…</p>
+<div class="workspace" data-project="{{ project.slug }}" data-page="{{ page }}" hx-ext="sse" sse-connect="/p/{{ project.slug }}/events">
+  <header class="project-head">
+    <div>
+      <h1>{{ info.name }}</h1>
+      <p class="muted small">{{ info.description }}</p>
     </div>
-    <div id="trace-panel" class="trace"></div>
-  </section>
-  <aside id="side" class="side">
-    <section id="chat" class="card" hx-get="/p/{{ project.slug }}/chat" hx-trigger="sse:chat" hx-swap="innerHTML">{% include "partials/chat.html" %}</section>
-    <section id="activity" class="card"><h2>Activity</h2><ol id="activity-log" class="activity" sse-swap="activity" hx-swap="afterbegin"></ol></section>
-  </aside>
+    <div id="banner" data-refresh="/p/{{ project.slug }}/banner">{% include "partials/change_banner.html" %}</div>
+  </header>
+
+  <div class="layout">
+    <nav id="rail" class="rail" aria-label="Pipeline" hx-get="/p/{{ project.slug }}/rail" hx-trigger="sse:rail delay:50ms" hx-swap="innerHTML">{% include "partials/rail.html" %}</nav>
+
+    <section class="page">
+      <div id="step-card" data-refresh="/p/{{ project.slug }}/step/{{ page }}">{% include "partials/next_step.html" %}</div>
+      <section class="card artefact">
+        {% if tab %}
+        <nav class="subnav" aria-label="Views">
+          <button class="tab" hx-get="/p/{{ project.slug }}/tabs/{{ tab }}" hx-target="#tab-content">{{ page | capitalize }}</button>
+          {% if page not in ("maintenance",) %}
+          <button class="tab" hx-get="/p/{{ project.slug }}/phases/{{ page }}/review" hx-target="#tab-content">Changes since approval</button>
+          {% endif %}
+        </nav>
+        <div id="tab-content" hx-get="/p/{{ project.slug }}/tabs/{{ tab }}" hx-trigger="load"><p class="muted">Loading…</p></div>
+        {% else %}
+        <div id="tab-content" hx-get="/p/{{ project.slug }}/history" hx-trigger="load"><p class="muted">Loading…</p></div>
+        {% endif %}
+        <div id="trace-panel" class="trace"></div>
+      </section>
+    </section>
+
+    <aside class="side">
+      <section class="card conversation">
+        <h2 class="thread-title">{% if thread == "project" %}Project conversation{% else %}Conversation · {{ thread }}{% endif %}</h2>
+        <div id="conversation-log" data-refresh="/p/{{ project.slug }}/conversation/{{ page }}" hx-get="/p/{{ project.slug }}/conversation/{{ page }}" hx-trigger="sse:chat delay:50ms" hx-swap="innerHTML">{% include "partials/conversation.html" %}</div>
+        <div id="composer" data-refresh="/p/{{ project.slug }}/composer/{{ page }}">{% include "partials/composer.html" %}</div>
+      </section>
+      <details class="card activity-box">
+        <summary>Activity log</summary>
+        <ol id="activity-log" class="activity" sse-swap="activity" hx-swap="afterbegin"></ol>
+      </details>
+    </aside>
+  </div>
 </div>
 {% endblock %}

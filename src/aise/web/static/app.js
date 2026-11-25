@@ -51,21 +51,33 @@ function makeCommentable(root) {
   }
 }
 
+// A clicked diagram element (or trace id) becomes a reference chip in the page's composer.
 function openComment(address) {
-  const box = document.getElementById("comment-box");
-  if (!box) return;
-  box.hidden = false;
-  box.querySelector("[data-comment-address]").textContent = address;
-  box.querySelector("input[name=address]").value = address;
-  box.querySelector("#comment-result").textContent = "";
-  box.querySelector("textarea").focus();
+  addChip(address);
 }
 
-document.addEventListener("click", (event) => {
-  if (event.target.closest("[data-comment-close]")) {
-    document.getElementById("comment-box").hidden = true;
-  }
-});
+function addChip(address) {
+  const form = document.querySelector("[data-composer]");
+  if (!form || !address) return;
+  const chips = form.querySelector("[data-chips]");
+  if (Array.from(chips.querySelectorAll("input")).some((input) => input.value === address)) return;
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  chip.textContent = address;
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "refs";
+  input.value = address;
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "chip-remove";
+  remove.setAttribute("aria-label", `Remove ${address}`);
+  remove.textContent = "×";
+  remove.addEventListener("click", () => chip.remove());
+  chip.append(input, remove);
+  chips.appendChild(chip);
+  form.querySelector("textarea[name=message]").focus();
+}
 
 async function renderPreview(target, source) {
   if (!window.mermaid || !target) return;
@@ -169,9 +181,9 @@ document.addEventListener("htmx:afterSwap", (event) => {
   mountDiffs(event.target);
 });
 
-// Keep the open artefact tab in step with the workflow. The rail is refreshed whenever a phase
-// changes (run finished, revision from the chat, approval); then the tab is reloaded too, unless
-// the developer is typing in it, so no unsaved input is lost.
+// Keep the page in step with the workflow. The pipeline (#rail) is refreshed by SSE whenever a
+// phase changes; then every [data-refresh] region and the open artefact view are reloaded too,
+// unless the developer is typing in it, so no unsaved input is lost.
 let currentTab = null;
 
 function isEditing(content) {
@@ -179,26 +191,128 @@ function isEditing(content) {
   if (Array.from(content.querySelectorAll(".editor-status")).some((s) => s.textContent.includes("unsaved"))) {
     return true;
   }
+  if (content.querySelector(".chip")) return true;
   return Array.from(content.querySelectorAll("textarea, input[type=text], input:not([type])")).some(
     (field) => field.value.trim() !== "",
   );
 }
 
-const refreshTab = debounce(() => {
+function refreshRegion(element, url) {
+  if (!element || !url || !window.htmx || isEditing(element)) return;
+  window.htmx.ajax("GET", url, { target: element, swap: "innerHTML" });
+}
+
+const refreshAll = debounce(() => {
+  for (const region of document.querySelectorAll("[data-refresh]")) {
+    refreshRegion(region, region.dataset.refresh);
+  }
   const content = document.getElementById("tab-content");
-  if (!content || !currentTab || !window.htmx || isEditing(content)) return;
-  window.htmx.ajax("GET", currentTab, { target: "#tab-content", swap: "innerHTML" });
+  if (content && currentTab) refreshRegion(content, currentTab);
 }, 150);
 
 document.addEventListener("htmx:afterSwap", (event) => {
   if (event.target.id === "tab-content") {
-    // only a GET can be repeated: a POST (e.g. "Start change") leaves the tab address as it was
+    // only a GET can be repeated: a POST (e.g. "Run all") leaves the tab address as it was
     const verb = event.detail.requestConfig && event.detail.requestConfig.verb;
     if (!verb || verb.toLowerCase() === "get") {
       currentTab = event.detail.pathInfo && event.detail.pathInfo.requestPath;
     }
   } else if (event.target.id === "rail") {
-    refreshTab();
+    markCurrentPage();
+    refreshAll();
+  }
+  if (event.target.closest && event.target.closest(".conversation")) {
+    startTimers();
+    if (event.target.id === "conversation-log") scrollConversation();
+  }
+});
+
+// A next-step action swaps nothing itself; show its effect at once instead of waiting for SSE.
+document.addEventListener("htmx:afterRequest", (event) => {
+  const source = event.detail.elt;
+  if (event.detail.successful && source && source.hasAttribute && source.hasAttribute("data-refresh-after")) {
+    refreshAll();
+    const rail = document.getElementById("rail");
+    if (rail && window.htmx) window.htmx.trigger(rail, "sse:rail");
+  }
+  if (event.detail.successful && source && source.matches && source.matches("[data-composer]")) {
+    source.reset();
+    for (const chip of source.querySelectorAll(".chip")) chip.remove();
+    applyMode(source);
+  }
+});
+
+function markCurrentPage() {
+  const page = document.querySelector("[data-page].workspace, .workspace[data-page]");
+  const current = page && page.dataset.page;
+  for (const stage of document.querySelectorAll("#rail .stage")) {
+    stage.classList.toggle("current", stage.dataset.page === current);
+  }
+}
+
+// Composer: the chosen mode decides which fields and hints are visible.
+function applyMode(form) {
+  const checked = form.querySelector("input[name=mode]:checked");
+  const mode = checked ? checked.value : "";
+  for (const hint of form.querySelectorAll("[data-hint]")) hint.hidden = hint.dataset.hint !== mode;
+  for (const part of form.querySelectorAll("[data-mode-only]")) part.hidden = part.dataset.modeOnly !== mode;
+  const message = form.querySelector("textarea[name=message]");
+  if (message) {
+    message.placeholder =
+      mode === "answer" ? "Anything else aise should know (optional)" : "Write here…  (click a diagram element or an id to refer to it)";
+  }
+}
+
+document.addEventListener("change", (event) => {
+  const form = event.target.closest && event.target.closest("[data-composer]");
+  if (form && event.target.name === "mode") applyMode(form);
+});
+
+document.addEventListener("click", (event) => {
+  const compose = event.target.closest && event.target.closest("[data-compose]");
+  if (compose) {
+    const form = document.querySelector("[data-composer]");
+    if (!form) return;
+    const radio = form.querySelector(`input[name=mode][value="${compose.dataset.compose}"]`);
+    if (radio) radio.checked = true;
+    applyMode(form);
+    const first = form.querySelector("[data-mode-only]:not([hidden]) textarea, textarea[name=message]");
+    if (first) first.focus();
+    return;
+  }
+  const chip = event.target.closest && event.target.closest("[data-chip]");
+  if (chip) {
+    event.preventDefault();
+    addChip(chip.dataset.chip);
+  }
+});
+
+// Running time of the current operation ("3:12").
+function scrollConversation() {
+  const log = document.getElementById("conversation-log");
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function startTimers() {
+  for (const time of document.querySelectorAll("time[data-since]")) {
+    const since = Date.parse(time.dataset.since);
+    if (Number.isNaN(since)) continue;
+    const seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
+    time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  }
+}
+setInterval(startTimers, 1000);
+
+document.addEventListener("DOMContentLoaded", () => {
+  markCurrentPage();
+  for (const form of document.querySelectorAll("[data-composer]")) applyMode(form);
+  startTimers();
+  scrollConversation();
+});
+
+document.addEventListener("htmx:afterSettle", (event) => {
+  for (const form of event.target.querySelectorAll ? event.target.querySelectorAll("[data-composer]") : []) {
+    applyMode(form);
   }
 });
 
