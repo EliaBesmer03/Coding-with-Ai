@@ -413,7 +413,7 @@ async def test_clean_draft_saves_every_file_once_and_records_warnings(tmp_path: 
 
 
 @pytest.mark.asyncio
-async def test_remaining_error_after_one_repair_preserves_head_and_all_artifacts(
+async def test_remaining_error_after_the_repair_keeps_the_code_and_blocks_approval(
     tmp_path: Path,
 ) -> None:
     sources = clean_files()
@@ -441,15 +441,20 @@ async def test_remaining_error_after_one_repair_preserves_head_and_all_artifacts
         ]
     )
     ctx = context(tmp_path, llm)
-    before = ctx.workspace.history()[0].sha
+    agent = CodeAgent()
 
-    with pytest.raises(GateError, match=r"placeholder.*src/todo/domain.py"):
-        await CodeAgent().draft(ctx)
+    # Found in the habit-tracker walkthrough: one leftover error after the repair threw away a
+    # nine-minute run. The code is kept; the error blocks approval and can be fixed in place.
+    outcome = await agent.draft(ctx)
 
     assert len(llm.calls) == 6
-    assert ctx.workspace.history()[0].sha == before
-    assert ctx.workspace.files(ArtifactKind.CODE) == []
+    assert outcome.commit is not None
+    assert "src/todo/domain.py" in ctx.workspace.files(ArtifactKind.CODE)
+    assert "must be fixed before approval" in outcome.summary
+    assert "placeholder" in outcome.summary
     assert ctx.workspace.uncommitted_changes() == []
+    with pytest.raises(GateError, match=r"placeholder"):
+        agent.validate_approval(ctx)
 
 
 @pytest.mark.asyncio

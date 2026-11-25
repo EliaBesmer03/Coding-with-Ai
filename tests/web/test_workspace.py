@@ -332,3 +332,29 @@ def test_fix_repairs_the_problems_the_design_reported(client: TestClient) -> Non
     assert "Let aise fix them" in step and "component-cycle" in step
     assert response.status_code == 202
     assert "component-cycle" in request[-1] and "Fix exactly these problems" in request[-1]
+
+
+def test_code_problems_left_after_generation_get_the_one_click_fix(tmp_path: Path) -> None:
+    """Found in the habit-tracker walkthrough: leftover P4 errors used to discard the run; now
+    the code is kept and the Next step card offers to fix exactly those problems."""
+    from aise.web.routes.workspace import blocking_problems
+
+    for client in scripted(tmp_path, []):
+        slug = create(client)
+        approve(client, slug, "requirements", "design")
+        project = registry(client).get(slug)
+        client.post(f"/p/{slug}/phases/code/start")
+        wait(client, slug)
+        problems = ["placeholder (src/app/task.py): incomplete implementation marker at line 3"]
+        import aise.web.routes.workspace as module
+
+        original = module._code_problems
+        module._code_problems = lambda _project, found=problems: found  # type: ignore[assignment]
+        try:
+            step = client.get(f"/p/{slug}/step/code").text
+            assert blocking_problems(project, Phase.CODE) == problems
+        finally:
+            module._code_problems = original  # type: ignore[assignment]
+
+    assert "must be fixed before approval" in step
+    assert f'hx-post="/p/{slug}/phases/code/fix"' in step

@@ -329,11 +329,10 @@ class CodeAgent:
     async def draft(self, ctx: PhaseContext) -> PhaseOutcome:
         draft = await self._generate(ctx)
         repaired = await self._repair(ctx, draft, await self._review(ctx, draft))
+        # Errors left after the repair no longer discard the whole run (a nine-minute loss in
+        # the habit-tracker walkthrough): the code is saved, approval stays blocked by
+        # validate_approval, and the developer lets aise fix exactly these in a short revision.
         errors = [item for item in repaired.assessment.findings if item.severity == "error"]
-        if errors:
-            details = "; ".join(_finding_text(item) for item in errors)
-            raise GateError(f"generated code remains invalid after one repair pass: {details}")
-
         warnings = [item for item in repaired.assessment.findings if item.severity == "warning"]
         files = dict(repaired.draft.files)
         files["README.md"] = render_readme(repaired.draft.plan, warnings)
@@ -347,6 +346,12 @@ class CodeAgent:
         changes = [FileChange(path=path, content=files[path]) for path in sorted(files)]
         commit = ctx.workspace.save(changes, ctx.author, "Draft code")
         summary = f"Generated and reviewed {len(files)} files in one commit."
+        if errors:
+            label = "problem" if len(errors) == 1 else "problems"
+            summary += (
+                f"\n{len(errors)} {label} must be fixed before approval (use 'Let aise fix "
+                "them'):\n" + "\n".join(f"- {_finding_text(item)}" for item in errors)
+            )
         if warnings:
             label = "warning" if len(warnings) == 1 else "warnings"
             summary += f" {len(warnings)} {label} remain:\n" + "\n".join(

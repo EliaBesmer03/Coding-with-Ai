@@ -9,6 +9,8 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
 from aise.phases import maintenance
+from aise.phases.codegen import check_code
+from aise.phases.codegen.render import load_plan
 from aise.phases.deployment import REGENERATE_INSTRUCTION
 from aise.phases.design import DesignModelError, check, load_model
 from aise.store.errors import ArtifactFormatError
@@ -167,6 +169,33 @@ async def retry(request: Request, slug: str, name: str) -> Response:
     _refuse(can_revise(states, phase))
     project.run(lambda: project.workflow.revise(phase, last), f"Trying the {phase} again")
     return _rail(request, project, 202)
+
+
+def _code_problems(project: Project) -> list[str]:
+    workflow = project.workflow
+    if workflow.status().phases[Phase.CODE].status is Status.NOT_STARTED:
+        return []
+    workspace = workflow.workspace
+    try:
+        plan = load_plan(workspace)
+        design = load_model(workspace)
+        if design is None:
+            return []
+        files = {  # the same source set the code agent checks on approval
+            path: workspace.read(path)
+            for path in workspace.files()
+            if path.startswith("src/") or path in {"README.md", "pyproject.toml"}
+        }
+        findings = check_code(
+            plan, design, workspace.requirements(), files, workflow.adapter.code_model(files)
+        )
+    except (ValueError, DesignModelError, ArtifactFormatError, OSError):
+        return []
+    return [
+        f"{item.rule} ({item.path or item.element}): {item.message}"
+        for item in findings
+        if item.severity == "error"
+    ]
 
 
 @router.post("/phases/{name}/fix")
@@ -366,7 +395,9 @@ def next_step(project: Project, page: str) -> NextStep | None:
 
 
 def blocking_problems(project: Project, phase: Phase) -> list[str]:
-    """Check errors the phase itself reports and that block its approval (design for now)."""
+    """Check errors the phase itself reports and that block its approval (design, code)."""
+    if phase is Phase.CODE:
+        return _code_problems(project)
     if phase is not Phase.DESIGN:
         return []
     workspace = project.workflow.workspace
