@@ -31,7 +31,8 @@ MAX_MESSAGE = 4096
 MAX_DETAILS = 16_384
 CONTAINER_ROOT = "/work/"
 TEST_BASE_IMAGE = "python:3.12-slim"
-TEST_TOOLS = ["pytest>=8", "pytest-cov>=5"]
+# httpx: the test clients of Starlette/FastAPI need it (habit-tracker walkthrough)
+TEST_TOOLS = ["pytest>=8", "pytest-cov>=5", "httpx>=0.27"]
 OUTPUT_TAIL = 8192
 PYTEST_COMMAND = [
     "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",

@@ -343,3 +343,11 @@ async def test_docker_tests_cannot_write_the_workspace_or_reach_the_network(
     assert outcomes["test_write_workspace"] == "failed"
     assert outcomes["test_network"] == "failed"
     assert (root / "src/todo/util.py").read_text() == before
+
+
+def test_the_test_image_can_run_web_framework_test_clients() -> None:
+    """Found in the habit-tracker walkthrough: a FastAPI TestClient test failed at collection
+    because the test image had no httpx, which Starlette's and FastAPI's test clients need."""
+    from aise.adapters.python.testing import runner_dockerfile
+
+    assert "httpx" in runner_dockerfile(["fastapi>=0.115"])

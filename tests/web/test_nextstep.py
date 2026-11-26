@@ -167,3 +167,13 @@ def test_check_failures_posing_as_questions_offer_try_again() -> None:
 
     assert step.tone == "error" and "not a question" in (step.detail or "")
     assert action(step) == ("post", "/p/todo/phases/tests/retry")
+
+
+def test_failing_tests_win_over_the_generic_review_question() -> None:
+    """Found in the habit-tracker walkthrough: with 11 red tests the card said 'aise needs 1
+    answer' for P5's 'Review the persisted run evidence' instead of naming the failures."""
+    question = "Review the persisted run evidence before deciding the next correction."
+
+    step = decide(given(Status.NEEDS_INPUT, Phase.TESTS, questions=[question], failing_tests=11))
+
+    assert step.title == "11 tests fail"

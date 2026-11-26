@@ -102,6 +102,18 @@ def decide(given: StepInput) -> NextStep:
             else None
         )
         return NextStep("error", why.summary, why.hint, raw=state.last_error, action=retry)
+    if phase is Phase.TESTS and given.failing_tests and state.proposal_id is None:
+        # before P5's generic "review the run evidence" question: name the failures
+        return NextStep(
+            "error",
+            f"{_count(given.failing_tests, 'test')} fail{'s' if given.failing_tests == 1 else ''}",
+            "The diagnoses below say whether the test or the code is wrong. A code defect: "
+            "click Send to code on it. A test defect: describe the correction here.",
+            action=Action("Ask for a correction", "compose", "change"),
+            secondary=(
+                Action("Run all tests again", "post", f"{post}/tests/run-all", "secondary"),
+            ),
+        )
     if (
         state.status is Status.NEEDS_INPUT
         and state.questions
@@ -148,16 +160,6 @@ def decide(given: StepInput) -> NextStep:
                 action=Action(START_LABELS[phase], "post", f"{post}/start"),
             )
         return NextStep("blocked", f"{_name(phase, True)} cannot start yet", given.start_refused)
-    if phase is Phase.TESTS and given.failing_tests:
-        return NextStep(
-            "error",
-            f"{_count(given.failing_tests, 'test')} fail{'s' if given.failing_tests == 1 else ''}",
-            "The diagnoses below say whether the test or the code is wrong.",
-            action=Action("Ask for a correction", "compose", "change"),
-            secondary=(
-                Action("Run all tests again", "post", f"{post}/tests/run-all", "secondary"),
-            ),
-        )
     if phase is Phase.DEPLOYMENT and given.deploy_failing:
         return NextStep(
             "error",
