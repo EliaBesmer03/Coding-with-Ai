@@ -101,7 +101,16 @@ def decide(given: StepInput) -> NextStep:
             if (why.retry or fresh) and can_retry
             else None
         )
-        return NextStep("error", why.summary, why.hint, raw=state.last_error, action=retry)
+        # a refused check may pass on a second attempt (or after aise itself was fixed), so
+        # repeating the request stays available, only less prominent
+        later = (
+            (Action("Try again", "post", f"{post}/retry", "secondary"),)
+            if retry is None and can_retry
+            else ()
+        )
+        return NextStep(
+            "error", why.summary, why.hint, raw=state.last_error, action=retry, secondary=later
+        )
     if phase is Phase.TESTS and given.failing_tests and state.proposal_id is None:
         # before P5's generic "review the run evidence" question: name the failures
         return NextStep(

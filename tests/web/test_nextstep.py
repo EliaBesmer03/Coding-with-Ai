@@ -91,11 +91,12 @@ def test_a_retryable_failure_offers_try_again_with_the_raw_message() -> None:
     assert action(step) == ("post", "/p/todo/phases/design/retry")
 
 
-def test_a_refused_check_is_explained_without_retry() -> None:
+def test_a_refused_check_is_explained_with_a_quiet_retry() -> None:
     step = decide(given(last_error="GateError: selected test revision run did not pass (failed)"))
 
     assert "failed when aise ran it" in step.title
     assert step.action is None
+    assert [(a.label, a.style) for a in step.secondary] == [("Try again", "secondary")]
 
 
 def test_review_never_offers_approve_when_the_gate_refuses() -> None:
