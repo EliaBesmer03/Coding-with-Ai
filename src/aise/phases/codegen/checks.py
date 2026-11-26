@@ -606,6 +606,14 @@ def _sequence_findings(design: DesignModel, model: CodeModel) -> list[CodeFindin
                 else []
             )
             resolved = any(_call_matches(call.target, step.target, operation) for call in calls)
+            if not resolved and operation in {step.target, "__init__"}:
+                # a constructor step ("HabitSummary(...)", or a design operation named like
+                # its class) is satisfied by constructing the class
+                resolved = any(
+                    (call.target or "").rsplit(".", 1)[-1] == step.target
+                    or re.search(rf"(?<![\w.]){re.escape(step.target)}\s*\(", call.expression)
+                    for call in calls
+                )
             # The receiver of `expense.category.display_name()` or of a tuple-unpacked local has
             # no static type; accept the call when the target class is reachable through code
             # relations (Controller -> Service -> Expense -> Category), as a visible warning.

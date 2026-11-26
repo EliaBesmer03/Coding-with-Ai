@@ -924,3 +924,21 @@ def test_an_ignored_exception_is_not_a_placeholder() -> None:
         "        raise LookupError(task_id)\n", "        if task_id:\n            pass\n"
     )
     assert "placeholder" in rules(findings(files))
+
+
+def test_a_constructor_step_is_satisfied_by_constructing_the_class() -> None:
+    """Found in the habit-tracker walkthrough: the design named HabitSummary's constructor as
+    an operation 'HabitSummary'; when the code called HabitSummary(...) the check demanded the
+    odd HabitSummary.HabitSummary(...), so a code fix for two real bugs was refused."""
+    from aise.phases.design.model import Operation, Step
+
+    design = todo_model()
+    task = next(item for item in design.classes if item.name == "Task")
+    task.operations.append(Operation(name="Task"))
+    design.sequences[0].steps.insert(
+        1, Step(source="TaskService", target="Task", message="Task(title)")
+    )
+
+    found = [item for item in findings(design=design) if item.rule == "sequence-call"]
+
+    assert found == []  # TaskService.add builds Task(id=1, title=title)

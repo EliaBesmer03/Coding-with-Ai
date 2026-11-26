@@ -17,7 +17,7 @@ from aise.store.errors import ArtifactFormatError
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
 from aise.web.deployment import deployment_view
-from aise.web.nextstep import Action, NextStep, change_progress, phase_step
+from aise.web.nextstep import CHECK_FAILURE, Action, NextStep, change_progress, phase_step
 from aise.web.overview import tiles
 from aise.web.projects import Project, ProjectError, ProjectRegistry
 from aise.web.testing import testing_view
@@ -287,8 +287,9 @@ def conversation_context(project: Project, page: str) -> dict[str, Any]:
             modes.append("ask")
         if can_revise(states, phase) is None:
             modes.append("change")
-        if status is Status.NEEDS_INPUT and states[phase].questions:
-            questions = list(states[phase].questions)
+        real = [q for q in states[phase].questions if not _not_a_question(q)]
+        if status is Status.NEEDS_INPUT and real:
+            questions = real
             modes.append("answer")
     default: Mode | None = None
     if questions:
@@ -461,6 +462,12 @@ def _maintenance_step(project: Project) -> NextStep:
         None,
         action=Action("Run the next step", "post", f"{base}/maintenance/continue"),
     )
+
+
+def _not_a_question(question: str) -> bool:
+    """P5 reports some states as 'questions' that nobody can answer (habit-tracker walkthrough:
+    a code fix was sent as an 'answer' to the tests). They get no Answer mode."""
+    return CHECK_FAILURE in question or question.startswith("Review the persisted run evidence")
 
 
 def _message(role: str, author: str, text: str, at: object) -> Message:

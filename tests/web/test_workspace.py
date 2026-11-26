@@ -374,3 +374,19 @@ def test_code_problems_left_after_generation_get_the_one_click_fix(tmp_path: Pat
 
     assert "must be fixed before approval" in step
     assert f'hx-post="/p/{slug}/phases/code/fix"' in step
+
+
+def test_pseudo_questions_offer_no_answer_mode(client: TestClient) -> None:
+    """Found in the habit-tracker walkthrough: P5's 'Review the persisted run evidence' made
+    the composer default to Answer, and a code fix went to the tests phase as an answer."""
+    from aise.web.routes.workspace import conversation_context
+
+    slug = create(client)
+    project = registry(client).get(slug)
+    state = project.workflow.state.phases[Phase.REQUIREMENTS]
+    state.status = Status.NEEDS_INPUT
+    state.questions = ["Review the persisted run evidence before deciding the next correction."]
+
+    context = conversation_context(project, "requirements")
+
+    assert "answer" not in context["modes"] and context["questions"] == []
