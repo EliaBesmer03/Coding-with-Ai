@@ -184,7 +184,27 @@ class Workflow:
     ) -> "Workflow":
         adapter = adapter or PythonAdapter()
         workspace = Workspace.open(root, extractors=_extractors(adapter))
-        return cls(workspace, agents, runner, adapter, developer or developer_author(), llm)
+        workflow = cls(workspace, agents, runner, adapter, developer or developer_author(), llm)
+        workflow._recover_interrupted()
+        return workflow
+
+    def _recover_interrupted(self) -> None:
+        """A phase still 'working' on open was cut off by a server stop (no run survives a
+        restart); found in the habit-tracker walkthrough, where it could never be started or
+        revised again. It returns to review if its artefacts exist, else to not started."""
+        interrupted = [p for p, s in self.state.phases.items() if s.status is Status.WORKING]
+        if not interrupted:
+            return
+        for phase in interrupted:
+            state = self.state.phases[phase]
+            kinds = [kind for kind in ArtifactKind if phase_of(kind) is phase]
+            has_output = any(self.workspace.files(kind) for kind in kinds)
+            state.status = Status.IN_REVIEW if has_output else Status.NOT_STARTED
+            state.last_error = (
+                "interrupted: aise stopped while this phase was running; nothing of that run "
+                "was kept. Try again."
+            )
+        self._persist(SYSTEM_AUTHOR, "Recover phases interrupted by a server stop")
 
     # --- queries -------------------------------------------------------------------
 

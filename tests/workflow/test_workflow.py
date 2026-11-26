@@ -420,3 +420,24 @@ async def test_send_to_code_is_developer_only_and_hands_off_exact_p5_evidence(
     assert code_agent.calls[-1][2] == "Fix product defect DIA-1 without changing tests."
     assert isinstance(workflow.agents[Phase.TESTS], HandsOffFixes)
     assert not hasattr(workflow.agents[Phase.TESTS], "approve")
+
+
+async def test_a_phase_interrupted_by_a_server_stop_can_continue_after_reopening(
+    tmp_path: Path, agents: dict[Phase, FakeAgent]
+) -> None:
+    """Found in the habit-tracker walkthrough: restarting the server during P5 would leave the
+    phase 'working' for ever, and nothing could start or revise it again."""
+    workflow = make_workflow(tmp_path, agents)
+    await workflow.start(Phase.REQUIREMENTS)
+    for phase in (Phase.REQUIREMENTS, Phase.DESIGN):
+        workflow.state.phases[phase].status = Status.WORKING
+    workflow._persist(workflow.developer, "simulate a run that never finished")
+
+    reopened = Workflow.open(
+        workflow.workspace.root, agents=agents, runner=AgentRunner(ScriptedLLM([]))
+    )
+    phases = reopened.status().phases
+
+    assert phases[Phase.REQUIREMENTS].status is Status.IN_REVIEW  # its artefacts exist
+    assert phases[Phase.DESIGN].status is Status.NOT_STARTED  # nothing was saved
+    assert "interrupted" in (phases[Phase.DESIGN].last_error or "")
