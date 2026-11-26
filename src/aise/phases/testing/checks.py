@@ -674,11 +674,20 @@ def _constant_value(value: ast.expr) -> bool:
     if not isinstance(value, ast.Call) or _call_name(value.func) not in _VALUE_CONSTRUCTORS:
         return False
     arguments = [*value.args, *(keyword.value for keyword in value.keywords)]
-    return all(
-        isinstance(item, ast.Constant)
-        or (isinstance(item, ast.UnaryOp) and isinstance(item.operand, ast.Constant))
-        for item in arguments
-    )
+    return all(_plain_argument(item) for item in arguments)
+
+
+def _plain_argument(node: ast.expr) -> bool:
+    """A constant, a negative number, or regex flags such as `re.IGNORECASE | re.M`."""
+    if isinstance(node, ast.Constant):
+        return True
+    if isinstance(node, ast.UnaryOp):
+        return isinstance(node.operand, ast.Constant)
+    if isinstance(node, ast.Attribute):
+        return _call_name(node).startswith("re.")
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return _plain_argument(node.left) and _plain_argument(node.right)
+    return False
 
 
 def _frozen_literal(value: ast.expr) -> bool:

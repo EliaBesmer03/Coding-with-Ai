@@ -791,7 +791,10 @@ def test_constant_values_from_the_standard_library_are_not_side_effects() -> Non
         "from zoneinfo import ZoneInfo\n"
         "_ZURICH = ZoneInfo('Europe/Zurich')\n"
         "_START = date(2024, 1, 1)\n"
-        "_DAY = timedelta(days=1)\n" + files["tests/unit/test_service.py"]
+        "_DAY = timedelta(days=1)\n"
+        "import re\n"
+        "_DONE = re.compile(r'done' r'\\s+today', re.IGNORECASE | re.MULTILINE)\n"
+        + files["tests/unit/test_service.py"]
     )
 
     found = {item.rule for item in checked(files) if item.path == "tests/unit/test_service.py"}
