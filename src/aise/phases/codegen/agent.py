@@ -190,7 +190,9 @@ class CodeAgent:
         candidate_files["README.md"] = render_readme(decision.plan, [])
         candidate = CodeDraft(base_sha=base_sha, plan=decision.plan, files=candidate_files)
         assessment = await self._review_with_inputs(ctx, candidate, requirements, design)
-        repaired = await self._repair_with_inputs(ctx, candidate, assessment, requirements, design)
+        repaired = await self._repair_with_inputs(
+            ctx, candidate, assessment, requirements, design, scope=set(applied.changed_paths)
+        )
         errors = [item for item in repaired.assessment.findings if item.severity == "error"]
         if errors:
             details = "; ".join(_finding_text(item) for item in errors)
@@ -406,7 +408,10 @@ class CodeAgent:
                 REVIEWER, task, CodeReview, project_name=ctx.workspace.info.name
             )
             _validate_review(unit, review)
-            reviews[unit.component] = review.findings
+            # An LLM review is advice: it once called correct code wrong and the editor brought
+            # back a fixed crash (habit-tracker walkthrough). Only deterministic and type checks
+            # order a repair; the reviewer's opinions stay visible as warnings.
+            reviews[unit.component] = [_advisory(item) for item in review.findings]
         return CodeAssessment(deterministic=deterministic, reviews=reviews)
 
     async def _repair(
@@ -422,7 +427,11 @@ class CodeAgent:
         assessment: CodeAssessment,
         requirements: RequirementsDoc,
         design: DesignModel,
+        scope: set[str] | None = None,
     ) -> RepairedCode:
+        """`scope`: in a revision, the files it changed. The repair may also touch a file a
+        check reports, but nothing else (habit-tracker walkthrough: a web-server revision
+        rewrote the repository and brought back a fixed crash)."""
         errors = _errors_by_component(draft.plan, assessment)
         files = dict(draft.files)
         for unit in ordered_units(draft.plan):
@@ -434,6 +443,7 @@ class CodeAgent:
                 EDITOR, task, CodeEdits, project_name=ctx.workspace.info.name
             )
             _validate_repair(unit, response, files)
+            allowed = None if scope is None else scope | {e.path for e in unit_errors if e.path}
             replacements: list[FileEdit] = [
                 ReplaceFile(
                     path=edit.path,
@@ -441,7 +451,10 @@ class CodeAgent:
                     expected_sha256=_sha256(files[edit.path]),
                 )
                 for edit in response.edits
+                if allowed is None or edit.path in allowed
             ]
+            if not replacements:
+                continue  # every edit was outside the revision's scope; the checks decide
             try:
                 applied = apply_edits(files, replacements)
             except EditConflictError as exc:
@@ -923,6 +936,14 @@ def _validate_review(unit: GenerationUnit, review: CodeReview) -> None:
         raise GateError(
             f"reviewer for {unit.component} returned findings for other paths: {invalid}"
         )
+
+
+def _advisory(finding: CodeFinding) -> CodeFinding:
+    if finding.severity != "error":
+        return finding
+    return finding.model_copy(
+        update={"severity": "warning", "message": f"(reviewer, not verified) {finding.message}"}
+    )
 
 
 def _validate_repair(unit: GenerationUnit, response: CodeEdits, files: dict[str, str]) -> None:

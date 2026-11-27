@@ -624,10 +624,12 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
 
 
 @pytest.mark.asyncio
-async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
+async def test_reviewer_errors_are_advice_and_do_not_rewrite_working_code(
     tmp_path: Path,
 ) -> None:
-    sources = clean_files()
+    """Found in the habit-tracker walkthrough: the LLM reviewer wrongly called a correct
+    repository 'identifier-not-propagated' (error); the editor followed and brought back a
+    fixed crash. An unverified reviewer opinion is now a visible warning, not a repair order."""
     storage_error = CodeFinding(
         rule="semantic-storage",
         severity="error",
@@ -640,17 +642,6 @@ async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
         message="Validate titles at the application boundary",
         path="src/todo/service.py",
     )
-    repairs = [
-        CodeEdits(
-            edits=[
-                GeneratedFile(
-                    path=path,
-                    content=sources[path] + "\n",
-                )
-            ]
-        )
-        for path in ("src/todo/repository.py", "src/todo/service.py")
-    ]
     llm = ScriptedLLM(
         [
             says(todo_plan()),
@@ -658,7 +649,6 @@ async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
             says(clean_unit("TodoCli")),
             says(CodeReview(findings=[storage_error])),
             says(CodeReview(findings=[cli_error])),
-            *(says(item) for item in repairs),
         ]
     )
     ctx = context(tmp_path, llm)
@@ -667,8 +657,49 @@ async def test_each_component_with_reviewer_errors_gets_exactly_one_editor_call(
 
     repaired = await agent._repair(ctx, draft, await agent._review(ctx, draft))
 
-    assert len(llm.calls) == 7
-    assert "Repair component: Storage" in prompt(llm, 5)
-    assert "Repair component: TodoCli" in prompt(llm, 6)
-    assert "TaskService.method() calls TaskRepository.save(...)" in prompt(llm, 6)
-    assert not [item for item in repaired.assessment.findings if item.severity == "error"]
+    assert len(llm.calls) == 5  # no editor call
+    assert repaired.draft.files == draft.files
+    advice = [item for item in repaired.assessment.findings if item.rule.startswith("semantic-")]
+    assert {item.severity for item in advice} == {"warning"}
+    assert all("not verified" in item.message for item in advice)
+
+
+@pytest.mark.asyncio
+async def test_a_revision_repair_cannot_rewrite_files_outside_its_scope(tmp_path: Path) -> None:
+    """Found in the habit-tracker walkthrough: a revision that added a web server also
+    rewrote repository.py during its repair and reintroduced a fixed crash."""
+    sources = clean_files()
+    broken = sources["src/todo/domain.py"].replace("self.__done = True", "pass")
+    storage = clean_unit("Storage")
+    next(f for f in storage.files if f.path == "src/todo/domain.py").content = broken
+    repair = CodeEdits(
+        edits=[
+            GeneratedFile(path="src/todo/domain.py", content=sources["src/todo/domain.py"]),
+            GeneratedFile(
+                path="src/todo/repository.py",
+                content=sources["src/todo/repository.py"] + "\n# unrelated rewrite\n",
+            ),
+        ]
+    )
+    llm = ScriptedLLM(
+        [
+            says(todo_plan()),
+            says(storage),
+            says(clean_unit("TodoCli")),
+            says(CodeReview()),
+            says(CodeReview()),
+            says(repair),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    agent = CodeAgent()
+    draft = await agent._generate(ctx)
+    requirements, design = ctx.workspace.requirements(), todo_model()
+    assessment = await agent._review_with_inputs(ctx, draft, requirements, design)
+
+    repaired = await agent._repair_with_inputs(
+        ctx, draft, assessment, requirements, design, scope={"src/todo/service.py"}
+    )
+
+    assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]  # reported
+    assert repaired.draft.files["src/todo/repository.py"] == draft.files["src/todo/repository.py"]
