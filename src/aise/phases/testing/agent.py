@@ -2076,12 +2076,14 @@ def _revision_task(
         [
             "Prepare one hash-guarded test-only revision for this developer instruction:\n"
             + instruction,
-            "Current approved test plan:\n" + plan.model_dump_json(indent=2),
+            # compact plan; no code contract (the AST of the same sources shown below): the task
+            # reached 394 000 characters in the habit-tracker walkthrough
+            "Current approved test plan:\n" + plan.model_dump_json(),
             "Current managed test files:\n" + json.dumps(files, indent=2),
             f"Approved requirements:\n{render_requirements(inputs.requirements)}",
             f"Approved design:\n{design_json(inputs.design)}",
-            "Approved code contract:\n" + inputs.code.model_dump_json(indent=2),
-            "Approved product source surfaces:\n" + json.dumps(inputs.source, indent=2),
+            "Approved product source (the public API the tests may use):\n"
+            + json.dumps(inputs.source, indent=2),
             "Return complete full-file edits with exact current hashes, explicit oracle and trace "
             "impact, and every conservatively affected pytest node ID. To add a test for behaviour "
             "the plan does not yet cover, also return its scenario in added_scenarios with a "

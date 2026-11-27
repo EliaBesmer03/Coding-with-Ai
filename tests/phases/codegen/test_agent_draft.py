@@ -703,3 +703,19 @@ async def test_a_revision_repair_cannot_rewrite_files_outside_its_scope(tmp_path
 
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]  # reported
     assert repaired.draft.files["src/todo/repository.py"] == draft.files["src/todo/repository.py"]
+
+
+def test_the_revision_task_carries_source_but_no_duplicate_ast_or_trace_dump(
+    tmp_path: Path,
+) -> None:
+    """Found in the habit-tracker walkthrough: an AST dump and the trace index (both read off
+    the source that is already included) made up more than half of a 225 000-character task."""
+    from aise.phases.codegen.agent import _revision_task
+
+    ctx = context(tmp_path, ScriptedLLM([]))
+    files = clean_files()
+
+    task = _revision_task("Add due dates", todo_plan(), REQUIREMENTS, todo_model(), files, ctx)
+
+    assert "Current source files" in task and "class TaskService" in task
+    assert "Current code model" not in task and "Current trace index" not in task

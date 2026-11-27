@@ -672,20 +672,20 @@ def _revision_task(
     files: dict[str, str],
     ctx: PhaseContext,
 ) -> str:
+    # The code model (an AST dump) and the trace index were left out: both are read off the
+    # source below and together made up more than half of a 225 000-character task, which
+    # buried the request (habit-tracker walkthrough).
     structure = design.model_copy(update={"decisions": []})
     source = {path: content for path, content in files.items() if path.startswith("src/")}
-    model = ctx.adapter.code_model(source)
-    traces = ctx.workspace.trace_index()
     return "\n\n".join(
         [
             "Classify and prepare this requested change against the approved inputs.",
             f"Approved requirements:\n{render_requirements(requirements)}",
             f"Approved design:\n{design_json(structure)}",
             f"Approved decision log:\n{decision_log(design.decisions)}",
-            f"Current validated code plan:\n{plan.model_dump_json(indent=2)}",
-            f"Current code model:\n{model.model_dump_json(indent=2)}",
-            f"Current trace index:\n{traces.model_dump_json(indent=2)}",
-            "Current source files:\n" + json.dumps(source, indent=2),
+            f"Current validated code plan:\n{plan.model_dump_json()}",
+            "Current source files (their @trace comments are the trace links):\n"
+            + json.dumps(source, indent=2),
             "Current file SHA-256 (copy the exact value into expected_sha256 of every replace or "
             "delete edit):\n"
             + json.dumps(

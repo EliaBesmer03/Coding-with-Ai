@@ -37,7 +37,7 @@ pattern elsewhere in the file. In particular:
   For credentials use `User.set_initial_password(...)` and `User.verify_password(...)`; never read
   `_password_hash`. A name-mangled attribute such as `group._Group__member_ids` is private too:
   replace it with an assertion through a public operation or attribute from the design
-  class diagram or approved code contract (for example `group.require_member(user_id)`), never with
+  class diagram or the approved product source (for example `group.require_member(user_id)`), never with
   another private spelling such as `group.__member_ids` or `vars(group)`.
 - `dynamic-test`: remove any nested `def`, `async def` or lambda from the test body and inline the
   logic or move it to a module-level fixture/helper outside the test.
