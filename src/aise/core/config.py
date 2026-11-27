@@ -11,6 +11,7 @@ DEFAULT_CONFIG_PATH = Path("config/models.toml")
 
 class RoleConfig(BaseModel):
     chain: list[str] = Field(min_length=1)
+    params: dict[str, Any] = {}  # per-role LiteLLM kwargs, applied over the model's params
 
 
 class Limits(BaseModel):
@@ -35,8 +36,9 @@ class ModelsConfig(BaseModel):
     def chain(self, role: ModelRole) -> list[str]:
         return self.roles[role].chain
 
-    def params(self, model: str) -> dict[str, Any]:
-        return self.model_params.get(model, {})
+    def params(self, model: str, role: ModelRole | None = None) -> dict[str, Any]:
+        role_params = self.roles[role].params if role is not None and role in self.roles else {}
+        return {**self.model_params.get(model, {}), **role_params}
 
 
 def load_models_config(path: Path = DEFAULT_CONFIG_PATH) -> ModelsConfig:

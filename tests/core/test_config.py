@@ -76,3 +76,29 @@ def test_model_params_are_read_per_model(tmp_path: Path) -> None:
 
     assert config.params("ollama_chat/local") == {"think": False}
     assert config.params("anthropic/other") == {}
+
+
+def test_a_role_can_override_model_params(tmp_path: Path) -> None:
+    """Coding and test work need more reasoning than summaries on the same model (habit-
+    tracker walkthrough: low effort for every role produced repeated detail errors)."""
+    path = tmp_path / "models.toml"
+    path.write_text(
+        """
+        [roles.reasoning]
+        chain = ["m"]
+        [roles.coding]
+        chain = ["m"]
+        params = { reasoning_effort = "medium" }
+        [roles.fast]
+        chain = ["m"]
+        [model_params."m"]
+        reasoning_effort = "low"
+        max_tokens = 10
+        """
+    )
+
+    config = load_models_config(path)
+
+    assert config.params("m", ModelRole.CODING) == {"reasoning_effort": "medium", "max_tokens": 10}
+    assert config.params("m", ModelRole.FAST) == {"reasoning_effort": "low", "max_tokens": 10}
+    assert config.params("m") == {"reasoning_effort": "low", "max_tokens": 10}

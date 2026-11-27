@@ -72,11 +72,11 @@ class LiteLLMClient:
                 failed.append(Attempt(model=model, reason=f"cooling down after {cooling[1]}"))
                 skipped.append(model)
                 continue
-            response = await self._try(model, messages, tools, failed)
+            response = await self._try(model, messages, tools, failed, role)
             if response is not None:
                 return _to_completion(response, model, failed)
         for model in skipped:  # everything else failed: give cooling models one more chance
-            response = await self._try(model, messages, tools, failed)
+            response = await self._try(model, messages, tools, failed, role)
             if response is not None:
                 return _to_completion(response, model, failed)
         raise ModelUnavailableError(role, failed)
@@ -87,9 +87,10 @@ class LiteLLMClient:
         messages: list[Message],
         tools: list[ToolSpec] | None,
         failed: list[Attempt],
+        role: ModelRole | None = None,
     ) -> Any | None:
         try:
-            response = await self._complete_with_retries(model, messages, tools)
+            response = await self._complete_with_retries(model, messages, tools, role)
         except Exception as exc:
             reason = f"{type(exc).__name__}: {exc}"
             failed.append(Attempt(model=model, reason=reason))
@@ -101,10 +102,14 @@ class LiteLLMClient:
         return response
 
     async def _complete_with_retries(
-        self, model: str, messages: list[Message], tools: list[ToolSpec] | None
+        self,
+        model: str,
+        messages: list[Message],
+        tools: list[ToolSpec] | None,
+        role: ModelRole | None = None,
     ) -> Any:
         kwargs: dict[str, Any] = {
-            **self._config.params(model),
+            **self._config.params(model, role),
             "model": model,
             "messages": [_to_litellm_message(m) for m in messages],
             "timeout": self._config.limits.timeout_s,

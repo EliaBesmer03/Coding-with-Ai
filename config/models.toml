@@ -12,6 +12,10 @@ chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/openai/gpt-
 
 [roles.coding]  # codegen, test writing, fixes
 chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/openai/gpt-6.2-sol"]
+# 2026-11-27 (agreed with the developer): writers and editors of code and tests think longer.
+# With "low" for every role the habit-tracker walkthrough saw repeated detail errors (read-only
+# id assigned, swapped arguments, a missing attribute); planners and reviewers stay on "low".
+params = { reasoning_effort = "medium" }
 
 [roles.fast]  # summaries, classification
 chain = ["openrouter/deepseek/deepseek-v4.1-flash-1017", "openrouter/openai/gpt-6.2-sol"]
