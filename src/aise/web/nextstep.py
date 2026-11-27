@@ -65,6 +65,7 @@ class StepInput:
     self_review: bool = False
     proposal_fails: bool = False  # its own pre-check run failed (tests)
     problems: tuple[str, ...] = ()  # check errors that block approval (design)
+    design_first: str | None = None  # code: the code agent said the design must change first
 
 
 def decide(given: StepInput) -> NextStep:
@@ -177,6 +178,16 @@ def decide(given: StepInput) -> NextStep:
             action=Action("Ask for a correction", "compose", "change"),
             secondary=(Action("Verify again", "post", f"{post}/deploy/verify", "secondary"),),
         )
+    # once the design changed, the code is stale and "Update" repeats the deferred request
+    if given.design_first and state.status in (Status.IN_REVIEW, Status.APPROVED):
+        # habit-tracker walkthrough: the code agent explained exactly which design change it
+        # needed, but the card offered Approve and the change step counted as done
+        return NextStep(
+            "blocked",
+            "The design must change first",
+            given.design_first,
+            action=Action("Ask the design to change", "post", f"{post}/design-first"),
+        )
     if (problems := given.problems) and state.status in (Status.IN_REVIEW, Status.STALE):
         return NextStep(
             "error",
@@ -243,6 +254,7 @@ def phase_step(
     deploy_failing: bool = False,
     self_review: bool = False,
     problems: tuple[str, ...] = (),
+    design_first: str | None = None,
 ) -> NextStep:
     states = workflow.status().phases
     order = list(Phase)
@@ -266,6 +278,7 @@ def phase_step(
             self_review=self_review,
             proposal_fails=_proposal_fails(workflow, phase),
             problems=problems,
+            design_first=design_first,
         )
     )
 

@@ -215,14 +215,36 @@ async def fix(request: Request, slug: str, name: str) -> Response:
     return _rail(request, project, 202)
 
 
+@router.post("/phases/{name}/design-first")
+async def ask_design_first(request: Request, slug: str, name: str) -> Response:
+    """Send the code agent's request for a design change to the design phase (one click)."""
+    project = project_of(request, slug)
+    pending = _design_first(project, _phase(name))
+    if pending is None:
+        raise ProjectError(409, "The code phase is not waiting for a design change.")
+    explanation, code_request = pending
+    _refuse(can_revise(project.workflow.status().phases, Phase.DESIGN))
+    instruction = (
+        "The code phase cannot implement this request without a design change.\n"
+        f"Request: {code_request}\n"
+        f"Code phase: {explanation}\n"
+        "Change the design so that the code can implement the request; change nothing else."
+    )
+    project.run(lambda: project.workflow.revise(Phase.DESIGN, instruction), "Changing the design")
+    return _rail(request, project, 202)
+
+
 @router.post("/phases/{name}/update")
 async def update(request: Request, slug: str, name: str) -> Response:
     """Bring a stale phase in line with the upstream change that made it stale."""
     project, phase = project_of(request, slug), _phase(name)
     state = project.workflow.status().phases[phase]
     _refuse(can_revise(project.workflow.status().phases, phase))
+    pending = _design_first(project, phase)
     if phase is Phase.DEPLOYMENT:
         instruction = REGENERATE_INSTRUCTION
+    elif pending is not None:  # the design now supports the request the code had to defer
+        instruction = f"{pending[1]}\nThe approved design has been changed to support this."
     else:
         reason = state.stale_reason
         files = ", ".join(reason.files) if reason else ""
@@ -392,7 +414,25 @@ def next_step(project: Project, page: str) -> NextStep | None:
         deploy_failing=deploy_failing,
         self_review=views[phase].can_self_review,
         problems=tuple(blocking_problems(project, phase)),
+        design_first=design_first[0] if (design_first := _design_first(project, phase)) else None,
     )
+
+
+DESIGN_FIRST = "No code proposal: the approved design must change first at "
+
+
+def _design_first(project: Project, phase: Phase) -> tuple[str, str] | None:
+    """(the code agent's explanation, the code request it could not do) while the code
+    phase's last word is that the design must change first."""
+    if phase is not Phase.CODE:
+        return None
+    entries = project.workflow.conversations.entries(Phase.CODE)
+    if not entries or entries[-1].role != "assistant":
+        return None
+    if not entries[-1].content.startswith(DESIGN_FIRST):
+        return None
+    request = next((e.content for e in reversed(entries[:-1]) if e.role == "user"), "")
+    return entries[-1].content.removeprefix("No code proposal: "), request
 
 
 def blocking_problems(project: Project, phase: Phase) -> list[str]:

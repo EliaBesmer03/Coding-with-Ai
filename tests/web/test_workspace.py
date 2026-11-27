@@ -390,3 +390,66 @@ def test_pseudo_questions_offer_no_answer_mode(client: TestClient) -> None:
     context = conversation_context(project, "requirements")
 
     assert "answer" not in context["modes"] and context["questions"] == []
+
+
+def test_a_code_request_that_needs_the_design_first_is_one_click_away(
+    client: TestClient,
+) -> None:
+    """Found in the habit-tracker walkthrough: the code agent explained which design change
+    the joker feature needed, but the card offered Approve and the change step counted as done.
+    Now the card says so and sends the explanation to the design phase in one click; the later
+    code update repeats the deferred request."""
+    slug = create(client)
+    approve(client, slug, "requirements", "design", "code")
+    workflow = registry(client).get(slug).workflow
+    workflow.conversations.append(Phase.CODE, "user", "Add a weekly joker", author="dev")
+    workflow.conversations.append(
+        Phase.CODE,
+        "assistant",
+        "No code proposal: the approved design must change first at class:Task. "
+        "Task.longest_streak() needs a today parameter.",
+        author="code-agent",
+    )
+
+    step = client.get(f"/p/{slug}/step/code").text
+    response = client.post(f"/p/{slug}/phases/code/design-first")
+    wait(client, slug)
+    design_request = next(
+        e.content
+        for e in reversed(workflow.conversations.entries(Phase.DESIGN))
+        if e.role == "user"
+    )
+
+    assert "The design must change first" in step and "needs a today parameter" in step
+    assert f'hx-post="/p/{slug}/phases/code/design-first"' in step
+    assert "/phases/code/approve" not in step
+    assert response.status_code == 202
+    assert "Request: Add a weekly joker" in design_request
+    assert "needs a today parameter" in design_request
+
+
+def test_after_the_design_change_the_code_update_repeats_the_deferred_request(
+    client: TestClient,
+) -> None:
+    slug = create(client)
+    approve(client, slug, "requirements", "design", "code")
+    workflow = registry(client).get(slug).workflow
+    workflow.conversations.append(Phase.CODE, "user", "Add a weekly joker", author="dev")
+    workflow.conversations.append(
+        Phase.CODE,
+        "assistant",
+        "No code proposal: the approved design must change first at class:Task. Needs today.",
+        author="code-agent",
+    )
+    client.post(f"/p/{slug}/phases/code/design-first")
+    wait(client, slug)
+    client.post(f"/p/{slug}/phases/design/approve")
+
+    step = client.get(f"/p/{slug}/step/code").text
+    client.post(f"/p/{slug}/phases/code/update")
+    wait(client, slug)
+    request = [e.content for e in workflow.conversations.entries(Phase.CODE) if e.role == "user"]
+
+    assert f'hx-post="/p/{slug}/phases/code/update"' in step
+    assert request[-1].startswith("Add a weekly joker")
+    assert "design has been changed to support this" in request[-1]
