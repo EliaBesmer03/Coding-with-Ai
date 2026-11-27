@@ -260,6 +260,35 @@ class _ApprovedInputs:
     fingerprints: InputFingerprints
 
 
+class _RevisionRunFailed(GateError):
+    """A revision's test run failed; `details` lists the failing tests and their messages."""
+
+    def __init__(self, message: str, details: str) -> None:
+        super().__init__(message)
+        self.details = details
+
+
+@dataclass(frozen=True)
+class _PreparedRevision:
+    revision: TestRevision
+    plan: TestPlan
+    files: dict[str, str]
+    changed_paths: list[str]
+    nodeids: list[str]
+    findings: list[TestFinding]
+
+
+def _precheck_feedback(prepared: _PreparedRevision, failures: str) -> str:
+    edited = {path: prepared.files[path] for path in prepared.changed_paths}
+    return (
+        "Your previous revision of these files failed when aise ran the changed tests:\n"
+        f"{failures}\n\nYour previous edited files:\n{json.dumps(edited, indent=2)}\n\n"
+        "Return a corrected complete revision of the same request. Expected values must still "
+        "come from the requirements and the approved product source; never weaken an oracle "
+        "just to make a test pass. Use the current file hashes listed above."
+    )
+
+
 class TestAgent:
     phase = Phase.TESTS
     __test__: ClassVar[bool] = False
@@ -761,28 +790,35 @@ class TestAgent:
         plan = _plan_for_revision(ctx, inputs)
         files = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, files, inputs)
+        task = _revision_task(instruction, plan, files, inputs)
         revision = await ctx.runner.run_structured(
-            EDITOR,
-            _revision_task(instruction, plan, files, inputs),
-            TestRevision,
-            project_name=ctx.workspace.info.name,
+            EDITOR, task, TestRevision, project_name=ctx.workspace.info.name
         )
-        try:
-            applied = apply_test_edits(files, revision.edits)
-        except TestEditConflictError as exc:
-            raise GateError(f"test revision no longer applies: {exc}") from exc
-        if not applied.changed_paths:
+        prepared = self._prepare_revision(ctx, revision, plan, files, inputs)
+        if prepared is None:
             return PhaseOutcome(summary="No test change proposed: the request changes nothing.")
-        candidate_plan = _revised_plan(plan, applied.files, revision)
-        expected_nodeids = predicted_nodeids(candidate_plan, applied.changed_paths)
-        # aise computes the affected tests itself (every test in an edited file); the model's
-        # own list was compared and three revisions failed on it in the habit-tracker
-        # walkthrough. The computed list is what preview and accept check against.
-        revision = revision.model_copy(update={"affected_nodeids": expected_nodeids})
-        weakened = weakened_oracles(files, applied.files, expected_nodeids)
-        if weakened:
-            raise GateError("test revision weakens an existing oracle: " + ", ".join(weakened))
-        findings = _checked_revision_suite(ctx, candidate_plan, applied.files, inputs)
+        passed, check, failures = await self._precheck_revision(
+            ctx, prepared.plan, prepared.files, inputs, prepared.nodeids, base_sha
+        )
+        if not passed:
+            # One correction with the exact failures (habit-tracker walkthrough: the developer
+            # had to read the red test, discard the proposal and describe it again by hand).
+            retry = await ctx.runner.run_structured(
+                EDITOR,
+                f"{task}\n\n{_precheck_feedback(prepared, failures)}",
+                TestRevision,
+                project_name=ctx.workspace.info.name,
+            )
+            corrected = self._prepare_revision(ctx, retry, plan, files, inputs)
+            if corrected is not None:
+                prepared = corrected
+                passed, check, failures = await self._precheck_revision(
+                    ctx, prepared.plan, prepared.files, inputs, prepared.nodeids, base_sha
+                )
+                check = f"{check.rstrip('.')} (after one automatic correction)."
+        if not passed and failures:
+            check = f"{check}\nStill failing:\n{failures[:1500]}"
+        revision, applied_paths = prepared.revision, prepared.changed_paths
         current_sha = ctx.workspace.history(limit=1)[0].sha
         pending = ctx.workspace.uncommitted_changes()
         if current_sha != base_sha or pending:
@@ -791,13 +827,10 @@ class TestAgent:
                 f"(base {base_sha}, current {current_sha}, pending {pending})"
             )
         payload = TestProposalPayload(
-            plan=candidate_plan,
+            plan=prepared.plan,
             revision=revision,
             input_sha256=revision_input_sha256(plan, files),
-            findings=findings,
-        )
-        check = await self._precheck_revision(
-            ctx, candidate_plan, applied.files, inputs, expected_nodeids, base_sha
+            findings=prepared.findings,
         )
         impact = (
             f"{check}\nOracle impact: {revision.oracle_impact}\n"
@@ -810,8 +843,8 @@ class TestAgent:
             payload=payload.model_dump(mode="json"),
         )
         summary = (
-            f"Proposed {len(applied.changed_paths)} hash-guarded test file change"
-            f"{'s' if len(applied.changed_paths) != 1 else ''} (accept or discard).\n{impact}"
+            f"Proposed {len(applied_paths)} hash-guarded test file change"
+            f"{'s' if len(applied_paths) != 1 else ''} (accept or discard).\n{impact}"
         )
         return PhaseOutcome(
             summary=summary,
@@ -986,8 +1019,50 @@ class TestAgent:
         if report.status != "passed" or errors:
             detail = "; ".join(_finding_text(item) for item in errors)
             suffix = f": {detail}" if detail else ""
-            raise GateError(f"{run.kind} test revision run did not pass ({report.status}){suffix}")
+            failed = [
+                f"- {item.nodeid}: {item.outcome}: {(item.message or '').strip()[:600]}"
+                for item in report.tests
+                if item.outcome in ("failed", "error")
+            ][:20]
+            raise _RevisionRunFailed(
+                f"{run.kind} test revision run did not pass ({report.status}){suffix}",
+                details="\n".join(failed) or redact_secret_values(report.output_tail[-2000:]),
+            )
         return run
+
+    def _prepare_revision(
+        self,
+        ctx: PhaseContext,
+        revision: TestRevision,
+        plan: TestPlan,
+        files: dict[str, str],
+        inputs: _ApprovedInputs,
+    ) -> "_PreparedRevision | None":
+        """Apply a revision in memory and run the deterministic gates (None: no change)."""
+        try:
+            applied = apply_test_edits(files, revision.edits)
+        except TestEditConflictError as exc:
+            raise GateError(f"test revision no longer applies: {exc}") from exc
+        if not applied.changed_paths:
+            return None
+        candidate_plan = _revised_plan(plan, applied.files, revision)
+        expected_nodeids = predicted_nodeids(candidate_plan, applied.changed_paths)
+        # aise computes the affected tests itself (every test in an edited file); the model's
+        # own list was compared and three revisions failed on it in the habit-tracker
+        # walkthrough. The computed list is what preview and accept check against.
+        revision = revision.model_copy(update={"affected_nodeids": expected_nodeids})
+        weakened = weakened_oracles(files, applied.files, expected_nodeids)
+        if weakened:
+            raise GateError("test revision weakens an existing oracle: " + ", ".join(weakened))
+        findings = _checked_revision_suite(ctx, candidate_plan, applied.files, inputs)
+        return _PreparedRevision(
+            revision=revision,
+            plan=candidate_plan,
+            files=dict(applied.files),
+            changed_paths=list(applied.changed_paths),
+            nodeids=expected_nodeids,
+            findings=findings,
+        )
 
     async def _precheck_revision(
         self,
@@ -997,10 +1072,11 @@ class TestAgent:
         inputs: _ApprovedInputs,
         nodeids: list[str],
         base_sha: str,
-    ) -> str:
+    ) -> tuple[bool, str, str]:
         """Run the changed tests once before the proposal is shown (found in the expenses
         walkthrough: a red proposal was only discovered at Accept, and discarding it lost the
-        good half). Nothing is recorded; Accept still runs the selected and the full suite."""
+        good half). Nothing is recorded; Accept still runs the selected and the full suite.
+        Returns (passed, the line shown on the proposal, the failures for a correction)."""
         candidate = {path: content.encode() for path, content in files.items()}
         try:
             with staged_workspace(ctx.workspace, candidate) as staged:
@@ -1016,12 +1092,19 @@ class TestAgent:
                     tests_sha256=fingerprint(candidate),
                     source_commit_sha=base_sha,
                 )
-        except GateError as exc:
-            return (
+        except _RevisionRunFailed as exc:
+            line = (
                 "Pre-check: the changed tests do NOT pass yet, so Accept will refuse this "
                 f"proposal. Discard it and describe the correction again. ({exc})"
             )
-        return f"Pre-check: the {len(nodeids)} changed test(s) pass."
+            return False, line, exc.details
+        except GateError as exc:
+            line = (
+                "Pre-check: the changed tests do NOT pass yet, so Accept will refuse this "
+                f"proposal. Discard it and describe the correction again. ({exc})"
+            )
+            return False, line, str(exc)
+        return True, f"Pre-check: the {len(nodeids)} changed test(s) pass.", ""
 
     def validate_approval(self, ctx: PhaseContext) -> None:
         """Refuse approval unless the last linked run is current passing full evidence."""

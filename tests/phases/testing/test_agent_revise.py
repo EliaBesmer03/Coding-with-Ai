@@ -96,12 +96,15 @@ async def prepared_revision(
     proposed: TestRevision | None = None,
     reports: list[TestReport] | None = None,
 ):
-    llm = ScriptedLLM([*scripts(), says(proposed or revision())])
-    ctx = context(tmp_path, llm)
     reports = reports or [report()]
-    # revise pre-checks the changed tests once (the same selection Accept runs first)
+    # revise pre-checks the changed tests once (the same selection Accept runs first); a red
+    # pre-check gets one automatic correction, here the same revision failing again
     precheck = reports[1] if len(reports) > 1 else selected_report()
-    adapter = SequenceAdapter([reports[0], precheck, *reports[1:]])
+    red = precheck.status != "passed"
+    edits = [says(proposed or revision())] * (2 if red else 1)
+    llm = ScriptedLLM([*scripts(), *edits])
+    ctx = context(tmp_path, llm)
+    adapter = SequenceAdapter([reports[0], precheck, *([precheck] if red else []), *reports[1:]])
     ctx.adapter = adapter
     agent = TestAgent()
     initial = await agent.draft(ctx)
@@ -277,7 +280,7 @@ async def test_test_revision_accept_preserves_every_file_when_selected_run_fails
 
     assert ctx.workspace.history(limit=1)[0].sha == before
     assert {path: ctx.workspace.read(path) for path in before_files} == before_files
-    assert len(adapter.calls) == 3  # draft, pre-check, failing selected run
+    assert len(adapter.calls) == 4  # draft, pre-check, corrected pre-check, failing selected
 
 
 @pytest.mark.asyncio
@@ -968,6 +971,7 @@ async def test_a_proposal_says_before_accept_that_its_tests_still_fail(tmp_path:
     _, _, _, passing = await prepared_revision(tmp_path / "ok")
 
     assert "do NOT pass yet" in failing.summary
+    assert "Still failing:" in failing.summary
     assert "do NOT pass yet" in failing.options[0].impact_text
     assert "changed test(s) pass" in passing.summary
     assert ctx.workspace.uncommitted_changes() == []
@@ -1001,3 +1005,23 @@ async def test_aise_computes_the_affected_tests_instead_of_trusting_the_model(
 
     payload = TestProposalPayload.model_validate(proposal.options[0].payload)
     assert payload.revision.affected_nodeids == ["tests/unit/test_service.py::test_add_task"]
+
+
+@pytest.mark.asyncio
+async def test_a_red_pre_check_gets_one_automatic_correction(tmp_path: Path) -> None:
+    """Found in the habit-tracker walkthrough: a proposal came with 'do NOT pass yet' and the
+    developer had to find the red test, discard and describe it again. aise now sends the
+    exact failures back to the editor once and shows the corrected proposal."""
+    llm = ScriptedLLM([*scripts(), says(revision()), says(revision())])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter([report(), selected_report(status="failed"), selected_report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+
+    outcome = await agent.revise(ctx, "Strengthen the initial task-state test")
+
+    correction = llm.calls[-1].messages[-1].content or ""
+    assert "failed when aise ran the changed tests" in correction
+    assert "tests/unit/test_service.py::test_add_task" in correction
+    assert outcome.proposal is not None
+    assert "changed test(s) pass (after one automatic correction)" in outcome.summary
