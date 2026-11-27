@@ -986,3 +986,18 @@ async def test_revise_without_a_saved_plan_drafts_the_suite_again(tmp_path: Path
 
     assert outcome.commit is not None
     assert ctx.workspace.read("tests/unit/test_service.py") == generated_files()[0].content
+
+
+@pytest.mark.asyncio
+async def test_aise_computes_the_affected_tests_instead_of_trusting_the_model(
+    tmp_path: Path,
+) -> None:
+    """Found in the habit-tracker walkthrough: three revisions failed with 'affected node IDs
+    do not match its edited files' because the model listed only the tests it changed. aise
+    already computes the affected tests itself (every test in an edited file), so it uses that."""
+    incomplete = revision().model_copy(update={"affected_nodeids": []})
+
+    _, _, _, proposal = await prepared_revision(tmp_path, proposed=incomplete)
+
+    payload = TestProposalPayload.model_validate(proposal.options[0].payload)
+    assert payload.revision.affected_nodeids == ["tests/unit/test_service.py::test_add_task"]

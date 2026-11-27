@@ -775,8 +775,10 @@ class TestAgent:
             return PhaseOutcome(summary="No test change proposed: the request changes nothing.")
         candidate_plan = _revised_plan(plan, applied.files, revision)
         expected_nodeids = predicted_nodeids(candidate_plan, applied.changed_paths)
-        if sorted(revision.affected_nodeids) != expected_nodeids:
-            raise GateError("test revision affected node IDs do not match its edited files")
+        # aise computes the affected tests itself (every test in an edited file); the model's
+        # own list was compared and three revisions failed on it in the habit-tracker
+        # walkthrough. The computed list is what preview and accept check against.
+        revision = revision.model_copy(update={"affected_nodeids": expected_nodeids})
         weakened = weakened_oracles(files, applied.files, expected_nodeids)
         if weakened:
             raise GateError("test revision weakens an existing oracle: " + ", ".join(weakened))
