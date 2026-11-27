@@ -9,7 +9,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
 from aise.phases import maintenance
-from aise.phases.codegen import check_code
+from aise.phases.codegen.checks import check_code_and_types
 from aise.phases.codegen.render import load_plan
 from aise.phases.deployment import REGENERATE_INSTRUCTION
 from aise.phases.design import DesignModelError, check, load_model
@@ -186,7 +186,7 @@ def _code_problems(project: Project) -> list[str]:
             for path in workspace.files()
             if path.startswith("src/") or path in {"README.md", "pyproject.toml"}
         }
-        findings = check_code(
+        findings = check_code_and_types(
             plan, design, workspace.requirements(), files, workflow.adapter.code_model(files)
         )
     except (ValueError, DesignModelError, ArtifactFormatError, OSError):

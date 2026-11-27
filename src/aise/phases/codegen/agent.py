@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from aise.core import AgentSpec, ModelRole
-from aise.phases.codegen.checks import check_code, check_generation_design
+from aise.phases.codegen.checks import check_code_and_types, check_generation_design
 from aise.phases.codegen.edits import AppliedCode, EditConflictError, apply_edits
 from aise.phases.codegen.models import (
     AddFile,
@@ -133,7 +133,9 @@ class CodeAgent:
         files = _current_files(ctx.workspace)
         errors = [
             item
-            for item in check_code(plan, design, requirements, files, ctx.adapter.code_model(files))
+            for item in check_code_and_types(
+                plan, design, requirements, files, ctx.adapter.code_model(files)
+            )
             if item.severity == "error"
         ]
         if errors:
@@ -266,7 +268,7 @@ class CodeAgent:
         if not applied.changed_paths:
             raise GateError("this code proposal no longer applies: it changes no file")
         model = ctx.adapter.code_model(applied.files)
-        findings = check_code(payload.plan, design, requirements, applied.files, model)
+        findings = check_code_and_types(payload.plan, design, requirements, applied.files, model)
         errors = [item for item in findings if item.severity == "error"]
         if errors:
             details = "; ".join(_finding_text(item) for item in errors)
@@ -396,7 +398,7 @@ class CodeAgent:
         design: DesignModel,
     ) -> CodeAssessment:
         model = ctx.adapter.code_model(draft.files)
-        deterministic = check_code(draft.plan, design, requirements, draft.files, model)
+        deterministic = check_code_and_types(draft.plan, design, requirements, draft.files, model)
         reviews: dict[str, list[CodeFinding]] = {}
         for unit in ordered_units(draft.plan):
             task = _review_task(draft, unit, requirements, design, deterministic)
@@ -454,7 +456,7 @@ class CodeAgent:
         )
         repaired = CodeDraft(base_sha=draft.base_sha, plan=draft.plan, files=files)
         model = ctx.adapter.code_model(files)
-        deterministic = check_code(draft.plan, design, requirements, files, model)
+        deterministic = check_code_and_types(draft.plan, design, requirements, files, model)
         warnings = {
             component: [item for item in findings if item.severity == "warning"]
             for component, findings in assessment.reviews.items()
