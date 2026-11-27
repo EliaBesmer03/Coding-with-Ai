@@ -32,6 +32,18 @@ bare app raises `BuildError`. Let the product factory configure its own session,
 integration; do not register the same extension or table twice in the test. Set isolated test
 environment values before calling the factory and use one app instance per test.
 
+Test observable behaviour through the public API, not implementation details. A correct product
+fix must not turn a test red. In particular:
+- Do not mock the product's own classes to assert constructor argument order or internal call
+  sequences (for example `service_factory.assert_called_with(clock, repository)`); build the real
+  objects and assert the outcome a requirement describes.
+- Do not read state the API does not promise, such as an id on the object passed to `add(...)`;
+  read stored objects back through the product's lookup operation (for example `find_by_name`).
+- Templates escape `'`, `"`, `&`, `<` and `>`: compare page text against `html.unescape(page)` or a
+  phrase without those characters.
+- Assert only page details an acceptance criterion states; no dates, CSS classes or layout the
+  requirements do not ask for.
+
 Trace every test with the scenario's requirement ids, use-case ids and design references
 exactly as supplied (`sequence:name`, `class:Name`, `D-1`); never invent or prefix trace ids.
 Never tag a test with a scenario id such as `TST-12`; scenario ids are mapping metadata, not

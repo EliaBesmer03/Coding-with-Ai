@@ -22,3 +22,11 @@ Rules:
   diagrams), and nothing the requirements do not ask for.
 - When a current design is given, keep the names of classes, attributes and operations that
   do not change.
+
+Contracts must be consistent (habit-tracker walkthrough: two readings of one contract made the
+code flip between a crash and its fix):
+- When storage assigns an entity's identity, either the repository's `add` returns the stored
+  entity with its id, or the entity offers an explicit operation to set it. Never combine a
+  read-only id with an `add(...) -> None` that is described as "assigning its identifier".
+- A constructor is `__init__`; never model it as an operation named after the class (such as
+  `HabitSummary.HabitSummary(...)`).
