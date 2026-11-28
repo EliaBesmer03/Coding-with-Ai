@@ -20,7 +20,7 @@ from aise.web.deployment import deployment_view
 from aise.web.nextstep import CHECK_FAILURE, Action, NextStep, change_progress, phase_step
 from aise.web.overview import tiles
 from aise.web.projects import Project, ProjectError, ProjectRegistry
-from aise.web.testing import testing_view
+from aise.web.testing import suite_correction, testing_view
 from aise.web.views import activity, rail
 from aise.workflow import GateError, Phase, Status, WorkflowError
 from aise.workflow.phases import can_revise, can_start
@@ -215,6 +215,22 @@ async def fix(request: Request, slug: str, name: str) -> Response:
     return _rail(request, project, 202)
 
 
+@router.post("/phases/{name}/fix-tests")
+async def fix_tests(request: Request, slug: str, name: str) -> Response:
+    """Send the correction the failure diagnoses recommend for the tests (one click)."""
+    project = project_of(request, slug)
+    if _phase(name) is not Phase.TESTS:
+        raise ProjectError(404, "Only the tests phase has failure diagnoses.")
+    workflow = project.workflow
+    _refuse(can_revise(workflow.status().phases, Phase.TESTS))
+    view = testing_view(workflow.workspace, workflow.proposal(Phase.TESTS), busy=project.busy())
+    instruction = suite_correction(view.diagnoses)
+    if instruction is None:
+        raise ProjectError(409, "No diagnosis of the latest run blames the tests.")
+    project.run(lambda: workflow.revise(Phase.TESTS, instruction), "Fixing the tests")
+    return _rail(request, project, 202)
+
+
 @router.post("/phases/{name}/design-first")
 async def ask_design_first(request: Request, slug: str, name: str) -> Response:
     """Send the code agent's request for a design change to the design phase (one click)."""
@@ -381,6 +397,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
     phase = Phase(page)
     busy = project.busy()
     failing = 0
+    test_fix = False
     deploy_failing = False
     views = {view.phase: view for view in rail(project)}
     if phase is Phase.TESTS and workflow.status().phases[phase].status is not Status.NOT_STARTED:
@@ -394,6 +411,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
         latest = view.full or view.selected
         if latest is not None:
             failing = sum(1 for test in latest.tests if test.outcome in ("failed", "error"))
+        test_fix = views[phase].can_revise and suite_correction(view.diagnoses) is not None
     started = workflow.status().phases[phase].status is not Status.NOT_STARTED
     if phase is Phase.DEPLOYMENT and started:
         deploy = deployment_view(
@@ -415,6 +433,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
         self_review=views[phase].can_self_review,
         problems=tuple(blocking_problems(project, phase)),
         design_first=design_first[0] if (design_first := _design_first(project, phase)) else None,
+        test_fix=test_fix,
     )
 
 

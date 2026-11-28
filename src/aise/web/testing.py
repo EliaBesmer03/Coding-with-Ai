@@ -190,6 +190,29 @@ class TestingView:
         ]
 
 
+def suite_correction(diagnoses: list[FailureDiagnosis]) -> str | None:
+    """The test revision request for the diagnoses that blame the tests (None: there are none).
+
+    Found in the habit-tracker walkthrough: the diagnosis named the wrong test helper and the
+    correction, yet the developer was asked to type it; this sends it in one click."""
+    defects = [item for item in diagnoses if item.recommendation.owner == "tests"]
+    if not defects:
+        return None
+    lines = []
+    for item in defects:
+        shown = ", ".join(item.nodeids[:12]) + (" …" if len(item.nodeids) > 12 else "")
+        lines.append(
+            f"- {item.id} ({len(item.nodeids)} failing: {shown})\n"
+            f"  Problem: {item.recommendation.summary}\n"
+            f"  Correction: {item.recommendation.action}"
+        )
+    return (
+        "Correct the tests as the failure diagnoses recommend; they found a defect in the tests, "
+        "not in the product. Keep every expected value from the requirements, never weaken an "
+        "oracle, and change nothing else:\n" + "\n".join(lines)
+    )
+
+
 def testing_view(
     workspace: Workspace,
     proposal: Any | None = None,

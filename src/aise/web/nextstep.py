@@ -66,6 +66,7 @@ class StepInput:
     proposal_fails: bool = False  # its own pre-check run failed (tests)
     problems: tuple[str, ...] = ()  # check errors that block approval (design)
     design_first: str | None = None  # code: the code agent said the design must change first
+    test_fix: bool = False  # tests: a diagnosis of the latest run blames the tests themselves
 
 
 def decide(given: StepInput) -> NextStep:
@@ -114,15 +115,29 @@ def decide(given: StepInput) -> NextStep:
         )
     if phase is Phase.TESTS and given.failing_tests and state.proposal_id is None:
         # before P5's generic "review the run evidence" question: name the failures
+        title = (
+            f"{_count(given.failing_tests, 'test')} fail{'s' if given.failing_tests == 1 else ''}"
+        )
+        run_again = Action("Run all tests again", "post", f"{post}/tests/run-all", "secondary")
+        if given.test_fix:
+            return NextStep(
+                "error",
+                title,
+                "The diagnosis below found the defect in the tests, not in the code, and says "
+                "how to correct them. aise can send exactly that correction.",
+                action=Action("Let aise fix the tests", "post", f"{post}/fix-tests"),
+                secondary=(
+                    Action("Describe it yourself", "compose", "change", "secondary"),
+                    run_again,
+                ),
+            )
         return NextStep(
             "error",
-            f"{_count(given.failing_tests, 'test')} fail{'s' if given.failing_tests == 1 else ''}",
+            title,
             "The diagnoses below say whether the test or the code is wrong. A code defect: "
             "click Send to code on it. A test defect: describe the correction here.",
             action=Action("Ask for a correction", "compose", "change"),
-            secondary=(
-                Action("Run all tests again", "post", f"{post}/tests/run-all", "secondary"),
-            ),
+            secondary=(run_again,),
         )
     if (
         state.status is Status.NEEDS_INPUT
@@ -255,6 +270,7 @@ def phase_step(
     self_review: bool = False,
     problems: tuple[str, ...] = (),
     design_first: str | None = None,
+    test_fix: bool = False,
 ) -> NextStep:
     states = workflow.status().phases
     order = list(Phase)
@@ -279,6 +295,7 @@ def phase_step(
             proposal_fails=_proposal_fails(workflow, phase),
             problems=problems,
             design_first=design_first,
+            test_fix=test_fix,
         )
     )
 

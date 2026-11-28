@@ -178,3 +178,19 @@ def test_failing_tests_win_over_the_generic_review_question() -> None:
     step = decide(given(Status.NEEDS_INPUT, Phase.TESTS, questions=[question], failing_tests=11))
 
     assert step.title == "11 tests fail"
+
+
+def test_a_diagnosed_test_defect_is_fixed_in_one_click() -> None:
+    """Found in the habit-tracker walkthrough: the diagnosis already said which test helper
+    was wrong and how to correct it, yet the card asked the developer to type the correction."""
+    step = decide(given(phase=Phase.TESTS, failing_tests=10, test_fix=True))
+
+    assert action(step) == ("post", "/p/todo/phases/tests/fix-tests")
+    assert step.action is not None and step.action.label == "Let aise fix the tests"
+    assert ("compose", "change") in [(a.kind, a.target) for a in step.secondary]
+
+
+def test_without_a_test_defect_the_correction_is_described_by_hand() -> None:
+    step = decide(given(phase=Phase.TESTS, failing_tests=10))
+
+    assert action(step) == ("compose", "change")
