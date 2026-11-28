@@ -24,8 +24,10 @@ from aise.phases.maintenance.changes import (
 from aise.phases.maintenance.models import Change, ChangeReport, ChangeStep, StepPhase
 from aise.phases.testing import CompletedExecution, load_run_sequence
 from aise.phases.testing.render import TestingArtifactError
-from aise.store import Author
+from aise.store import Author, Commit
+from aise.store.errors import UnsafePathError
 from aise.workflow import GateError, Phase, PhaseOutcome, Status, Workflow
+from aise.workflow.phases import phase_of
 
 INTAKE = AgentSpec(name="maintenance-intake", prompt="maintenance/intake", role=ModelRole.REASONING)
 AUTHOR = Author(kind="agent", name="maintenance")
@@ -121,6 +123,24 @@ async def continue_change(workflow: Workflow) -> tuple[Change, str]:
         and step.phase != change.earliest_phase
         and change.kind != "bug"
     ):
+        # habit-tracker walkthrough: phases updated with the buttons in their own tabs were
+        # recorded as unaffected, and the change report hid the actual work
+        commits = phase_commits_since(workflow, change.start_sha, phase)
+        if commits:
+            reasons = "; ".join(item.reason.splitlines()[0][:120] for item in commits[:5])
+            recorded = (
+                f"updated in the {step.phase} tab during {change.id} and approved again "
+                f"({len(commits)} commit{'s' if len(commits) != 1 else ''}): {reasons}"
+            )
+            change = _record(change, step, recorded, commits[0].sha)
+            save_change(
+                workflow.workspace, change, AUTHOR, f"{change.id}: {step.phase} already updated"
+            )
+            return (
+                change,
+                f"{step.phase} was already updated for {change.id} and is approved; "
+                "click Continue for the next step.",
+            )
         change = _record(change, step, "unaffected: still approved, nothing to update", None)
         save_change(workflow.workspace, change, AUTHOR, f"{change.id}: {step.phase} unaffected")
         return (
@@ -158,6 +178,24 @@ def report(workflow: Workflow, change_id: str | None = None) -> ChangeReport:
 
 
 # --- helpers ---------------------------------------------------------------------------------
+
+
+def phase_commits_since(workflow: Workflow, start_sha: str, phase: Phase) -> list[Commit]:
+    """Commits after `start_sha` that changed an artefact of `phase` (newest first)."""
+    found = []
+    for item in workflow.workspace.history(limit=1000):
+        if item.sha == start_sha:
+            break
+        if any(_phase_of_path(workflow, path) is phase for path in item.files):
+            found.append(item)
+    return found
+
+
+def _phase_of_path(workflow: Workflow, path: str) -> Phase | None:
+    try:
+        return phase_of(workflow.workspace.kind_of(path))
+    except UnsafePathError:  # aise's own state below .aise/
+        return None
 
 
 def _waiting(workflow: Workflow, change: Change, previous: Step, done: int) -> str | None:

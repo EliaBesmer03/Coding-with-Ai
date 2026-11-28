@@ -149,3 +149,44 @@ async def test_bug_needs_a_failing_regression_test_before_the_fix(
     final = load_changes(workflow.workspace)[-1]
     assert [s.phase for s in final.steps] == ["tests", "code", "tests", "deployment"]
     assert final.steps[2].action == "Run all tests"
+
+
+async def test_a_phase_updated_in_its_own_tab_is_recorded_not_called_unaffected(
+    tmp_path: Path,
+) -> None:
+    """Found in the habit-tracker walkthrough: code, tests and deployment of CHG-1 were updated
+    with the buttons in their own tabs (42 files changed) and approved; Continue then recorded
+    all three as 'unaffected: still approved', so the change report hid the actual work."""
+    workflow, _ = workflow_with(tmp_path, REQUIREMENT)
+    change = await propagation.start_change(workflow, "Tasks should have a due date.")
+    for phase in (Phase.REQUIREMENTS, Phase.DESIGN):
+        await propagation.continue_change(workflow)
+        await workflow.approve(phase)
+    outside = await workflow.revise(Phase.CODE, "Add the due date to Task.")
+    await workflow.approve(Phase.CODE)
+    assert outside.commit is not None
+
+    _, message = await propagation.continue_change(workflow)
+    step = load_changes(workflow.workspace)[-1].steps[-1]
+
+    assert step.phase == "code"
+    assert "unaffected" not in step.outcome
+    assert "updated in the code tab" in step.outcome
+    assert step.commit is not None
+    assert "unaffected" not in message
+    assert change.id in message
+
+
+async def test_only_commits_to_the_phase_since_the_change_started_count(tmp_path: Path) -> None:
+    workflow, _ = workflow_with(tmp_path, REQUIREMENT)
+    change = await propagation.start_change(workflow, "Tasks should have a due date.")
+    for phase in (Phase.REQUIREMENTS, Phase.DESIGN):  # revised, but not code commits
+        await propagation.continue_change(workflow)
+        await workflow.approve(phase)
+
+    before = propagation.phase_commits_since(workflow, change.start_sha, Phase.CODE)
+    await workflow.revise(Phase.CODE, "Add the due date to Task.")
+    after = propagation.phase_commits_since(workflow, change.start_sha, Phase.CODE)
+
+    assert before == []
+    assert [item.files for item in after] == [["src/app/task.py"]]
