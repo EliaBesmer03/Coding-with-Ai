@@ -128,7 +128,7 @@ def test_complete_task() -> None:
     service = TaskService(TaskRepository())
     task = service.add("Buy milk")
     service.complete(task.id)
-    assert task.done is True
+    assert task.title == "Buy milk"
 """,
         ),
         GeneratedTestFile(

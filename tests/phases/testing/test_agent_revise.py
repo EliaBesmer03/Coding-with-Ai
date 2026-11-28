@@ -41,7 +41,7 @@ def says_text(text: str) -> Completion:
 def strengthened_unit_test() -> str:
     return generated_files()[0].content.replace(
         'assert task.title == "Buy milk"',
-        'assert task.title == "Buy milk"\n    assert task.done is False',
+        'assert task.title == "Buy milk"\n    assert task.id == 1',
     )
 
 
@@ -1021,7 +1021,31 @@ async def test_a_red_pre_check_gets_one_automatic_correction(tmp_path: Path) -> 
     outcome = await agent.revise(ctx, "Strengthen the initial task-state test")
 
     correction = llm.calls[-1].messages[-1].content or ""
-    assert "failed when aise ran the changed tests" in correction
+    assert "failed aise's check of the changed tests" in correction
     assert "tests/unit/test_service.py::test_add_task" in correction
     assert outcome.proposal is not None
     assert "changed test(s) pass (after one automatic correction)" in outcome.summary
+
+
+@pytest.mark.asyncio
+async def test_a_revision_that_would_crash_is_corrected_before_any_run(tmp_path: Path) -> None:
+    """Found in the habit-tracker walkthrough: the suite called `HabitRepository()` without
+    its required path and every affected test failed in setup. The edited files are now
+    type-checked against the product source first; the crash goes to the one correction
+    without a test run (the adapter here has no report for one)."""
+    crashing = revision(
+        strengthened_unit_test().replace("TaskService(repository)", "TaskService()")
+    )
+    llm = ScriptedLLM([*scripts(), says(crashing), says(revision())])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter([report(), selected_report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+
+    outcome = await agent.revise(ctx, "Strengthen the initial task-state test")
+
+    correction = llm.calls[-1].messages[-1].content or ""
+    assert "Type check of the changed tests" in correction
+    assert 'Missing positional argument "repository"' in correction
+    assert outcome.proposal is not None
+    assert "(after one automatic correction)" in outcome.summary

@@ -22,7 +22,7 @@ def type_findings(files: Mapping[str, str], model: CodeModel) -> list[CodeFindin
     project_classes = {item.name for item in model.classes()}
     found = []
     for issue in type_issues(files):
-        blocking = _blocking(issue, project_classes)
+        blocking = blocking_type_issue(issue, project_classes)
         found.append(
             CodeFinding(
                 rule="type-error" if blocking else "type-warning",
@@ -35,7 +35,8 @@ def type_findings(files: Mapping[str, str], model: CodeModel) -> list[CodeFindin
     return found
 
 
-def _blocking(issue: TypeIssue, project_classes: set[str]) -> bool:
+def blocking_type_issue(issue: TypeIssue, project_classes: set[str]) -> bool:
+    """True for a mypy error that crashes at run time (the line drawn above)."""
     if issue.code in _ALWAYS_BLOCKING:
         return True
     if issue.code == "misc" and "is read-only" in issue.message:

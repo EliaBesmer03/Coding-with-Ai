@@ -28,7 +28,7 @@ from aise.phases.codegen import check_plan as check_code_plan
 from aise.phases.codegen.checks import check_code
 from aise.phases.design.agent import design_json
 from aise.phases.design.model import DesignModel, DesignModelError, load_model
-from aise.phases.testing.checks import check_test_files
+from aise.phases.testing.checks import check_test_files, type_check_tests
 from aise.phases.testing.diagnosis import (
     DiagnosisDraft,
     DiagnosisOutput,
@@ -281,7 +281,7 @@ class _PreparedRevision:
 def _precheck_feedback(prepared: _PreparedRevision, failures: str) -> str:
     edited = {path: prepared.files[path] for path in prepared.changed_paths}
     return (
-        "Your previous revision of these files failed when aise ran the changed tests:\n"
+        "Your previous revision of these files failed aise's check of the changed tests:\n"
         f"{failures}\n\nYour previous edited files:\n{json.dumps(edited, indent=2)}\n\n"
         "Return a corrected complete revision of the same request. Expected values must still "
         "come from the requirements and the approved product source; never weaken an oracle "
@@ -636,6 +636,7 @@ class TestAgent:
             ctx.workspace.trace_index(),
             inputs.code,
             allowed_imports=_dependency_imports(inputs.code_plan),
+            sources=inputs.source,
         )
         findings += [
             item
@@ -763,6 +764,7 @@ class TestAgent:
             ctx.workspace.trace_index(),
             inputs.code,
             allowed_imports=_dependency_imports(inputs.code_plan),
+            sources=inputs.source,
         )
         return TestDraft(
             base_sha=base_sha,
@@ -1076,7 +1078,24 @@ class TestAgent:
         """Run the changed tests once before the proposal is shown (found in the expenses
         walkthrough: a red proposal was only discovered at Accept, and discarding it lost the
         good half). Nothing is recorded; Accept still runs the selected and the full suite.
-        Returns (passed, the line shown on the proposal, the failures for a correction)."""
+        Returns (passed, the line shown on the proposal, the failures for a correction).
+
+        The edited files are type-checked against the product source first (habit-tracker
+        walkthrough: a helper called `HabitRepository()` without its required path); a crash
+        found there needs no run and goes to the same one correction."""
+        edited = {nodeid.split("::", 1)[0] for nodeid in nodeids}
+        typed = type_check_tests(files, inputs.source, inputs.code, paths=edited)
+        if typed:
+            details = "\n".join(f"- {item.path}: {item.message}" for item in typed)
+            line = (
+                "Pre-check: the changed tests would crash (type check), so Accept will refuse "
+                "this proposal."
+            )
+            return (
+                False,
+                line,
+                f"Type check of the changed tests against the product source:\n{details}",
+            )
         candidate = {path: content.encode() for path, content in files.items()}
         try:
             with staged_workspace(ctx.workspace, candidate) as staged:
@@ -2015,7 +2034,8 @@ def _checked_revision_suite(
         ctx.workspace.trace_index(),
         inputs.code,
         allowed_imports=_dependency_imports(inputs.code_plan),
-    )
+    )  # no type check here: it also guards runs of the unchanged suite (the pre-check types
+    # the edited files of a revision; a draft types the whole new suite)
     errors = [item for item in findings if item.severity == "error"]
     if errors:
         details = "; ".join(_finding_text(item) for item in errors)

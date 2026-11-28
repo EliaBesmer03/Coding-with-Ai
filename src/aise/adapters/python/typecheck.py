@@ -29,14 +29,19 @@ class TypeIssue:
     message: str
 
 
-def type_issues(files: Mapping[str, str]) -> list[TypeIssue]:
-    """mypy errors for the Python files below `src/` (cached by content)."""
+def type_issues(files: Mapping[str, str], *, tests: bool = False) -> list[TypeIssue]:
+    """mypy errors for the Python files below `src/` (cached by content).
+
+    With `tests`, files below `tests/` are checked against that source too; their test functions
+    are usually unannotated, so their bodies are checked as well (`check_untyped_defs`).
+    """
+    roots = ("src/", "tests/") if tests else ("src/",)
     sources = {
         path: text
         for path, text in sorted(files.items())
-        if path.startswith("src/") and path.endswith(".py")
+        if path.startswith(roots) and path.endswith(".py")
     }
-    if not sources:
+    if not any(path.startswith("src/") for path in sources):
         return []
     key = hashlib.sha256(repr(sorted(sources.items())).encode()).hexdigest()
     if key in _CACHE:
@@ -60,16 +65,22 @@ def _run(sources: Mapping[str, str]) -> list[TypeIssue]:
         config = root / "mypy.ini"
         config.write_text(
             "[mypy]\n"
-            f"mypy_path = {root / 'src'}\n"
+            f"mypy_path = {root / 'src'}:{root}\n"
             "ignore_missing_imports = True\n"
             "explicit_package_bases = True\n"
             "follow_imports = silent\n"
-            f"cache_dir = {root / '.mypy_cache'}\n",
+            f"cache_dir = {root / '.mypy_cache'}\n"
+            "[mypy-tests.*]\n"
+            "check_untyped_defs = True\n",
             encoding="utf-8",
         )
         parts = [Path(path).parts for path in sources]
-        packages = sorted({str(root / "src" / p[1]) for p in parts if len(p) > 2})
-        modules = sorted(str(root.joinpath(*p)) for p in parts if len(p) == 2)
+        packages = sorted({str(root / "src" / p[1]) for p in parts if p[0] == "src" and len(p) > 2})
+        modules = sorted(
+            str(root.joinpath(*p))
+            for p in parts
+            if (p[0] == "src" and len(p) == 2) or p[0] == "tests"
+        )
         output, _, _ = api.run(
             [
                 "--config-file", str(config), "--python-version", "3.12",

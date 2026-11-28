@@ -11,6 +11,8 @@ from dataclasses import dataclass
 
 from aise.adapters import CodeModel, ModuleModel
 from aise.adapters.python.traces import extract_tags
+from aise.adapters.python.typecheck import type_issues
+from aise.phases.codegen.type_checks import blocking_type_issue
 from aise.phases.deployment.render import METADATA_FILES as _DEPLOY_EVIDENCE
 from aise.phases.testing.models import TestFinding, TestPlan, TestScenario
 from aise.store.trace import TraceIndex
@@ -72,9 +74,16 @@ def check_test_files(
     code: CodeModel,
     *,
     allowed_imports: frozenset[str] = frozenset(),
+    sources: Mapping[str, str] | None = None,
 ) -> list[TestFinding]:
-    """Return stable errors for unsafe, weak or untraceable tests without executing them."""
+    """Return stable errors for unsafe, weak or untraceable tests without executing them.
+
+    With the product `sources`, the tests are also type-checked against them (mypy, nothing is
+    imported or executed): a call that would crash at run time is an error before any run.
+    """
     found = _approved_trace_findings(trace)
+    if sources:
+        found.extend(type_check_tests(files, sources, code))
     approved = _SAFE_IMPORTS | {plan.package} | set(allowed_imports)
     definitions: list[_TestDefinition] = []
     tags: dict[tuple[str, str], set[str]] = {}
@@ -135,6 +144,31 @@ def check_test_files(
             item.message,
         ),
     )
+
+
+def type_check_tests(
+    files: Mapping[str, str],
+    sources: Mapping[str, str],
+    code: CodeModel,
+    *,
+    paths: set[str] | None = None,
+) -> list[TestFinding]:
+    """Found in the habit-tracker walkthrough: a shared helper built `HabitRepository()` without
+    its required path and ten tests failed in setup, one 20-minute run at a time. Only the
+    errors that crash (P4's line) block; a test fake passed for a product class does not."""
+    tests = {path: text for path, text in files.items() if _test_path(path)}
+    project_classes = {item.name for item in code.classes()}
+    return [
+        _error(
+            "test-type-error",
+            f"line {issue.line}: {issue.message} [{issue.code}]",
+            path=issue.path,
+        )
+        for issue in type_issues({**sources, **tests}, tests=True)
+        if issue.path in tests
+        and (paths is None or issue.path in paths)
+        and blocking_type_issue(issue, project_classes)
+    ]
 
 
 def _approved_trace_findings(trace: TraceIndex) -> list[TestFinding]:

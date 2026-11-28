@@ -98,7 +98,7 @@ def test_complete_task() -> None:
     service = TaskService(TaskRepository())
     task = service.add("Buy milk")
     service.complete(task.id)
-    assert task.done is True
+    assert task.title == "Buy milk"
 """,
         "tests/system/test_performance.py": """\
 # @trace -> NFR-1
@@ -803,3 +803,72 @@ def test_constant_values_from_the_standard_library_are_not_side_effects() -> Non
     files["tests/unit/test_service.py"] += "\n_SERVICE = make_service()\n"
     [finding] = [i for i in checked(files) if i.rule == "module-side-effect"]
     assert "_SERVICE" in finding.message and "fixture" in finding.message
+
+
+def _typed(files: dict[str, str]):
+    from ..codegen.conftest import clean_files
+
+    plan, code = source_plan()
+    return [
+        item
+        for item in check_test_files(plan, files, approved_trace(), code, sources=clean_files())
+        if item.rule == "test-type-error"
+    ]
+
+
+def test_reading_a_missing_product_attribute_is_an_error() -> None:
+    files = clean_test_files()
+    files["tests/integration/test_service.py"] = files["tests/integration/test_service.py"].replace(
+        'assert task.title == "Buy milk"', "assert task.done is True"
+    )
+
+    found = _typed(files)
+
+    assert [item.path for item in found] == ["tests/integration/test_service.py"]
+    assert "done" in found[0].message
+
+
+def test_a_test_calling_a_product_constructor_with_missing_arguments_is_an_error() -> None:
+    """Found in the habit-tracker walkthrough: the regenerated suite built `HabitRepository()`
+    without its required path in a shared helper; ten tests failed in setup, one run at a time.
+    mypy over the tests and the product source reports it before anything runs."""
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] = files["tests/unit/test_service.py"].replace(
+        "TaskService(repository)", "TaskService()"
+    )
+
+    found = _typed(files)
+
+    assert len(found) == 1
+    assert found[0].severity == "error"
+    assert found[0].path == "tests/unit/test_service.py"
+    assert "repository" in found[0].message and "line 8" in found[0].message
+
+
+def test_clean_tests_untyped_fixtures_and_fakes_pass_the_type_check() -> None:
+    files = clean_test_files()
+    files["tests/unit/test_fake.py"] = """\
+from todo.service import TaskService
+
+
+class FakeRepository:
+    def save(self, task):
+        pass
+
+
+# @trace -> REQ-1, UC-1, sequence:add-task, class:TaskService
+def test_with_fake(service, clock):
+    fake = TaskService(FakeRepository())
+    assert fake is not None
+"""
+
+    assert _typed(files) == []
+
+
+def test_without_product_source_no_type_check_runs() -> None:
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] = files["tests/unit/test_service.py"].replace(
+        "TaskService(repository)", "TaskService()"
+    )
+
+    assert not any(item.rule == "test-type-error" for item in checked(files))
