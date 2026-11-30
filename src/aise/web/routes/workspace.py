@@ -9,13 +9,12 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
 from aise.phases import maintenance
-from aise.phases.codegen.checks import check_code_and_types
-from aise.phases.codegen.render import load_plan
 from aise.phases.deployment import REGENERATE_INSTRUCTION
 from aise.phases.design import DesignModelError, check, load_model
 from aise.store.errors import ArtifactFormatError
 from aise.store.trace import ELEMENT_ADDRESS, TRACE_ID
 from aise.web.app import render
+from aise.web.conformance import align_instruction, code_errors, conformance
 from aise.web.deployment import deployment_view
 from aise.web.nextstep import CHECK_FAILURE, Action, NextStep, change_progress, phase_step
 from aise.web.overview import tiles
@@ -78,6 +77,7 @@ async def project_page(request: Request, slug: str, phase: str | None = None) ->
         progress=change_progress(project.workflow),
         step=next_step(project, page),
         tiles=tiles(project) if page == "overview" else [],
+        conformance=conformance(project) if page == "overview" else None,
         **conversation_context(project, page),
     )
 
@@ -97,7 +97,13 @@ async def step_card(request: Request, slug: str, name: str) -> Response:
 @router.get("/tiles")
 async def overview_tiles(request: Request, slug: str) -> Response:
     project = project_of(request, slug)
-    return render(request, "partials/overview.html", project=project, tiles=tiles(project))
+    return render(
+        request,
+        "partials/overview.html",
+        project=project,
+        tiles=tiles(project),
+        conformance=conformance(project),
+    )
 
 
 @router.get("/banner")
@@ -172,30 +178,7 @@ async def retry(request: Request, slug: str, name: str) -> Response:
 
 
 def _code_problems(project: Project) -> list[str]:
-    workflow = project.workflow
-    if workflow.status().phases[Phase.CODE].status is Status.NOT_STARTED:
-        return []
-    workspace = workflow.workspace
-    try:
-        plan = load_plan(workspace)
-        design = load_model(workspace)
-        if design is None:
-            return []
-        files = {  # the same source set the code agent checks on approval
-            path: workspace.read(path)
-            for path in workspace.files()
-            if path.startswith("src/") or path in {"README.md", "pyproject.toml"}
-        }
-        findings = check_code_and_types(
-            plan, design, workspace.requirements(), files, workflow.adapter.code_model(files)
-        )
-    except (ValueError, DesignModelError, ArtifactFormatError, OSError):
-        return []
-    return [
-        f"{item.rule} ({item.path or item.element}): {item.message}"
-        for item in findings
-        if item.severity == "error"
-    ]
+    return code_errors(project)
 
 
 @router.post("/phases/{name}/fix")
@@ -212,6 +195,24 @@ async def fix(request: Request, slug: str, name: str) -> Response:
         f"as possible:\n{listed}"
     )
     project.run(lambda: project.workflow.revise(phase, instruction), f"Fixing the {phase}")
+    return _rail(request, project, 202)
+
+
+@router.post("/phases/{name}/align")
+async def align(request: Request, slug: str, name: str) -> Response:
+    """Ask the code phase to follow the design where it deviates (one click, C2)."""
+    project = project_of(request, slug)
+    if _phase(name) is not Phase.CODE:
+        raise ProjectError(404, "Only the code can be aligned with the design.")
+    deviations = conformance(project).deviations
+    if not deviations:
+        raise ProjectError(409, "The code follows the approved design.")
+    _refuse(can_revise(project.workflow.status().phases, Phase.CODE))
+    instruction = align_instruction(deviations)
+    project.run(
+        lambda: project.workflow.revise(Phase.CODE, instruction),
+        "Aligning the code with the design",
+    )
     return _rail(request, project, 202)
 
 

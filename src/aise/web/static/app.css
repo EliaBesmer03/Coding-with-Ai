@@ -412,3 +412,13 @@ pre.source { background: var(--surface-3); padding: .6rem; overflow: auto; borde
   .timeline .stage::after { display: none; }
   .home-grid { grid-template-columns: 1fr; }
 }
+
+/* traceability overview (advisory checks made visible) */
+.trace-overview { margin-top: 1rem; }
+.trace-overview .fold-body { padding: 0 1rem 1rem; }
+.trace-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.trace-table th { text-align: left; font-weight: 600; color: var(--text-2); padding: .4rem .5rem; border-bottom: 1px solid var(--border); }
+.trace-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--border); }
+.trace-table td:not(:first-child), .trace-table th:not(:first-child) { text-align: center; width: 4.5rem; }
+.deviations { margin: .3rem 0 .6rem; padding-left: 1.1rem; color: var(--text-2); }
+@media (max-width: 640px) { .trace-table td:not(:first-child), .trace-table th:not(:first-child) { width: 2.5rem; } }

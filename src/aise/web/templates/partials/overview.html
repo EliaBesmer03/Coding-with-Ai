@@ -8,3 +8,27 @@
   </a>
 {% endfor %}
 </div>
+{% if conformance and conformance.rows %}
+<details class="card fold trace-overview"{% if conformance.deviations %} open{% endif %}>
+  <summary>Traceability <span class="muted small">{{ conformance.covered }}/{{ conformance.rows | length }} requirements in design, code and tests</span>{% if conformance.deviations %} <span class="pill pill-stale">{{ conformance.deviations | length }} deviation{{ "s" if conformance.deviations | length != 1 }} from the design</span>{% endif %}</summary>
+  <div class="fold-body">
+  <table class="trace-table">
+    <thead><tr><th>Requirement</th><th>Design</th><th>Code</th><th>Tests</th></tr></thead>
+    <tbody>
+    {% for row in conformance.rows %}
+      <tr>
+        <td><a class="trace-id" href="#" hx-get="/p/{{ project.slug }}/trace/{{ row.id }}" hx-target="#trace-panel">{{ row.id }}</a> {{ row.title }}</td>
+        {% for done in (row.design, row.code, row.test) %}<td class="{{ 'ok' if done else 'muted' }}">{{ "✓" if done else "–" }}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if conformance.deviations %}
+  <h3 class="small">Where the code deviates from the approved design</h3>
+  <p class="small muted">aise does not stop for these; they stay visible here until the code or the design is changed.</p>
+  <ul class="deviations small">{% for item in conformance.deviations[:12] %}<li>{{ item }}</li>{% endfor %}{% if conformance.deviations | length > 12 %}<li class="muted">… {{ conformance.deviations | length - 12 }} more</li>{% endif %}</ul>
+  <div class="actions"><button class="secondary" hx-post="/p/{{ project.slug }}/phases/code/align" hx-swap="none" data-refresh-after>Align the code with the design</button></div>
+  {% endif %}
+  </div>
+</details>
+{% endif %}
