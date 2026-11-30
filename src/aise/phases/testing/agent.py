@@ -25,6 +25,7 @@ from aise.core import AgentSpec, ModelRole
 from aise.core.events import redact_secret_values
 from aise.phases.codegen import CodePlan, load_plan
 from aise.phases.codegen import check_plan as check_code_plan
+from aise.phases.codegen.advisory import blocking
 from aise.phases.codegen.checks import check_code
 from aise.phases.design.agent import design_json
 from aise.phases.design.model import DesignModel, DesignModelError, load_model
@@ -1913,7 +1914,7 @@ def _approved_inputs(ctx: PhaseContext) -> _ApprovedInputs:
     code = ctx.adapter.code_model(source)
     plan_findings = check_code_plan(code_plan, design, requirements)
     code_findings = check_code(code_plan, design, requirements, source, code)
-    errors = [item for item in [*plan_findings, *code_findings] if item.severity == "error"]
+    errors = blocking([*plan_findings, *code_findings])
     if errors:
         raise GateError(
             "approved P4 code is no longer structurally valid: "

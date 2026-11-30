@@ -78,12 +78,17 @@ async def test_plan_uses_only_approved_requirements_design_and_decisions(tmp_pat
     assert llm.calls[0].role.value == "reasoning"
 
 
+UNDONE, CRASH = "self.__done = True", "self.__done = undefined_flag"  # a blocking type-error
+
+
 def invalid_plan() -> CodePlan:
     plan = todo_plan()
     domain = next(
         file for unit in plan.units for file in unit.files if file.path == "src/todo/domain.py"
     )
-    domain.design_elements = []
+    # a plan generation cannot follow (a blocking rule; design-coverage rules only advise)
+    unit = next(unit for unit in plan.units if domain in unit.files)
+    unit.files.append(domain.model_copy())
     return plan
 
 
@@ -95,7 +100,7 @@ async def test_plan_gets_exactly_one_semantic_retry_with_focused_feedback(tmp_pa
 
     assert plan == todo_plan()
     assert len(llm.calls) == 2
-    assert "class-coverage" in prompt(llm, 1)
+    assert "duplicate-path" in prompt(llm, 1)
     assert "complete corrected plan" in prompt(llm, 1)
 
 
@@ -174,7 +179,7 @@ async def test_planner_and_writer_prompts_state_phase_and_exact_path_boundaries(
 async def test_plan_second_semantic_failure_stops_after_two_calls(tmp_path: Path) -> None:
     llm = ScriptedLLM([says(invalid_plan()), says(invalid_plan())])
 
-    with pytest.raises(GateError, match="class-coverage"):
+    with pytest.raises(GateError, match="duplicate-path"):
         await CodeAgent()._plan(context(tmp_path, llm))
 
     assert len(llm.calls) == 2
@@ -417,8 +422,10 @@ async def test_remaining_error_after_the_repair_keeps_the_code_and_blocks_approv
     tmp_path: Path,
 ) -> None:
     sources = clean_files()
-    broken_domain = sources["src/todo/domain.py"].replace("self.__done = True", "pass")
-    still_broken = broken_domain.replace("pass", "...")
+    broken_domain = sources["src/todo/domain.py"].replace(
+        "self.__done = True", "self.__done = undefined_flag"
+    )
+    still_broken = broken_domain.replace("undefined_flag", "still_undefined")
     storage = clean_unit("Storage")
     domain = next(item for item in storage.files if item.path == "src/todo/domain.py")
     domain.content = broken_domain
@@ -451,9 +458,9 @@ async def test_remaining_error_after_the_repair_keeps_the_code_and_blocks_approv
     assert outcome.commit is not None
     assert "src/todo/domain.py" in ctx.workspace.files(ArtifactKind.CODE)
     assert "must be fixed before approval" in outcome.summary
-    assert "placeholder" in outcome.summary
+    assert "type-error" in outcome.summary
     assert ctx.workspace.uncommitted_changes() == []
-    with pytest.raises(GateError, match=r"placeholder"):
+    with pytest.raises(GateError, match=r"type-error"):
         agent.validate_approval(ctx)
 
 
@@ -575,7 +582,9 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     tmp_path: Path,
 ) -> None:
     sources = clean_files()
-    broken_domain = sources["src/todo/domain.py"].replace("self.__done = True", "pass")
+    broken_domain = sources["src/todo/domain.py"].replace(
+        "self.__done = True", "self.__done = undefined_flag"
+    )
     storage = clean_unit("Storage")
     domain = next(item for item in storage.files if item.path == "src/todo/domain.py")
     domain.content = broken_domain
@@ -608,7 +617,7 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert llm.calls[5].role.value == "coding"
     assert "Repair component: Storage" in prompt(llm, 5)
     assert "Mandatory design obligations:" in prompt(llm, 5)
-    assert "placeholder" in prompt(llm, 5)
+    assert "type-error" in prompt(llm, 5)
     assert "Return at least one replacement" in prompt(llm, 5)
     assert "The platform binds the current file hash" in prompt(llm, 5)
     assert '"expected_sha256"' not in prompt(llm, 5)
@@ -617,7 +626,7 @@ async def test_deterministic_error_gets_one_targeted_edit_and_a_global_recheck(
     assert "`protected` means a single-leading-underscore name (`_name`)" in prompt(llm, 5)
     assert "Represent every approved association, aggregation and composition" in prompt(llm, 5)
     assert "Return syntactically valid Python with consistent indentation" in prompt(llm, 5)
-    assert "def complete(self) -> None:\\n        pass" in prompt(llm, 5)
+    assert "self.__done = undefined_flag" in prompt(llm, 5)
     assert "self._repository = repository" not in prompt(llm, 5)
     assert repaired.draft.files["src/todo/domain.py"] == sources["src/todo/domain.py"]
     assert not [item for item in repaired.assessment.findings if item.severity == "error"]
@@ -669,7 +678,9 @@ async def test_a_revision_repair_cannot_rewrite_files_outside_its_scope(tmp_path
     """Found in the habit-tracker walkthrough: a revision that added a web server also
     rewrote repository.py during its repair and reintroduced a fixed crash."""
     sources = clean_files()
-    broken = sources["src/todo/domain.py"].replace("self.__done = True", "pass")
+    broken = sources["src/todo/domain.py"].replace(
+        "self.__done = True", "self.__done = undefined_flag"
+    )
     storage = clean_unit("Storage")
     next(f for f in storage.files if f.path == "src/todo/domain.py").content = broken
     repair = CodeEdits(

@@ -22,6 +22,7 @@ from aise.adapters.sandbox import Sandbox
 from aise.core import AgentSpec, ModelRole
 from aise.phases.codegen import CodePlan, check_code, load_plan, load_runtime
 from aise.phases.codegen import check_plan as check_code_plan
+from aise.phases.codegen.advisory import blocking
 from aise.phases.deployment.checks import (
     check_artifacts,
     check_plan,
@@ -202,14 +203,12 @@ def _approved_inputs(ctx: PhaseContext, *, gate: bool = True) -> _Inputs:
         path: workspace.read(path) for path in sorted(workspace.files()) if path.startswith("src/")
     }
     code = ctx.adapter.code_model(source)
-    errors = [
-        item
-        for item in [
+    errors = blocking(
+        [
             *check_code_plan(code_plan, design, requirements),
             *check_code(code_plan, design, requirements, source, code),
         ]
-        if item.severity == "error"
-    ]
+    )
     if errors:
         raise GateError(
             "approved code is no longer structurally valid: "

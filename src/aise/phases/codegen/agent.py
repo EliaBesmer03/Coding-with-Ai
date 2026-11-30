@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from aise.core import AgentSpec, ModelRole
+from aise.phases.codegen.advisory import blocking
 from aise.phases.codegen.checks import check_code_and_types, check_generation_design
 from aise.phases.codegen.edits import AppliedCode, EditConflictError, apply_edits
 from aise.phases.codegen.models import (
@@ -177,7 +178,7 @@ class CodeAgent:
         decision.plan = normalize_component_dependencies(
             normalize_design_refs(decision.plan, design, requirements), design
         )
-        plan_problems = check_plan(decision.plan, design, requirements)
+        plan_problems = blocking(check_plan(decision.plan, design, requirements))
         if plan_problems:
             details = "; ".join(_finding_text(item) for item in plan_problems)
             raise GateError(f"revision returned an invalid code plan: {details}")
@@ -256,7 +257,7 @@ class CodeAgent:
         payload.plan = normalize_component_dependencies(
             normalize_design_refs(payload.plan, design, requirements), design
         )
-        plan_problems = check_plan(payload.plan, design, requirements)
+        plan_problems = blocking(check_plan(payload.plan, design, requirements))
         if plan_problems:
             details = "; ".join(_finding_text(item) for item in plan_problems)
             raise GateError(f"this code proposal has an invalid plan: {details}")
@@ -489,7 +490,7 @@ class CodeAgent:
             normalize_design_refs(_complete_package_initialisers(plan), design, requirements),
             design,
         )
-        problems = check_plan(plan, design, requirements)
+        problems = blocking(check_plan(plan, design, requirements))
         if problems:
             feedback = "\n".join(
                 f"- {item.rule} ({item.path or item.element or item.design_ref or 'plan'}): "
@@ -508,7 +509,7 @@ class CodeAgent:
                 normalize_design_refs(_complete_package_initialisers(plan), design, requirements),
                 design,
             )
-            problems = check_plan(plan, design, requirements)
+            problems = blocking(check_plan(plan, design, requirements))
         if problems:
             details = "; ".join(f"{item.rule}: {item.message}" for item in problems)
             raise GateError(f"code plan remains invalid after one correction: {details}")

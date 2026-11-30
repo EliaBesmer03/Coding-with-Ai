@@ -353,7 +353,7 @@ async def test_revision_errors_receive_one_targeted_repair_before_proposal(
     tmp_path: Path,
 ) -> None:
     service = clean_files()["src/todo/service.py"]
-    broken = service.replace("task.complete()", "pass")
+    broken = service.replace("task.complete()", "task.complete_now()")  # crashes: blocks
     repaired = service.replace(
         "class TaskService:", 'class TaskService:\n    """Coordinate todo operations."""'
     )

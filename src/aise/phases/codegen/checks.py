@@ -54,10 +54,14 @@ def check_code_and_types(
     files: Mapping[str, str],
     model: CodeModel,
 ) -> list[CodeFinding]:
-    """The structural checks plus a mypy type check (see type_checks.py); P4 uses this."""
+    """The structural checks plus a mypy type check (see type_checks.py), with the design
+    conformance and trace rules as advice (see advisory.py); P4 and its card use this."""
+    from aise.phases.codegen.advisory import advise
     from aise.phases.codegen.type_checks import type_findings
 
-    return [*check_code(plan, design, requirements, files, model), *type_findings(files, model)]
+    return advise(
+        [*check_code(plan, design, requirements, files, model), *type_findings(files, model)]
+    )
 
 
 def check_code(
