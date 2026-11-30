@@ -186,7 +186,13 @@ async def test_diagnostician_cannot_invent_evidence_and_the_failed_run_is_still_
 
     outcome = await TestAgent().draft(ctx)
 
-    assert_diagnosis_unavailable_but_run_preserved(ctx, outcome, forbidden="invented secret")
+    # the invented quote is dropped and never persisted; the run keeps its real evidence
+    assert outcome.commit is not None
+    [run] = load_run_sequence(ctx.workspace).runs
+    assert isinstance(run.execution, CompletedExecution)
+    assert "invented secret" not in run.model_dump_json()
+    [stored] = run.diagnoses
+    assert stored.evidence == ["failed: failed"]
 
 
 @pytest.mark.asyncio
@@ -345,3 +351,76 @@ def test_a_collection_failure_gives_the_diagnosis_its_test_file_and_source() -> 
     task = diagnosis_task([group], plan, files, source)
 
     assert "MARKER-TEST" in task and "MARKER-SOURCE" in task
+
+
+@pytest.mark.asyncio
+async def test_one_bad_diagnosis_no_longer_discards_the_good_ones(tmp_path: Path) -> None:
+    """Found in the tic-tac-toe walkthrough: five sound diagnoses (three product defects, two
+    test defects) were all replaced by 'Review the failing tests manually' because one quote
+    of the evidence was shortened. Quotes and trace refs that do not match are now dropped
+    (never persisted); only a contradictory diagnosis falls back to unknown, alone."""
+    from aise.phases.testing.diagnosis import failure_groups
+
+    from .test_sandbox_flow import report
+
+    failed = report("failed")
+    cases = [
+        failed.tests[0].model_copy(update={"message": "AssertionError: no draw message"}),
+        failed.tests[1].model_copy(
+            update={"outcome": "failed", "message": "AttributeError: no attribute 'cells'"}
+        ),
+        failed.tests[2],
+    ]
+    failed = failed.model_copy(update={"tests": cases})
+    llm = ScriptedLLM([*scripts()])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = RecordingAdapter(failed)
+
+    def drafted(run_groups):  # type: ignore[no-untyped-def]
+        draw, cells = sorted(run_groups, key=lambda group: group.nodeids[0])[::-1]
+        return DiagnosisOutput(
+            diagnoses=[
+                DiagnosisDraft(
+                    group_id=draw.id,
+                    classification="product_defect",
+                    explanation="The page loses the finished draw.",
+                    uncertainty="Low.",
+                    evidence=["no draw message (shortened quote)", draw.evidence[0]],
+                    owner="code",
+                    summary="Keep the finished game when the page is shown.",
+                    action="Render the draw result instead of resetting the game.",
+                    trace_refs=["REQ-1", "REQ-99"],
+                ),
+                DiagnosisDraft(  # contradictory: a product defect owned by the tests
+                    group_id=cells.id,
+                    classification="product_defect",
+                    explanation="Unclear.",
+                    uncertainty="High.",
+                    evidence=[cells.evidence[0]],
+                    owner="tests",
+                    summary="Contradictory diagnosis.",
+                    action="Nothing.",
+                ),
+            ]
+        )
+
+    agent = TestAgent()
+    original = agent._model_diagnoses
+
+    async def scripted(ctx, run, plan, files, inputs):  # type: ignore[no-untyped-def]
+        llm._script.append(says(drafted(failure_groups(run))))
+        return await original(ctx, run, plan, files, inputs)
+
+    agent._model_diagnoses = scripted  # type: ignore[method-assign]
+    await agent.draft(ctx)
+
+    [run] = load_run_sequence(ctx.workspace).runs
+    by_test = {item.nodeids[0]: item for item in run.diagnoses}
+    draw = by_test["tests/unit/test_service.py::test_add_task"]
+    cells = by_test["tests/integration/test_service.py::test_complete_task"]
+    assert draw.classification == "product_defect"
+    assert draw.recommendation.code_request is not None
+    assert "shortened quote" not in run.model_dump_json()
+    assert "REQ-99" not in run.model_dump_json()
+    assert cells.classification == "unknown"
+    assert "Contradictory diagnosis" not in run.model_dump_json()

@@ -219,19 +219,22 @@ def trusted_diagnosis(
     }
     if draft.owner not in owners[draft.classification]:
         raise ValueError("diagnostician classification and phase owner are inconsistent")
-    if len(draft.evidence) != len(set(draft.evidence)) or not set(draft.evidence) <= set(
-        group.evidence
-    ):
-        raise ValueError("diagnostician evidence must cite only supplied sanitized evidence")
+    # Quotes and references that do not match are dropped, never persisted (tic-tac-toe
+    # walkthrough: one shortened quote used to discard every sound diagnosis of the run).
+    evidence = [item for item in dict.fromkeys(draft.evidence) if item in group.evidence]
+    evidence = evidence or list(group.evidence)
     scenarios = _group_scenarios(group, plan)
-    trace_refs = _allowed_trace_refs(scenarios)
-    if not set(draft.trace_refs) <= trace_refs:
-        raise ValueError("diagnostician trace references must resolve in mapped scenarios")
+    allowed = _allowed_trace_refs(scenarios)
+    trace_refs = [item for item in draft.trace_refs if item in allowed]
+    blocking_ref = draft.blocking_ref
     if draft.owner in ("requirements", "design"):
-        if draft.blocking_ref is None or draft.blocking_ref not in trace_refs:
+        if blocking_ref is None or blocking_ref not in allowed:
             raise ValueError("specification diagnoses require a mapped blocking reference")
-    elif draft.blocking_ref is not None:
-        raise ValueError("only specification diagnoses may name a blocking reference")
+    else:
+        blocking_ref = None
+    draft = draft.model_copy(
+        update={"evidence": evidence, "trace_refs": trace_refs, "blocking_ref": blocking_ref}
+    )
     code_request = None
     if draft.owner == "code":
         code_request = CodeFixRequest(

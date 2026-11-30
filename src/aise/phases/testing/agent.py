@@ -261,6 +261,13 @@ class _ApprovedInputs:
     fingerprints: InputFingerprints
 
 
+def _is_placeholder(diagnosis: FailureDiagnosis) -> bool:
+    return (
+        diagnosis.classification == "unknown"
+        and diagnosis.recommendation.summary == "Review the failing tests manually."
+    )
+
+
 class _RevisionRunFailed(GateError):
     """A revision's test run failed; `details` lists the failing tests and their messages."""
 
@@ -504,7 +511,18 @@ class TestAgent:
                     ],
                 }
             )
-        return run.model_copy(update={"diagnoses": diagnoses})
+        unavailable = [item.id for item in diagnoses if item.id and _is_placeholder(item)]
+        if not unavailable:
+            return run.model_copy(update={"diagnoses": diagnoses})
+        finding = TestFinding(
+            rule="diagnosis-unavailable",
+            severity="warning",
+            message=(
+                f"The automated diagnosis of {', '.join(unavailable)} was rejected; those "
+                "failures need manual review, the other diagnoses stand."
+            ),
+        )
+        return run.model_copy(update={"diagnoses": diagnoses, "findings": [*run.findings, finding]})
 
     async def _model_diagnoses(
         self,
@@ -525,13 +543,14 @@ class TestAgent:
                 DiagnosisOutput,
                 project_name=ctx.workspace.info.name,
             )
-            expected_ids = {group.id for group in ambiguous}
-            returned_ids = [item.group_id for item in response.diagnoses]
-            if len(returned_ids) != len(set(returned_ids)) or set(returned_ids) != expected_ids:
-                raise ValueError(
-                    "diagnostician must return exactly one diagnosis per failure group"
-                )
-            drafts = {item.group_id: item for item in response.diagnoses}
+            # one diagnosis per group; a missing, duplicate or unknown group id only costs that
+            # group its diagnosis (it falls back to the honest placeholder below)
+            returned = [item.group_id for item in response.diagnoses]
+            drafts = {
+                item.group_id: item
+                for item in response.diagnoses
+                if returned.count(item.group_id) == 1
+            }
 
         diagnoses: list[FailureDiagnosis] = []
         for index, group in enumerate(groups, start=1):
@@ -539,15 +558,18 @@ class TestAgent:
             if group in deterministic:
                 diagnoses.append(deterministic_diagnosis(diagnosis_id, group))
             else:
-                diagnoses.append(
-                    trusted_diagnosis(
-                        diagnosis_id,
-                        group,
-                        drafts[group.id],
-                        plan,
-                        run.source_sha256,
+                try:
+                    diagnoses.append(
+                        trusted_diagnosis(
+                            diagnosis_id,
+                            group,
+                            drafts[group.id],
+                            plan,
+                            run.source_sha256,
+                        )
                     )
-                )
+                except (KeyError, ValueError):  # this group only (tic-tac-toe walkthrough)
+                    diagnoses.append(unavailable_diagnosis(diagnosis_id, group))
         return diagnoses
 
     async def _review_and_repair(self, ctx: PhaseContext, draft: TestDraft) -> TestDraft:
