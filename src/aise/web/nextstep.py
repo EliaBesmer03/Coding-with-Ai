@@ -110,6 +110,9 @@ def decide(given: StepInput) -> NextStep:
             if retry is None and can_retry
             else ()
         )
+        if "not code-generatable" in state.last_error:  # tic-tac-toe walkthrough
+            design = Action("Go to the design", "link", f"{base}?phase={Phase.DESIGN}")
+            return NextStep("error", why.summary, why.hint, raw=state.last_error, action=design)
         return NextStep(
             "error", why.summary, why.hint, raw=state.last_error, action=retry, secondary=later
         )
@@ -203,10 +206,15 @@ def decide(given: StepInput) -> NextStep:
             given.design_first,
             action=Action("Ask the design to change", "post", f"{post}/design-first"),
         )
-    if (problems := given.problems) and state.status in (Status.IN_REVIEW, Status.STALE):
+    if (problems := given.problems) and state.status in (
+        Status.IN_REVIEW,
+        Status.STALE,
+        Status.APPROVED,  # approved before aise checked it (tic-tac-toe walkthrough)
+    ):
+        before = "the code can be generated" if state.status is Status.APPROVED else "approval"
         return NextStep(
             "error",
-            f"{_count(len(problems), 'problem')} must be fixed before approval",
+            f"{_count(len(problems), 'problem')} must be fixed before {before}",
             "aise found them itself; one click lets it repair exactly these.",
             items=problems,
             action=Action("Let aise fix them", "post", f"{post}/fix")

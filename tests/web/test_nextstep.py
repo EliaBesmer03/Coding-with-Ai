@@ -194,3 +194,26 @@ def test_without_a_test_defect_the_correction_is_described_by_hand() -> None:
     step = decide(given(phase=Phase.TESTS, failing_tests=10))
 
     assert action(step) == ("compose", "change")
+
+
+def test_an_approved_design_that_cannot_become_code_offers_the_fix() -> None:
+    """Found in the tic-tac-toe walkthrough: the approved design was refused at the start of
+    P4; the design card said everything was fine, so there was nothing to click."""
+    problem = "external-boundary (component:A): A depends on the external B ..."
+    step = decide(given(Status.APPROVED, Phase.DESIGN, problems=(problem,)))
+
+    assert step.tone == "error"
+    assert "before the code can be generated" in step.title
+    assert action(step) == ("post", "/p/todo/phases/design/fix")
+
+
+def test_code_refused_for_its_design_points_to_the_design() -> None:
+    message = (
+        "GateError: approved design is not code-generatable: external-boundary "
+        "(component:A): component A needs a local interface for B"
+    )
+    step = decide(given(Status.NOT_STARTED, Phase.CODE, last_error=message))
+
+    assert explain(message).retry is False
+    assert "design" in step.title.lower()
+    assert action(step) == ("link", "/p/todo?phase=design")

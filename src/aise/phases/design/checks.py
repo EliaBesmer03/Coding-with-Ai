@@ -56,6 +56,8 @@ def check(
         *_orphans(model),
         *_component_dependencies(model),
         *_component_cycles(model),
+        *_external_boundaries(model),
+        *_logic_in_browser(model),
     ]
     if files is not None:
         found += _hand_edits(model, files)
@@ -379,6 +381,75 @@ def _component_cycles(model: DesignModel) -> Iterator[Finding]:
             severity="error",
             stage="architecture",
         )
+
+
+def missing_external_boundaries(model: DesignModel) -> list[tuple[str, str]]:
+    """(component, external component) pairs without a local interface between them.
+
+    Generated code talks to an external system only through an interface class of its own
+    component that has a relation to a class of the external component."""
+    components = {item.name: item for item in model.components}
+    stereotypes = {item.name: item.stereotype for item in model.classes}
+    missing = []
+    for component in model.components:
+        if component.kind == "external":
+            continue
+        local = {name for name in component.classes if stereotypes.get(name) == "interface"}
+        for dependency in component.depends_on:
+            target = components.get(dependency)
+            if target is None or target.kind != "external":
+                continue
+            if not any(
+                relation.source in local and relation.target in target.classes
+                for relation in model.relations
+            ):
+                missing.append((component.name, dependency))
+    return missing
+
+
+def _external_boundaries(model: DesignModel) -> Iterator[Finding]:
+    """Found in the tic-tac-toe walkthrough: P4 refused an approved design for this; the rule
+    is checked here, where the design can still be repaired."""
+    components = {item.name: item for item in model.components}
+    for component, dependency in missing_external_boundaries(model):
+        external = components[dependency].classes
+        towards = f"a class of {dependency} ({', '.join(external)})" if external else dependency
+        yield Finding(
+            rule="external-boundary",
+            element=f"component:{component}",
+            message=(
+                f"{component} depends on the external {dependency} without a local interface: "
+                f"add an interface class to {component} with a relation to {towards}; the "
+                "generated code implements that interface"
+            ),
+            severity="error",
+            stage="domain",  # the fix is a new interface class and relation
+        )
+
+
+def _logic_in_browser(model: DesignModel) -> Iterator[Finding]:
+    """aise generates Python that runs on the server; a browser only shows the UI the server
+    renders. Found in the tic-tac-toe walkthrough: the whole game was designed as TypeScript in
+    the browser with localStorage, which no later phase could produce."""
+    kinds = {item.name: item.kind for item in model.components}
+    for node in model.nodes:
+        if node.kind != "browser":
+            continue
+        for name in node.hosts:
+            if kinds.get(name) in (None, "ui", "external"):
+                continue
+            yield Finding(
+                rule="logic-in-browser",
+                element=f"component:{name}",
+                message=(
+                    f"{name} is hosted on the browser node {node.name}, but aise generates "
+                    "Python code that runs on the server: host it on the server node; only "
+                    "the ui component, whose pages the server renders, is shown in the browser, "
+                    "and state that must survive a restart is stored by the server"
+                ),
+                severity="error",
+                stage="architecture",
+            )
 
 
 def _component_dependencies(model: DesignModel) -> Iterator[Finding]:

@@ -17,6 +17,14 @@ class Explanation:
 
 _RULES: tuple[tuple[tuple[str, ...], Explanation], ...] = (
     (
+        ("not code-generatable",),
+        Explanation(
+            "The approved design cannot be turned into code yet.",
+            "Open the design: aise lists the problem there and can fix it in one click.",
+            retry=False,
+        ),
+    ),
+    (
         ("ModelUnavailableError", "no model available"),
         Explanation(
             "The language model did not answer (provider outage, time-out or blocked model).",

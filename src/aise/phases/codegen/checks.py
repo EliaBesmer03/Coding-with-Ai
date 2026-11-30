@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from aise.adapters import ClassModel, CodeModel
 from aise.phases.codegen.models import CodeFinding, CodePlan
 from aise.phases.codegen.trace_checks import trace_findings
+from aise.phases.design.checks import missing_external_boundaries
 from aise.phases.design.model import Component, DesignModel
 from aise.store.requirements import RequirementsDoc
 
@@ -93,33 +94,17 @@ def check_code(
 
 def check_generation_design(design: DesignModel) -> list[CodeFinding]:
     """Reject approved component boundaries that source generation cannot represent."""
-    found: list[CodeFinding] = []
-    components = {item.name: item for item in design.components}
-    design_classes = {item.name: item for item in design.classes}
-    for component in design.components:
-        if component.kind == "external":
-            continue
-        local_interfaces = {
-            name
-            for name in component.classes
-            if name in design_classes and design_classes[name].stereotype == "interface"
-        }
-        for dependency in component.depends_on:
-            target = components.get(dependency)
-            has_boundary = target is not None and any(
-                relation.source in local_interfaces and relation.target in target.classes
-                for relation in design.relations
+    return _stable_findings(
+        [
+            _error(
+                "external-boundary",
+                f"component {component} needs a local interface for {dependency}",
+                element=f"component:{component}",
+                design_ref=f"component:{dependency}",
             )
-            if target is not None and target.kind == "external" and not has_boundary:
-                found.append(
-                    _error(
-                        "external-boundary",
-                        f"component {component.name} needs a local interface for {dependency}",
-                        element=f"component:{component.name}",
-                        design_ref=f"component:{dependency}",
-                    )
-                )
-    return _stable_findings(found)
+            for component, dependency in missing_external_boundaries(design)
+        ]
+    )
 
 
 def _inventory_findings(

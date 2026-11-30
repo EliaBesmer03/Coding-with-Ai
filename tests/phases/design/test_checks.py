@@ -301,3 +301,55 @@ def test_class_usage_across_components_needs_a_component_dependency() -> None:
     storage.depends_on = ["Domain"]
     next(c for c in model.components if c.name == "TodoCli").depends_on.append("Domain")
     assert findings(model, "component-dependency") == []
+
+
+def with_external_mailer(model: DesignModel) -> None:
+    model.classes.append(DesignClass(name="MailApi", stereotype="external"))
+    model.components.append(Component(name="Mailer", kind="external", classes=["MailApi"]))
+    model.components[1].depends_on.append("Mailer")  # Storage → Mailer
+
+
+def test_an_external_dependency_needs_a_local_interface_already_in_the_design() -> None:
+    """Found in the tic-tac-toe walkthrough: the design was approved and only the start of P4
+    said 'component BrowserPersistence needs a local interface for BrowserStorage'. The rule
+    belongs to the design, where 'Let aise fix them' can repair it."""
+    found = findings(broken(with_external_mailer), "external-boundary")
+
+    assert [(f.element, f.severity, f.stage) for f in found] == [
+        ("component:Storage", "error", "domain")
+    ]
+    assert "MailApi" in found[0].message
+
+
+def test_a_local_interface_towards_the_external_class_is_the_boundary() -> None:
+    def bounded(model: DesignModel) -> None:
+        with_external_mailer(model)
+        model.classes.append(DesignClass(name="MailGateway", stereotype="interface"))
+        model.components[1].classes.append("MailGateway")
+        model.relations.append(Relation(kind="dependency", source="MailGateway", target="MailApi"))
+
+    assert findings(broken(bounded), "external-boundary") == []
+
+
+def test_application_logic_hosted_in_the_browser_is_an_error() -> None:
+    """Found in the tic-tac-toe walkthrough: the design ran the whole game as TypeScript in the
+    browser (localStorage, static nginx), which aise's Python code generation cannot produce."""
+
+    def in_browser(model: DesignModel) -> None:
+        model.nodes[0].hosts.remove("TodoCli")
+        model.nodes.append(Node(name="Browser", kind="browser", hosts=["TodoCli"]))
+
+    found = findings(broken(in_browser), "logic-in-browser")
+
+    assert [(f.element, f.severity, f.stage) for f in found] == [
+        ("component:TodoCli", "error", "architecture")
+    ]
+    assert "server" in found[0].message
+
+
+def test_a_ui_component_may_be_shown_in_the_browser() -> None:
+    def ui_in_browser(model: DesignModel) -> None:
+        model.components[0].kind = "ui"
+        model.nodes.append(Node(name="Browser", kind="browser", hosts=["TodoCli"]))
+
+    assert findings(broken(ui_in_browser), "logic-in-browser") == []
