@@ -22,6 +22,8 @@ Rules:
   logic (service, library, database, cli) are hosted on a server node, never on a browser node,
   and their technology is a Python one. A browser node only shows a `ui` component whose pages
   the Python server renders (for example FastAPI with Jinja templates and HTML forms).
+- The deployment is local Docker: clients reach the app over HTTP. Use HTTPS only when the
+  requirements ask for it.
 - State that must survive a restart is stored by the server (for example SQLite in a file on a
   Docker volume), not in the browser.
 - A component that depends on an `external` component needs an interface class of its own with

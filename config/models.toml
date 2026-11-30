@@ -37,7 +37,10 @@ think = false
 think = false
 
 [limits]
-timeout_s = 1200  # DeepSeek can spend over ten minutes on large structured review prompts
+# 2026-11-30 (agreed with the developer): 1200 -> 600. Measured over 581 calls of four
+# walkthroughs: median 29 s, p95 148 s, p99 397 s; two hangs cost 20 minutes each, while
+# only two successful calls (774 s, 1547 s, both test reviews) took longer than 600 s.
+timeout_s = 600
 retries_per_model = 2
 structured_repair_retries = 2
 cooldown_s = 300  # skip a model this long after it failed (overloaded free tiers)
