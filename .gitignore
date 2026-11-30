@@ -29,3 +29,4 @@ workspaces/
 
 # front-end build dependencies (outputs are committed)
 tools/editor/node_modules/
+workspaces-archive/
