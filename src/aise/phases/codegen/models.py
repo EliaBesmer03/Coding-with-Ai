@@ -94,6 +94,20 @@ class Dependency(ContractModel):
         return _unique(cleaned, "design_refs")
 
 
+def served_entrypoint(entrypoint: list[str], port: int | None) -> list[str]:
+    """The command a container runs: uvicorn binds 127.0.0.1:8000 by default (tic-tac-toe
+    walkthrough: P6's probe was refused, and after a port change the server still listened on
+    8000), so its host and port are stated. The approved plan itself stays unchanged."""
+    if not entrypoint or PurePosixPath(entrypoint[0]).name != "uvicorn" or port is None:
+        return list(entrypoint)
+    arguments = list(entrypoint)
+    if not any(item == "--host" or item.startswith("--host=") for item in arguments):
+        arguments += ["--host", "0.0.0.0"]
+    if not any(item == "--port" or item.startswith("--port=") for item in arguments):
+        arguments += ["--port", str(port)]
+    return arguments
+
+
 class RuntimeSpec(ContractModel):
     entrypoint: list[str] = Field(min_length=1)
     port: int | None = Field(default=None, ge=1, le=65535)
@@ -103,20 +117,6 @@ class RuntimeSpec(ContractModel):
     @classmethod
     def _entrypoint(cls, values: list[str]) -> list[str]:
         return [_single_line(value, "entrypoint argument") for value in values]
-
-    @model_validator(mode="after")
-    def _serve_on_every_interface(self) -> "RuntimeSpec":
-        """uvicorn binds 127.0.0.1:8000 by default (tic-tac-toe walkthrough: the container was
-        unreachable, and after a port change it still listened on 8000); state both."""
-        if PurePosixPath(self.entrypoint[0]).name != "uvicorn" or self.port is None:
-            return self
-        arguments = list(self.entrypoint)
-        if not any(item == "--host" or item.startswith("--host=") for item in arguments):
-            arguments += ["--host", "0.0.0.0"]
-        if not any(item == "--port" or item.startswith("--port=") for item in arguments):
-            arguments += ["--port", str(self.port)]
-        self.entrypoint = arguments
-        return self
 
     @field_validator("required_env")
     @classmethod

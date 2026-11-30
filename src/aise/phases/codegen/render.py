@@ -13,7 +13,13 @@ from packaging.version import InvalidVersion, Version
 from pydantic import ValidationError
 
 from aise.adapters import ProjectSpec
-from aise.phases.codegen.models import CodeFinding, CodePlan, Dependency, RuntimeSpec
+from aise.phases.codegen.models import (
+    CodeFinding,
+    CodePlan,
+    Dependency,
+    RuntimeSpec,
+    served_entrypoint,
+)
 from aise.store import Workspace
 
 _PYTHON_REQUIREMENT = re.compile(r"^>=(3\.[0-9]{1,2})$")
@@ -179,7 +185,7 @@ def load_runtime(workspace: Workspace) -> ProjectSpec:
     try:
         runtime = RuntimeSpec.model_validate(runtime_data)
         return ProjectSpec(
-            entrypoint=runtime.entrypoint,
+            entrypoint=served_entrypoint(runtime.entrypoint, runtime.port),
             port=runtime.port,
             dependencies=sorted(normalized_dependencies),
             python=python_match.group(1),

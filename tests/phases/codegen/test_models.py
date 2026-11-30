@@ -249,12 +249,10 @@ def test_all_contract_models_forbid_unknown_fields() -> None:
 def test_a_uvicorn_server_listens_on_every_interface_and_on_its_port() -> None:
     """Found in the tic-tac-toe walkthrough: `uvicorn app:app` binds 127.0.0.1:8000 by default;
     in the container P6's probe was refused, and after the port changed to 8001 the server
-    still listened on 8000. The runtime contract states both, so aise adds them."""
-    from aise.phases.codegen.models import RuntimeSpec
+    still listened on 8000. The container command states both."""
+    from aise.phases.codegen.models import served_entrypoint
 
-    spec = RuntimeSpec(entrypoint=["uvicorn", "tictactoe.service.app:app"], port=8001)
-
-    assert spec.entrypoint == [
+    assert served_entrypoint(["uvicorn", "tictactoe.service.app:app"], 8001) == [
         "uvicorn",
         "tictactoe.service.app:app",
         "--host",
@@ -264,10 +262,20 @@ def test_a_uvicorn_server_listens_on_every_interface_and_on_its_port() -> None:
     ]
 
 
-def test_an_explicit_uvicorn_host_and_port_are_kept() -> None:
-    from aise.phases.codegen.models import RuntimeSpec
+def test_explicit_options_and_other_entrypoints_are_kept() -> None:
+    from aise.phases.codegen.models import served_entrypoint
 
     given = ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "9000"]
 
-    assert RuntimeSpec(entrypoint=given, port=9000).entrypoint == given
-    assert RuntimeSpec(entrypoint=["todo"], port=None).entrypoint == ["todo"]
+    assert served_entrypoint(given, 9000) == given
+    assert served_entrypoint(["todo"], None) == ["todo"]
+
+
+def test_the_approved_plan_keeps_its_entrypoint() -> None:
+    """Changing the stored plan changed its fingerprint and made every test plan stale (the
+    first version of this fix, tic-tac-toe walkthrough)."""
+    from aise.phases.codegen.models import RuntimeSpec
+
+    spec = RuntimeSpec(entrypoint=["uvicorn", "app:app"], port=8001)
+
+    assert spec.entrypoint == ["uvicorn", "app:app"]
