@@ -244,3 +244,30 @@ def test_all_contract_models_forbid_unknown_fields() -> None:
                 "ignored": True,
             }
         )
+
+
+def test_a_uvicorn_server_listens_on_every_interface_and_on_its_port() -> None:
+    """Found in the tic-tac-toe walkthrough: `uvicorn app:app` binds 127.0.0.1:8000 by default;
+    in the container P6's probe was refused, and after the port changed to 8001 the server
+    still listened on 8000. The runtime contract states both, so aise adds them."""
+    from aise.phases.codegen.models import RuntimeSpec
+
+    spec = RuntimeSpec(entrypoint=["uvicorn", "tictactoe.service.app:app"], port=8001)
+
+    assert spec.entrypoint == [
+        "uvicorn",
+        "tictactoe.service.app:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8001",
+    ]
+
+
+def test_an_explicit_uvicorn_host_and_port_are_kept() -> None:
+    from aise.phases.codegen.models import RuntimeSpec
+
+    given = ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "9000"]
+
+    assert RuntimeSpec(entrypoint=given, port=9000).entrypoint == given
+    assert RuntimeSpec(entrypoint=["todo"], port=None).entrypoint == ["todo"]

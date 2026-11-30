@@ -104,6 +104,20 @@ class RuntimeSpec(ContractModel):
     def _entrypoint(cls, values: list[str]) -> list[str]:
         return [_single_line(value, "entrypoint argument") for value in values]
 
+    @model_validator(mode="after")
+    def _serve_on_every_interface(self) -> "RuntimeSpec":
+        """uvicorn binds 127.0.0.1:8000 by default (tic-tac-toe walkthrough: the container was
+        unreachable, and after a port change it still listened on 8000); state both."""
+        if PurePosixPath(self.entrypoint[0]).name != "uvicorn" or self.port is None:
+            return self
+        arguments = list(self.entrypoint)
+        if not any(item == "--host" or item.startswith("--host=") for item in arguments):
+            arguments += ["--host", "0.0.0.0"]
+        if not any(item == "--port" or item.startswith("--port=") for item in arguments):
+            arguments += ["--port", str(self.port)]
+        self.entrypoint = arguments
+        return self
+
     @field_validator("required_env")
     @classmethod
     def _required_env(cls, values: list[str]) -> list[str]:
