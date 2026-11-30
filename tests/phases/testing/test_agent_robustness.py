@@ -191,7 +191,7 @@ async def test_post_generation_findings_name_the_spent_repair(tmp_path: Path) ->
         update={
             "content": (
                 "# @trace -> REQ-1, UC-1, sequence:add-task, class:TaskService\n"
-                "def test_add_task():\n    assert True\n"
+                "def test_add_task():\n    assert eval('1') == 1\n"  # unsafe: blocks
             )
         }
     )

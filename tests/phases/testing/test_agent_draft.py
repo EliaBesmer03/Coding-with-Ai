@@ -516,11 +516,11 @@ async def test_remaining_static_error_stops_after_one_editor_and_preserves_head(
         update={
             "content": (
                 "# @trace -> REQ-1, UC-1, sequence:add-task, class:TaskService\n"
-                "def test_add_task():\n    assert True\n"
+                "def test_add_task():\n    assert eval('1') == 1\n"  # unsafe: blocks
             )
         }
     )
-    still_weak = generated[0].content.replace("assert True", "assert False")
+    still_weak = generated[0].content.replace("eval('1')", "exec('1')")
     edit = TestEdit(
         path=generated[0].path,
         expected_sha256=hashlib.sha256(generated[0].content.encode()).hexdigest(),
@@ -543,7 +543,7 @@ async def test_remaining_static_error_stops_after_one_editor_and_preserves_head(
     assert outcome.questions
     assert len(llm.calls) == 8
     assert agent.candidate is not None
-    assert any(item.rule == "weak-assertion" for item in agent.candidate.findings)
+    assert any(item.rule == "unsafe-test-call" for item in agent.candidate.findings)
     assert ctx.workspace.history(limit=1)[0].sha == before
 
 

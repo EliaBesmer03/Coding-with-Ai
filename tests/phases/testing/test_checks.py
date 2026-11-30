@@ -13,6 +13,9 @@ from aise.phases.testing import (
     check_test_files,
     check_test_run,
 )
+from aise.phases.testing.checks import (
+    ADVISORY_TEST_RULES,
+)
 from aise.store import ArtifactKind
 from aise.store.trace import TraceIndex, TraceIssue, TraceRef
 
@@ -872,3 +875,28 @@ def test_without_product_source_no_type_check_runs() -> None:
     )
 
     assert not any(item.rule == "test-type-error" for item in checked(files))
+
+
+def test_test_style_and_trace_rules_only_warn() -> None:
+    """Measured over three walkthroughs: shared-state and module-side-effect stopped P5 three
+    times ('resolve it before the suite can run') and never pointed at a wrong test; the run
+    and the type check judge the tests, style findings stay visible as warnings."""
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] = (
+        "import re\n_PATTERN = re.compile(compute())\nSTATE = []\n"
+        + files["tests/unit/test_service.py"]
+    )
+
+    found = [item for item in checked(files) if item.rule in ADVISORY_TEST_RULES]
+
+    assert {item.rule for item in found} >= {"module-side-effect", "shared-state"}
+    assert {item.severity for item in found} == {"warning"}
+
+
+def test_unsafe_tests_still_block() -> None:
+    files = clean_test_files()
+    files["tests/unit/test_service.py"] += "\n\ndef test_x():\n    eval('1')\n"
+
+    unsafe = [item for item in checked(files) if item.rule == "unsafe-test-call"]
+
+    assert unsafe and {item.severity for item in unsafe} == {"error"}
