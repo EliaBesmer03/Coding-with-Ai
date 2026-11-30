@@ -441,3 +441,19 @@ async def test_a_phase_interrupted_by_a_server_stop_can_continue_after_reopening
     assert phases[Phase.REQUIREMENTS].status is Status.IN_REVIEW  # its artefacts exist
     assert phases[Phase.DESIGN].status is Status.NOT_STARTED  # nothing was saved
     assert "interrupted" in (phases[Phase.DESIGN].last_error or "")
+
+
+async def test_approving_an_input_clears_the_old_error_of_a_phase_not_started_yet(
+    tmp_path: Path, agents: dict[Phase, FakeAgent]
+) -> None:
+    """Found in the tic-tac-toe walkthrough: P4 refused the first design; after the design
+    was changed and approved, the code card still showed that refusal, so it looked as if the
+    new design had failed too. The error described inputs that no longer exist."""
+    workflow = make_workflow(tmp_path, agents)
+    await workflow.start(Phase.REQUIREMENTS)
+    await workflow.approve(Phase.REQUIREMENTS)
+    await workflow.start(Phase.DESIGN)
+    workflow.state.phases[Phase.CODE].last_error = "GateError: design is not code-generatable"
+    await workflow.approve(Phase.DESIGN)
+
+    assert workflow.status().phases[Phase.CODE].last_error is None

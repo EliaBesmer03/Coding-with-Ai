@@ -253,6 +253,11 @@ class Workflow:
             state.approved_at = datetime.now(UTC)
             state.stale_reason = None
             state.last_error = None
+            # a later phase that has not started yet failed on the inputs approved now changed;
+            # its old error would read as a failure of the new inputs (tic-tac-toe walkthrough)
+            for later in list(Phase)[list(Phase).index(phase) + 1 :]:
+                if self.state.phases[later].status is Status.NOT_STARTED:
+                    self.state.phases[later].last_error = None
             commit = self._persist(author, f"Approve {phase} (artefacts at {artefacts_sha[:7]})")
             assert commit is not None  # the status always changes
             self._emit("phase", phase, status=Status.APPROVED.value, by=author.name)
