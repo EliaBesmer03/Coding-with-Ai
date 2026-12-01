@@ -468,7 +468,7 @@ async def test_one_erroneous_file_receives_exactly_one_hash_guarded_editor_call(
 
 
 @pytest.mark.asyncio
-async def test_editor_rejects_a_stale_candidate_hash_without_workspace_write(
+async def test_editor_hash_of_the_in_memory_candidate_is_bound_by_aise(
     tmp_path: Path,
 ) -> None:
     generated = generated_files()
@@ -500,10 +500,13 @@ async def test_editor_rejects_a_stale_candidate_hash_without_workspace_write(
     ctx = context(tmp_path, llm)
     before = ctx.workspace.history(limit=1)[0].sha
 
-    with pytest.raises(ValueError, match="stale hash"):
-        await TestAgent().draft(ctx)
+    agent = TestAgent()
+    candidate = await reviewed_candidate(agent, ctx)
 
+    # the candidate only lives in aise's memory: aise binds the hash itself instead of
+    # discarding a whole draft over a copied number (tic-tac-toe walkthrough audit)
     assert len(llm.calls) == 8
+    assert candidate.files[generated[0].path].endswith("# stale edit\n")
     assert ctx.workspace.history(limit=1)[0].sha == before
 
 
@@ -580,20 +583,6 @@ async def test_invalid_plan_returns_focused_findings_without_writer_or_write(
 
 
 @pytest.mark.asyncio
-async def test_writer_wrong_path_is_rejected_without_workspace_write(tmp_path: Path) -> None:
-    wrong = generated_files()
-    wrong[0] = wrong[0].model_copy(update={"path": "tests/unit/test_wrong.py"})
-    llm = ScriptedLLM([says(planning_output()), *(says(item) for item in wrong)])
-    ctx = context(tmp_path, llm)
-    before = ctx.workspace.history(limit=1)[0].sha
-
-    with pytest.raises(ValueError, match=r"expected tests/unit/test_service\.py"):
-        await TestAgent()._generate(ctx)
-
-    assert ctx.workspace.history(limit=1)[0].sha == before
-
-
-@pytest.mark.asyncio
 async def test_a_complete_plan_with_side_questions_is_used_not_refused(tmp_path: Path) -> None:
     """Found in the expenses walkthrough (CHG-1): the planner returned 57 scenarios plus two
     non-blocking questions three times in a row; 'either scenarios or questions' rejected every
@@ -611,3 +600,44 @@ async def test_a_complete_plan_with_side_questions_is_used_not_refused(tmp_path:
 
     assert outcome.commit is not None
     assert outcome.questions == []
+
+
+@pytest.mark.asyncio
+async def test_model_bookkeeping_slips_are_corrected_instead_of_discarding_the_draft(
+    tmp_path: Path,
+) -> None:
+    """Audit after the tic-tac-toe walkthrough: a writer naming another path, or a reviewer
+    finding naming another file or an unknown scenario, discarded a whole 15-minute draft.
+    aise knows which file each call was for and corrects the label instead."""
+    generated = generated_files()
+    misnamed = [
+        generated[0].model_copy(update={"path": "tests/unit/test_wrong_name.py"}),
+        *generated[1:],
+    ]
+    reviews = clean_reviews()
+    reviews[0] = TestReview(
+        findings=[
+            TestFinding(
+                rule="review-oracle",
+                severity="warning",
+                message="Name the observable result.",
+                scenario_id="TST-404",
+                path="tests/somewhere/else.py",
+            )
+        ]
+    )
+    llm = ScriptedLLM(
+        [
+            says(planning_output()),
+            *(says(item) for item in misnamed),
+            *(says(item) for item in reviews),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+
+    candidate = await reviewed_candidate(TestAgent(), ctx)
+
+    assert generated[0].path in candidate.files
+    assert "tests/unit/test_wrong_name.py" not in candidate.files
+    [finding] = [item for item in candidate.findings if item.rule == "review-oracle"]
+    assert (finding.path, finding.scenario_id) == (generated[0].path, None)

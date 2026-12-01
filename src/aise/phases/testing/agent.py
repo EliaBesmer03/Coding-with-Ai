@@ -621,16 +621,10 @@ class TestAgent:
             scenarios = scenarios_by_path[path]
             scenario_ids = {item.id for item in scenarios}
             for finding in review.findings:
-                if finding.path is not None and finding.path != path:
-                    raise ValueError(
-                        f"test reviewer returned finding for {finding.path}; expected {path}"
-                    )
-                if finding.scenario_id is not None and finding.scenario_id not in scenario_ids:
-                    raise ValueError(
-                        "test reviewer returned a finding for an unmapped scenario: "
-                        f"{finding.scenario_id}"
-                    )
-                reviewed.append(finding.model_copy(update={"path": path}))
+                # the review was of this file: a wrong path or an unknown scenario is a label
+                # slip aise corrects instead of discarding the whole draft
+                known = finding.scenario_id if finding.scenario_id in scenario_ids else None
+                reviewed.append(finding.model_copy(update={"path": path, "scenario_id": known}))
 
         combined = [*draft.findings, *reviewed]
         errors_by_path: dict[str, list[TestFinding]] = defaultdict(list)
@@ -656,12 +650,8 @@ class TestAgent:
             for path in to_repair
         )
         for path, edit in zip(to_repair, edits, strict=True):
+            # each edit was asked for one in-memory file: its path and hash are bound by aise
             current = files[path]
-            current_sha256 = hashlib.sha256(current.encode("utf-8")).hexdigest()
-            if edit.path != path:
-                raise ValueError(f"test editor returned {edit.path}; expected {path}")
-            if edit.expected_sha256 != current_sha256:
-                raise ValueError(f"test editor used a stale hash for {path}")
             if edit.content != current:
                 files[path] = edit.content
                 repaired_paths.add(path)
@@ -782,9 +772,7 @@ class TestAgent:
             for path, selected in grouped
         )
         for (path, _selected), response in zip(grouped, responses, strict=True):
-            if response.path != path:
-                raise ValueError(f"test writer returned {response.path}; expected {path}")
-            files[path] = response.content
+            files[path] = response.content  # the call was for `path`, whatever it is labelled
 
         manual_paths = sorted(
             {scenario.target_file for scenario in scenarios if not scenario.automated}

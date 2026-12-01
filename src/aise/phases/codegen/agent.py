@@ -184,10 +184,15 @@ class CodeAgent:
             )
 
         assert isinstance(decision, CodeRevision)
-        _validate_revision_edits(decision.edits)
+        decision.edits = _validate_revision_edits(decision.edits, current_files)
         decision.plan = normalize_component_dependencies(
             normalize_design_refs(decision.plan, design, requirements), design
         )
+        if not decision.edits and decision.plan == current_plan:
+            return PhaseOutcome(
+                summary="No code change proposed: the request changes no source file "
+                "(README.md and pyproject.toml are rendered from the plan)."
+            )
         plan_problems = blocking(check_plan(decision.plan, design, requirements))
         if plan_problems:
             details = "; ".join(_finding_text(item) for item in plan_problems)
@@ -478,7 +483,7 @@ class CodeAgent:
             for unit in units
         )
         for unit, review in zip(units, results, strict=True):
-            _validate_review(unit, review)
+            review = _validate_review(unit, review)
             # An LLM review is advice: it once called correct code wrong and the editor brought
             # back a fixed crash (habit-tracker walkthrough). Only deterministic and type checks
             # order a repair; the reviewer's opinions stay visible as warnings.
@@ -513,7 +518,7 @@ class CodeAgent:
             response = await ctx.runner.run_structured(
                 EDITOR, task, CodeEdits, project_name=ctx.workspace.info.name
             )
-            _validate_repair(unit, response, files)
+            response = _validate_repair(unit, response, files)
             allowed = None if scope is None else scope | {e.path for e in unit_errors if e.path}
             replacements: list[FileEdit] = [
                 ReplaceFile(
@@ -681,12 +686,28 @@ def _current_files(workspace: Workspace) -> dict[str, str]:
     return {path: workspace.read(path) for path in editable}
 
 
-def _validate_revision_edits(edits: list[FileEdit]) -> None:
-    metadata = sorted(edit.path for edit in edits if edit.path in {"README.md", "pyproject.toml"})
-    if metadata:
-        raise GateError(
-            "revision model cannot write generated metadata directly: " + ", ".join(metadata)
-        )
+def _validate_revision_edits(edits: list[FileEdit], files: dict[str, str]) -> list[FileEdit]:
+    """The edits a revision proposes, made consistent with the current files it was asked about:
+    README.md and pyproject.toml are rendered from the plan (model edits to them are dropped),
+    an addition of an existing file becomes a replacement, a deletion of a missing file is
+    dropped, and hashes are bound by aise (a copied hash used to discard the whole revision).
+    The proposal still carries these hashes, so Accept refuses it if the files change later."""
+    normalized: list[FileEdit] = []
+    for edit in edits:
+        if edit.path in {"README.md", "pyproject.toml"}:
+            continue
+        current = files.get(edit.path)
+        if isinstance(edit, DeleteFile):
+            if current is not None:
+                normalized.append(edit.model_copy(update={"expected_sha256": _sha256(current)}))
+            continue
+        if current is None:
+            normalized.append(AddFile(path=edit.path, content=edit.content))
+        else:
+            normalized.append(
+                ReplaceFile(path=edit.path, content=edit.content, expected_sha256=_sha256(current))
+            )
+    return normalized
 
 
 def _apply_revision_edits(files: dict[str, str], edits: list[FileEdit]) -> AppliedCode:
@@ -965,12 +986,15 @@ class CodeContractList(BaseModel):
 
 
 def _validate_generated_unit(unit: GenerationUnit, generated: GeneratedUnit) -> None:
-    expected = sorted(file.path for file in unit.files)
-    actual = sorted(file.path for file in generated.files)
-    if generated.component != unit.component or actual != expected:
+    """Every planned file must be there; an extra file or a wrong component label is ignored
+    (the call was for this unit, and only planned paths are read from the answer)."""
+    expected = {file.path for file in unit.files}
+    actual = {file.path for file in generated.files}
+    missing = sorted(expected - actual)
+    if missing:
         raise GateError(
-            f"writer for {unit.component} returned invalid paths/component: "
-            f"expected {expected}, found {actual} for {generated.component}"
+            f"writer for {unit.component} returned invalid paths: planned files missing "
+            f"{missing}, found {sorted(actual)}"
         )
 
 
@@ -1024,19 +1048,12 @@ def _edit_task(
     )
 
 
-def _validate_review(unit: GenerationUnit, review: CodeReview) -> None:
+def _validate_review(unit: GenerationUnit, review: CodeReview) -> CodeReview:
+    """A reviewer's finding about another component's file is dropped, not fatal: reviews are
+    advice, and the other component has its own review (audit after the tic-tac-toe walkthrough)."""
     allowed = {file.path for file in unit.files}
-    invalid = sorted(
-        {
-            item.path
-            for item in review.findings
-            if item.path is not None and item.path not in allowed
-        }
-    )
-    if invalid:
-        raise GateError(
-            f"reviewer for {unit.component} returned findings for other paths: {invalid}"
-        )
+    kept = [item for item in review.findings if item.path is None or item.path in allowed]
+    return review.model_copy(update={"findings": kept})
 
 
 def _advisory(finding: CodeFinding) -> CodeFinding:
@@ -1047,16 +1064,12 @@ def _advisory(finding: CodeFinding) -> CodeFinding:
     )
 
 
-def _validate_repair(unit: GenerationUnit, response: CodeEdits, files: dict[str, str]) -> None:
+def _validate_repair(unit: GenerationUnit, response: CodeEdits, files: dict[str, str]) -> CodeEdits:
+    """Only the unit's existing files may be repaired; edits to anything else are dropped (the
+    checks decide afterwards whether the repair was enough)."""
     allowed = {file.path for file in unit.files}
-    invalid = sorted({item.path for item in response.edits if item.path not in allowed})
-    if invalid:
-        raise GateError(f"editor for {unit.component} returned edits for other paths: {invalid}")
-    missing = sorted({item.path for item in response.edits if item.path not in files})
-    if missing:
-        raise GateError(
-            f"editor for {unit.component} cannot replace missing generated files: {missing}"
-        )
+    kept = [item for item in response.edits if item.path in allowed and item.path in files]
+    return response.model_copy(update={"edits": kept})
 
 
 def _errors_by_component(

@@ -340,9 +340,10 @@ async def test_revision_model_cannot_write_generated_metadata_directly(tmp_path:
     ctx = context(tmp_path, llm)
     before_sha = ctx.workspace.history(limit=1)[0].sha
 
-    with pytest.raises(GateError, match="metadata"):
-        await CodeAgent().revise(ctx, "Rewrite README")
+    outcome = await CodeAgent().revise(ctx, "Rewrite README")
 
+    # the model edit is dropped, not fatal: aise renders both files from the plan
+    assert outcome.proposal is None and "No code change" in outcome.summary
     assert ctx.workspace.history(limit=1)[0].sha == before_sha
     assert ctx.workspace.read("README.md") == readme
     assert len(llm.calls) == 1
@@ -650,3 +651,35 @@ async def test_a_revision_too_long_for_one_answer_is_written_file_by_file(
     assert edit.expected_sha256 == digest(service)  # bound by aise, not by the model
     assert "Return only the outline" in prompt(llm, 3)
     assert "src/todo/service.py" in prompt(llm, 4) and "Add a class docstring." in prompt(llm, 4)
+
+
+@pytest.mark.asyncio
+async def test_a_copied_hash_slip_no_longer_discards_a_revision(tmp_path: Path) -> None:
+    """Audit after the tic-tac-toe walkthrough: the editor copies each file's hash from the task;
+    one wrong digit discarded the whole revision. aise binds the hash of the file the revision
+    was asked about; the proposal keeps it, so Accept still refuses a file changed meanwhile."""
+    service = clean_files()["src/todo/service.py"]
+    documented = service.replace(
+        "class TaskService:", 'class TaskService:\n    """Coordinate todo operations."""'
+    )
+    decision = RevisionDecision(
+        decision=CodeRevision(
+            explanation="Document TaskService.",
+            impact="Docstring only.",
+            plan=todo_plan(),
+            edits=[
+                ReplaceFile(
+                    path="src/todo/service.py", content=documented, expected_sha256="0" * 64
+                )
+            ],
+        )
+    )
+    llm = ScriptedLLM([says(decision), says(CodeReview()), says(CodeReview())])
+    ctx = context(tmp_path, llm)
+
+    outcome = await CodeAgent().revise(ctx, "Document TaskService")
+
+    assert outcome.proposal is not None
+    payload = CodeProposalPayload.model_validate(outcome.proposal.options[0].payload)
+    [edit] = payload.edits
+    assert isinstance(edit, ReplaceFile) and edit.expected_sha256 == digest(service)
