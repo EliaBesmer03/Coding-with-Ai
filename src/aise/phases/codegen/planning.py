@@ -292,7 +292,34 @@ def normalize_component_dependencies(plan: CodePlan, design: DesignModel) -> Cod
             changed = True
             unit = unit.model_copy(update={"depends_on": [*unit.depends_on, *missing]})
         units.append(unit)
-    return plan.model_copy(update={"units": units}) if changed else plan
+    ordered = _dependency_order(units)
+    if ordered != units:
+        changed = True
+    return plan.model_copy(update={"units": ordered}) if changed else plan
+
+
+def _dependency_order(units: list[GenerationUnit]) -> list[GenerationUnit]:
+    """Providers before consumers, otherwise in the planner's order (tic-tac-toe walkthrough:
+    a plan listing a consumer first was refused three times although generation follows the
+    dependencies anyway). A cycle is left as it is for check_plan to report."""
+    names = {unit.component for unit in units}
+    placed: list[GenerationUnit] = []
+    pending = list(units)
+    while pending:
+        done = {unit.component for unit in placed}
+        ready = next(
+            (
+                unit
+                for unit in pending
+                if all(dep in done or dep not in names for dep in unit.depends_on)
+            ),
+            None,
+        )
+        if ready is None:
+            return units
+        placed.append(ready)
+        pending.remove(ready)
+    return placed
 
 
 def _known_design_refs(design: DesignModel) -> set[str]:
@@ -365,10 +392,16 @@ def _check_class_coverage(plan: CodePlan, design: DesignModel) -> list[CodeFindi
         for class_name in design_component.classes:
             approved_components[class_name].add(design_component.name)
 
+    external_components = {item.name for item in design.components if item.kind == "external"}
     for cls in sorted(design.classes, key=lambda item: item.name):
         assigned = assignments.get(cls.name, [])
         reference = f"class:{cls.name}"
-        if cls.stereotype == "external":
+        owners = approved_components.get(cls.name, set())
+        # an 'external' class inside one of the app's own components is the app's wrapper
+        # around a library (tic-tac-toe walkthrough: SqliteStore around sqlite3), not a
+        # third-party system: it is generated like any local class
+        local_wrapper = bool(owners) and not owners & external_components
+        if cls.stereotype == "external" and not local_wrapper:
             for path, _, planned_component in assigned:
                 found.append(
                     _error(

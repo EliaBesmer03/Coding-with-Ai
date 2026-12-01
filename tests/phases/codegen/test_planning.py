@@ -361,3 +361,31 @@ def test_units_of_one_dependency_level_can_be_generated_together() -> None:
 
     assert levels == [["Storage"], ["TodoCli"]]  # the CLI depends on the storage
     assert [unit.component for unit in ordered_units(plan)] == ["Storage", "TodoCli"]
+
+
+def test_aise_orders_the_units_itself_instead_of_refusing_the_plan() -> None:
+    """Found in the tic-tac-toe walkthrough: P4 failed three times with 'GameService must be
+    generated before GameUI' although generation follows the dependencies anyway."""
+    plan = todo_plan()
+    plan.units.reverse()
+
+    normalized = normalize_component_dependencies(plan, todo_model())
+
+    assert [unit.component for unit in normalized.units] == ["Storage", "TodoCli"]
+    assert check_plan(normalized, todo_model(), REQUIREMENTS) == []
+
+
+def test_an_external_class_inside_a_local_component_is_generated_as_a_local_wrapper() -> None:
+    """Found in the tic-tac-toe walkthrough: the design marked SqliteStore 'external' but put it
+    in the app's own service component; it is the app's wrapper around sqlite3, not a
+    third-party system, so generating it is right."""
+    design = todo_model()
+    design.classes.append(DesignClass(name="SqliteStore", stereotype="external"))
+    design.components[1].classes.append("SqliteStore")  # Storage, a local component
+    plan = todo_plan()
+    storage = next(unit for unit in plan.units if unit.component == "Storage")
+    storage.files[1].design_elements.append("class:SqliteStore")
+
+    found = check_plan(plan, design, REQUIREMENTS)
+
+    assert "external-class-source" not in {item.rule for item in found}
