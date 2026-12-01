@@ -24,13 +24,18 @@ Live evaluation results per phase and showcase are in [docs/eval/](docs/eval/).
 
 ## Architecture in one paragraph
 
-A chat **orchestrator agent** routes the developer's requests to one **phase agent** per phase.
-Each phase agent is plain Python control flow around several small LLM agents with one job each
-(for example *analyst → writer → critic* in P1, *planner → writer → reviewer → editor* in P4/P5).
-Agents return Pydantic-validated structured output; deterministic checks (AST, trace IDs,
-diagram consistency) run between LLM steps. All artefacts live in a per-project **git
-workspace**, linked by traceability IDs (`REQ-…` → diagram element → code → test). Generated
-code and tests only ever run inside a hardened **Docker sandbox**.
+Each phase has a **phase agent**: plain Python control flow around several small LLM agents with
+one job each (for example *analyst → writer → critic* in P1, *planner → writer → reviewer →
+editor* in P4/P5); independent calls (one per test file or component) run in parallel. The
+developer works on one page per phase: a **Next step card** computed from the phase state, the
+artefacts, and a composer to ask, request a change or answer questions. An **orchestrator
+agent** answers project-level questions, and **P7** turns a change request into one approved
+phase revision after another. Agents return Pydantic-validated structured output; deterministic
+checks (AST, mypy, trace IDs, diagram consistency) run between LLM steps, and only what is
+provably broken or unsafe stops a phase; design conformance and traceability are shown and
+repairable in one click. All artefacts live in a per-project **git workspace**, linked by
+traceability IDs (`REQ-…` → diagram element → code → test). Generated code and tests only ever
+run inside a hardened **Docker sandbox**.
 
 Details, diagrams and design rationale: **[docs/architecture.md](docs/architecture.md)**.
 
@@ -93,11 +98,16 @@ tasks/           current plan and task list (archive/ holds finished modules)
 
 ## Showcase projects
 
-| Size | Project | What it stresses |
-|---|---|---|
-| Small | `todo-cli`: command-line to-do list | baseline end to end |
-| Medium | `library-web`: library management, SQLite, web UI, roles | persistence, several components |
-| Larger | `group-chat`: multi-user chat with live updates and a translation API | real-time (SSE), external API, multiple nodes |
+Developed end to end in the UI (description → requirements → design → code → tests → Docker
+deployment → maintenance change), with notes on every stop and its fix:
 
-Generated artefacts (requirements, diagrams, code) for each showcase are under
+| Size | Project | Maintenance change | Notes |
+|---|---|---|---|
+| Small | Tic-tac-toe: two players, score | persistence of the score (P7) | [walkthrough](docs/eval/) |
+| Medium | Expenses: amounts, categories, monthly totals, SQLite | recurring monthly expenses | [walkthrough-expenses](docs/eval/walkthrough-expenses-2026-11-25.md) |
+| Medium | Habit tracker: daily ticks, current and longest streak, SQLite | automatic weekly joker | [walkthrough-habits](docs/eval/walkthrough-habits-2026-11-28.md) |
+| Larger | `group-chat`: multi-user chat with live updates and a translation API | planned | stresses real-time (SSE), an external API, multiple nodes |
+
+Earlier per-phase evaluation fixtures (`todo-cli`, `library-web`, `group-chat`) with their
+generated requirements, diagrams and code are under
 [tests/phases/testing/eval/sources/](tests/phases/testing/eval/sources/).

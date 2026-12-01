@@ -12,13 +12,14 @@ flowchart LR
     dev([Developer])
 
     subgraph UI["web (FastAPI + HTMX)"]
-        chat[Chat]
-        tabs[Artefact tabs<br/>requirements · diagrams · code · tests]
-        actions[Approve · Edit · Accept/Discard proposal]
+        overview[Overview<br/>phase tiles · traceability table]
+        page[Phase page<br/>Next step card · artefacts · conversation]
+        composer[Composer<br/>ask · change · answer]
+        actions[Approve · Accept/Discard · one-click fixes]
     end
 
     subgraph WF["workflow"]
-        orch[[Orchestrator agent]]
+        orch[[Orchestrator agent<br/>project-level questions]]
         gates{{Phase state machine<br/>+ approval gates}}
     end
 
@@ -28,39 +29,51 @@ flowchart LR
         p4[P4 Code]
         p5[P5 Tests]
         p6[P6 Deployment]
+        p7[P7 Maintenance<br/>change intake · drift]
     end
 
     subgraph CORE["agent-core"]
-        runner[AgentRunner<br/>tool loop · structured output]
+        runner[AgentRunner<br/>tool loop · structured output<br/>bounded parallel calls]
         llm[LLMClient<br/>LiteLLM · model chain]
     end
 
     store[(Workspace<br/>git repo per project<br/>+ trace index)]
     sandbox[[Docker sandbox]]
-    models[(LLM providers)]
+    models[(LLM provider)]
 
-    dev --> chat & tabs & actions
-    chat --> orch
+    dev --> overview & page & composer & actions
+    composer -- "phase page" --> gates
+    composer -- "overview: question" --> orch
+    composer -- "overview: change" --> p7
     actions --> gates
     orch -- tools --> gates
+    p7 -- "one phase revision per step" --> gates
     gates --> p1 & p2 & p4 & p5 & p6
-    p1 & p2 & p4 & p5 & p6 --> runner --> llm --> models
+    p1 & p2 & p4 & p5 & p6 & p7 --> runner --> llm --> models
     p1 & p2 & p4 & p5 & p6 <--> store
     p5 & p6 --> sandbox
-    tabs <--> store
+    overview & page <--> store
 ```
 
-The system follows the **manager pattern** for multi-agent systems: one central agent delegates
-work to specialised agents through tool calls, so the developer talks to one entry point and
-control stays in one place. There are two levels of agents:
+There are three kinds of agents:
 
-1. **Orchestrator agent** (the manager, `workflow/orchestrator.py`): reads the developer's chat
-   message and decides which phase agent should act. Its tools (`get_status`, `ask_phase`,
+1. **Phase agents** (`phases/*`): one per phase. Each is deterministic Python control flow that
+   calls several narrow LLM agents (3–6 per phase) and validates their output with
+   deterministic checks. On a phase page the composer talks to its phase agent directly:
+   *ask* goes to the phase's discussion agent and changes nothing, *change* becomes a revision
+   (a proposal the developer accepts or discards), *answer* answers the phase's open questions.
+2. **Orchestrator agent** (`workflow/orchestrator.py`): answers project-level questions asked on
+   the overview and routes them to the right phase. Its tools (`get_status`, `ask_phase`,
    `change_phase`, `answer_questions`, `trace`) are the edges to the phase agents. It has
-   **no tool to approve a phase and no tool to write files**. Approval is a UI action reserved
-   for the developer (human-in-the-loop checkpoint).
-2. **Phase agents** (`phases/*`): one per phase. Each is deterministic Python control flow that
-   calls several narrow LLM agents and validates their output with deterministic checks.
+   **no tool to approve a phase and no tool to write files**.
+3. **Maintenance intake** (P7): a change typed on the overview becomes a change record whose
+   steps are ordinary phase revisions, one developer approval at a time.
+
+Approval is always a UI action reserved for the developer (human-in-the-loop checkpoint). What
+the developer should do next is not decided by an LLM: the **Next step card** of every page is
+computed deterministically from the phase state, the last error, open questions, pending
+proposals and the latest test or deployment evidence (`web/nextstep.py`), and offers one
+primary action, for example *Let aise fix the tests* when a failure diagnosis blames the tests.
 
 Every LLM agent has the four parts of an agent: **instructions** (a Markdown prompt in
 `src/aise/prompts/`), **tools** (registered Python functions), **memory** (the phase
@@ -126,31 +139,96 @@ The LLM never writes Mermaid directly. Agents produce a typed `DesignModel`
 consistent with each other by construction, which is what makes P3's "update all diagrams
 consistently" tractable.
 
+### Pipeline inside a phase (example: P5 tests)
+
+```mermaid
+flowchart LR
+    inputs[(approved requirements,<br/>design, code)] --> plan[test-planner<br/>scenarios per use case]
+    plan --> write["test-writer ×N<br/>one per test file (parallel)"]
+    write --> checks{static checks<br/>+ mypy against src}
+    checks --> review["test-reviewer ×N<br/>(parallel)"]
+    review -- blocking errors --> edit["test-editor ×N<br/>(parallel, one repair)"]
+    review -- ok --> run[[pytest in Docker]]
+    edit --> run
+    run -- failures --> diag[test-diagnostician<br/>product or test defect?]
+    diag --> card[Next step card:<br/>Send to code · Let aise fix the tests]
+```
+
+### Parallel calls
+
+Calls that do not depend on each other run concurrently through `AgentRunner.gather`, bounded by
+`limits.parallel_calls` (default 4; 1 restores strictly sequential calls): in P5 one writer,
+reviewer and editor call per test file; in P4 one reviewer call per component, and the
+components of one dependency level are generated together (a component only sees the contracts
+of the levels before it). Results keep their input order, so validation, logs and the scripted
+test LLM see the same sequence as before. Token cost is unchanged; the wait shrinks with the
+number of files or components.
+
 ## 3. Models
 
-| Role | Used for |
-|---|---|
-| `reasoning` | requirements, design, reviews, diagnosis, orchestration |
-| `coding` | code and test writing/editing |
-| `fast` | short summaries and classifications |
+| Role | Used for | Model (2026-12) | Reasoning effort |
+|---|---|---|---|
+| `reasoning` | requirements, design, reviews, diagnosis, orchestration | DeepSeek v4.1 flash (OpenRouter) | low |
+| `coding` | code and test writing/editing | DeepSeek v4.1 flash (OpenRouter) | medium |
+| `fast` | short summaries and classifications | DeepSeek v4.1 flash (OpenRouter) | low |
 
-Each role maps to an ordered chain of LiteLLM model names. `LLMClient` walks the chain: models
-without a key are skipped, transient errors are retried with backoff, and an overloaded or
-timed-out model is put on a cool-down and the next one is tried. Structured output is validated
-with Pydantic; invalid JSON triggers a bounded repair round.
+Each role maps to an ordered chain of LiteLLM model names (the course provider is OpenRouter with
+a daily budget; GPT-6.2 Sol on the same key is configured as fallback). `LLMClient` walks the
+chain: models without a key are skipped, transient errors are retried with backoff, and an
+overloaded or timed-out model is put on a cool-down and the next one is tried. Structured output
+is validated with Pydantic; invalid JSON triggers a bounded repair round.
+
+Writers and editors of code and tests reason longer (`medium`) than planners and reviewers: with
+`low` everywhere the habit-tracker walkthrough saw repeated detail errors (a read-only id
+assigned, swapped constructor arguments). The per-call timeout is 600 s, measured over 581 live
+calls (median 29 s, p95 148 s, p99 397 s).
 
 Model choices and their history are documented in [config/models.toml](../config/models.toml)
 and in the evaluation reports ([docs/eval/](eval/)), which record the model, number of calls,
 tokens and duration of every live run.
 
+## 3a. Checks: what blocks and what advises
+
+Every LLM step is followed by deterministic checks. Which of them may **stop** a phase was
+decided from measurements, not intuition: over the expenses, habit-tracker and tic-tac-toe
+walkthroughs, structure and trace rules stopped a phase 13 times and found one real defect,
+while the test runs stopped 8 times and found seven real defects (and mypy would have reported
+three of them already in P4, in under a second). The rule since then:
+
+> **Block only what is provably broken or unsafe; make everything else visible and repairable.**
+
+| Blocks the phase | Advises (warning, shown, one-click repair) |
+|---|---|
+| Code or tests that do not parse | Code deviates from the class or sequence diagram (`sequence-call`, `operation-signature`, …) |
+| Type errors that crash at run time (mypy: missing attribute or argument, wrong project class, read-only property), in code **and** in tests checked against the code | Missing or dangling trace tags (completed automatically where possible) |
+| Unsafe code: `eval`/`exec`, shell, dynamic imports, embedded secrets, paths outside the project | Test style (`shared-state`, `module-side-effect`, weak assertions, private API) |
+| Design contradictions no code can satisfy: component cycles, logic hosted in the browser, an external system without a local interface | Opinions of LLM reviewers (marked "reviewer, not verified") |
+| Red tests, a weakened test oracle, a test revision that breaks a passing test | Plan references that do not resolve (dropped instead of refused) |
+
+Where aise can fix something itself it does so without an LLM: interaction trace ids are added
+to the code, a `uvicorn` entrypoint gets `--host 0.0.0.0 --port <port>` in the container
+command. Failures are handled **per unit**, not all or nothing: one rejected failure diagnosis
+falls back to *unknown* for its own group only, a correct test fix is accepted when the changed
+tests pass and nothing new fails (older failures stay recorded and diagnosed), and code with a
+remaining error is kept and fixed in place instead of being thrown away.
+
+P7 drift detection reads the same checks without the advisory downgrade, so every deviation
+between design and code is still detected; the overview lists it (see §5).
+
 ## 4. Communication
 
-- **Developer ↔ orchestrator:** chat messages. The orchestrator answers with text plus the list
-  of actions it took (`ask_phase`, `change_phase`, `answer_questions`, `trace`).
-- **Orchestrator ↔ phase agents:** a `PhaseContext` (approved upstream artefacts, the phase
-  conversation, the current developer message) in, a `PhaseOutcome` (files, questions or a
+- **Developer ↔ phase agent:** the composer on a phase page (ask, change, answer) and one-click
+  actions on the Next step card. Each phase keeps its own conversation
+  (`.aise/conversations/<phase>.jsonl`).
+- **Developer ↔ orchestrator:** project-level questions on the overview. The orchestrator answers
+  with text plus the list of actions it took (`ask_phase`, `change_phase`, `answer_questions`,
+  `trace`).
+- **Workflow ↔ phase agents:** a `PhaseContext` (approved upstream artefacts, the phase
+  conversation, the current developer message) in, a `PhaseOutcome` (commit, questions or a
   proposal) out. Phase agents never call each other; they read each other's **approved
-  artefacts** from the workspace.
+  artefacts** from the workspace. Hand-offs between phases are explicit developer actions on
+  persisted evidence: *Send to code* turns a P5 failure diagnosis into a P4 revision, *Ask the
+  design to change* turns a P4 refusal into a P2 revision.
 - **Agents → UI:** every LLM call and tool call emits an `AgentEvent`, which is streamed to the
   browser via server-sent events and written to `.aise/logs/agents.jsonl` in the workspace
   (model, tokens, duration).
@@ -173,6 +251,12 @@ Every write goes through a path allowlist (`store/paths.py`) and becomes a commi
 (`developer` or the agent name). The **trace index** (`store/trace.py`) links IDs across
 artefacts, so the UI can navigate requirement → diagram element → code → test and back, and can
 list uncovered or dangling IDs.
+
+The **overview** shows it for the whole project: a table of every requirement with ✓/– for
+design, code and tests (each id opens the trace drawer with the exact files and lines), and below
+it the places where the code deviates from the approved design, with *Align the code with the
+design* as one request to P4. Traceability is therefore shown and repairable rather than
+enforced by stopping a phase (see §3a).
 
 ### Phase states and change propagation
 
@@ -210,6 +294,7 @@ stateDiagram-v2
 | Tool / component | Used by | Purpose |
 |---|---|---|
 | Python adapter (`ast`) | P4, P5, trace index | Extract classes, methods and calls from code |
+| mypy (in process, no code executed) | P4, P5 | Type-check generated code, and generated tests against that code, before anything runs |
 | Docker sandbox | P5, P6 | Run generated tests and apps: no network by default (P6: internal network without internet), non-root, read-only root FS, CPU/memory/pid limits, labelled resources always torn down |
 | Deployment renderers + checks | P6 | Dockerfile, compose, start scripts rendered from a typed plan; restricted Dockerfile parser, compose allowlist, consistency matrix design ↔ runtime ↔ artefacts |
 | pytest + coverage reports | P5 | Typed test results, line/branch coverage |
@@ -275,11 +360,25 @@ the OWASP Top 10 for LLM applications and how `aise` limits them:
 
 ## 9. Known limits
 
-See the evaluation reports for measured behaviour. In summary:
+See the evaluation reports and the walkthrough notes ([docs/eval/](eval/)) for measured
+behaviour. In summary:
 
-- The larger showcases (`library-web`, `group-chat`) make P5 runs long (20–35 min, several
-  hundred thousand tokens) and in some runs stop at a review finding instead of producing a suite.
+- **Python only.** There is one language adapter; generated projects are Python CLIs, libraries
+  or web apps (server-rendered). A design that puts logic in the browser (TypeScript,
+  `localStorage`) cannot be generated and is now refused in the design.
+- **Green tests do not prove a requirement.** Tests are derived from the same design as the code,
+  so they share its mistakes. In the tic-tac-toe walkthrough the design kept the score in the
+  browser, the code faked that with server memory, all 41 tests used the same memory and passed,
+  and the deployment had no volume to check; only trying the app by hand showed that the score
+  was lost on restart.
+- **Static type checks have limits.** A test helper without type hints (`def f(game):`) is
+  invisible to mypy; such errors still surface only when the tests run.
+- **P5 is the slowest phase** (10–35 min per run on the larger projects) because every run
+  executes in Docker and failures are diagnosed by a model. Parallel calls shorten the LLM part,
+  not the runs.
 - P7 drift compares structure (classes, operations, attributes, calls, components), not
   behaviour: a changed method body that keeps its signature is not drift.
-- P6 never exercises external APIs during verification (no internet); group-chat's translation
-  API is configured but untested, recorded as `external-not-exercised`.
+- P6 never exercises external APIs during verification (no internet); an external API is
+  configured but untested, recorded as `external-not-exercised`.
+- A fast, low-cost model (the course budget) makes more detail errors than a frontier model;
+  most of them are caught by the type checks and the test runs, at the cost of extra rounds.
