@@ -155,6 +155,24 @@ def decide(given: StepInput) -> NextStep:
             secondary=(run_again,),
         )
     if (
+        phase is Phase.DEPLOYMENT
+        and state.status is Status.NEEDS_INPUT
+        and state.questions
+        and all(_is_deploy_check(question) for question in state.questions)
+    ):
+        # tic-tac-toe walkthrough: five check failures read as 'aise needs 5 answers'; their
+        # one fix is to render the deployment again from the current approved inputs
+        return NextStep(
+            "error",
+            "The deployment files do not match the current code",
+            "aise checked the existing files and found these differences. Regenerating them "
+            "from the approved requirements, design and code fixes all of them.",
+            items=tuple(_deploy_check_text(question) for question in state.questions),
+            action=Action("Regenerate the deployment", "post", f"{post}/update")
+            if given.revise_refused is None
+            else None,
+        )
+    if (
         state.status is Status.NEEDS_INPUT
         and state.questions
         and all(CHECK_FAILURE in question for question in state.questions)
@@ -277,6 +295,17 @@ def decide(given: StepInput) -> NextStep:
         f"{_name(phase, True)} approved",
         None,
     )
+
+
+_DEPLOY_CHECK = " (Request change, or edit and Verify)."
+
+
+def _is_deploy_check(question: str) -> bool:
+    return question.startswith("Fix ") and question.endswith(_DEPLOY_CHECK)
+
+
+def _deploy_check_text(question: str) -> str:
+    return question.removeprefix("Fix ").removesuffix(_DEPLOY_CHECK)
 
 
 def phase_step(

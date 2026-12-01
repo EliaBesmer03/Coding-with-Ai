@@ -235,3 +235,20 @@ def test_a_refused_accept_points_back_to_the_waiting_proposal() -> None:
     assert action(step) == ("link", "#proposal-tests")
     assert all(item.target != "/p/todo/phases/tests/retry" for item in step.secondary)
     assert step.raw is not None and "did not pass" in step.raw
+
+
+def test_deployment_check_failures_are_not_questions_but_one_regeneration() -> None:
+    """Found in the tic-tac-toe walkthrough: after the port changed, Verify checked yesterday's
+    files and the card said 'aise needs 5 answers' for five check failures whose single fix is
+    to regenerate the deployment from the current approved inputs."""
+    questions = [
+        "Fix port-mismatch (node:AppContainer): service app-container uses port 8000, the "
+        "runtime contract says 8001 (Request change, or edit and Verify).",
+        "Fix stale-inputs: the plan was made for other requirements/design/code than the current "
+        "approved ones; regenerate the deployment (Request change, or edit and Verify).",
+    ]
+    step = decide(given(Status.NEEDS_INPUT, Phase.DEPLOYMENT, questions=questions))
+
+    assert "answer" not in step.title.lower()
+    assert action(step) == ("post", "/p/todo/phases/deployment/update")
+    assert len(step.items) == 2
