@@ -1,10 +1,18 @@
 """Pure validation and ordering of a code-generation plan."""
 
+import re
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from pathlib import PurePosixPath
 
 from aise.adapters.codemodel import CodeModel
-from aise.phases.codegen.models import CodeContract, CodeFinding, CodePlan, GenerationUnit
+from aise.phases.codegen.models import (
+    CodeContract,
+    CodeFinding,
+    CodePlan,
+    Dependency,
+    GenerationUnit,
+)
 from aise.phases.design.checks import component_cycle
 from aise.phases.design.model import DesignModel
 from aise.store.requirements import RequirementsDoc
@@ -44,6 +52,40 @@ def check_plan(
             item.message,
         ),
     )
+
+
+# Packages a library needs at run time without the code importing them (end-to-end run: FastAPI
+# forms without python-multipart failed every web test at setup).
+_IMPLICIT_DEPENDENCIES: tuple[tuple[re.Pattern[str], str, str], ...] = (
+    (
+        re.compile(r"\bfrom fastapi\b[^\n]*\b(?:Form|File|UploadFile)\b"),
+        "python-multipart>=0.0.9",
+        "FastAPI needs it to parse form data (Form, File, UploadFile).",
+    ),
+    (
+        re.compile(r"\bJinja2Templates\b"),
+        "jinja2>=3.1",
+        "fastapi.templating.Jinja2Templates renders templates with it.",
+    ),
+)
+
+
+def add_implicit_dependencies(plan: CodePlan, files: Mapping[str, str]) -> CodePlan:
+    """The plan with the run-time packages the source needs but never imports itself."""
+    source = "\n".join(text for path, text in files.items() if path.endswith(".py"))
+    present = {_dependency_name(item.requirement) for item in plan.dependencies}
+    added = [
+        Dependency(requirement=requirement, reason=reason)
+        for pattern, requirement, reason in _IMPLICIT_DEPENDENCIES
+        if pattern.search(source) and _dependency_name(requirement) not in present
+    ]
+    if not added:
+        return plan
+    return plan.model_copy(update={"dependencies": [*plan.dependencies, *added]})
+
+
+def _dependency_name(requirement: str) -> str:
+    return re.split(r"[<>=!~\[; ]", requirement, maxsplit=1)[0].lower().replace("_", "-")
 
 
 def ordered_units(plan: CodePlan) -> list[GenerationUnit]:

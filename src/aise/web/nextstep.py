@@ -88,6 +88,15 @@ def decide(given: StepInput) -> NextStep:
             if where
             else None,
         )
+    if state.proposal_id is not None and given.proposal_fails:
+        # its own pre-check failed: accepting it again can only be refused (end-to-end run)
+        return NextStep(
+            "error",
+            "The proposed change fails its own tests",
+            "Discard it and describe the correction again.",
+            raw=state.last_error,
+            action=Action("Discard the proposal", "post", f"{post}/proposal/discard"),
+        )
     if state.last_error and state.proposal_id is not None:
         # a refused Accept leaves its proposal waiting; repeating the last request would ask
         # the agent for a different change instead (tic-tac-toe walkthrough)

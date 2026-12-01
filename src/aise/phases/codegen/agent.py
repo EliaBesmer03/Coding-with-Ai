@@ -32,6 +32,7 @@ from aise.phases.codegen.models import (
     RevisionOutlineFile,
 )
 from aise.phases.codegen.planning import (
+    add_implicit_dependencies,
     check_plan,
     code_contract,
     normalize_component_dependencies,
@@ -201,6 +202,7 @@ class CodeAgent:
             applied = _apply_revision_edits(current_files, decision.edits)
         except EditConflictError as exc:
             raise GateError(f"revision conflicts with the current code: {exc}") from exc
+        decision.plan = add_implicit_dependencies(decision.plan, applied.files)
         candidate_files = dict(applied.files)
         candidate_files["pyproject.toml"] = render_pyproject(decision.plan)
         candidate_files["README.md"] = render_readme(decision.plan, [])
@@ -408,6 +410,7 @@ class CodeAgent:
             model = ctx.adapter.code_model(files)
             for unit in level:
                 contracts[unit.component] = code_contract(unit, model)
+        plan = add_implicit_dependencies(plan, files)
         files["pyproject.toml"] = render_pyproject(plan)
         files["README.md"] = render_readme(plan, [])
         return CodeDraft(base_sha=base_sha, plan=plan, files=files)

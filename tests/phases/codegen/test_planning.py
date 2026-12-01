@@ -389,3 +389,31 @@ def test_an_external_class_inside_a_local_component_is_generated_as_a_local_wrap
     found = check_plan(plan, design, REQUIREMENTS)
 
     assert "external-class-source" not in {item.rule for item in found}
+
+
+def test_implicit_runtime_dependencies_are_added_from_the_source() -> None:
+    """Found in the end-to-end run: the code used FastAPI forms, the plan lacked
+    python-multipart, and every web test failed at setup ('Form data requires
+    python-multipart'); the diagnosis called it 'environment', so no phase owned it."""
+    from aise.phases.codegen.planning import add_implicit_dependencies
+
+    source = {
+        "src/todo/web.py": (
+            "from fastapi import FastAPI, Form\n"
+            "from fastapi.templating import Jinja2Templates\n"
+            "app = FastAPI()\n"
+            "templates = Jinja2Templates(directory='t')\n"
+            "@app.post('/x')\n"
+            "def x(title: str = Form(...)) -> str:\n"
+            "    return title\n"
+        )
+    }
+    plan = todo_plan()
+
+    added = add_implicit_dependencies(plan, source)
+    again = add_implicit_dependencies(added, source)
+
+    names = [item.requirement.split(">", 1)[0] for item in added.dependencies]
+    assert "python-multipart" in names and "jinja2" in names
+    assert again.dependencies == added.dependencies  # idempotent
+    assert add_implicit_dependencies(plan, {"src/todo/cli.py": "print(1)\n"}) == plan

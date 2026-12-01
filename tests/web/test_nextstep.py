@@ -261,3 +261,19 @@ def test_a_deployment_question_also_offers_regeneration() -> None:
     assert [(a.kind, a.target) for a in step.secondary] == [
         ("post", "/p/todo/phases/deployment/update")
     ]
+
+
+def test_a_refused_proposal_that_fails_its_own_pre_check_is_discarded_not_accepted_again() -> None:
+    """Found in the end-to-end run: the card offered Accept on a proposal whose pre-check had
+    failed, Accept was refused, and the card offered Accept again."""
+    step = decide(
+        given(
+            Status.IN_REVIEW,
+            Phase.TESTS,
+            proposal_id="p1",
+            proposal_fails=True,
+            last_error="_RevisionRunFailed: selected test revision run did not pass (failed)",
+        )
+    )
+
+    assert action(step) == ("post", "/p/todo/phases/tests/proposal/discard")
