@@ -1103,3 +1103,70 @@ async def test_a_test_fix_that_breaks_another_test_is_refused(tmp_path: Path) ->
         await agent.accept(ctx, proposal, 0)
 
     assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+def product_defect_diagnosis() -> DiagnosisOutput:
+    return DiagnosisOutput(
+        diagnoses=[
+            DiagnosisDraft(
+                group_id="GRP-1",
+                classification="product_defect",
+                explanation="The product returns the wrong value.",
+                uncertainty="Low.",
+                evidence=["failed: failed"],
+                owner="code",
+                summary="Fix the product.",
+                action="Correct the implementation.",
+            )
+        ]
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_known_product_defect_in_the_same_file_does_not_block_a_test_fix(
+    tmp_path: Path,
+) -> None:
+    """Found in the tic-tac-toe walkthrough: the fix of a broken test was refused by its
+    pre-check because another test in the same file still failed on a diagnosed product
+    defect (to be fixed through Send to code). Known product failures may stay red; anything
+    that passed before must still pass."""
+    unit_failing = report().model_copy(update={"status": "failed"})
+    unit_failing = unit_failing.model_copy(
+        update={
+            "tests": [
+                case.model_copy(update={"outcome": "failed", "message": "failed"})
+                if case.nodeid.startswith("tests/unit/")
+                else case
+                for case in unit_failing.tests
+            ]
+        }
+    )
+    selected_failing = selected_report(status="failed")
+    selected_failing = selected_failing.model_copy(
+        update={
+            "tests": [
+                case.model_copy(update={"outcome": "failed", "message": "failed"})
+                for case in selected_failing.tests
+            ]
+        }
+    )
+    llm = ScriptedLLM(
+        [
+            *scripts(),
+            says(product_defect_diagnosis()),
+            says(revision()),
+            says(product_defect_diagnosis()),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter([unit_failing, selected_failing, selected_failing, unit_failing])
+    agent = TestAgent()
+    await agent.draft(ctx)
+
+    proposed = await agent.revise(ctx, "Strengthen the initial task-state test")
+    assert proposed.proposal is not None
+    assert "do NOT pass" not in proposed.summary
+    outcome = await agent.accept(ctx, proposed.proposal, 0)
+
+    assert outcome.commit is not None
+    assert "still fail" in outcome.summary

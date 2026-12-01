@@ -261,6 +261,22 @@ class _ApprovedInputs:
     fingerprints: InputFingerprints
 
 
+def _known_product_failures(ctx: PhaseContext) -> frozenset[str]:
+    """Tests of the latest run that failed on a diagnosed product defect (owner: code)."""
+    try:
+        latest = load_run_sequence(ctx.workspace).runs[-1]
+    except (FileNotFoundError, ValueError):  # no or unreadable evidence: tolerate nothing
+        return frozenset()
+    failing = _failing_nodeids(latest)
+    return frozenset(
+        nodeid
+        for diagnosis in latest.diagnoses
+        if diagnosis.recommendation.owner == "code"
+        for nodeid in diagnosis.nodeids
+        if nodeid in failing
+    )
+
+
 def _failing_nodeids(run: RunEvidence) -> set[str]:
     execution = run.execution
     if not isinstance(execution, CompletedExecution):
@@ -936,6 +952,7 @@ class TestAgent:
         except ValueError as exc:
             raise GateError(f"the current test report is invalid: {exc}") from exc
         failing_before = _failing_nodeids(previous_sequence.runs[-1])
+        tolerated = _known_product_failures(ctx)
         previous_text = ctx.workspace.read(REPORT_FILE)
         supersedes = hashlib.sha256(previous_text.encode()).hexdigest()
         base_sha = ctx.workspace.history(limit=1)[0].sha
@@ -955,6 +972,7 @@ class TestAgent:
                 plan_sha256=plan_sha256,
                 tests_sha256=tests_sha256,
                 source_commit_sha=base_sha,
+                tolerated=tolerated,
             )
             runs.append(selected)
             full = await self._run_rerun(
@@ -1050,6 +1068,7 @@ class TestAgent:
         plan_sha256: str,
         tests_sha256: str,
         source_commit_sha: str,
+        tolerated: frozenset[str] = frozenset(),
     ) -> RunEvidence:
         started_at = datetime.now(UTC)
         try:
@@ -1088,13 +1107,16 @@ class TestAgent:
         )
         run = run.model_copy(update={"findings": findings})
         errors = [item for item in findings if item.severity == "error"]
-        if report.status != "passed" or errors:
+        # failures of a diagnosed product defect that failed before may stay red (tic-tac-toe
+        # walkthrough: they are fixed through Send to code, not by the tests)
+        new_failures = _failing_nodeids(run) - tolerated
+        if (report.status != "passed" and (new_failures or report.status != "failed")) or errors:
             detail = "; ".join(_finding_text(item) for item in errors)
             suffix = f": {detail}" if detail else ""
             failed = [
                 f"- {item.nodeid}: {item.outcome}: {(item.message or '').strip()[:600]}"
                 for item in report.tests
-                if item.outcome in ("failed", "error")
+                if item.outcome in ("failed", "error") and item.nodeid not in tolerated
             ][:20]
             raise _RevisionRunFailed(
                 f"{run.kind} test revision run did not pass ({report.status}){suffix}",
@@ -1167,9 +1189,10 @@ class TestAgent:
                 f"Type check of the changed tests against the product source:\n{details}",
             )
         candidate = {path: content.encode() for path, content in files.items()}
+        tolerated = _known_product_failures(ctx)
         try:
             with staged_workspace(ctx.workspace, candidate) as staged:
-                await self._run_accepted_revision(
+                checked = await self._run_accepted_revision(
                     ctx,
                     staged,
                     plan,
@@ -1180,6 +1203,7 @@ class TestAgent:
                     plan_sha256=canonical_sha256(plan),
                     tests_sha256=fingerprint(candidate),
                     source_commit_sha=base_sha,
+                    tolerated=tolerated,
                 )
         except _RevisionRunFailed as exc:
             line = (
@@ -1193,6 +1217,14 @@ class TestAgent:
                 f"proposal. Discard it and describe the correction again. ({exc})"
             )
             return False, line, str(exc)
+        known = len(_failing_nodeids(checked))
+        if known:
+            return (
+                True,
+                f"Pre-check: the {len(nodeids)} changed test(s) pass, except {known} that fail "
+                "on a diagnosed product defect (fix it with Send to code).",
+                "",
+            )
         return True, f"Pre-check: the {len(nodeids)} changed test(s) pass.", ""
 
     def validate_approval(self, ctx: PhaseContext) -> None:
