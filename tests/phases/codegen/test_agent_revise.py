@@ -600,3 +600,53 @@ async def test_discuss_uses_approved_context_and_relevant_source_without_writes(
     assert "TaskService(TaskRepository())" not in sent
     assert ctx.workspace.history(limit=1)[0].sha == before
     assert ctx.workspace.uncommitted_changes() == []
+
+
+@pytest.mark.asyncio
+async def test_a_revision_too_long_for_one_answer_is_written_file_by_file(
+    tmp_path: Path,
+) -> None:
+    """Found in the tic-tac-toe walkthrough: a change touching many files made the editor's
+    single answer (plan plus every complete file) longer than the model can return; it was
+    cut off at about 23 000 characters three times. aise then asks for an outline and writes
+    each file in a call of its own, binding the file hashes itself."""
+    from aise.phases.codegen.models import RevisionOutline, RevisionOutlineFile
+
+    service = clean_files()["src/todo/service.py"]
+    documented = service.replace(
+        "class TaskService:", 'class TaskService:\n    """Coordinate todo operations."""'
+    )
+    truncated = answers('{"decision":{"kind":"code","explanation":"Document the serv')
+    outline = RevisionOutline(
+        explanation="Document TaskService.",
+        impact="Docstring only.",
+        plan=todo_plan(),
+        files=[
+            RevisionOutlineFile(
+                path="src/todo/service.py", op="replace", change="Add a class docstring."
+            )
+        ],
+    )
+    llm = ScriptedLLM(
+        [
+            truncated,
+            truncated,
+            truncated,
+            says(outline),
+            says(GeneratedFile(path="src/todo/service.py", content=documented)),
+            says(CodeReview()),
+            says(CodeReview()),
+        ]
+    )
+    ctx = context(tmp_path, llm)
+
+    outcome = await CodeAgent().revise(ctx, "Document TaskService")
+
+    assert outcome.proposal is not None
+    payload = CodeProposalPayload.model_validate(outcome.proposal.options[0].payload)
+    [edit] = payload.edits
+    assert isinstance(edit, ReplaceFile)
+    assert edit.content == documented
+    assert edit.expected_sha256 == digest(service)  # bound by aise, not by the model
+    assert "Return only the outline" in prompt(llm, 3)
+    assert "src/todo/service.py" in prompt(llm, 4) and "Add a class docstring." in prompt(llm, 4)

@@ -328,6 +328,21 @@ class DesignRevisionRequired(ContractModel):
 Revision = Annotated[CodeRevision | DesignRevisionRequired, Field(discriminator="kind")]
 
 
+class RevisionOutlineFile(PathContract):
+    op: Literal["add", "replace", "delete"]
+    change: str = Field(min_length=1, max_length=2_000)
+
+
+class RevisionOutline(ContractModel):
+    """A code revision without file contents: written file by file when one answer would be
+    too long for the model (tic-tac-toe walkthrough)."""
+
+    explanation: str = Field(min_length=1, max_length=4_000)
+    impact: str = Field(min_length=1, max_length=4_000)
+    plan: CodePlan
+    files: list[RevisionOutlineFile] = Field(min_length=1, max_length=60)
+
+
 class RevisionDecision(ContractModel):
     decision: Revision
 

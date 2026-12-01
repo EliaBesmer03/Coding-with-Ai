@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from aise.core import AgentSpec, ModelRole
+from aise.core.errors import StructuredOutputError
 from aise.phases.codegen.advisory import blocking
 from aise.phases.codegen.checks import check_code_and_types, check_generation_design
 from aise.phases.codegen.edits import AppliedCode, EditConflictError, apply_edits
@@ -27,6 +28,8 @@ from aise.phases.codegen.models import (
     PlannedFile,
     ReplaceFile,
     RevisionDecision,
+    RevisionOutline,
+    RevisionOutlineFile,
 )
 from aise.phases.codegen.planning import (
     check_plan,
@@ -157,10 +160,16 @@ class CodeAgent:
             raise GateError(f"the current generation plan is invalid: {exc}") from exc
         current_files = _current_files(ctx.workspace)
         task = _revision_task(instruction, current_plan, requirements, design, current_files, ctx)
-        response = await ctx.runner.run_structured(
-            EDITOR, task, RevisionDecision, project_name=ctx.workspace.info.name
-        )
-        decision = response.decision
+        decision: CodeRevision | DesignRevisionRequired
+        try:
+            response = await ctx.runner.run_structured(
+                EDITOR, task, RevisionDecision, project_name=ctx.workspace.info.name
+            )
+            decision = response.decision
+        except StructuredOutputError as exc:
+            if not _cut_off(exc):
+                raise
+            decision = await self._revision_in_parts(ctx, task, current_files)
         if isinstance(decision, DesignRevisionRequired):
             if decision.blocking_ref not in _approved_references(requirements, design):
                 raise GateError(
@@ -397,6 +406,52 @@ class CodeAgent:
         files["pyproject.toml"] = render_pyproject(plan)
         files["README.md"] = render_readme(plan, [])
         return CodeDraft(base_sha=base_sha, plan=plan, files=files)
+
+    async def _revision_in_parts(
+        self, ctx: PhaseContext, task: str, current_files: dict[str, str]
+    ) -> CodeRevision:
+        """An outline first, then one call per file, run in parallel (tic-tac-toe walkthrough:
+        the single answer of a many-file change was cut off three times at the model's output
+        limit). aise binds the current file hashes itself."""
+        name = ctx.workspace.info.name
+        outline = await ctx.runner.run_structured(
+            EDITOR, f"{task}\n\n{_OUTLINE_REQUEST}", RevisionOutline, project_name=name
+        )
+        writes = [item for item in outline.files if item.op != "delete"]
+        written = await ctx.runner.gather(
+            ctx.runner.run_structured(
+                EDITOR,
+                _file_request(task, outline, item, current_files.get(item.path)),
+                GeneratedFile,
+                project_name=name,
+            )
+            for item in writes
+        )
+        edits: list[FileEdit] = []
+        for item, generated in zip(writes, written, strict=True):
+            if generated.path != item.path:
+                raise GateError(f"code editor wrote {generated.path}; expected {item.path}")
+            if item.path in current_files:
+                edits.append(
+                    ReplaceFile(
+                        path=item.path,
+                        content=generated.content,
+                        expected_sha256=_sha256(current_files[item.path]),
+                    )
+                )
+            else:
+                edits.append(AddFile(path=item.path, content=generated.content))
+        for item in outline.files:
+            if item.op == "delete" and item.path in current_files:
+                edits.append(
+                    DeleteFile(path=item.path, expected_sha256=_sha256(current_files[item.path]))
+                )
+        return CodeRevision(
+            explanation=outline.explanation,
+            impact=outline.impact,
+            plan=outline.plan,
+            edits=edits,
+        )
 
     async def _review(self, ctx: PhaseContext, draft: CodeDraft) -> CodeAssessment:
         requirements, design = _approved_inputs(ctx)
@@ -678,6 +733,36 @@ def _approved_references(requirements: RequirementsDoc, design: DesignModel) -> 
         *(f"component:{item.name}" for item in design.components),
         *(item.id for item in design.decisions),
     }
+
+
+_OUTLINE_REQUEST = (
+    "Mode: revision outline. Your complete answer would be too long for one reply. "
+    "Return only the outline: the explanation, the impact, the complete candidate CodePlan, and "
+    "for every file you add, replace or delete its path, the operation and one or two sentences "
+    "on what changes in it. Do not include any file content; each file is written in a call of "
+    "its own afterwards."
+)
+
+
+def _file_request(
+    task: str, outline: RevisionOutline, item: RevisionOutlineFile, current: str | None
+) -> str:
+    return (
+        f"{task}\n\nMode: one file of an outlined revision.\n"
+        f"Revision outline:\n{outline.model_dump_json(indent=2)}\n\n"
+        f"Write the complete new content of {item.path} ({item.op}): {item.change}\n"
+        + (
+            "Current content:\n" + current
+            if current is not None
+            else "The file does not exist yet."
+        )
+        + "\nReturn only this file's path and its complete content."
+    )
+
+
+def _cut_off(error: StructuredOutputError) -> bool:
+    """The model stopped mid-answer (output limit), not a malformed but complete answer."""
+    return "EOF while parsing" in error.errors
 
 
 def _revision_task(
