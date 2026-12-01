@@ -1049,3 +1049,57 @@ async def test_a_revision_that_would_crash_is_corrected_before_any_run(tmp_path:
     assert 'Missing positional argument "repository"' in correction
     assert outcome.proposal is not None
     assert "(after one automatic correction)" in outcome.summary
+
+
+def integration_failing() -> TestReport:
+    passed = report()
+    tests = [
+        case.model_copy(update={"outcome": "failed", "message": "failed"})
+        if case.nodeid.startswith("tests/integration/")
+        else case
+        for case in passed.tests
+    ]
+    return passed.model_copy(update={"status": "failed", "tests": tests})
+
+
+@pytest.mark.asyncio
+async def test_a_correct_test_fix_is_accepted_while_older_failures_remain(
+    tmp_path: Path,
+) -> None:
+    """Found in the tic-tac-toe walkthrough: the fix for ten broken tests passed its own run,
+    but Accept demanded a green full suite while three product defects were still open, so it
+    was refused three times; fixing the code first left the ten broken tests red. Accept now
+    needs the changed tests green and no failure that was not there before."""
+    diagnosis = unknown_diagnosis(evidence="failed: failed")
+    llm = ScriptedLLM([*scripts(), says(diagnosis), says(revision()), says(diagnosis)])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter(
+        [integration_failing(), selected_report(), selected_report(), integration_failing()]
+    )
+    agent = TestAgent()
+    await agent.draft(ctx)
+    proposal = (await agent.revise(ctx, "Strengthen the initial task-state test")).proposal
+    assert proposal is not None
+
+    outcome = await agent.accept(ctx, proposal, 0)
+
+    assert outcome.commit is not None
+    assert "still fail" in outcome.summary
+    sequence = load_run_sequence(ctx.workspace)
+    assert sequence.final_full_run_id is None  # never a final success while tests fail
+    assert sequence.runs[-1].diagnoses  # the remaining failure keeps its diagnosis
+    assert ctx.workspace.read("tests/unit/test_service.py") == strengthened_unit_test()
+
+
+@pytest.mark.asyncio
+async def test_a_test_fix_that_breaks_another_test_is_refused(tmp_path: Path) -> None:
+    agent, ctx, _, proposal = await prepared_revision(
+        tmp_path,
+        reports=[report(), selected_report(), integration_failing()],
+    )
+    before = ctx.workspace.history(limit=1)[0].sha
+
+    with pytest.raises(GateError, match="full test revision run did not pass"):
+        await agent.accept(ctx, proposal, 0)
+
+    assert ctx.workspace.history(limit=1)[0].sha == before

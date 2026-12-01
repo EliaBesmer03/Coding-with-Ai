@@ -261,6 +261,13 @@ class _ApprovedInputs:
     fingerprints: InputFingerprints
 
 
+def _failing_nodeids(run: RunEvidence) -> set[str]:
+    execution = run.execution
+    if not isinstance(execution, CompletedExecution):
+        return set()
+    return {item.nodeid for item in execution.report.tests if item.outcome in ("failed", "error")}
+
+
 def _is_placeholder(diagnosis: FailureDiagnosis) -> bool:
     return (
         diagnosis.classification == "unknown"
@@ -915,9 +922,10 @@ class TestAgent:
             raise GateError("this test proposal contains stale or tampered findings")
 
         try:
-            load_run_sequence(ctx.workspace)
+            previous_sequence = load_run_sequence(ctx.workspace)
         except ValueError as exc:
             raise GateError(f"the current test report is invalid: {exc}") from exc
+        failing_before = _failing_nodeids(previous_sequence.runs[-1])
         previous_text = ctx.workspace.read(REPORT_FILE)
         supersedes = hashlib.sha256(previous_text.encode()).hexdigest()
         base_sha = ctx.workspace.history(limit=1)[0].sha
@@ -939,7 +947,7 @@ class TestAgent:
                 source_commit_sha=base_sha,
             )
             runs.append(selected)
-            full = await self._run_accepted_revision(
+            full = await self._run_rerun(
                 ctx,
                 staged,
                 candidate_plan,
@@ -950,8 +958,28 @@ class TestAgent:
                 plan_sha256=plan_sha256,
                 tests_sha256=tests_sha256,
                 source_commit_sha=base_sha,
+                test_files=applied.files,
             )
             runs.append(full)
+        # Tic-tac-toe walkthrough: a correct fix of ten broken tests was refused three times
+        # because three product defects kept the full suite red. The changed tests must pass
+        # (the selected run above) and nothing may fail that passed before; failures that were
+        # already there stay recorded, diagnosed and never count as a final success.
+        still_failing = _failing_nodeids(full)
+        if not isinstance(full.execution, CompletedExecution) or not (
+            still_failing <= failing_before
+        ):
+            report = _completed_report(full)
+            failed = [
+                f"- {item.nodeid}: {item.outcome}: {(item.message or '').strip()[:600]}"
+                for item in (report.tests if report is not None else [])
+                if item.outcome in ("failed", "error") and item.nodeid not in failing_before
+            ][:20]
+            status = report.status if report is not None else "execution error"
+            raise _RevisionRunFailed(
+                f"full test revision run did not pass ({status})",
+                details="\n".join(failed) or "the complete suite could not be run",
+            )
 
         latest_sha = ctx.workspace.history(limit=1)[0].sha
         pending = ctx.workspace.uncommitted_changes()
@@ -966,7 +994,7 @@ class TestAgent:
             trigger_commit_sha=None,
             supersedes_report_sha256=supersedes,
             runs=runs,
-            final_full_run_id=full.id,
+            final_full_run_id=full.id if _run_passed(full) else None,
         )
         changes = [
             FileChange(path=path, content=applied.files.get(path)) for path in applied.changed_paths
@@ -981,12 +1009,21 @@ class TestAgent:
             ctx.author,
             f"Revise tests: {chosen.title[:60]}",
         )
+        accepted = (
+            f"Accepted {len(applied.changed_paths)} test file change"
+            f"{'s' if len(applied.changed_paths) != 1 else ''}"
+        )
+        if still_failing:
+            return PhaseOutcome(
+                summary=(
+                    f"{accepted}: the changed tests pass and nothing new fails; "
+                    f"{len(still_failing)} test{'s' if len(still_failing) != 1 else ''} still "
+                    "fail as before (see their diagnoses)."
+                ),
+                commit=commit,
+            )
         return PhaseOutcome(
-            summary=(
-                f"Accepted {len(applied.changed_paths)} test file change"
-                f"{'s' if len(applied.changed_paths) != 1 else ''} after passing selected and "
-                "full isolated runs."
-            ),
+            summary=f"{accepted} after passing selected and full isolated runs.",
             commit=commit,
         )
 
@@ -1730,6 +1767,7 @@ class TestAgent:
         plan_sha256: str,
         tests_sha256: str,
         source_commit_sha: str,
+        test_files: dict[str, str] | None = None,
     ) -> RunEvidence:
         started_at = datetime.now(UTC)
         try:
@@ -1772,8 +1810,8 @@ class TestAgent:
         )
         run = run.model_copy(update={"findings": findings})
         if not _run_passed(run):
-            test_files = _current_test_files(ctx.workspace)
-            run = await self._diagnose(ctx, run, plan, test_files, inputs)
+            files = test_files if test_files is not None else _current_test_files(ctx.workspace)
+            run = await self._diagnose(ctx, run, plan, files, inputs)
         return run
 
     async def discuss(self, ctx: PhaseContext, message: str) -> str:
