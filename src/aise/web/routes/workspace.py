@@ -401,6 +401,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
     busy = project.busy()
     failing = 0
     test_fix = False
+    tests_outdated = False
     deploy_failing = False
     views = {view.phase: view for view in rail(project)}
     if phase is Phase.TESTS and workflow.status().phases[phase].status is not Status.NOT_STARTED:
@@ -415,6 +416,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
         if latest is not None:
             failing = sum(1 for test in latest.tests if test.outcome in ("failed", "error"))
         test_fix = views[phase].can_revise and suite_correction(view.diagnoses) is not None
+        tests_outdated = view.state == "stale"
     started = workflow.status().phases[phase].status is not Status.NOT_STARTED
     if phase is Phase.DEPLOYMENT and started:
         deploy = deployment_view(
@@ -437,6 +439,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
         problems=tuple(blocking_problems(project, phase)),
         design_first=design_first[0] if (design_first := _design_first(project, phase)) else None,
         test_fix=test_fix,
+        tests_outdated=tests_outdated,
     )
 
 

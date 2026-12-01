@@ -67,6 +67,7 @@ class StepInput:
     problems: tuple[str, ...] = ()  # check errors that block approval (design)
     design_first: str | None = None  # code: the code agent said the design must change first
     test_fix: bool = False  # tests: a diagnosis of the latest run blames the tests themselves
+    tests_outdated: bool = False  # tests: code or design changed since the latest run
 
 
 def decide(given: StepInput) -> NextStep:
@@ -136,6 +137,20 @@ def decide(given: StepInput) -> NextStep:
             return NextStep("error", why.summary, why.hint, raw=state.last_error, action=design)
         return NextStep(
             "error", why.summary, why.hint, raw=state.last_error, action=retry, secondary=later
+        )
+    if (
+        phase is Phase.TESTS
+        and given.failing_tests
+        and given.tests_outdated
+        and state.proposal_id is None
+    ):
+        return NextStep(
+            "stale",
+            f"{_count(given.failing_tests, 'test')} failed before the latest change",
+            "The code or design changed since this run, so these failures and their diagnoses "
+            "may be out of date. Run the failing tests again first.",
+            action=Action("Run the failing tests again", "post", f"{post}/tests/rerun-failed"),
+            secondary=(Action("Run all tests", "post", f"{post}/tests/run-all", "secondary"),),
         )
     if phase is Phase.TESTS and given.failing_tests and state.proposal_id is None:
         # before P5's generic "review the run evidence" question: name the failures
@@ -334,6 +349,7 @@ def phase_step(
     problems: tuple[str, ...] = (),
     design_first: str | None = None,
     test_fix: bool = False,
+    tests_outdated: bool = False,
 ) -> NextStep:
     states = workflow.status().phases
     order = list(Phase)
@@ -359,6 +375,7 @@ def phase_step(
             problems=problems,
             design_first=design_first,
             test_fix=test_fix,
+            tests_outdated=tests_outdated,
         )
     )
 

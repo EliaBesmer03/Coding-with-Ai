@@ -277,3 +277,13 @@ def test_a_refused_proposal_that_fails_its_own_pre_check_is_discarded_not_accept
     )
 
     assert action(step) == ("post", "/p/todo/phases/tests/proposal/discard")
+
+
+def test_failures_recorded_before_a_code_fix_lead_to_a_rerun_first() -> None:
+    """Found in the end-to-end run: after Send to code and an approved fix, the card still
+    showed the old failures and their diagnoses, and the same diagnosis was sent to code again.
+    When the code changed since the run, the first step is to run the failing tests again."""
+    step = decide(given(Status.IN_REVIEW, Phase.TESTS, failing_tests=7, tests_outdated=True))
+
+    assert action(step) == ("post", "/p/todo/phases/tests/tests/rerun-failed")
+    assert "changed" in (step.detail or "")
