@@ -166,7 +166,9 @@ async def retry(request: Request, slug: str, name: str) -> Response:
         (
             entry.content
             for entry in reversed(project.workflow.conversations.entries(phase))
-            if entry.role == "user"
+            # an accept is a decision on a proposal, not a request (tic-tac-toe walkthrough:
+            # replaying it made the test agent write a different, weaker revision)
+            if entry.role == "user" and not entry.content.startswith("Accept proposal:")
         ),
         None,
     )

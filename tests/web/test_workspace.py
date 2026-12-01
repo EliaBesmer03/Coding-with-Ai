@@ -453,3 +453,23 @@ def test_after_the_design_change_the_code_update_repeats_the_deferred_request(
     assert f'hx-post="/p/{slug}/phases/code/update"' in step
     assert request[-1].startswith("Add a weekly joker")
     assert "design has been changed to support this" in request[-1]
+
+
+def test_try_again_never_replays_an_accept_as_a_change_request(client: TestClient) -> None:
+    """Found in the tic-tac-toe walkthrough: 'Try again' sent 'Accept proposal: ...' to the
+    test agent as an instruction. It repeats the last real request instead."""
+    slug = create(client)
+    approve(client, slug, "requirements")
+    workflow = registry(client).get(slug).workflow
+    workflow.conversations.append(Phase.REQUIREMENTS, "user", "Add a due date", author="dev")
+    workflow.conversations.append(
+        Phase.REQUIREMENTS, "user", "Accept proposal: Add a due date", author="dev"
+    )
+
+    client.post(f"/p/{slug}/phases/requirements/retry")
+    wait(client, slug)
+    requests = [
+        e.content for e in workflow.conversations.entries(Phase.REQUIREMENTS) if e.role == "user"
+    ]
+
+    assert requests[-1] == "Add a due date"

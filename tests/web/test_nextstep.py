@@ -217,3 +217,21 @@ def test_code_refused_for_its_design_points_to_the_design() -> None:
     assert explain(message).retry is False
     assert "design" in step.title.lower()
     assert action(step) == ("link", "/p/todo?phase=design")
+
+
+def test_a_refused_accept_points_back_to_the_waiting_proposal() -> None:
+    """Found in the tic-tac-toe walkthrough: after a refused Accept the card offered 'Try
+    again', which replayed 'Accept proposal: ...' as a new change request; the test agent
+    wrote a different, weaker revision. The proposal itself was still waiting."""
+    step = decide(
+        given(
+            Status.IN_REVIEW,
+            Phase.TESTS,
+            proposal_id="p1",
+            last_error="_RevisionRunFailed: full test revision run did not pass (failed)",
+        )
+    )
+
+    assert action(step) == ("link", "#proposal-tests")
+    assert all(item.target != "/p/todo/phases/tests/retry" for item in step.secondary)
+    assert step.raw is not None and "did not pass" in step.raw

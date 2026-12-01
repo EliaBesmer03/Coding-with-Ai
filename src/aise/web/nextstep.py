@@ -88,6 +88,18 @@ def decide(given: StepInput) -> NextStep:
             if where
             else None,
         )
+    if state.last_error and state.proposal_id is not None:
+        # a refused Accept leaves its proposal waiting; repeating the last request would ask
+        # the agent for a different change instead (tic-tac-toe walkthrough)
+        why = explain(state.last_error)
+        return NextStep(
+            "error",
+            why.summary,
+            "The proposal is still waiting: accept it again once the cause is fixed, or "
+            "discard it.",
+            raw=state.last_error,
+            action=Action("Show the proposal", "link", f"#proposal-{phase}"),
+        )
     if state.last_error:
         why = explain(state.last_error)
         can_retry = (
