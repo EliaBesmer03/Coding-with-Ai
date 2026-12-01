@@ -41,6 +41,9 @@ think = false
 # walkthroughs: median 29 s, p95 148 s, p99 397 s; two hangs cost 20 minutes each, while
 # only two successful calls (774 s, 1547 s, both test reviews) took longer than 600 s.
 timeout_s = 600
+# 2026-12-01: independent calls of one phase (a test file each, a component each) run
+# concurrently, at most this many at a time; 1 restores strictly sequential calls.
+parallel_calls = 4
 retries_per_model = 2
 structured_repair_retries = 2
 cooldown_s = 300  # skip a model this long after it failed (overloaded free tiers)

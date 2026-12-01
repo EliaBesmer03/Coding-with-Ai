@@ -591,14 +591,18 @@ class TestAgent:
             scenarios_by_path[scenario.target_file].append(scenario)
 
         reviewed: list[TestFinding] = []
-        for path, content in draft.files.items():
-            scenarios = scenarios_by_path[path]
-            review = await ctx.runner.run_structured(
+        # one review per file, independent of each other: run them concurrently
+        reviews = await ctx.runner.gather(
+            ctx.runner.run_structured(
                 REVIEWER,
-                _review_task(path, content, scenarios, draft.findings, inputs),
+                _review_task(path, content, scenarios_by_path[path], draft.findings, inputs),
                 TestReview,
                 project_name=ctx.workspace.info.name,
             )
+            for path, content in draft.files.items()
+        )
+        for (path, _content), review in zip(draft.files.items(), reviews, strict=True):
+            scenarios = scenarios_by_path[path]
             scenario_ids = {item.id for item in scenarios}
             for finding in review.findings:
                 if finding.path is not None and finding.path != path:
@@ -623,18 +627,21 @@ class TestAgent:
 
         files = dict(draft.files)
         repaired_paths: set[str] = set()
-        for path in files:
-            errors = errors_by_path.get(path, [])
-            if not errors:
-                continue
-            current = files[path]
-            current_sha256 = hashlib.sha256(current.encode("utf-8")).hexdigest()
-            edit = await ctx.runner.run_structured(
+        to_repair = [path for path in files if errors_by_path.get(path)]
+        edits = await ctx.runner.gather(  # each edit touches only its own file
+            ctx.runner.run_structured(
                 EDITOR,
-                _edit_task(path, current, scenarios_by_path[path], errors, inputs),
+                _edit_task(
+                    path, files[path], scenarios_by_path[path], errors_by_path[path], inputs
+                ),
                 TestEdit,
                 project_name=ctx.workspace.info.name,
             )
+            for path in to_repair
+        )
+        for path, edit in zip(to_repair, edits, strict=True):
+            current = files[path]
+            current_sha256 = hashlib.sha256(current.encode("utf-8")).hexdigest()
             if edit.path != path:
                 raise ValueError(f"test editor returned {edit.path}; expected {path}")
             if edit.expected_sha256 != current_sha256:
@@ -749,13 +756,16 @@ class TestAgent:
 
         files: dict[str, str] = {}
         grouped = _writer_groups(scenarios)
-        for path, selected in grouped:
-            response = await ctx.runner.run_structured(
+        responses = await ctx.runner.gather(  # one writer per test file, independent
+            ctx.runner.run_structured(
                 WRITER,
                 _writer_task(path, selected, inputs),
                 GeneratedTestFile,
                 project_name=ctx.workspace.info.name,
             )
+            for path, selected in grouped
+        )
+        for (path, _selected), response in zip(grouped, responses, strict=True):
             if response.path != path:
                 raise ValueError(f"test writer returned {response.path}; expected {path}")
             files[path] = response.content

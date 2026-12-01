@@ -1,7 +1,8 @@
+import asyncio
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, TypeVar
 from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -22,6 +23,8 @@ from aise.core.types import (
     StepUsage,
 )
 
+T = TypeVar("T")
+
 
 class AgentRunner:
     """Runs an agent: system prompt + task → model → final answer, reporting each step."""
@@ -32,11 +35,30 @@ class AgentRunner:
         events: EventSink | None = None,
         prompts: PromptLibrary | None = None,
         repair_retries: int = 2,
+        parallel_calls: int = 4,
     ) -> None:
         self._llm = llm
         self._events = events
         self._prompts = prompts or PromptLibrary()
         self._repair_retries = repair_retries
+        self._parallel = asyncio.Semaphore(max(1, parallel_calls))
+
+    async def gather(self, calls: Iterable[Awaitable[T]]) -> list[T]:
+        """Run independent calls concurrently (at most `parallel_calls` at a time) and return
+        their results in input order. The first failure cancels the calls still running."""
+
+        async def bounded(call: Awaitable[T]) -> T:
+            async with self._parallel:
+                return await call
+
+        tasks = [asyncio.ensure_future(bounded(call)) for call in calls]
+        try:
+            return list(await asyncio.gather(*tasks))
+        except BaseException:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
 
     async def run(
         self,

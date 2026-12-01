@@ -351,3 +351,13 @@ def test_code_contract_exposes_only_the_selected_component_public_surface() -> N
     assert contract.modules == ["todo.domain", "todo.repository"]
     assert contract.classes == ["todo.domain.Task", "todo.repository.TaskRepository"]
     assert contract.public_functions == ["todo.domain.helper"]
+
+
+def test_units_of_one_dependency_level_can_be_generated_together() -> None:
+    from aise.phases.codegen.planning import ordered_units, unit_levels
+
+    plan = todo_plan()
+    levels = [[unit.component for unit in level] for level in unit_levels(plan)]
+
+    assert levels == [["Storage"], ["TodoCli"]]  # the CLI depends on the storage
+    assert [unit.component for unit in ordered_units(plan)] == ["Storage", "TodoCli"]

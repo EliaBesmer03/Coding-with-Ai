@@ -48,22 +48,28 @@ def check_plan(
 
 def ordered_units(plan: CodePlan) -> list[GenerationUnit]:
     """Topologically order local units; raise when callers skipped cycle validation."""
+    return [unit for level in unit_levels(plan) for unit in level]
+
+
+def unit_levels(plan: CodePlan) -> list[list[GenerationUnit]]:
+    """Units grouped by dependency level: every unit of a level depends only on earlier levels,
+    so the units of one level can be generated concurrently."""
     units = {unit.component: unit for unit in plan.units}
     pending = {
         name: {dependency for dependency in unit.depends_on if dependency in units}
         for name, unit in units.items()
     }
-    result: list[GenerationUnit] = []
+    levels: list[list[GenerationUnit]] = []
     while pending:
         ready = sorted(name for name, dependencies in pending.items() if not dependencies)
         if not ready:
             raise ValueError("generation units contain a dependency cycle")
+        levels.append([units[name] for name in ready])
         for name in ready:
-            result.append(units[name])
             pending.pop(name)
         for dependencies in pending.values():
             dependencies.difference_update(ready)
-    return result
+    return levels
 
 
 def code_contract(unit: GenerationUnit, model: CodeModel) -> CodeContract:

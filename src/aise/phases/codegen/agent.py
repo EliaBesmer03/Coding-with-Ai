@@ -34,6 +34,7 @@ from aise.phases.codegen.planning import (
     normalize_component_dependencies,
     normalize_design_refs,
     ordered_units,
+    unit_levels,
 )
 from aise.phases.codegen.render import load_plan, render_pyproject, render_readme
 from aise.phases.codegen.trace_checks import complete_interaction_traces
@@ -373,18 +374,26 @@ class CodeAgent:
             raise GateError("approved design disappeared during code planning")
         files: dict[str, str] = {}
         contracts: dict[str, CodeContract] = {}
-        for unit in ordered_units(plan):
-            task = _writer_task(plan, unit, requirements, design, contracts)
-            generated = await ctx.runner.run_structured(
-                WRITER, task, GeneratedUnit, project_name=ctx.workspace.info.name
+        for level in unit_levels(plan):
+            # units of one level depend only on earlier levels: generate them concurrently
+            generated_units = await ctx.runner.gather(
+                ctx.runner.run_structured(
+                    WRITER,
+                    _writer_task(plan, unit, requirements, design, contracts),
+                    GeneratedUnit,
+                    project_name=ctx.workspace.info.name,
+                )
+                for unit in level
             )
-            _validate_generated_unit(unit, generated)
-            generated_by_path = {item.path: item for item in generated.files}
-            for planned_file in unit.files:
-                generated_file = generated_by_path[planned_file.path]
-                files[generated_file.path] = generated_file.content
+            for unit, generated in zip(level, generated_units, strict=True):
+                _validate_generated_unit(unit, generated)
+                generated_by_path = {item.path: item for item in generated.files}
+                for planned_file in unit.files:
+                    generated_file = generated_by_path[planned_file.path]
+                    files[generated_file.path] = generated_file.content
             model = ctx.adapter.code_model(files)
-            contracts[unit.component] = code_contract(unit, model)
+            for unit in level:
+                contracts[unit.component] = code_contract(unit, model)
         files["pyproject.toml"] = render_pyproject(plan)
         files["README.md"] = render_readme(plan, [])
         return CodeDraft(base_sha=base_sha, plan=plan, files=files)
@@ -403,11 +412,17 @@ class CodeAgent:
         model = ctx.adapter.code_model(draft.files)
         deterministic = check_code_and_types(draft.plan, design, requirements, draft.files, model)
         reviews: dict[str, list[CodeFinding]] = {}
-        for unit in ordered_units(draft.plan):
-            task = _review_task(draft, unit, requirements, design, deterministic)
-            review = await ctx.runner.run_structured(
-                REVIEWER, task, CodeReview, project_name=ctx.workspace.info.name
+        units = ordered_units(draft.plan)
+        results = await ctx.runner.gather(  # one review per component, independent
+            ctx.runner.run_structured(
+                REVIEWER,
+                _review_task(draft, unit, requirements, design, deterministic),
+                CodeReview,
+                project_name=ctx.workspace.info.name,
             )
+            for unit in units
+        )
+        for unit, review in zip(units, results, strict=True):
             _validate_review(unit, review)
             # An LLM review is advice: it once called correct code wrong and the editor brought
             # back a fixed crash (habit-tracker walkthrough). Only deterministic and type checks

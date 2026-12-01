@@ -19,6 +19,8 @@ class Limits(BaseModel):
     retries_per_model: int = Field(default=2, ge=0)
     structured_repair_retries: int = Field(default=2, ge=0)
     cooldown_s: float = Field(default=300, ge=0)  # skip a model this long after it failed
+    # independent model calls of one phase (one per test file or component) run concurrently
+    parallel_calls: int = Field(default=4, ge=1)
 
 
 class ModelsConfig(BaseModel):

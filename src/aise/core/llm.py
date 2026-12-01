@@ -153,6 +153,7 @@ def create_runner(
         events=events,
         prompts=prompts,
         repair_retries=config.limits.structured_repair_retries,
+        parallel_calls=config.limits.parallel_calls,
     )
 
 
