@@ -194,6 +194,11 @@ def decide(given: StepInput) -> NextStep:
             "Answer on the right.",
             items=tuple(state.questions),
             action=Action("Answer the questions", "compose", "answer"),
+            # P6 questions are usually fixed by rendering again from the current approved
+            # inputs (tic-tac-toe walkthrough: a missing volume aise could now derive itself)
+            secondary=(Action("Regenerate the deployment", "post", f"{post}/update", "secondary"),)
+            if phase is Phase.DEPLOYMENT and given.revise_refused is None
+            else (),
         )
     if state.proposal_id is not None and given.proposal_fails:
         return NextStep(

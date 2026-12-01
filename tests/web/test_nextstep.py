@@ -252,3 +252,12 @@ def test_deployment_check_failures_are_not_questions_but_one_regeneration() -> N
     assert "answer" not in step.title.lower()
     assert action(step) == ("post", "/p/todo/phases/deployment/update")
     assert len(step.items) == 2
+
+
+def test_a_deployment_question_also_offers_regeneration() -> None:
+    step = decide(given(Status.NEEDS_INPUT, Phase.DEPLOYMENT, questions=["Mount a volume?"]))
+
+    assert action(step) == ("compose", "answer")
+    assert [(a.kind, a.target) for a in step.secondary] == [
+        ("post", "/p/todo/phases/deployment/update")
+    ]

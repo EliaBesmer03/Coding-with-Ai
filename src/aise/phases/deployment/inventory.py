@@ -542,11 +542,16 @@ def _data_volumes(
     path-configuring environment variable the code reads, which the plan then points at the
     volume (a code-observed config binding).
     """
-    databases = [
+    # a file database embedded in a service or library needs the volume too (tic-tac-toe
+    # walkthrough: sqlite3 inside GameService got none, and every page answered 500)
+    candidates = [
         c
         for c in hosted
-        if c.kind == "database" and any(t in c.technology.lower() for t in FILE_DATABASES)
+        if c.kind in ("database", "service", "library")
+        and any(t in c.technology.lower() for t in FILE_DATABASES)
     ]
+    explicit = [c for c in candidates if c.kind == "database"]
+    databases = explicit or candidates[:1]  # one embedded file, one volume
     volumes: list[DataVolume] = []
     env: list[EnvBinding] = []
     for database in databases:

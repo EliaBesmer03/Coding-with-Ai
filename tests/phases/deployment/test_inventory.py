@@ -153,3 +153,20 @@ def test_prompt_view_has_design_runtime_and_facts_but_no_source() -> None:
     )
     text = str(view)
     assert "def " not in text and "import " not in text
+
+
+def test_sqlite_embedded_in_a_service_component_still_gets_a_volume() -> None:
+    """Found in the tic-tac-toe walkthrough: the design put sqlite3 into the GameService
+    component instead of a database component; the plan got no volume, the read-only container
+    could not create /data/tictactoe.db and every page answered 500."""
+    inventory = inventory_of("library-web")
+    components = [c.model_copy(deep=True) for c in inventory.design.components]
+    database = next(c for c in components if c.kind == "database")
+    database.kind = "service"
+    database.technology = "Python 3.12, sqlite3"
+    inventory.design.components = components
+
+    app = baseline_plan(inventory).application()
+
+    assert isinstance(app, ComposeTarget)
+    assert [(v.mount_path, v.expect_file) for v in app.volumes] == [("/data", "library.db")]
