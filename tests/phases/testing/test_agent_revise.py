@@ -1170,3 +1170,77 @@ async def test_a_known_product_defect_in_the_same_file_does_not_block_a_test_fix
 
     assert outcome.commit is not None
     assert "still fail" in outcome.summary
+
+
+def changed_design(ctx: PhaseContext) -> None:
+    from aise.phases.design.model import DESIGN_FILE, Decision, load_model, model_text
+    from aise.phases.design.render import render as render_design
+
+    design = load_model(ctx.workspace)
+    assert design is not None
+    design.decisions.append(
+        Decision(
+            id="D-99",
+            title="Keep tasks in memory",
+            context="c",
+            decision="d",
+            alternatives=["a"],
+            consequences="q",
+        )
+    )
+    files = {DESIGN_FILE: model_text(design), **render_design(design)}
+    ctx.workspace.save(
+        [FileChange(path=path, content=text) for path, text in files.items()],
+        Author(kind="developer", name="Ada"),
+        "design change",
+    )
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "Run all tests",
+        "Update the tests so that it follows the approved change in the design "
+        "(design/design.json). Keep everything else as it is.",
+    ],
+)
+@pytest.mark.asyncio
+async def test_after_a_design_change_the_existing_suite_runs_instead_of_a_new_one(
+    tmp_path: Path, request_text: str
+) -> None:
+    """Found in the tic-tac-toe walkthrough: one design change made the whole test plan stale;
+    'Run all tests' was refused and the only way on regenerated all 61 tests (15-25 min) and
+    lost every earlier test fix. The existing suite is now rebound to the changed inputs and
+    run once; it is regenerated only when it no longer fits."""
+    llm = ScriptedLLM([*scripts()])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter([report(), report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+    calls = len(llm.calls)
+    changed_design(ctx)
+
+    outcome = await agent.revise(ctx, request_text)
+
+    assert outcome.commit is not None
+    assert len(llm.calls) == calls  # no model call: the suite was not regenerated
+    plan = load_test_plan(ctx.workspace)
+    assert plan.inputs.design_sha256 != ""
+    assert load_run_sequence(ctx.workspace).final_full_run_id is not None
+
+
+def test_a_code_target_that_no_longer_exists_falls_back_to_its_class() -> None:
+    from aise.phases.testing.agent import _retargeted_plan
+
+    from .conftest import approved_inputs, valid_plan
+
+    *_, code, expected = approved_inputs()
+    plan = valid_plan(expected)
+    target = plan.scenarios[0].code_targets[0]
+    cls = target.element.split(".", 1)[0]
+    plan.scenarios[0].code_targets[0] = target.model_copy(update={"element": f"{cls}.renamed"})
+
+    retargeted = _retargeted_plan(plan, code)
+
+    assert retargeted is not None
+    assert retargeted.scenarios[0].code_targets[0].element == cls

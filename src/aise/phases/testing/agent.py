@@ -29,7 +29,7 @@ from aise.phases.codegen.advisory import blocking
 from aise.phases.codegen.checks import check_code
 from aise.phases.design.agent import design_json
 from aise.phases.design.model import DesignModel, DesignModelError, load_model
-from aise.phases.testing.checks import check_test_files, type_check_tests
+from aise.phases.testing.checks import check_test_files, module_elements, type_check_tests
 from aise.phases.testing.diagnosis import (
     DiagnosisDraft,
     DiagnosisOutput,
@@ -842,6 +842,14 @@ class TestAgent:
         base_sha = ctx.workspace.history(limit=1)[0].sha
         inputs = _approved_inputs(ctx)
         if _plan_superseded(ctx, inputs):
+            if _is_follow_change(instruction):
+                # Tic-tac-toe walkthrough: one design change regenerated all 61 tests (15-25
+                # min) and lost every earlier test fix. The existing suite is rebound to the
+                # changed inputs and run once; it is planned again only when it no longer fits.
+                try:
+                    return await self._run_all_after_source_change(ctx, inputs)
+                except GateError:
+                    pass
             # requirements, design or the code plan changed: the suite is planned again from
             # the current approved inputs (same checks, review and isolated run as a draft)
             return await self._draft_flow(ctx, regenerate=True)
@@ -1282,6 +1290,10 @@ class TestAgent:
     async def _rerun_failed_after_code_fix(self, ctx: PhaseContext) -> PhaseOutcome:
         base_sha = ctx.workspace.history(limit=1)[0].sha
         inputs = _approved_inputs(ctx)
+        if _plan_superseded(ctx, inputs):
+            # the design or requirements changed too: run the whole existing suite against
+            # them instead of refusing (tic-tac-toe walkthrough)
+            return await self._run_all_after_source_change(ctx, inputs)
         try:
             previous = load_test_plan(ctx.workspace)
         except ValueError as exc:
@@ -1568,6 +1580,14 @@ class TestAgent:
         inputs = _approved_inputs(ctx)
         if _source_only_change(ctx, inputs):
             return await self._run_all_after_source_change(ctx, inputs)
+        if _plan_superseded(ctx, inputs):
+            try:
+                return await self._run_all_after_source_change(ctx, inputs)
+            except GateError as exc:
+                raise GateError(
+                    f"the existing tests do not fit the changed inputs ({exc}); use "
+                    "'Regenerate tests' to plan and write them again"
+                ) from exc
         plan = _load_current_plan(ctx, inputs)
         tests = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, tests, inputs)
@@ -1671,7 +1691,13 @@ class TestAgent:
             previous_plan = load_test_plan(ctx.workspace)
         except ValueError as exc:
             raise GateError(f"the current test plan is invalid: {exc}") from exc
-        plan = previous_plan.model_copy(update={"inputs": inputs.fingerprints})
+        retargeted = _retargeted_plan(previous_plan, inputs.code)
+        if retargeted is None:
+            raise GateError(
+                "the existing tests no longer fit the changed code: a scenario's code no longer "
+                "exists; update the tests to plan them again"
+            )
+        plan = retargeted.model_copy(update={"inputs": inputs.fingerprints})
         tests = _current_test_files(ctx.workspace)
         _checked_revision_suite(ctx, plan, tests, inputs)
         previous = _load_current_sequence(ctx.workspace)
@@ -1892,6 +1918,43 @@ def _is_strength_request(instruction: str) -> bool:
 def _is_rerun_failed(instruction: str) -> bool:
     normalized = " ".join(instruction.casefold().split())
     return normalized in {"re-run failed tests", "rerun failed tests", "run failed tests"}
+
+
+def _is_follow_change(instruction: str) -> bool:
+    """The generic 'Update the tests' request after an upstream change (Next step card)."""
+    return "follows the approved change" in instruction
+
+
+def _retargeted_plan(plan: TestPlan, code: CodeModel) -> TestPlan | None:
+    """The plan with code targets that no longer exist moved to what still does: the same
+    element in another file, else its class. None when a scenario keeps no target at all."""
+    elements: dict[str, list[str]] = defaultdict(list)
+    resolvable = set()
+    for module in code.modules:
+        for element in module_elements(module):
+            elements[element].append(module.path)
+            resolvable.add((module.path, element))
+    scenarios = []
+    for scenario in plan.scenarios:
+        targets: list[CodeTarget] = []
+        for target in scenario.code_targets:
+            moved = target
+            if (target.path, target.element) not in resolvable:
+                cls = target.element.split(".", 1)[0]
+                if elements.get(target.element):
+                    moved = target.model_copy(update={"path": elements[target.element][0]})
+                elif (target.path, cls) in resolvable:
+                    moved = target.model_copy(update={"element": cls})
+                elif elements.get(cls):
+                    moved = CodeTarget(path=elements[cls][0], element=cls)
+                else:
+                    continue
+            if moved not in targets:
+                targets.append(moved)
+        if scenario.automated and scenario.code_targets and not targets:
+            return None
+        scenarios.append(scenario.model_copy(update={"code_targets": targets}))
+    return plan.model_copy(update={"scenarios": scenarios})
 
 
 def _is_run_all(instruction: str) -> bool:

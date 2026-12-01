@@ -846,6 +846,11 @@ def _approved_code_targets(code: CodeModel) -> set[tuple[str, str]]:
     }
 
 
+def module_elements(module: ModuleModel) -> set[str]:
+    """The code target addresses one module resolves (classes, methods, attributes)."""
+    return _module_elements(module)
+
+
 def _module_elements(module: ModuleModel) -> set[str]:
     found: set[str] = set()
     for cls in module.classes:
