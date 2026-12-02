@@ -130,7 +130,8 @@ class Driver:
         return False
 
     def act(self, phase: Phase, step: NextStep) -> str:
-        action = step.action
+        # a card without a primary action may still offer a quiet one (e.g. "Try again")
+        action = step.action or (step.secondary[0] if step.secondary else None)
         if action is None:
             return "no action"
         base = f"/p/{self.slug}"

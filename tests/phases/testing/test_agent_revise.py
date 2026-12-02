@@ -1244,3 +1244,53 @@ def test_a_code_target_that_no_longer_exists_falls_back_to_its_class() -> None:
 
     assert retargeted is not None
     assert retargeted.scenarios[0].code_targets[0].element == cls
+
+
+@pytest.mark.asyncio
+async def test_rerun_failed_after_a_collection_failure_runs_the_whole_suite(
+    tmp_path: Path,
+) -> None:
+    """Found in the end-to-end run: a test module failed to import (the code opened a database
+    at import time); after the code fix 'Run the failing tests again' was refused with 'no
+    recorded failed test maps to the current approved plan', because a collection failure is
+    a module, not a planned test. It now runs the whole suite instead."""
+    from aise.adapters import TestCase
+
+    broken = report("failed")
+    module = TestCase(
+        nodeid="tests/integration/test_service.py::tests.integration.test_service",
+        file="tests/integration/test_service.py",
+        line=None,
+        outcome="error",
+        duration_s=0.0,
+        message="collection failure",
+    )
+    broken = broken.model_copy(
+        update={"tests": [module, *[t for t in broken.tests if "integration" not in t.nodeid]]}
+    )
+    broken = broken.model_copy(
+        update={
+            "tests": [
+                t.model_copy(update={"outcome": "passed", "message": None})
+                if t.nodeid.startswith("tests/unit/")
+                else t
+                for t in broken.tests
+            ]
+        }
+    )
+    llm = ScriptedLLM([*scripts(), says(unknown_diagnosis(evidence="error: collection failure"))])
+    ctx = context(tmp_path, llm)
+    ctx.adapter = SequenceAdapter([broken, report()])
+    agent = TestAgent()
+    await agent.draft(ctx)
+    service = ctx.workspace.read("src/todo/service.py")
+    ctx.workspace.save(
+        [FileChange(path="src/todo/service.py", content=service + "\n# fixed\n")],
+        Author(kind="agent", name="code-agent"),
+        "code proposal accepted",
+    )
+
+    outcome = await agent.revise(ctx, "Re-run failed tests")
+
+    assert outcome.commit is not None
+    assert load_run_sequence(ctx.workspace).final_full_run_id is not None

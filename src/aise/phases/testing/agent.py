@@ -1318,7 +1318,9 @@ class TestAgent:
             raise GateError("the recorded test evidence has no failed tests to re-run")
         failed = _selectable_failed_nodeids(plan, historical.failed())
         if not failed:
-            raise GateError("no recorded failed test maps to the current approved plan")
+            # e.g. a module that failed to import: no single planned test to select, so the
+            # whole suite runs against the fixed code (end-to-end run)
+            return await self._run_all_after_source_change(ctx, inputs)
         trigger = accepted_code_fix_commit(ctx.workspace, report_commit).sha
         previous_text = ctx.workspace.read(REPORT_FILE)
         supersedes = hashlib.sha256(previous_text.encode()).hexdigest()
