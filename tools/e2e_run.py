@@ -225,11 +225,13 @@ class Driver:
                 return str(diagnosis["id"])
         return None
 
-    def drive_change(self) -> bool:
-        """P7: describe the change on the overview, then follow the maintenance card."""
+    def drive_change(self, describe: bool = True) -> bool:
+        """P7: describe the change on the overview, then follow the maintenance card
+        (describe=False continues the change that is already open)."""
         base = f"/p/{self.slug}"
         started = time.monotonic()
-        self.post(f"{base}/conversation/project", {"mode": "change", "message": CASE.change})
+        if describe:
+            self.post(f"{base}/conversation/project", {"mode": "change", "message": CASE.change})
         for _ in range(MAX_ACTIONS_PER_PAGE * 2):
             if time.monotonic() > self.deadline:
                 self.run.outcome = "time limit"
@@ -328,6 +330,7 @@ def main() -> int:
     parser.add_argument("--minutes", type=float, default=150, help="time limit")
     parser.add_argument("--workspaces", type=Path, default=ROOT / "workspaces-e2e")
     parser.add_argument("--case", choices=sorted(CASES), default="notes")
+    parser.add_argument("--resume", metavar="SLUG", help="continue the open change of a project")
     args = parser.parse_args()
     global CASE
     CASE = CASES[args.case]
@@ -343,13 +346,20 @@ def main() -> int:
     with TestClient(
         create_app(settings), base_url=ORIGIN, headers={"Origin": ORIGIN}, follow_redirects=False
     ) as client:
-        response = client.post("/projects", data={"name": name, "description": CASE.description})
-        slug = str(response.headers["location"]).removeprefix("/p/")
+        if args.resume:
+            slug = args.resume
+        else:
+            data = {"name": name, "description": CASE.description}
+            response = client.post("/projects", data=data)
+            slug = str(response.headers["location"]).removeprefix("/p/")
         print(f"project {slug} in {args.workspaces}")
         driver = Driver(client, slug, run, deadline)
-        ok = all(driver.drive_phase(phase) for phase in Phase)
-        if ok:
-            ok = driver.drive_change()
+        if args.resume:
+            ok = driver.drive_change(describe=False)
+        else:
+            ok = all(driver.drive_phase(phase) for phase in Phase)
+            if ok:
+                ok = driver.drive_change()
         if ok:
             run.outcome = "complete: P1-P7 approved and the change closed"
         path = report(run, args.stand_in, slug)
