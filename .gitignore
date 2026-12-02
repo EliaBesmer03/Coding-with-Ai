@@ -31,3 +31,4 @@ workspaces/
 tools/editor/node_modules/
 workspaces-archive/
 workspaces-e2e/
+workspaces-view/

@@ -437,6 +437,23 @@ def _check_developer_source(
     return found
 
 
+COVERAGE_RULES = frozenset(
+    {
+        "missing-functional-coverage",
+        "missing-acceptance-coverage",
+        "missing-use-case-coverage",
+        "missing-sequence-coverage",
+    }
+)
+
+
+def _gap(rule: str, message: str, *, trace_ref: str) -> TestFinding:
+    """A coverage gap is shown, not fatal (group-chat end-to-end run: 'acceptance condition
+    CON-1#1 has no scenario' was asked as a question nobody could answer, three rounds); the
+    planner still gets one correction for it, and the overview lists what has no test."""
+    return TestFinding(rule=rule, severity="warning", message=message, trace_ref=trace_ref)
+
+
 def _check_coverage(plan: TestPlan, inventory: TestInventory) -> list[TestFinding]:
     covered_requirements = {
         reference for scenario in plan.scenarios for reference in scenario.requirements
@@ -457,7 +474,7 @@ def _check_coverage(plan: TestPlan, inventory: TestInventory) -> list[TestFindin
     found: list[TestFinding] = []
     for reference in set(inventory.functional_requirements) - covered_requirements:
         found.append(
-            _error(
+            _gap(
                 "missing-functional-coverage",
                 f"functional requirement {reference} has no scenario",
                 trace_ref=reference,
@@ -465,7 +482,7 @@ def _check_coverage(plan: TestPlan, inventory: TestInventory) -> list[TestFindin
         )
     for reference in set(inventory.acceptance) - covered_acceptance:
         found.append(
-            _error(
+            _gap(
                 "missing-acceptance-coverage",
                 f"acceptance condition {reference} has no scenario",
                 trace_ref=reference,
@@ -473,7 +490,7 @@ def _check_coverage(plan: TestPlan, inventory: TestInventory) -> list[TestFindin
         )
     for reference in set(inventory.use_cases) - covered_use_cases:
         found.append(
-            _error(
+            _gap(
                 "missing-use-case-coverage",
                 f"use case {reference} has no scenario",
                 trace_ref=reference,
@@ -481,7 +498,7 @@ def _check_coverage(plan: TestPlan, inventory: TestInventory) -> list[TestFindin
         )
     for reference in set(inventory.sequences) - covered_design:
         found.append(
-            _error(
+            _gap(
                 "missing-sequence-coverage",
                 f"sequence {reference} has no automated scenario or justified manual boundary",
                 trace_ref=reference,

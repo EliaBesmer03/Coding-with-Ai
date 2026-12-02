@@ -19,7 +19,14 @@ from pydantic import (
     model_validator,
 )
 
-from aise.adapters import CodeModel, ModuleModel, TestCase, TestExecutionError, TestReport
+from aise.adapters import (
+    CodeModel,
+    Function,
+    ModuleModel,
+    TestCase,
+    TestExecutionError,
+    TestReport,
+)
 from aise.adapters.python.testing import ReportError, dependency_imports, validate_nodeids
 from aise.core import AgentSpec, ModelRole
 from aise.core.events import redact_secret_values
@@ -80,7 +87,7 @@ from aise.phases.testing.mutations import (
     file_sha256,
     mutation_score,
 )
-from aise.phases.testing.planning import build_inventory, check_test_plan
+from aise.phases.testing.planning import COVERAGE_RULES, build_inventory, check_test_plan
 from aise.phases.testing.render import (
     DEFECT_PROOF_FILE,
     MUTATION_FILE,
@@ -744,8 +751,10 @@ class TestAgent:
                 placeholder_files,
             )
             findings += _untraceable_findings(scenarios, traceable)
-            if not findings:
-                break
+            blocking = [item for item in findings if item.severity == "error"]
+            gaps = [item for item in findings if item.rule in COVERAGE_RULES]
+            if not blocking and (not gaps or attempt == 1):
+                break  # coverage gaps get one correction, then they are shown, not fatal
             if attempt == 1:
                 return TestDraft(
                     base_sha=base_sha,
@@ -2514,6 +2523,8 @@ def _writer_task(
             "Relevant approved code contract:\n"
             + inputs.code.model_copy(update={"modules": modules}).model_dump_json(indent=2),
             "Relevant approved source surfaces:\n" + json.dumps(source, indent=2),
+            "Public surface of every product module (use exactly these names):\n"
+            + _project_surface(inputs.code),
             _approved_imports_text(inputs),
             _forbidden_private_api_text(modules),
             TRACE_CONTRACT,
@@ -2568,6 +2579,44 @@ def _review_task(
     )
 
 
+def _project_surface(code: CodeModel) -> str:
+    """Every public class, enum value, attribute and signature of the product, compact.
+
+    Found in the group-chat end-to-end run: tests guessed `Language.ENGLISH` and
+    `MessageView.author_id` because the real names lived in modules no scenario targeted."""
+    lines: list[str] = []
+    for module in sorted(code.modules, key=lambda item: item.path):
+        public = [cls for cls in module.classes if not cls.name.startswith("_")]
+        functions = [f for f in module.functions if f.visibility == "public"]
+        if not public and not functions:
+            continue
+        lines.append(f"{module.name} ({module.path}):")
+        for cls in public:
+            if cls.is_enum:
+                values = ", ".join(a.name for a in cls.attributes if not a.name.startswith("_"))
+                lines.append(f"  class {cls.name}(Enum): {values}")
+                continue
+            bases = f"({', '.join(cls.bases)})" if cls.bases else ""
+            lines.append(f"  class {cls.name}{bases}:")
+            for attribute in cls.attributes:
+                if attribute.visibility == "public":
+                    lines.append(f"    {attribute.name}: {attribute.annotation or 'object'}")
+            for method in cls.methods:
+                if method.visibility == "public" or method.name == "__init__":
+                    lines.append(f"    {_signature(method)}")
+        for function in functions:
+            lines.append(f"  {_signature(function)}")
+    return "\n".join(lines)
+
+
+def _signature(function: Function) -> str:
+    params = ", ".join(
+        f"{p.name}: {p.annotation}" if p.annotation else p.name for p in function.params
+    )
+    returns = f" -> {function.returns}" if function.returns else ""
+    return f"{function.name}({params}){returns}"
+
+
 def _edit_task(
     path: str,
     content: str,
@@ -2592,6 +2641,8 @@ def _edit_task(
             "Errors to repair:\n"
             + json.dumps([item.model_dump(mode="json") for item in findings], indent=2),
             "Relevant approved source surfaces:\n" + json.dumps(source, indent=2),
+            "Public surface of every product module (use exactly these names):\n"
+            + _project_surface(inputs.code),
             _approved_imports_text(inputs),
             _forbidden_private_api_text(modules),
             "Current candidate source:\n" + content,

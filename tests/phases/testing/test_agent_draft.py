@@ -363,10 +363,9 @@ async def test_writer_calls_follow_level_order_and_receive_only_relevant_source(
         )
     ] == [True, True, True]
     assert all("src/todo/service.py" in task for task in writer_prompts)
-    assert all(
-        "src/todo/cli.py" not in task and "src/todo/domain.py" not in task
-        for task in writer_prompts
-    )
+    # other modules appear only as a public surface (names and signatures), never as source
+    assert all("self.__done = True" not in task for task in writer_prompts)
+    assert all("class Task:" in task or "class Task(" in task for task in writer_prompts)
     assert '"name": "complete-task"' not in writer_prompts[0]
     assert '"name": "add-task"' not in writer_prompts[1]
     assert all(call.role.value == "coding" for call in llm.calls[1:])
@@ -641,3 +640,31 @@ async def test_model_bookkeeping_slips_are_corrected_instead_of_discarding_the_d
     assert "tests/unit/test_wrong_name.py" not in candidate.files
     [finding] = [item for item in candidate.findings if item.rule == "review-oracle"]
     assert (finding.path, finding.scenario_id) == (generated[0].path, None)
+
+
+def test_test_writers_see_the_public_surface_of_every_project_module() -> None:
+    """Found in the group-chat end-to-end run: the tests guessed `Language.ENGLISH` and
+    `MessageView.author_id`; the real names (`Language.EN`, `author_name`) were in modules that
+    were no scenario's code target, so the writer and the editor never saw them and three
+    repair rounds failed on the type check."""
+    from aise.adapters.python import PythonAdapter
+    from aise.phases.testing.agent import _project_surface
+
+    code = PythonAdapter().code_model(
+        {
+            "src/chat/language.py": (
+                "from enum import Enum\n\n\nclass Language(Enum):\n    EN = 'en'\n    DE = 'de'\n"
+            ),
+            "src/chat/view.py": (
+                "from dataclasses import dataclass\n\n\n@dataclass\nclass MessageView:\n"
+                "    author_name: str\n    text: str\n\n    def short(self, limit: int) -> str:\n"
+                "        return self.text[:limit]\n\n    def _hidden(self) -> None:\n        pass\n"
+            ),
+        }
+    )
+
+    surface = _project_surface(code)
+
+    assert "class Language(Enum): EN, DE" in surface
+    assert "author_name: str" in surface and "short(limit: int) -> str" in surface
+    assert "_hidden" not in surface
