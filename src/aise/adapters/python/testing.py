@@ -32,15 +32,30 @@ MAX_DETAILS = 16_384
 CONTAINER_ROOT = "/work/"
 TEST_BASE_IMAGE = "python:3.12-slim"
 # httpx: the test clients of Starlette/FastAPI need it (habit-tracker walkthrough)
-TEST_TOOLS = ["pytest>=8", "pytest-cov>=5", "httpx>=0.27"]
+# pytest-timeout: one hanging test fails alone instead of the whole run timing out
+TEST_TOOLS = ["pytest>=8", "pytest-cov>=5", "pytest-timeout>=2.3", "httpx>=0.27"]
+PER_TEST_TIMEOUT_S = 60
+# Found in the group-chat e2e run: a test left a ThreadPoolExecutor worker blocked on a live
+# stream; every test had finished, but the interpreter waited for that thread at exit until the
+# sandbox limit. The reports are written inside pytest.main, so the launcher exits hard after it.
+PYTEST_LAUNCHER = (
+    "import os, sys, pytest; code = int(pytest.main()); "
+    "sys.stdout.flush(); sys.stderr.flush(); os._exit(code)"
+)
 OUTPUT_TAIL = 8192
-PYTEST_COMMAND = [
-    "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-    # a module that fails to import is reported as an error, the other modules still run
-    "--import-mode=importlib", "--continue-on-collection-errors",
-    "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
-    "--cov=/work/src", "--cov-report=json:/out/coverage.json",
-]  # fmt: skip
+
+
+def pytest_command() -> list[str]:
+    return [
+        "python", "-c", PYTEST_LAUNCHER, "-q", "-p", "no:cacheprovider",
+        # a module that fails to import is reported as an error, the other modules still run
+        "--import-mode=importlib", "--continue-on-collection-errors",
+        f"--timeout={PER_TEST_TIMEOUT_S}",
+        "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
+        "--cov=/work/src", "--cov-report=json:/out/coverage.json",
+    ]  # fmt: skip
+
+
 PYTEST_ENV = {
     "PYTHONPATH": "/work/src",
     "PYTHONDONTWRITEBYTECODE": "1",  # the workspace is mounted read-only
@@ -339,7 +354,7 @@ async def run_pytest(
     except Exception as exc:
         raise _execution_error("container_run") from exc
     try:
-        command = [*PYTEST_COMMAND]
+        command = pytest_command()
         if branch_coverage:
             command.append("--cov-branch")
         try:

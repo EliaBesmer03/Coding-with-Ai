@@ -7,6 +7,7 @@ import pytest
 from aise.adapters import TestExecutionError
 from aise.adapters.python import PythonAdapter
 from aise.adapters.python.testing import (
+    PYTEST_LAUNCHER,
     ReportError,
     project_dependencies,
     project_scripts,
@@ -118,8 +119,9 @@ async def test_pytest_runs_read_only_without_network_and_writes_only_to_out() ->
     assert mounts["/work"].read_only
     assert not mounts["/out"].read_only
     assert run["command"] == [
-        "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+        "python", "-c", PYTEST_LAUNCHER, "-q", "-p", "no:cacheprovider",
         "--import-mode=importlib", "--continue-on-collection-errors",
+        "--timeout=60",
         "-o", "junit_family=xunit1", "--junitxml=/out/junit.xml",
         "--cov=/work/src", "--cov-report=json:/out/coverage.json",
         "tests",
@@ -351,3 +353,53 @@ def test_the_test_image_can_run_web_framework_test_clients() -> None:
     from aise.adapters.python.testing import runner_dockerfile
 
     assert "httpx" in runner_dockerfile(["fastapi>=0.115"])
+
+
+def test_the_test_image_can_stop_a_single_hanging_test() -> None:
+    assert "pytest-timeout" in runner_dockerfile([])
+
+
+@pytest.mark.docker
+async def test_docker_a_thread_left_blocked_by_a_test_does_not_hang_the_run(
+    tmp_path: Path,
+) -> None:
+    """Found in the group-chat e2e run: a test read a live stream in a ThreadPoolExecutor,
+    gave up after two seconds and failed, but the worker stayed blocked; every test had
+    finished, yet the interpreter waited for that thread at exit until the sandbox limit.
+    aise saw a timeout of the whole suite instead of one failing test."""
+    root = workspace_copy(tmp_path)
+    (root / "tests/test_stream.py").write_text(
+        "import queue\n"
+        "from concurrent.futures import ThreadPoolExecutor\n"
+        "\n"
+        "def test_waits_for_a_message_that_never_comes():\n"
+        "    executor = ThreadPoolExecutor(max_workers=1)\n"
+        "    future = executor.submit(queue.Queue().get)\n"
+        "    assert future.result(timeout=0.5) == 'hello'\n"
+    )
+
+    report = await PythonAdapter().run_tests(root, timeout_s=60)
+
+    assert report.status == "failed", report.output_tail
+    assert [t.nodeid.split("::")[-1] for t in report.failed()] == [
+        "test_waits_for_a_message_that_never_comes"
+    ]
+    assert report.duration_s < 60
+
+
+@pytest.mark.docker
+async def test_docker_a_hanging_test_fails_alone_and_the_others_still_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("aise.adapters.python.testing.PER_TEST_TIMEOUT_S", 3)
+    root = workspace_copy(tmp_path)
+    (root / "tests/test_hang.py").write_text(
+        "import queue\n\ndef test_blocks_forever():\n    queue.Queue().get()\n"
+    )
+
+    report = await PythonAdapter().run_tests(root, timeout_s=120)
+
+    assert report.status == "failed", report.output_tail
+    outcomes = {t.nodeid.split("::")[-1]: t.outcome for t in report.tests}
+    assert outcomes["test_blocks_forever"] == "failed"
+    assert len(report.tests) > 1
