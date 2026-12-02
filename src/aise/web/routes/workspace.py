@@ -218,6 +218,29 @@ async def align(request: Request, slug: str, name: str) -> Response:
     return _rail(request, project, 202)
 
 
+@router.post("/phases/{name}/deploy/fix-code")
+async def deploy_fix_code(request: Request, slug: str, name: str) -> Response:
+    """Send the code fix the latest deployment diagnosis asks for (one click)."""
+    project = project_of(request, slug)
+    if _phase(name) is not Phase.DEPLOYMENT:
+        raise ProjectError(404, "Only the deployment has verification diagnoses.")
+    workflow = project.workflow
+    deploy = deployment_view(
+        workflow.workspace,
+        workflow.adapter,
+        workflow.proposal(Phase.DEPLOYMENT),
+        busy=project.busy(),
+        can_revise=True,
+        code_can_revise=can_revise(workflow.status().phases, Phase.CODE) is None,
+    )
+    diagnosis = next((d for d in deploy.diagnoses if d.code_request is not None), None)
+    if diagnosis is None:
+        raise ProjectError(409, "No deployment diagnosis asks the code to change.")
+    _refuse(can_revise(workflow.status().phases, Phase.CODE))
+    project.run(lambda: workflow.send_to_code(diagnosis.id, Phase.DEPLOYMENT), "Fixing the code")
+    return _rail(request, project, 202)
+
+
 @router.post("/phases/{name}/fix-tests")
 async def fix_tests(request: Request, slug: str, name: str) -> Response:
     """Send the correction the failure diagnoses recommend for the tests (one click)."""
@@ -403,6 +426,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
     test_fix = False
     tests_outdated = False
     deploy_failing = False
+    deploy_code_fix = False
     views = {view.phase: view for view in rail(project)}
     if phase is Phase.TESTS and workflow.status().phases[phase].status is not Status.NOT_STARTED:
         view = testing_view(
@@ -428,6 +452,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
             code_can_revise=views[Phase.CODE].can_revise,
         )
         deploy_failing = deploy.state == "failing"
+        deploy_code_fix = deploy_failing and deploy.can_send_to_code
     return phase_step(
         project.slug,
         workflow,
@@ -440,6 +465,7 @@ def next_step(project: Project, page: str) -> NextStep | None:
         design_first=design_first[0] if (design_first := _design_first(project, phase)) else None,
         test_fix=test_fix,
         tests_outdated=tests_outdated,
+        deploy_code_fix=deploy_code_fix,
     )
 
 

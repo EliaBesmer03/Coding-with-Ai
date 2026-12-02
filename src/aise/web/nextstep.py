@@ -68,6 +68,7 @@ class StepInput:
     design_first: str | None = None  # code: the code agent said the design must change first
     test_fix: bool = False  # tests: a diagnosis of the latest run blames the tests themselves
     tests_outdated: bool = False  # tests: code or design changed since the latest run
+    deploy_code_fix: bool = False  # deployment: a verification diagnosis asks the code to change
 
 
 def decide(given: StepInput) -> NextStep:
@@ -137,6 +138,18 @@ def decide(given: StepInput) -> NextStep:
             return NextStep("error", why.summary, why.hint, raw=state.last_error, action=design)
         return NextStep(
             "error", why.summary, why.hint, raw=state.last_error, action=retry, secondary=later
+        )
+    if phase is Phase.DEPLOYMENT and given.deploy_code_fix and state.proposal_id is None:
+        # end-to-end run: the diagnosis said 'fix the code phase', the card offered Answer
+        # and Regenerate, and four rounds only changed the README
+        return NextStep(
+            "error",
+            "The deployment fails because of the code",
+            "The verification diagnosis below names a code defect and the fix it needs. aise "
+            "can send exactly that request to the code phase; the deployment is verified "
+            "again afterwards.",
+            action=Action("Send the fix to code", "post", f"{post}/deploy/fix-code"),
+            secondary=(Action("Verify again", "post", f"{post}/deploy/verify", "secondary"),),
         )
     if (
         phase is Phase.TESTS
@@ -350,6 +363,7 @@ def phase_step(
     design_first: str | None = None,
     test_fix: bool = False,
     tests_outdated: bool = False,
+    deploy_code_fix: bool = False,
 ) -> NextStep:
     states = workflow.status().phases
     order = list(Phase)
@@ -376,6 +390,7 @@ def phase_step(
             design_first=design_first,
             test_fix=test_fix,
             tests_outdated=tests_outdated,
+            deploy_code_fix=deploy_code_fix,
         )
     )
 

@@ -137,6 +137,8 @@ class Driver:
         base = f"/p/{self.slug}"
         if action.kind == "post":
             code = self.post(action.target)
+            if action.target.endswith("/deploy/fix-code") and code < 400:
+                self.drive_phase(Phase.CODE)  # the fix arrives as a code proposal
             return f"{action.label} ({code})"
         if action.kind == "link" and action.target.startswith("#proposal-"):
             code = self.post(f"{base}/phases/{phase.value}/proposal/accept/0")

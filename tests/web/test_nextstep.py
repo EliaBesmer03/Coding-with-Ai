@@ -287,3 +287,21 @@ def test_failures_recorded_before_a_code_fix_lead_to_a_rerun_first() -> None:
 
     assert action(step) == ("post", "/p/todo/phases/tests/tests/rerun-failed")
     assert "changed" in (step.detail or "")
+
+
+def test_a_deployment_that_fails_because_of_the_code_sends_the_fix_to_code() -> None:
+    """Found in the end-to-end run: the verification diagnosis said 'fix the code phase'
+    (an SQLite connection used across threads), but the card offered Answer and Regenerate;
+    four answers only changed the README and Regenerate said 'nothing to change'."""
+    for status in (Status.NEEDS_INPUT, Status.IN_REVIEW):
+        step = decide(
+            given(
+                status,
+                Phase.DEPLOYMENT,
+                questions=["The container answers 500 ..."],
+                deploy_failing=True,
+                deploy_code_fix=True,
+            )
+        )
+
+        assert action(step) == ("post", "/p/todo/phases/deployment/deploy/fix-code")
