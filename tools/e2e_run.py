@@ -31,17 +31,51 @@ from aise.workflow import Phase, Status
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8000"
-PROJECT = "Notes"
-DESCRIPTION = (
-    "A small web app for my notes. I can write a note with a title, a text and one or more "
-    "tags, see all notes newest first, filter the list by a tag, and delete a note. My notes "
-    "should still be there after the app restarts."
-)
-CHANGE = "Notes can be pinned; pinned notes are always shown at the top of the list."
-ANSWER = (
-    "Keep it as simple as possible: one user, no login, used locally; choose the smallest "
-    "option that satisfies the description."
-)
+
+
+@dataclass(frozen=True)
+class Case:
+    project: str
+    description: str
+    change: str
+    answer: str
+
+
+CASES = {
+    "notes": Case(
+        project="Notes",
+        description=(
+            "A small web app for my notes. I can write a note with a title, a text and one or "
+            "more tags, see all notes newest first, filter the list by a tag, and delete a note. "
+            "My notes should still be there after the app restarts."
+        ),
+        change="Notes can be pinned; pinned notes are always shown at the top of the list.",
+        answer=(
+            "Keep it as simple as possible: one user, no login, used locally; choose the "
+            "smallest option that satisfies the description."
+        ),
+    ),
+    # the larger showcase: several users, real time, an external API (course: "something that
+    # stresses your environment ... document what failed and why")
+    "group-chat": Case(
+        project="Group chat",
+        description=(
+            "A real-time group chat in the browser where several users write in their own "
+            "language and every message is automatically translated into each reader's language "
+            "using an external translation API."
+        ),
+        change=(
+            "A member can leave a group; after leaving, the group's new messages are no longer "
+            "shown to them and the group disappears from their group list."
+        ),
+        answer=(
+            "Users sign up with a name and pick their language; groups are created by any user; "
+            "history is kept; if the translation API fails, the original text is shown. Keep "
+            "everything else as simple as possible."
+        ),
+    ),
+}
+CASE = CASES["notes"]
 MAX_ACTIONS_PER_PAGE = 25
 STUCK_REPEATS = 3
 
@@ -145,7 +179,11 @@ class Driver:
             return f"Accept proposal ({code})"
         if action.kind == "compose" and action.target == "answer":
             questions = self.project.workflow.status().phases[phase].questions
-            data = {"mode": "answer", "message": ANSWER, "answers": [ANSWER] * len(questions)}
+            data = {
+                "mode": "answer",
+                "message": CASE.answer,
+                "answers": [CASE.answer] * len(questions),
+            }
             code = self.post(f"{base}/conversation/{phase.value}", data)
             return f"Answer {len(questions)} question(s) ({code})"
         if action.kind == "compose" and action.target == "change":
@@ -191,7 +229,7 @@ class Driver:
         """P7: describe the change on the overview, then follow the maintenance card."""
         base = f"/p/{self.slug}"
         started = time.monotonic()
-        self.post(f"{base}/conversation/project", {"mode": "change", "message": CHANGE})
+        self.post(f"{base}/conversation/project", {"mode": "change", "message": CASE.change})
         for _ in range(MAX_ACTIONS_PER_PAGE * 2):
             if time.monotonic() > self.deadline:
                 self.run.outcome = "time limit"
@@ -220,8 +258,8 @@ class Driver:
                 change_questions = step.items
                 data = {
                     "mode": "answer",
-                    "message": ANSWER,
-                    "answers": [ANSWER] * len(change_questions),
+                    "message": CASE.answer,
+                    "answers": [CASE.answer] * len(change_questions),
                 }
                 code = self.post(f"{base}/conversation/project", data)
                 self.run.log("maintenance", step, f"Answer ({code})", time.monotonic() - began)
@@ -245,13 +283,13 @@ def report(run: Run, stand_in: bool, slug: str) -> Path:
     stops = [e for e in run.events if e.tone == "error"]
     total = (time.monotonic() - run.started) / 60
     lines = [
-        f"# End-to-end run: {PROJECT} ({'stand-in agents' if stand_in else 'live models'})",
+        f"# End-to-end run: {CASE.project} ({'stand-in agents' if stand_in else 'live models'})",
         "",
         f"- Date: {datetime.now():%Y-%m-%d %H:%M}",
         f"- Outcome: **{run.outcome}**, total {total:.1f} min, {len(run.events)} actions, "
         f"{len(stops)} red cards (stops)",
-        f"- Description: {DESCRIPTION}",
-        f"- Maintenance change: {CHANGE}",
+        f"- Description: {CASE.description}",
+        f"- Maintenance change: {CASE.change}",
         f"- Workspace: `workspaces-e2e/{slug}`",
         "",
         "## Time per phase",
@@ -278,7 +316,8 @@ def report(run: Run, stand_in: bool, slug: str) -> Path:
         ),
     ]
     kind = "standin" if stand_in else "live"
-    path = ROOT / "docs" / "eval" / f"e2e-{datetime.now():%Y-%m-%d-%H%M}-{kind}.md"
+    label = slug.rsplit("-", 2)[0]
+    path = ROOT / "docs" / "eval" / f"e2e-{datetime.now():%Y-%m-%d-%H%M}-{label}-{kind}.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
@@ -288,7 +327,10 @@ def main() -> int:
     parser.add_argument("--stand-in", action="store_true", help="stand-in agents, no model calls")
     parser.add_argument("--minutes", type=float, default=150, help="time limit")
     parser.add_argument("--workspaces", type=Path, default=ROOT / "workspaces-e2e")
+    parser.add_argument("--case", choices=sorted(CASES), default="notes")
     args = parser.parse_args()
+    global CASE
+    CASE = CASES[args.case]
     args.workspaces.mkdir(parents=True, exist_ok=True)
     settings = Settings(
         workspaces=args.workspaces,
@@ -297,11 +339,11 @@ def main() -> int:
     )
     run = Run()
     deadline = time.monotonic() + args.minutes * 60
-    name = f"{PROJECT} {datetime.now():%m%d-%H%M}"
+    name = f"{CASE.project} {datetime.now():%m%d-%H%M}"
     with TestClient(
         create_app(settings), base_url=ORIGIN, headers={"Origin": ORIGIN}, follow_redirects=False
     ) as client:
-        response = client.post("/projects", data={"name": name, "description": DESCRIPTION})
+        response = client.post("/projects", data={"name": name, "description": CASE.description})
         slug = str(response.headers["location"]).removeprefix("/p/")
         print(f"project {slug} in {args.workspaces}")
         driver = Driver(client, slug, run, deadline)
