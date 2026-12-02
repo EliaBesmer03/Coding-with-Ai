@@ -397,7 +397,13 @@ def phase_step(
 
 def _proposal_fails(workflow: Workflow, phase: Phase) -> bool:
     proposal = workflow.proposal(phase) if states_has_proposal(workflow, phase) else None
-    return proposal is not None and "do NOT pass yet" in proposal.summary
+    return proposal is not None and precheck_failed(proposal.summary)
+
+
+def precheck_failed(summary: str) -> bool:
+    """The proposal's own pre-check failed: a red run or a type-check crash (group-chat e2e
+    run: the crash wording was missed and Accept was offered three times)."""
+    return "so Accept will refuse" in summary or "do NOT pass yet" in summary
 
 
 def states_has_proposal(workflow: Workflow, phase: Phase) -> bool:

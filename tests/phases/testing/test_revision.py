@@ -253,3 +253,22 @@ def test_a_deleted_test_is_appended_again() -> None:
     assert names == ["tests/test_a.py::test_b"]
     assert weakened_oracles(before, restored, ["tests/test_a.py::test_b"]) == []
     assert "def test_a():" in restored["tests/test_a.py"]
+
+
+def test_a_restored_test_brings_back_the_imports_it_needs() -> None:
+    """Group-chat e2e run (P7): the editor removed `import httpx` with the assertion that used
+    it; the restored test then failed the type check on `httpx`."""
+    before = {
+        "tests/test_a.py": (
+            "import httpx\nimport pytest\n\n\n"
+            "def test_a():\n    with pytest.raises(httpx.ReadTimeout):\n        pass\n"
+        )
+    }
+    after = {"tests/test_a.py": "import pytest\n\n\ndef test_a():\n    pass\n"}
+
+    restored, names = restore_weakened_tests(before, after, ["tests/test_a.py::test_a"])
+
+    assert names == ["tests/test_a.py::test_a"]
+    content = restored["tests/test_a.py"]
+    assert content.startswith("import httpx\nimport pytest\n")
+    assert content.count("import pytest") == 1

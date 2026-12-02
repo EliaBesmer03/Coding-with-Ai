@@ -185,9 +185,62 @@ def restore_weakened_tests(
         else:
             start, end = current
             lines[start:end] = original
-        files[path] = "".join(lines)
+        files[path] = _with_missing_imports(before[path], "".join(lines))
         restored.append(nodeid)
     return files, restored
+
+
+def _with_missing_imports(original: str, source: str) -> str:
+    """Re-add the original top-level imports whose names the file uses but no longer binds
+    (group-chat e2e run: `import httpx` was removed together with the weakened assertion)."""
+    try:
+        before, after = ast.parse(original), ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return source
+    bound = {name for statement in after.body for name in _bound_names(statement)}
+    used = {node.id for node in ast.walk(after) if isinstance(node, ast.Name)}
+    original_lines = original.splitlines(keepends=True)
+    missing = [
+        "".join(original_lines[statement.lineno - 1 : statement.end_lineno])
+        for statement in before.body
+        if isinstance(statement, (ast.Import, ast.ImportFrom))
+        and statement.end_lineno is not None
+        and any(name in used and name not in bound for name in _bound_names(statement))
+    ]
+    if not missing:
+        return source
+    lines = source.splitlines(keepends=True)
+    imports = [s for s in after.body if isinstance(s, (ast.Import, ast.ImportFrom))]
+    future = [s for s in imports if isinstance(s, ast.ImportFrom) and s.module == "__future__"]
+    docstring = (
+        after.body[:1]
+        if after.body
+        and isinstance(after.body[0], ast.Expr)
+        and isinstance(after.body[0].value, ast.Constant)
+        and isinstance(after.body[0].value.value, str)
+        else []
+    )
+    anchor = (future or docstring)[-1:]
+    at = (anchor[0].end_lineno or 0) if anchor else 0
+    added = [line if line.endswith("\n") else line + "\n" for line in missing]
+    return "".join(lines[:at] + added + lines[at:])
+
+
+def _bound_names(statement: ast.stmt) -> list[str]:
+    if isinstance(statement, (ast.Import, ast.ImportFrom)):
+        return [
+            alias.asname or alias.name.split(".", 1)[0]
+            for alias in statement.names
+            if alias.name != "*"
+        ]
+    if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return [statement.name]
+    if isinstance(statement, (ast.Assign, ast.AnnAssign)):
+        targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+        return [
+            node.id for target in targets for node in ast.walk(target) if isinstance(node, ast.Name)
+        ]
+    return []
 
 
 def _definition_range(source: str, qualname: str) -> tuple[int, int] | None:

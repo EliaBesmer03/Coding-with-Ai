@@ -305,3 +305,19 @@ def test_a_deployment_that_fails_because_of_the_code_sends_the_fix_to_code() -> 
         )
 
         assert action(step) == ("post", "/p/todo/phases/deployment/deploy/fix-code")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Pre-check: the changed tests do NOT pass yet, so Accept will refuse this proposal.",
+        # group-chat e2e run: a type-check crash was offered as "Accept proposal", three times
+        "Pre-check: the changed tests would crash (type check), so Accept will refuse this "
+        "proposal (after one automatic correction).",
+    ],
+)
+def test_every_failed_pre_check_is_recognised(line: str) -> None:
+    from aise.web.nextstep import precheck_failed
+
+    assert precheck_failed(f"Proposed 3 hash-guarded test file changes.\n{line}")
+    assert not precheck_failed("Proposed 1 change.\nPre-check: the changed tests pass.")
