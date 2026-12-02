@@ -1026,6 +1026,11 @@ class TestAgent:
         # (the selected run above) and nothing may fail that passed before; failures that were
         # already there stay recorded, diagnosed and never count as a final success.
         still_failing = _failing_nodeids(full)
+        new_failures = still_failing - failing_before
+        if isinstance(full.execution, CompletedExecution) and new_failures:
+            failing_before |= await self._failing_without_revision(
+                ctx, files, new_failures, applied.changed_paths
+            )
         if not isinstance(full.execution, CompletedExecution) or not (
             still_failing <= failing_before
         ):
@@ -1086,6 +1091,32 @@ class TestAgent:
             summary=f"{accepted} after passing selected and full isolated runs.",
             commit=commit,
         )
+
+    async def _failing_without_revision(
+        self,
+        ctx: PhaseContext,
+        files: dict[str, str],
+        nodeids: set[str],
+        changed_paths: list[str],
+    ) -> set[str]:
+        """The given tests of untouched files that also fail on the current tests, without the
+        revision. Group-chat e2e run (P7): a code change had broken eight untouched tests that
+        had not run since, and Accept of an unrelated test fix was refused as if it broke them.
+        """
+        untouched = sorted(n for n in nodeids if n.split("::", 1)[0] not in changed_paths)
+        if not untouched:
+            return set()
+        current = {path: content.encode() for path, content in files.items()}
+        try:
+            with staged_workspace(ctx.workspace, current) as staged:
+                report = sanitize_report(await ctx.adapter.run_tests(staged, select=untouched))
+        except TestExecutionError:
+            return set()
+        return {
+            item.nodeid
+            for item in report.tests
+            if item.outcome in ("failed", "error") and item.nodeid in untouched
+        }
 
     async def _run_accepted_revision(
         self,

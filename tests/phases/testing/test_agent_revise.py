@@ -1113,9 +1113,10 @@ async def test_a_correct_test_fix_is_accepted_while_older_failures_remain(
 
 @pytest.mark.asyncio
 async def test_a_test_fix_that_breaks_another_test_is_refused(tmp_path: Path) -> None:
+    # the newly failing test passes without the revision: the revision broke it
     agent, ctx, _, proposal = await prepared_revision(
         tmp_path,
-        reports=[report(), selected_report(), integration_failing()],
+        reports=[report(), selected_report(), integration_failing(), report()],
     )
     before = ctx.workspace.history(limit=1)[0].sha
 
@@ -1123,6 +1124,25 @@ async def test_a_test_fix_that_breaks_another_test_is_refused(tmp_path: Path) ->
         await agent.accept(ctx, proposal, 0)
 
     assert ctx.workspace.history(limit=1)[0].sha == before
+
+
+@pytest.mark.asyncio
+async def test_a_failure_the_revision_did_not_cause_does_not_block_it(tmp_path: Path) -> None:
+    """Group-chat e2e run (P7): a code change made eight untouched tests fail (a repository
+    now wrote SQLite into the read-only working directory). They had not run since, so the
+    last run did not list them, and Accept of an unrelated, correct test fix was refused as
+    if it had broken them. A test that fails without the revision too was not broken by it."""
+    agent, ctx, _, proposal = await prepared_revision(
+        tmp_path,
+        reports=[report(), selected_report(), integration_failing(), integration_failing()],
+    )
+
+    outcome = await agent.accept(ctx, proposal, 0)
+
+    assert outcome.commit is not None
+    assert "still fail" in outcome.summary
+    assert ctx.workspace.read("tests/unit/test_service.py") == strengthened_unit_test()
+    assert load_run_sequence(ctx.workspace).final_full_run_id is None
 
 
 def product_defect_diagnosis() -> DiagnosisOutput:
