@@ -30,7 +30,7 @@ from aise.adapters import (
 from aise.adapters.python.testing import ReportError, dependency_imports, validate_nodeids
 from aise.core import AgentSpec, ModelRole
 from aise.core.events import redact_secret_values
-from aise.phases.codegen import CodePlan, load_plan
+from aise.phases.codegen import CodePlan, FileEdit, ReplaceFile, load_plan
 from aise.phases.codegen import check_plan as check_code_plan
 from aise.phases.codegen.advisory import blocking
 from aise.phases.codegen.checks import check_code
@@ -108,6 +108,7 @@ from aise.phases.testing.revision import (
     apply_test_edits,
     predicted_nodeids,
     refreshed_plan,
+    restore_weakened_tests,
     revision_input_sha256,
     weakened_oracles,
 )
@@ -295,6 +296,32 @@ def _is_placeholder(diagnosis: FailureDiagnosis) -> bool:
     return (
         diagnosis.classification == "unknown"
         and diagnosis.recommendation.summary == "Review the failing tests manually."
+    )
+
+
+def _with_restored_tests(
+    revision: TestRevision,
+    before: dict[str, str],
+    files: dict[str, str],
+    restored: list[str],
+) -> TestRevision | None:
+    """The revision with each weakened test put back; an edit left without a change is dropped
+    (None: nothing but the weakening was proposed)."""
+    edits: list[FileEdit] = []
+    for edit in revision.edits:
+        if isinstance(edit, ReplaceFile) and edit.path in files:
+            if files[edit.path] == before.get(edit.path):
+                continue
+            edit = edit.model_copy(update={"content": files[edit.path]})
+        edits.append(edit)
+    if not edits:
+        return None
+    note = "aise restored these tests because the revision weakened them: " + ", ".join(restored)
+    return revision.model_copy(
+        update={
+            "edits": edits,
+            "oracle_impact": f"{revision.oracle_impact.rstrip()}\n{note}"[:16_000],
+        }
     )
 
 
@@ -1150,6 +1177,19 @@ class TestAgent:
         # own list was compared and three revisions failed on it in the habit-tracker
         # walkthrough. The computed list is what preview and accept check against.
         revision = revision.model_copy(update={"affected_nodeids": expected_nodeids})
+        restored_files, restored = restore_weakened_tests(files, applied.files, expected_nodeids)
+        if restored:
+            kept = _with_restored_tests(revision, files, restored_files, restored)
+            if kept is None:  # the revision did nothing but weaken tests
+                raise GateError("test revision weakens an existing oracle: " + ", ".join(restored))
+            revision = kept
+            try:
+                applied = apply_test_edits(files, revision.edits)
+            except TestEditConflictError as exc:
+                raise GateError(f"test revision no longer applies: {exc}") from exc
+            candidate_plan = _revised_plan(plan, applied.files, revision)
+            expected_nodeids = predicted_nodeids(candidate_plan, applied.changed_paths)
+            revision = revision.model_copy(update={"affected_nodeids": expected_nodeids})
         weakened = weakened_oracles(files, applied.files, expected_nodeids)
         if weakened:
             raise GateError("test revision weakens an existing oracle: " + ", ".join(weakened))

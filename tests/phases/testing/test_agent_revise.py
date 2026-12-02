@@ -304,6 +304,26 @@ async def test_revision_proposal_rejects_weakened_oracle_without_writes(
     assert ctx.workspace.read("tests/unit/test_service.py") == current
 
 
+@pytest.mark.asyncio
+async def test_revision_keeps_its_other_changes_when_it_also_weakens_a_test(
+    tmp_path: Path,
+) -> None:
+    """Group-chat e2e run (P7): one weakened test no longer discards the whole revision;
+    aise restores that test and proposes the rest."""
+    current = generated_files()[0].content
+    weakened = '"""Unit tests of the task service."""\n' + current.replace(
+        "    assert repository.get(task.id) == task\n", ""
+    )
+    _, _, _, proposal = await prepared_revision(tmp_path, proposed=revision(weakened))
+
+    payload = TestProposalPayload.model_validate(proposal.options[0].payload)
+    [edit] = payload.revision.edits
+    assert isinstance(edit, ReplaceFile)
+    assert edit.content.startswith('"""Unit tests of the task service."""')
+    assert "    assert repository.get(task.id) == task\n" in edit.content
+    assert "restored" in payload.revision.oracle_impact
+
+
 def failing_report() -> TestReport:
     from .test_sandbox_flow import report
 

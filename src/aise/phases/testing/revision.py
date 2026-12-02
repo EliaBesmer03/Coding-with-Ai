@@ -157,6 +157,62 @@ def weakened_oracles(
     return weakened
 
 
+def restore_weakened_tests(
+    before: Mapping[str, str],
+    after: Mapping[str, str],
+    nodeids: list[str],
+) -> tuple[dict[str, str], list[str]]:
+    """Put every weakened test back as it was and keep the rest of the revision.
+
+    Found in the group-chat e2e run (P7): to fix one red test the editor rewrote the whole file
+    and dropped an assertion from another, green test in it; refusing the whole revision sent
+    it round three times, each time over a different test. A test is restored as a unit (its
+    whole definition), so no oracle ever gets weaker. Returns the files and the restored ids.
+    """
+    files = dict(after)
+    restored = []
+    for nodeid in weakened_oracles(before, files, nodeids):
+        path, _, qualname = nodeid.partition("::")
+        original = _definition_lines(before[path], qualname)
+        if original is None:
+            continue
+        lines = files.get(path, "").splitlines(keepends=True)
+        current = _definition_range(files.get(path, ""), qualname)
+        if current is None:
+            if lines and not lines[-1].endswith("\n"):
+                lines[-1] += "\n"
+            lines += ["\n", "\n", *original]
+        else:
+            start, end = current
+            lines[start:end] = original
+        files[path] = "".join(lines)
+        restored.append(nodeid)
+    return files, restored
+
+
+def _definition_range(source: str, qualname: str) -> tuple[int, int] | None:
+    """0-based line slice of a test definition, decorators included."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+    target = _definition(tree, qualname.split("::"))
+    if target is None or target.end_lineno is None:
+        return None
+    first = min([target.lineno, *(item.lineno for item in target.decorator_list)])
+    return first - 1, target.end_lineno
+
+
+def _definition_lines(source: str, qualname: str) -> list[str] | None:
+    found = _definition_range(source, qualname)
+    if found is None:
+        return None
+    lines = source.splitlines(keepends=True)[found[0] : found[1]]
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    return lines
+
+
 def revision_input_sha256(plan: TestPlan, files: Mapping[str, str]) -> str:
     """Bind a proposal to the exact approved inputs, plan and current test bytes."""
 

@@ -13,6 +13,7 @@ from aise.phases.testing.revision import (
     apply_test_edits,
     predicted_nodeids,
     refreshed_plan,
+    restore_weakened_tests,
     revision_input_sha256,
     weakened_oracles,
 )
@@ -204,3 +205,51 @@ def test_revision_input_hash_binds_inputs_plan_and_exact_test_bytes() -> None:
     assert original != changed
     assert original != changed_plan
     assert original == revision_input_sha256(plan, dict(reversed(list(files().items()))))
+
+
+def test_a_weakened_test_is_restored_and_the_rest_of_the_edit_is_kept() -> None:
+    """Group-chat e2e run (P7): to fix one red test the editor rewrote the whole file and
+    dropped an assertion from another, green test in it; the oracle gate refused the whole
+    revision, three times in a row, each time over a different test. The weakened test is put
+    back as it was; the fix to the other test stays."""
+    before = {
+        "tests/unit/test_chat.py": (
+            "def test_fixed():\n    assert 1 == 2\n\n\n"
+            "class TestLatency:\n"
+            "    def test_latency(self):\n        assert 1 == 1\n        assert 2 == 2\n"
+        )
+    }
+    after = {
+        "tests/unit/test_chat.py": (
+            "def test_fixed():\n    assert 1 == 1\n\n\n"
+            "class TestLatency:\n"
+            "    def test_latency(self):\n        assert 1 == 1\n"
+        )
+    }
+    nodeids = [
+        "tests/unit/test_chat.py::test_fixed",
+        "tests/unit/test_chat.py::TestLatency::test_latency",
+    ]
+
+    restored, names = restore_weakened_tests(before, after, nodeids)
+
+    assert names == ["tests/unit/test_chat.py::TestLatency::test_latency"]
+    assert restored["tests/unit/test_chat.py"] == (
+        "def test_fixed():\n    assert 1 == 1\n\n\n"
+        "class TestLatency:\n"
+        "    def test_latency(self):\n        assert 1 == 1\n        assert 2 == 2\n"
+    )
+    assert weakened_oracles(before, restored, nodeids) == []
+
+
+def test_a_deleted_test_is_appended_again() -> None:
+    before = {
+        "tests/test_a.py": "def test_a():\n    assert True\n\n\ndef test_b():\n    assert 1\n"
+    }
+    after = {"tests/test_a.py": "def test_a():\n    assert True\n"}
+
+    restored, names = restore_weakened_tests(before, after, ["tests/test_a.py::test_b"])
+
+    assert names == ["tests/test_a.py::test_b"]
+    assert weakened_oracles(before, restored, ["tests/test_a.py::test_b"]) == []
+    assert "def test_a():" in restored["tests/test_a.py"]
