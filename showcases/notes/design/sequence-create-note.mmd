@@ -1,0 +1,26 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Note_Owner
+  participant NoteController
+  participant NoteService
+  participant Note_
+  participant NoteRepository
+  Note_Owner->>NoteController: create_note(title, text, tags)
+  NoteController->>NoteService: create_note(title, text, tags)
+  Note over NoteService: [tags is empty] tags is empty: abort submission, no note is built and the repository is not called
+  Note over NoteService: [tags is not empty] read the current time as created_at#59; this value is passed to Note.__init__ and persisted with the note
+  NoteService->>Note_: [tags is not empty] __init__(title, text, tags, created_at, pinned=False)
+  Note_-->>NoteService: [tags is not empty] new note
+  NoteService->>NoteRepository: [tags is not empty] add(note)
+  Note over NoteRepository: [tags is not empty] assign id and monotonic sequence and append the note with pinned=false to the storage file on disk
+  NoteRepository-->>NoteService: [tags is not empty] stored note with id and sequence
+  NoteService-->>NoteController: [tags is not empty] stored note
+  NoteController->>NoteService: [note was stored] list_notes()
+  NoteService->>NoteRepository: [note was stored] list_all()
+  NoteRepository-->>NoteService: [note was stored] all stored notes
+  Note over NoteService: [note was stored] sort notes by pinned descending, then (created_at, sequence) descending
+  NoteService-->>NoteController: [note was stored] notes ordered pinned first and newest first within each group, including the new note
+  NoteController-->>Note_Owner: [note was stored] note created and new note list rendered with the submitted title, text and both tags
+  NoteService-->>NoteController: [tags is empty] ValueError('at least one tag is required')
+  NoteController-->>Note_Owner: [tags is empty] validation message: add at least one tag#59; note list unchanged
+  %% @trace create-note -> UC-1

@@ -1,0 +1,9 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_GameDomain["GameDomain · library · Python 3.12 (dataclasses, enum)<br/>Board, Game, GameResult, PlayerMark, ScoreBoard"]
+  %% @trace GameDomain -> class:Board, class:Game, class:GameResult, class:PlayerMark, class:ScoreBoard
+  c_GameService["GameService · service · Python 3.12, FastAPI, Jinja2, Uvicorn (port 8001), sqlite3<br/>GameController, GameRepository, SqliteStore"]
+  %% @trace GameService -> class:GameController, class:GameRepository, class:SqliteStore
+  c_GameUI["GameUI · ui · HTML5, Jinja2-rendered pages, first-party browser-scoped identifier cookie"]
+  c_GameService --> c_GameDomain
+  c_GameUI --> c_GameService

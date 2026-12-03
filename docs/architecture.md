@@ -382,3 +382,14 @@ behaviour. In summary:
   configured but untested, recorded as `external-not-exercised`.
 - A fast, low-cost model (the course budget) makes more detail errors than a frontier model;
   most of them are caught by the type checks and the test runs, at the cost of extra rounds.
+- **Larger projects find new limits in aise itself.** The group-chat showcase (17 requirements,
+  13 diagrams, 1 278 lines, 65 tests) completed P1–P7 only after five aise fixes that the smaller
+  projects never needed: a test that left a thread blocked kept the whole pytest run alive
+  until the suite time-out (now: a hard exit after the reports are written and a 60 s limit per
+  test); one weakened assertion threw away a whole test revision (now: only the weakened tests
+  are restored, with their imports); and failures that a revision did not cause blocked its
+  accept (now: they are re-run once without the revision and tolerated if they fail there too).
+- **Provider outages stop a phase.** When the model does not answer, the phase shows a red
+  card with *Try again*; nothing is lost, but an unattended run waits. A long run also needs the
+  machine to stay awake (`caffeinate -i` on macOS); a laptop that sleeps pauses Docker and the
+  LLM calls with it.

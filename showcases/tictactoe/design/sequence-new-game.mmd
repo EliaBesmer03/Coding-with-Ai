@@ -1,0 +1,18 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Player
+  participant GameController
+  participant Game
+  participant Board
+  participant GameRepository
+  participant SqliteStore
+  participant ScoreBoard
+  Player->>GameController: new_game()
+  GameController->>Game: reset()
+  Game->>Board: reset()
+  Game-->>GameController: current_player = X
+  GameController->>GameRepository: save_game(game, identifier)
+  GameRepository->>SqliteStore: set_item(game_key, serialized game, identifier)
+  GameController-->>Player: show empty board and turn indicator X
+  Note over GameController,Player: score counters remain unchanged
+  %% @trace new-game -> UC-4

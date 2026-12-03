@@ -1,0 +1,4591 @@
+{
+  "branch_coverage_target": 0.7,
+  "inputs": {
+    "code_plan_sha256": "fc2456154dca526eb8b732de3b8ff8fada458cbc8b08bb80a6352a201cb27d02",
+    "design_sha256": "fbc5859b00afb5a81653006253e4da3dc2d3718cd48016f4f8561e05f5207697",
+    "requirements_sha256": "f74c284b7dd47798d898e501bab6d259b13047481913a60872f4ff95cbd1c1fe",
+    "source_sha256": "5a1c7fa7b41119739128289b26c0c950ff8f4ecfe471b21c10d671562e4cb5b1"
+  },
+  "line_coverage_target": 0.8,
+  "managed_files": [
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_browser_restart.md",
+      "sha256": "c70d08d279160a892f72818bc33a5aec5ec361b710f8064b136e7441e4642bf4"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_cross_browser.md",
+      "sha256": "1e9f8afb5398a13f6446df75b1ac063e7490af5263c1b056acce9fabc8268a00"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_docker_volume.md",
+      "sha256": "e0ad612d40298840f15ea0c7c8f9f46c37783fa2aeb4b64c38c35462c4b7ccca"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_multiple_tabs.md",
+      "sha256": "1e9f8afb5398a13f6446df75b1ac063e7490af5263c1b056acce9fabc8268a00"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_two_player_play.md",
+      "sha256": "1e9f8afb5398a13f6446df75b1ac063e7490af5263c1b056acce9fabc8268a00"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_app_routes.py",
+      "sha256": "ccbe3c45b3ad9160b5a0819a8b69391b619b20f228a2a19cb042f3281c85209c"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_controller.py",
+      "sha256": "cbb11eb2da20b586ad4cbe42dda3e49bb4459513d33e6bddc09ecaee147622a0"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_repository.py",
+      "sha256": "2e14797aaaaf0c6dc69946289e5507041e67f037145ac5023544dd2346925e88"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_sqlite_store.py",
+      "sha256": "da8f880639b8596da35f2983a913450a637e8f9b770bf6701ec28b28e366f948"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/system/test_play_game_over_http.py",
+      "sha256": "57bd3659166d8acf2956a7c89624a014a6f2b00e9680390b44bdfebe02b8fb76"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/system/test_port_8001.py",
+      "sha256": "928e8589710c0ed5d3526f1186aacc42176056250e3b30bfeb88fc16d4d7e0a7"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/system/test_restart_persistence.py",
+      "sha256": "454d844462e03972d9ede92c596124a914617d17a38203dd98336cb61451b130"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/domain/test_board.py",
+      "sha256": "e8fe0f4b513b966def10f73f1c529b7c8aa63f81def256f72f28384a20340ad0"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/domain/test_game.py",
+      "sha256": "676bfeee9290b03d5fe47cbc624a9723fffd489e30958b98b3a9b041ee934d7a"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/domain/test_scoreboard.py",
+      "sha256": "a9a80bff114f04784098b29662eb7bedf642eedf3abe1b4c74c62e72935001a6"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/service/test_controller.py",
+      "sha256": "6277dc24546d04f607c05ff453601adcfc8c7a65f25fcbd28b9542f3560a5ee3"
+    }
+  ],
+  "package": "tictactoe",
+  "scenarios": [
+    {
+      "acceptance": [],
+      "action": "Inspect all nine cells with get_cell and is_empty, then call is_full and winning_mark.",
+      "arrange": [
+        "Create a new Board instance."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Board.get_cell",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.is_empty",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.is_full",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.winning_mark",
+          "path": "src/tictactoe/domain/board.py"
+        }
+      ],
+      "design_refs": [
+        "class:Board",
+        "D-5"
+      ],
+      "id": "TST-1",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "All nine cells are empty, is_full is false, and winning_mark is None.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Board"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/domain/test_board.py",
+      "test_name": "test_board_starts_empty_and_not_full",
+      "title": "Board starts empty, not full and without a winning mark",
+      "use_cases": [
+        "UC-2",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call is_full and winning_mark.",
+      "arrange": [
+        "Create a new Board.",
+        "Place X and O marks so that all nine cells become occupied without completing any row, column or diagonal."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Board.place_mark",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.is_full",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.winning_mark",
+          "path": "src/tictactoe/domain/board.py"
+        }
+      ],
+      "design_refs": [
+        "class:Board",
+        "D-5"
+      ],
+      "id": "TST-2",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "is_full is true and winning_mark is None because no line is complete.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/domain/test_board.py",
+      "test_name": "test_is_full_true_after_nine_non_winning_marks",
+      "title": "Board is full after nine non-winning marks",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Attempt to place O at row 0, column 0, then place O at row 0, column 1.",
+      "arrange": [
+        "Create a new Board.",
+        "Place X at row 0, column 0."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Board.place_mark",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.get_cell",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.is_empty",
+          "path": "src/tictactoe/domain/board.py"
+        }
+      ],
+      "design_refs": [
+        "class:Board",
+        "D-11",
+        "sequence:place-mark"
+      ],
+      "id": "TST-3",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The occupied-cell placement returns false and leaves X as the only mark at (0,0); the empty-cell placement returns true and get_cell(0,1) is O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/domain/test_board.py",
+      "test_name": "test_place_mark_accepts_empty_and_rejects_occupied",
+      "title": "Board accepts an empty cell and rejects an occupied cell",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call reset, then inspect all nine cells with get_cell and is_empty.",
+      "arrange": [
+        "Create a new Board and place X at (0,0) and O at (1,1)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Board.place_mark",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.reset",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.get_cell",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.is_empty",
+          "path": "src/tictactoe/domain/board.py"
+        }
+      ],
+      "design_refs": [
+        "class:Board",
+        "D-5"
+      ],
+      "id": "TST-4",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After reset all nine cells are empty and is_empty is true for every coordinate.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/domain/test_board.py",
+      "test_name": "test_reset_clears_all_cells",
+      "title": "Board reset clears all nine cells",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call winning_mark on each of the eight boards.",
+      "arrange": [
+        "For each of the three rows, three columns and two diagonals, create a fresh Board and place the same PlayerMark in all three cells of that line."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Board.place_mark",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.winning_mark",
+          "path": "src/tictactoe/domain/board.py"
+        }
+      ],
+      "design_refs": [
+        "class:Board",
+        "sequence:see-game-result",
+        "D-5"
+      ],
+      "id": "TST-5",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Every one of the eight boards returns the mark placed in that line from winning_mark.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Board"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/domain/test_board.py",
+      "test_name": "test_winning_mark_detects_all_rows_columns_and_diagonals",
+      "title": "Board detects every row, column and diagonal winning line",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Call winning_mark.",
+      "arrange": [
+        "Create a new Board and place X and O marks without completing any row, column or diagonal."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Board.place_mark",
+          "path": "src/tictactoe/domain/board.py"
+        },
+        {
+          "element": "Board.winning_mark",
+          "path": "src/tictactoe/domain/board.py"
+        }
+      ],
+      "design_refs": [
+        "class:Board"
+      ],
+      "id": "TST-6",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "winning_mark is None.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Board"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/domain/test_board.py",
+      "test_name": "test_winning_mark_is_none_without_complete_line",
+      "title": "Board reports no winning mark without a complete line",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Place the ninth mark in the remaining empty cell.",
+      "arrange": [
+        "Create a new Game.",
+        "Place eight marks without completing a winning line, leaving exactly one empty cell."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.place_mark",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.result",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.is_over",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "sequence:see-game-result",
+        "D-3"
+      ],
+      "id": "TST-7",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The placement returns true, the game is over, result is DRAW, and no winner result is produced.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_draw_declared_when_board_full_without_winner",
+      "title": "Full board without a line is declared a draw",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Inspect current_player, result, is_over and every cell of the board.",
+      "arrange": [
+        "Create a new Game."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.current_player",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.result",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.is_over",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.board",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "sequence:play-game",
+        "D-5"
+      ],
+      "id": "TST-8",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "current_player is X, result is None, is_over is false, and every board cell is empty.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:play-game"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_fresh_game_starts_with_x_and_not_over",
+      "title": "Fresh game starts with X and is not over",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Attempt to place a mark in the recorded empty cell.",
+      "arrange": [
+        "Create a new Game and complete an X win on the top row.",
+        "Record an empty cell together with the current board and current_player."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.place_mark",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.current_player",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.result",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.board",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "D-11",
+        "sequence:place-mark"
+      ],
+      "id": "TST-9",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The attempt returns false, no mark is added, the board is unchanged, current_player is unchanged and result remains X_WINS.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_no_move_allowed_after_game_over",
+      "title": "No move is possible after a win",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Place O at (2,1), the cell that completes the column.",
+      "arrange": [
+        "Create a new Game.",
+        "Place X at (0,0) and (1,0), and O at (0,1) and (1,1), leaving O able to complete the middle column at (2,1)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.place_mark",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.result",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.is_over",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "class:Board",
+        "sequence:see-game-result"
+      ],
+      "id": "TST-10",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The game is over and result is O_WINS.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_o_win_sets_o_wins_result",
+      "title": "O completing a line sets the O win result",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Attempt to place a mark at the occupied cell (0,0).",
+      "arrange": [
+        "Create a new Game and place X at (0,0) so current_player is O."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.place_mark",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.current_player",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.board",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "D-11",
+        "sequence:place-mark"
+      ],
+      "id": "TST-11",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The attempt returns false, X remains the only mark at (0,0), no mark appears elsewhere, and current_player stays O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_occupied_cell_rejected_without_turn_change",
+      "title": "Occupied cell click does not change the board or the turn",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Place the first mark at (0,0).",
+      "arrange": [
+        "Create a new Game."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.place_mark",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.current_player",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.board",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "sequence:place-mark",
+        "D-11"
+      ],
+      "id": "TST-12",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The placement returns true, get_cell(0,0) is X, and current_player becomes O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_place_mark_places_x_and_switches_turn_to_o",
+      "title": "A valid first move places X and switches the turn to O",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call reset, inspect the board and turn, then place a first mark at (0,0).",
+      "arrange": [
+        "Create a new Game, make several moves and let it end in a win."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.reset",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.current_player",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.result",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.is_over",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.board",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "sequence:new-game"
+      ],
+      "id": "TST-13",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After reset every cell is empty, result is None, is_over is false and current_player is X; the next placement succeeds and puts X at (0,0).",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_reset_returns_game_to_fresh_x_turn_and_playable",
+      "title": "Reset returns the game to a playable X turn",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Place X at (0,2), the third top-row cell.",
+      "arrange": [
+        "Create a new Game.",
+        "Place X at (0,0) and (0,1) and place O at (1,0) and (1,1)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Game.place_mark",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.result",
+          "path": "src/tictactoe/domain/game.py"
+        },
+        {
+          "element": "Game.is_over",
+          "path": "src/tictactoe/domain/game.py"
+        }
+      ],
+      "design_refs": [
+        "class:Game",
+        "sequence:see-game-result",
+        "D-3"
+      ],
+      "id": "TST-14",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The placement returns true, the game is immediately over, and result is X_WINS.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/domain/test_game.py",
+      "test_name": "test_top_row_x_win_sets_x_wins_result",
+      "title": "Top-row X line declares an X win as soon as the third mark is placed",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-13"
+        }
+      ],
+      "action": "Call ScoreBoard.from_dict with the empty dictionary.",
+      "arrange": [
+        "Prepare an empty dictionary."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ScoreBoard.from_dict",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.x_wins",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.o_wins",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.draws",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        }
+      ],
+      "design_refs": [
+        "class:ScoreBoard"
+      ],
+      "id": "TST-15",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The resulting scoreboard reports X wins = 0, O wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-13"
+            },
+            "kind": "artifact",
+            "ref": "REQ-13"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11",
+        "REQ-13"
+      ],
+      "target_file": "tests/unit/domain/test_scoreboard.py",
+      "test_name": "test_from_dict_defaults_missing_counters_to_zero",
+      "title": "ScoreBoard from_dict defaults missing counters to zero",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Inspect x_wins, o_wins and draws.",
+      "arrange": [
+        "Create a new ScoreBoard."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ScoreBoard.x_wins",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.o_wins",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.draws",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        }
+      ],
+      "design_refs": [
+        "class:ScoreBoard",
+        "D-6"
+      ],
+      "id": "TST-16",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "All three counters are 0 before any result is recorded.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10"
+      ],
+      "target_file": "tests/unit/domain/test_scoreboard.py",
+      "test_name": "test_initial_score_is_zero",
+      "title": "New scoreboard starts with all counters at zero",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Record X_WINS on the first, O_WINS on the second and DRAW on the third, then inspect all counters of each.",
+      "arrange": [
+        "Create three fresh ScoreBoard instances, one per result kind."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ScoreBoard.record_result",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.x_wins",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.o_wins",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.draws",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        }
+      ],
+      "design_refs": [
+        "class:ScoreBoard",
+        "D-6"
+      ],
+      "id": "TST-17",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "X_WINS leaves X wins = 1 and the other counters 0; O_WINS leaves O wins = 1 and the others 0; DRAW leaves draws = 1 and the others 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10"
+      ],
+      "target_file": "tests/unit/domain/test_scoreboard.py",
+      "test_name": "test_record_result_increments_only_matching_counter",
+      "title": "Recording a result increments only the matching counter",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Call to_dict and pass the resulting mapping to from_dict.",
+      "arrange": [
+        "Create a ScoreBoard with X wins = 2, O wins = 3 and draws = 4."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ScoreBoard.to_dict",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        },
+        {
+          "element": "ScoreBoard.from_dict",
+          "path": "src/tictactoe/domain/scoreboard.py"
+        }
+      ],
+      "design_refs": [
+        "class:ScoreBoard",
+        "D-7"
+      ],
+      "id": "TST-18",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reconstructed ScoreBoard reports X wins = 2, O wins = 3 and draws = 4.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:ScoreBoard"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/domain/test_scoreboard.py",
+      "test_name": "test_to_dict_from_dict_round_trip",
+      "title": "ScoreBoard serialization round-trips its counters",
+      "use_cases": [
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call result_message with GameResult.DRAW.",
+      "arrange": [
+        "Create a GameController with a fresh Game, an empty ScoreBoard and a stub repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.result_message",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "D-10"
+      ],
+      "id": "TST-19",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned message announces a draw and names no winner.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_draw_result_message_announces_draw",
+      "title": "A draw result maps to a draw message",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Call new_game and inspect the board, current player and score counters.",
+      "arrange": [
+        "Create a GameController over a stub repository whose stored score is X wins = 1, O wins = 2 and draws = 3.",
+        "Call start and play a game to a win."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.new_game",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.game",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.score",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:new-game",
+        "D-6"
+      ],
+      "id": "TST-20",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "All nine cells are empty, current_player is X, and X wins = 1, O wins = 2 and draws = 3 are unchanged.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9",
+        "REQ-10"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_new_game_clears_board_resets_x_and_keeps_score",
+      "title": "New game clears the board, resets X and keeps the score",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Read the resolved identifier of both controllers.",
+      "arrange": [
+        "Create one GameController with cookie value None and another GameController with cookie value None."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.resolve_identifier",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.identifier",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "D-14",
+        "sequence:play-game",
+        "sequence:clear-storage"
+      ],
+      "id": "TST-21",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each controller resolves a non-empty opaque identifier and the two generated identifiers differ.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_resolve_identifier_generates_new_identifier_when_no_cookie",
+      "title": "Identifier is generated when no cookie is present",
+      "use_cases": [
+        "UC-6",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 8,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Read the resolved identifier.",
+      "arrange": [
+        "Create a GameController with the known cookie value 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.resolve_identifier",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.identifier",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "D-14"
+      ],
+      "id": "TST-22",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The resolved identifier equals the supplied cookie value 'browser-a', so the same browser keeps reading its own stored rows.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_resolve_identifier_reuses_existing_cookie_value",
+      "title": "An existing cookie value is reused as the identifier",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Play the winning move, then click several further empty cells.",
+      "arrange": [
+        "Create a GameController over a stub repository with a fresh Game and an empty ScoreBoard, and call start."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.select_cell",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.score",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "class:ScoreBoard",
+        "D-12",
+        "D-19",
+        "sequence:see-game-result"
+      ],
+      "id": "TST-23",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Only the counter matching the declared result is 1 and the other two are 0 even after the further clicks, which are rejected.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-19"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10",
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_result_recorded_exactly_once_when_game_ends",
+      "title": "Result is recorded in the score exactly once",
+      "use_cases": [
+        "UC-3",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call select_cell on an empty cell and inspect the board and current_player.",
+      "arrange": [
+        "Create a GameController over a stub repository, call start and play a game to a win."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.select_cell",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.game",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "D-11",
+        "sequence:place-mark"
+      ],
+      "id": "TST-24",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "select_cell returns false, no mark is added to the empty cell, and current_player stays unchanged.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_select_after_game_over_leaves_board_and_turn_unchanged",
+      "title": "Click after game over leaves the board and the turn unchanged",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call select_cell(0, 0) and then select_cell(1, 1).",
+      "arrange": [
+        "Create a GameController over a stub repository and call start."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.select_cell",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.game",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:place-mark",
+        "D-15"
+      ],
+      "id": "TST-25",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The first call places X at (0,0) and makes current_player O; the second places O at (1,1) and makes current_player X.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_select_cell_places_current_mark_and_switches_turn",
+      "title": "select_cell places the current mark and switches the turn",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call select_cell(0, 0) again.",
+      "arrange": [
+        "Create a GameController over a stub repository, call start and place X at (0,0)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.select_cell",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.game",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:place-mark",
+        "D-11"
+      ],
+      "id": "TST-26",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call returns false, get_cell(0,0) remains X, and current_player stays O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_select_occupied_cell_leaves_board_and_turn_unchanged",
+      "title": "select_cell on an occupied cell changes nothing",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Create a GameController with cookie value 'browser-a' and call start.",
+      "arrange": [
+        "Create a stub repository whose load_score returns a scoreboard with X wins = 5, O wins = 6 and draws = 7."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.start",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.score",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "class:GameRepository",
+        "sequence:view-score"
+      ],
+      "id": "TST-27",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The controller's score shows X wins = 5, O wins = 6 and draws = 7.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-score"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:GameController"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10",
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_start_loads_stored_score_for_identifier",
+      "title": "start loads the stored score for the identifier",
+      "use_cases": [
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Create a GameController with cookie value 'browser-a' and call start.",
+      "arrange": [
+        "Build an unfinished Game with X at (0,0) and current_player O.",
+        "Create a stub repository whose load_unfinished_game returns that game."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.start",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.game",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:resume-game",
+        "D-7"
+      ],
+      "id": "TST-28",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The board shows the stored X at (0,0), the other cells are empty, and current_player is O rather than X.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:resume-game"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_start_loads_unfinished_game_with_next_player",
+      "title": "start restores an unfinished game whose next player is O",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Create a GameController, call start, then select the first cell.",
+      "arrange": [
+        "Create a stub repository whose load_unfinished_game returns None and whose load_score returns all-zero counters."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.start",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.game",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:resume-game",
+        "D-13"
+      ],
+      "id": "TST-29",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "start leaves nine empty cells with current_player X and no result, and the first select_cell places X, so the board is immediately playable.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12",
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_start_without_stored_game_shows_empty_board_and_x",
+      "title": "start without a stored game shows an empty board with X and is playable",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call result_message with GameResult.X_WINS and with GameResult.O_WINS.",
+      "arrange": [
+        "Create a GameController with a fresh Game, an empty ScoreBoard and a stub repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.result_message",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "D-10"
+      ],
+      "id": "TST-30",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The X_WINS message names X as the winner, the O_WINS message names O as the winner, and the two messages differ.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/service/test_controller.py",
+      "test_name": "test_winner_result_message_names_winning_mark",
+      "title": "Winner message names the winning mark",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-13"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-13"
+        }
+      ],
+      "action": "Invoke index(request) and inspect the rendered page together with the stored rows of 'browser-b'.",
+      "arrange": [
+        "Over one temporary SQLite file, record a completed X win for identifier 'browser-a' and an unfinished game for identifier 'browser-b'.",
+        "Build a Request with no cookie header to represent the deleted cookie."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameController.resolve_identifier",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:clear-storage",
+        "class:GameController",
+        "D-14"
+      ],
+      "id": "TST-31",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page shows X wins = 0, O wins = 0, draws = 0 and nine empty cells with X to move, and 'browser-b' still has its stored score and unfinished game.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-13"
+            },
+            "kind": "artifact",
+            "ref": "REQ-13"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:clear-storage"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11",
+        "REQ-13"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_deleted_identifier_cookie_yields_zero_counters_and_empty_board",
+      "title": "Deleted identifier cookie yields zero counters and an empty board without touching other browsers",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Submit the nine moves that fill the board without a winning line through select(request, row, col) and inspect the final page.",
+      "arrange": [
+        "Create a temporary SQLite file with no stored state for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameController.result_message",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "component:GameUI",
+        "D-3",
+        "D-10"
+      ],
+      "id": "TST-32",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The final page shows a draw message, no next-player label, and no winner message.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_draw_shows_draw_message_without_next_player",
+      "title": "A draw over the routes shows the draw message and no next player",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Request GET / again with cookie 'browser-a' and inspect the returned page.",
+      "arrange": [
+        "Create a temporary SQLite file.",
+        "For identifier 'browser-a', play a game through the select route that fills the board without a winning line and ends in a draw."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameRepository.save_game",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "D-13",
+        "sequence:resume-game"
+      ],
+      "id": "TST-33",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page shows nine empty cells, a turn indicator for X, no draw message, and draws = 1 with X wins = 0 and O wins = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_index_after_draw_shows_empty_board_and_draw_score",
+      "title": "Reload after a draw shows an empty board, X to move and the draw counted",
+      "use_cases": [
+        "UC-6",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Request GET / again with cookie 'browser-a' and inspect the page, then place a first mark on the returned board.",
+      "arrange": [
+        "Create a temporary SQLite file and play a game to an X win for identifier 'browser-a' through the routes."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameRepository.save_game",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "D-13",
+        "D-18",
+        "sequence:resume-game"
+      ],
+      "id": "TST-34",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page shows nine empty cells, a turn indicator for X, no winner message and X wins = 1, and the first placement succeeds.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_index_after_finished_game_shows_empty_board_and_x_turn",
+      "title": "Reload after a finished game shows an empty board, X to move and the kept score",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Request GET / again with cookie 'browser-a' and inspect the returned page.",
+      "arrange": [
+        "Create a temporary SQLite file.",
+        "For identifier 'browser-a', play a game through the select route in which O completes a winning line."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameRepository.save_game",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "D-13",
+        "sequence:resume-game"
+      ],
+      "id": "TST-35",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page shows nine empty cells, a turn indicator for X, no winner message, and O wins = 1 with X wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_index_after_o_win_shows_empty_board_and_o_score",
+      "title": "Reload after an O win shows an empty board, X to move and the O win counted",
+      "use_cases": [
+        "UC-6",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Invoke index(request) with cookie value 'browser-a' and inspect the returned HTML.",
+      "arrange": [
+        "Create a temporary SQLite file with no stored rows for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "component:GameUI",
+        "node:Browser",
+        "D-15"
+      ],
+      "id": "TST-36",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The HTML contains one 3x3 board of nine empty cells, a turn indicator showing X, and counters labelled for X wins, O wins and draws each reading 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-5",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_index_renders_board_turn_indicator_and_score_counters",
+      "title": "Board page renders nine cells, the turn indicator and the three counters",
+      "use_cases": [
+        "UC-1",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Invoke index(request) and read the Set-Cookie header and the HTML of the response.",
+      "arrange": [
+        "Create a temporary SQLite file and a Starlette Request with no cookie header."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameController.resolve_identifier",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "node:Browser",
+        "D-14",
+        "D-16"
+      ],
+      "id": "TST-37",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The response sets exactly one first-party cookie whose value is a non-empty opaque identifier, and the cookie value contains none of the board cells or score counters.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_index_sets_identifier_cookie_on_first_visit",
+      "title": "First visit response sets an identifier cookie and no other client-side value",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Invoke new_game(request) with cookie 'browser-a' and inspect the page.",
+      "arrange": [
+        "Create a temporary SQLite file and play a game to an X win for identifier 'browser-a' through select."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.new_game",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:new-game",
+        "D-15"
+      ],
+      "id": "TST-38",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned page shows nine empty cells, a turn indicator showing X, no result message, the New game control, and X wins = 1 with O wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_new_game_route_clears_board_and_keeps_score",
+      "title": "New game route clears the board, resets X and keeps the score",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Invoke index(request) with cookie 'browser-a' and scan the returned HTML for client-side storage usage and for the counter values.",
+      "arrange": [
+        "Create a temporary SQLite file whose stored score for 'browser-a' is X wins = 1, O wins = 2 and draws = 3."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "component:GameUI",
+        "node:Browser",
+        "D-21",
+        "D-14"
+      ],
+      "id": "TST-39",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The HTML contains no localStorage, sessionStorage or IndexedDB usage, and the counters 1, 2 and 3 are rendered by the server from the stored score.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 9,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-21"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_page_markup_holds_no_client_side_storage",
+      "title": "Rendered page carries no client-side storage of score or board",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Invoke select(request, 0, 0) with cookie value 'browser-a' and inspect the returned HTML.",
+      "arrange": [
+        "Create a temporary SQLite file and no stored state for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:place-mark",
+        "D-15"
+      ],
+      "id": "TST-40",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page shows X in the top-left cell, the other eight cells empty, and a turn indicator showing O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_select_route_places_current_mark",
+      "title": "select route places the current mark in the clicked cell",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Invoke select(request, 0, 0) again with the same cookie and inspect the returned HTML.",
+      "arrange": [
+        "Create a temporary SQLite file and place X at (0,0) for identifier 'browser-a' through select."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:place-mark",
+        "D-11"
+      ],
+      "id": "TST-41",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The top-left cell still shows X only, no O is added there and no mark appears elsewhere, and the turn indicator still shows O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_select_route_rejects_occupied_cell",
+      "title": "select route ignores a click on an occupied cell",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Invoke index(request) with cookie 'browser-a' and then with cookie 'browser-b'.",
+      "arrange": [
+        "Create a temporary SQLite file.",
+        "For identifier 'browser-a', win one game and leave a second game unfinished with X at (0,0)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:resume-game",
+        "class:GameRepository",
+        "D-14"
+      ],
+      "id": "TST-42",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The 'browser-a' page shows X wins = 1 and the unfinished X at (0,0) with O to move, while the 'browser-b' page shows all counters 0 and nine empty cells with X to move.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_separate_identifiers_see_separate_state",
+      "title": "Two identifier cookies see separate score and separate unfinished games",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Submit the winning top-row X sequence through select(request, row, col) with cookie 'browser-a' and inspect the final page.",
+      "arrange": [
+        "Create a temporary SQLite file with no stored state for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "component:GameUI",
+        "class:GameController",
+        "D-10",
+        "D-3"
+      ],
+      "id": "TST-43",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The final page shows a winner message naming X, shows no next-player label, and offers the New game control.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6",
+        "REQ-5",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_app_routes.py",
+      "test_name": "test_win_shows_winner_message_and_new_game_control",
+      "title": "A win over the routes shows the winner message, no next player and the New game control",
+      "use_cases": [
+        "UC-3",
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-13"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Create a GameController with cookie 'browser-a', call start, call new_game, then create a second GameController with the same cookie and call start; inspect the second controller's score.",
+      "arrange": [
+        "Create a temporary SQLite file and a GameRepository over it.",
+        "Save a ScoreBoard with X wins = 2, O wins = 1 and draws = 1 for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameController.start",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.new_game",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameController.score",
+          "path": "src/tictactoe/service/controller.py"
+        },
+        {
+          "element": "GameRepository.save_score",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameController",
+        "sequence:new-game",
+        "D-9"
+      ],
+      "id": "TST-44",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The score remains X wins = 2, O wins = 1 and draws = 1; starting a new game in the unchanged browser does not reset any counter to 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-13"
+            },
+            "kind": "artifact",
+            "ref": "REQ-13"
+          },
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-13",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_new_game_keeps_existing_nonzero_score_across_reload",
+      "title": "Starting a new game in an unchanged browser keeps existing non-zero counters",
+      "use_cases": [
+        "UC-4",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-13"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Open a new store on the same path so the schema is recreated, and load the score for 'browser-a'.",
+      "arrange": [
+        "Create a temporary SQLite file, store a score of X wins = 2 for 'browser-a', then delete the file."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "SqliteStore.ensure_schema",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        },
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:SqliteStore",
+        "class:GameRepository",
+        "D-14"
+      ],
+      "id": "TST-45",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The recreated store is usable and the score for 'browser-a' reads X wins = 0, O wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-13"
+            },
+            "kind": "artifact",
+            "ref": "REQ-13"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-13"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_counters_zero_after_deleting_sqlite_file",
+      "title": "Deleting the SQLite file yields zero counters for that browser",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-13"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Call load_score for identifier 'browser-new'.",
+      "arrange": [
+        "Create a temporary SQLite file and a repository over it with no rows stored."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "sequence:view-score"
+      ],
+      "id": "TST-46",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned scoreboard reports X wins = 0, O wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-13"
+            },
+            "kind": "artifact",
+            "ref": "REQ-13"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-13",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_default_score_is_zero_for_unknown_identifier",
+      "title": "Unknown identifier loads an all-zero score",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Call load_unfinished_game for identifier 'browser-a'.",
+      "arrange": [
+        "Create a temporary SQLite file and a repository holding only a score row for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "sequence:resume-game",
+        "D-13"
+      ],
+      "id": "TST-47",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call returns None, so the app falls back to an empty board with X to move.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:resume-game"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_load_unfinished_game_none_when_nothing_saved",
+      "title": "No stored unfinished game loads as None",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Save the game for 'browser-a' and load it back with a fresh repository over the same file.",
+      "arrange": [
+        "Create a temporary SQLite file and a game with X at (1,1), O at (2,0) and current_player X."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameRepository.save_game",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "D-7",
+        "D-14"
+      ],
+      "id": "TST-48",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The loaded game has X at (1,1), O at (2,0), all other cells empty and current_player X.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:GameRepository"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_save_and_load_game_preserves_marks_and_next_player",
+      "title": "Saved unfinished game round-trips marks and next player",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Save the score for 'browser-a', then load it back with a new repository over the same file.",
+      "arrange": [
+        "Create a temporary SQLite file and a ScoreBoard with X wins = 3, O wins = 1 and draws = 2."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameRepository.save_score",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "class:SqliteStore",
+        "D-7",
+        "D-14"
+      ],
+      "id": "TST-49",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded scoreboard reports X wins = 3, O wins = 1 and draws = 2.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_save_and_load_score_per_identifier",
+      "title": "Saved score is stored per identifier and reloaded exactly",
+      "use_cases": [
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "Play the game to a win, save it again, then call load_unfinished_game for 'browser-a'.",
+      "arrange": [
+        "Create a temporary SQLite file and an active game that is first saved for identifier 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameRepository.save_game",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "D-13",
+        "D-18"
+      ],
+      "id": "TST-50",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After the finished game is saved, load_unfinished_game returns None for that identifier while the stored score row remains readable.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-13"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_save_game_removes_unfinished_row_once_game_over",
+      "title": "Saving a finished game removes the unfinished-game row",
+      "use_cases": [
+        "UC-6",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Load score and unfinished game for 'browser-b', then reload both for 'browser-a'.",
+      "arrange": [
+        "Create a temporary SQLite file and a repository over it, then save a score of X wins = 4 and an unfinished game for 'browser-a'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GameRepository.load_score",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository.save_score",
+          "path": "src/tictactoe/service/repository.py"
+        },
+        {
+          "element": "GameRepository.save_game",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "class:GameRepository",
+        "class:SqliteStore",
+        "D-14"
+      ],
+      "id": "TST-51",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "For 'browser-b' the score reads 0/0/0 and the unfinished game is None, while 'browser-a' still reads X wins = 4 with its unfinished game.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_repository.py",
+      "test_name": "test_second_identifier_isolated_from_first",
+      "title": "Stored data of one identifier is isolated from another",
+      "use_cases": [
+        "UC-6",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Construct the store so the schema is ensured, read an unknown key, write it, then read it again.",
+      "arrange": [
+        "Choose a path for a SQLite file that does not exist yet inside a new empty directory."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "SqliteStore.ensure_schema",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        },
+        {
+          "element": "SqliteStore.get_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        },
+        {
+          "element": "SqliteStore.set_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        }
+      ],
+      "design_refs": [
+        "class:SqliteStore",
+        "node:AppContainer",
+        "D-16"
+      ],
+      "id": "TST-52",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The database file is created, reading the unknown key returns None, and after set_item the same key returns the written value.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_sqlite_store.py",
+      "test_name": "test_ensure_schema_creates_file_and_table",
+      "title": "A new empty SQLite file gets its schema created automatically",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 8,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Write key 'score' with value 'a' for 'browser-a' and value 'b' for 'browser-b', then read both and a third unknown identifier.",
+      "arrange": [
+        "Create a store over a temporary SQLite file."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "SqliteStore.set_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        },
+        {
+          "element": "SqliteStore.get_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        }
+      ],
+      "design_refs": [
+        "class:SqliteStore",
+        "D-7",
+        "D-14"
+      ],
+      "id": "TST-53",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "get_item('score', 'browser-a') returns 'a', get_item('score', 'browser-b') returns 'b', and the third identifier returns None.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/integration/test_sqlite_store.py",
+      "test_name": "test_items_scoped_by_identifier",
+      "title": "Stored items are scoped by browser identifier",
+      "use_cases": [
+        "UC-6",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Remove key 'game' for 'browser-a' and read the key for both identifiers.",
+      "arrange": [
+        "Create a store over a temporary SQLite file and write key 'game' for 'browser-a' and 'browser-b'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "SqliteStore.set_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        },
+        {
+          "element": "SqliteStore.get_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        },
+        {
+          "element": "SqliteStore.remove_item",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        }
+      ],
+      "design_refs": [
+        "class:SqliteStore",
+        "D-13"
+      ],
+      "id": "TST-54",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "get_item('game', 'browser-a') returns None while get_item('game', 'browser-b') still returns the stored value.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:SqliteStore"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/integration/test_sqlite_store.py",
+      "test_name": "test_remove_item_deletes_only_matching_row",
+      "title": "Removing an item affects only that identifier's row",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Fetch GET /, submit the winning X sequence with POST /select, then submit one more POST /select for an empty cell and fetch GET / again.",
+      "arrange": [
+        "Start the app with a fresh empty data directory so no stored rows exist.",
+        "Create a standard-library HTTP client built on urllib and http.cookiejar that keeps the identifier cookie."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameController.select_cell",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:GameService",
+        "sequence:see-game-result",
+        "D-15",
+        "D-19"
+      ],
+      "id": "TST-55",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After the winning move the page shows a winner message naming X and no next-player label; the extra click adds no mark; the final page shows X wins = 1, O wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6",
+        "REQ-10",
+        "REQ-8"
+      ],
+      "target_file": "tests/system/test_play_game_over_http.py",
+      "test_name": "test_full_game_declares_x_win_and_updates_score_once",
+      "title": "A full game over HTTP declares X as winner and counts the win exactly once",
+      "use_cases": [
+        "UC-1",
+        "UC-2",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-1"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Request GET / with no credentials or login step and inspect the status and body.",
+      "arrange": [
+        "Start the app with a fresh empty data directory and a standard-library cookie jar with no pre-set credentials."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:Browser",
+        "node:AppContainer",
+        "D-16"
+      ],
+      "id": "TST-56",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The request succeeds without any login or installation step and the body already contains the 3x3 board and the turn indicator.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/system/test_play_game_over_http.py",
+      "test_name": "test_game_loads_without_install_or_login",
+      "title": "The game loads with no installation or login from the app URL",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Win a game with the first jar, then fetch GET / with the second jar and compare both pages.",
+      "arrange": [
+        "Start the app with a fresh empty data directory.",
+        "Create two independent standard-library cookie jars representing two browser profiles."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameController.identifier",
+          "path": "src/tictactoe/service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "node:Browser",
+        "component:GameService",
+        "D-14",
+        "D-16"
+      ],
+      "id": "TST-57",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The first profile shows X wins = 1 while the second profile shows X wins = 0, O wins = 0, draws = 0 and an empty board with X to move.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/system/test_play_game_over_http.py",
+      "test_name": "test_second_browser_sees_separate_state",
+      "title": "Two browser cookies over HTTP keep separate score and board",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "CON-3"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Request http://127.0.0.1:8001/ and then attempt a connection to http://127.0.0.1:8000/ with a standard-library HTTP client.",
+      "arrange": [
+        "Start the approved runtime entrypoint in a subprocess with a fresh empty data directory and its planned port configuration.",
+        "Poll the port with a bounded number of socket connection attempts until the service accepts one, using no wall-clock reading."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:AppContainer",
+        "node:Browser",
+        "component:GameService",
+        "D-20"
+      ],
+      "id": "TST-58",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Port 8001 answers with a success status carrying the board and turn indicator, while the app is not reachable on port 8000.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/system/test_port_8001.py",
+      "test_name": "test_board_page_served_at_port_8001_and_not_8000",
+      "title": "Board page is served on TCP port 8001 and not on 8000",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "CON-3"
+        }
+      ],
+      "action": "Fetch http://127.0.0.1:8001/ and inspect the response body's board form actions and navigation links.",
+      "arrange": [
+        "Start the app with the approved runtime entrypoint and no port override, using a fresh empty data directory.",
+        "Create a standard-library cookie jar for the request."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:AppContainer",
+        "node:Browser",
+        "component:GameService",
+        "D-20"
+      ],
+      "id": "TST-59",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The service answers on port 8001 and every form action or navigation link on the page resolves against that 8001 origin (or a relative URL served by it), so no app URL points at port 8000.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/system/test_port_8001.py",
+      "test_name": "test_runtime_entrypoint_and_page_forms_use_port_8001",
+      "title": "Runtime entrypoint and page links use port 8001",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "CON-4"
+        }
+      ],
+      "action": "Stop the service process, start it again over the same data directory, and fetch GET / with the same cookie jar.",
+      "arrange": [
+        "Start the app against a data directory that persists across restarts.",
+        "Win a game with a standard-library cookie jar."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "SqliteStore.ensure_schema",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        }
+      ],
+      "design_refs": [
+        "node:AppContainer",
+        "class:SqliteStore",
+        "D-14",
+        "D-16"
+      ],
+      "id": "TST-60",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded page shows the same score counters as before the restart, namely X wins = 1, O wins = 0 and draws = 0.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11",
+        "REQ-10"
+      ],
+      "target_file": "tests/system/test_restart_persistence.py",
+      "test_name": "test_score_survives_service_restart",
+      "title": "Score survives a restart of the app service",
+      "use_cases": [
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Stop the service process, start it again over the same data directory, and fetch GET / with the same cookie jar.",
+      "arrange": [
+        "Start the app against a data directory that persists across restarts.",
+        "With a standard-library cookie jar, place X at (0,0) so O moves next."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.select",
+          "path": "src/tictactoe/service/app.py"
+        },
+        {
+          "element": "GameRepository",
+          "path": "src/tictactoe/service/repository.py"
+        }
+      ],
+      "design_refs": [
+        "node:AppContainer",
+        "class:GameRepository",
+        "sequence:resume-game",
+        "D-14"
+      ],
+      "id": "TST-61",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded page shows X in the top-left cell, eight empty cells, and a turn indicator showing O.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11",
+        "REQ-2"
+      ],
+      "target_file": "tests/system/test_restart_persistence.py",
+      "test_name": "test_unfinished_game_survives_service_restart",
+      "title": "Unfinished game with next player O survives a restart of the app service",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Close the tab, reopen the app URL, then close the whole browser and reopen the app URL again.",
+      "arrange": [
+        "Open the app in a browser, start a game and leave it unfinished."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:Browser",
+        "D-14",
+        "D-15"
+      ],
+      "id": "TST-62",
+      "level": "acceptance",
+      "manual_reason": "Tab and browser process lifecycle with a persistent first-party cookie is a real-browser interaction with no approved browser-automation dependency; the equivalent server-side restore path is covered by automated controller and repository tests.",
+      "oracle": {
+        "expected": "Both reopenings show the same marks in the same cells and the turn indicator for the player whose turn was next, as long as the identifier cookie is still present.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/acceptance/test_manual_browser_restart.md",
+      "test_name": null,
+      "title": "Closing the tab and the browser restores the unfinished game and score",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Visually inspect the rendered page in each of the four current browsers.",
+      "arrange": [
+        "Start the app and open http://localhost:8001/ in Chrome, Firefox, Edge and Safari."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:Browser",
+        "component:GameUI",
+        "D-20"
+      ],
+      "id": "TST-63",
+      "level": "acceptance",
+      "manual_reason": "The approved dependencies contain no browser-automation package, so real cross-browser rendering cannot be checked automatically; the HTTP contract of the same page is covered by the automated route tests.",
+      "oracle": {
+        "expected": "Each browser shows the 3x3 board and the turn indicator with no layout breakage.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/acceptance/test_manual_cross_browser.md",
+      "test_name": null,
+      "title": "Cross-browser visual check of the board and turn indicator",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "CON-4"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Stop the container, remove the container, recreate it from the same image with the same volume, and reload the app in the same browser.",
+      "arrange": [
+        "Run the app container with the game-data volume mounted.",
+        "In one browser, complete a game and leave another game unfinished."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "SqliteStore.ensure_schema",
+          "path": "src/tictactoe/service/sqlite_store.py"
+        }
+      ],
+      "design_refs": [
+        "node:AppContainer",
+        "class:SqliteStore",
+        "D-16",
+        "D-14"
+      ],
+      "id": "TST-64",
+      "level": "acceptance",
+      "manual_reason": "Docker container lifecycle and volume handling is an infrastructure operation outside the approved Python test dependencies; the server-side SQLite contract it exercises is covered by the automated repository and restart tests.",
+      "oracle": {
+        "expected": "The reloaded page shows the same score counters and the same unfinished marks with the same next player as before the container was removed.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "CON-4"
+            },
+            "kind": "artifact",
+            "ref": "CON-4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/acceptance/test_manual_docker_volume.md",
+      "test_name": null,
+      "title": "Score and unfinished game survive stopping, removing and recreating the container",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Play a move in the first tab, observe the second tab, then reload the second tab.",
+      "arrange": [
+        "Open the app URL in two tabs of the same browser profile."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:Browser",
+        "D-15",
+        "D-14"
+      ],
+      "id": "TST-65",
+      "level": "acceptance",
+      "manual_reason": "Cross-tab live-update behaviour requires two real browser tabs and is not expressible with the approved dependencies; the saved-state contract is covered by the automated route and repository tests.",
+      "oracle": {
+        "expected": "The second tab does not update on its own, and after reload it shows the state most recently saved by the first tab.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/acceptance/test_manual_multiple_tabs.md",
+      "test_name": null,
+      "title": "Two open tabs do not synchronise live but reload shows the latest saved state",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Two people take turns clicking cells on the single visible board with the same mouse, using no second device or account.",
+      "arrange": [
+        "Open the app once in a single browser window."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "tictactoe.service.app.index",
+          "path": "src/tictactoe/service/app.py"
+        }
+      ],
+      "design_refs": [
+        "node:Browser",
+        "D-1",
+        "D-15"
+      ],
+      "id": "TST-66",
+      "level": "acceptance",
+      "manual_reason": "Verifying that a single shared pointer and a single board suffice for two people is an interactive human-acceptance judgement that no approved automation dependency can perform.",
+      "oracle": {
+        "expected": "Only one board is shown, both players act on it with the same pointer, and a complete game can be finished without a second device, account or network connection.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/acceptance/test_manual_two_player_play.md",
+      "test_name": null,
+      "title": "Two people play one game on the same board with the same pointer",
+      "use_cases": [
+        "UC-1"
+      ]
+    }
+  ]
+}

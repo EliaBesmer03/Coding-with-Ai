@@ -1,0 +1,11 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_AppContainer["AppContainer · container · Docker, python:3.12-slim, FastAPI, Uvicorn, JSON file on a Docker volume"]
+    n_AppContainer__NoteManagement["NoteManagement"]
+    n_AppContainer__NoteStorage["NoteStorage"]
+    n_AppContainer__NoteUi["NoteUi"]
+    n_AppContainer__NotesDomain["NotesDomain"]
+  end
+  %% @trace AppContainer -> component:NoteManagement, component:NoteStorage, component:NoteUi, component:NotesDomain
+  n_NoteOwnerBrowser["NoteOwnerBrowser · browser · Web browser, HTML over HTTP"]
+  n_NoteOwnerBrowser -->|"HTTP"| n_AppContainer

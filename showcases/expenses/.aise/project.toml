@@ -1,0 +1,5 @@
+name = "Expenses"
+slug = "expenses"
+description = "A small web app to track my expenses. I want to add an expense with an amount, a category and a date, see a list of my expenses, and see the total per category for a month. Data should be kept when the app restarts."
+created = 2026-11-24T09:20:14.493618+00:00
+language = "python"

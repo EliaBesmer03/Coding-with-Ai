@@ -1,0 +1,27 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Player
+  participant GameController
+  participant GameRepository
+  participant SqliteStore
+  participant ScoreBoard
+  participant Game
+  participant Board
+  Player->>GameController: start()
+  GameController->>GameController: [a new opaque identifier is generated and set as a first-party cookie when no cookie is present] resolve_identifier(cookie_value)
+  GameController->>GameRepository: load_score(identifier)
+  GameRepository->>SqliteStore: get_item(score_key, identifier)
+  SqliteStore-->>GameRepository: stored score row or None
+  GameRepository->>ScoreBoard: [stored score exists] from_dict(data)
+  GameRepository-->>GameController: ScoreBoard
+  GameController->>GameRepository: load_game(identifier)
+  GameRepository->>SqliteStore: get_item(game_key, identifier)
+  SqliteStore-->>GameRepository: stored game row or None
+  GameRepository-->>GameController: Game or None
+  GameController-->>Player: [an unfinished game is restored] show the stored marks in the same cells and the stored next-player indicator
+  GameController->>Game: [no game is stored or the stored game is already over (win or draw)] reset()
+  Game->>Board: reset()
+  GameController->>GameRepository: [the stored game was absent or already over, so a fresh empty game replaces it] save_game(game, identifier)
+  GameRepository->>SqliteStore: set_item(game_key, serialized fresh game, identifier)
+  GameController-->>Player: [no unfinished game is restored] show nine empty cells and turn indicator X while the score counters remain unchanged
+  %% @trace resume-game -> UC-6

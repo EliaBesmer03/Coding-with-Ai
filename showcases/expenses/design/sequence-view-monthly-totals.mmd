@@ -1,0 +1,31 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ExpenseController
+  participant ExpenseService
+  participant ExpenseRepository
+  participant Money
+  participant Category
+  participant CategoryTotal
+  participant MonthlyTotals
+  User->>ExpenseController: monthly(year, month)
+  ExpenseController->>ExpenseService: monthly_totals(year, month)
+  ExpenseService->>ExpenseRepository: find_by_month(year, month)
+  ExpenseRepository-->>ExpenseService: [projection: non-recurring expenses dated inside the selected month plus recurring expenses dated on or before the end of the selected month] list[Expense]
+  Note over ExpenseService: group the projected expenses by Category.key (trimmed, case-folded) and sum them with Money.add
+  ExpenseService->>Money: [for each category with expenses in the projection] add(other)
+  Money-->>ExpenseService: Money
+  ExpenseService->>CategoryTotal: create(category, total)
+  CategoryTotal-->>ExpenseService: CategoryTotal
+  ExpenseService->>Money: [for each category total when computing the grand total] add(other)
+  Money-->>ExpenseService: Money
+  ExpenseService->>MonthlyTotals: create(year, month, lines, grand_total)
+  MonthlyTotals-->>ExpenseService: MonthlyTotals
+  ExpenseService-->>ExpenseController: MonthlyTotals
+  ExpenseController->>Money: format()
+  Money-->>ExpenseController: CHF 50.00
+  ExpenseController->>Category: display_name()
+  Category-->>ExpenseController: category display name
+  ExpenseController-->>User: rendered monthly view with per-category lines and grand total
+  ExpenseController-->>User: [nothing is projected into the selected month] no category lines#59; grand total CHF 0.00
+  %% @trace view-monthly-totals -> UC-3

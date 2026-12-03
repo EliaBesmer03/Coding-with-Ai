@@ -1,0 +1,177 @@
+{
+  "deviations": [],
+  "inputs": {
+    "code_plan_sha256": "fee2b44847214fbc04a54e99e41f1c3053cb0a1f2fb7cd27152b764e846485cd",
+    "design_sha256": "3d0b77ddd9609b5290ee6e87ead96778e30a27f1ca29a65f6ed442aa2db84986",
+    "requirements_sha256": "f21771488d4d92daf811482337d030d936ba9a6dda946af15adddd3a7dd68a53",
+    "source_sha256": "83c68707bf185b2f397661a092eec4559d2a074f5e8c0504bf0e7bc21e8967e2"
+  },
+  "node_roles": [
+    {
+      "node": "node:Browser",
+      "reason": "Runs in the user's browser; served by the application, no artefact.",
+      "role": "client"
+    },
+    {
+      "node": "node:TranslationProvider",
+      "reason": "Provider-managed system outside this deployment; reached over the network and configured through environment variables.",
+      "role": "external"
+    }
+  ],
+  "package": "group_chat",
+  "probes": [
+    {
+      "expect_status": [
+        200,
+        204,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-1",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppServer"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200,
+        204,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-2",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppServer"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200,
+        302,
+        303,
+        307,
+        401,
+        403
+      ],
+      "id": "PRB-3",
+      "kind": "http",
+      "path": "/groups",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "REQ-4"
+        },
+        {
+          "kind": "artifact",
+          "ref": "component:ChatService"
+        }
+      ]
+    }
+  ],
+  "readme_notes": [
+    "The application listens on port 8000 inside the app-server container and is published over HTTP.",
+    "Chat data is stored in SQLite at /data/chat.db inside the app-server container, on the storage-data Docker volume mounted at /data. Back up that volume to preserve groups, users, and messages.",
+    "The external translation integration requires TRANSLATION_API_ENDPOINT and TRANSLATION_API_KEY in the environment. The API key stays server-side and is never sent to the browser.",
+    "Translation calls use the configured external provider with a 5 second timeout. If translation fails or times out, the original message text remains visible.",
+    "All groups are listed and openable by signed-in users; there is no membership or private-group model in this version.",
+    "Accounts are name-and-language only: there is no password, e-mail, or verification flow."
+  ],
+  "targets": [
+    {
+      "catalog_image": null,
+      "components": [
+        "component:Domain",
+        "component:Storage",
+        "component:Translation",
+        "component:Realtime",
+        "component:ChatService"
+      ],
+      "depends_on": [],
+      "env": [
+        {
+          "kind": "url",
+          "name": "TRANSLATION_API_ENDPOINT",
+          "origin": "runtime_required",
+          "reason": "Required by the runtime contract (pyproject.toml [tool.aise]).",
+          "required": true,
+          "sources": [
+            {
+              "kind": "artifact",
+              "ref": "node:AppServer"
+            }
+          ],
+          "value": null
+        },
+        {
+          "kind": "secret",
+          "name": "TRANSLATION_API_KEY",
+          "origin": "runtime_required",
+          "reason": "Required by the runtime contract (pyproject.toml [tool.aise]).",
+          "required": true,
+          "sources": [
+            {
+              "kind": "artifact",
+              "ref": "node:AppServer"
+            }
+          ],
+          "value": null
+        },
+        {
+          "kind": "config",
+          "name": "CHAT_DATABASE_PATH",
+          "origin": "code_observed",
+          "reason": "Points the Storage file at the storage-data volume (read in src/group_chat/chat_service/wiring.py:183).",
+          "required": false,
+          "sources": [
+            {
+              "kind": "artifact",
+              "ref": "component:Storage"
+            }
+          ],
+          "value": "/data/chat.db"
+        }
+      ],
+      "kind": "compose",
+      "node": "node:AppServer",
+      "port": 8000,
+      "protocol": "http",
+      "published": true,
+      "role": "application",
+      "secrets": [],
+      "service": "app-server",
+      "volumes": [
+        {
+          "component": "component:Storage",
+          "expect_file": "chat.db",
+          "mount_path": "/data",
+          "name": "storage-data",
+          "via_env": [
+            "CHAT_DATABASE_PATH"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant RealtimeHub
+  participant TranslationService
+  User->>ChatController: subscribe(group_id, user_id)
+  ChatController->>RealtimeHub: subscribe(group_id, user_id)
+  ChatController->>RealtimeHub: publish(message)
+  RealtimeHub-->>User: stored message in its original text, delivered to every subscriber with the group open
+  Note over RealtimeHub: deliver each stored message exactly once, ordered by created_at then id so all readers see the same fixed order#59; the sender's view deduplicates the echo by message id
+  ChatController->>TranslationService: translate_message(message, target_language)
+  TranslationService-->>ChatController: translated text (cached for this message and target language)
+  ChatController-->>User: translated text replaces the original text in the same message entry keyed by message id#59; the message is shown once, not twice
+  TranslationService-->>ChatController: [the translation API returns an error or does not answer within 5 seconds] None
+  Note over ChatController,User: [the translation API returns an error or does not answer within 5 seconds] original text stays visible permanently, no error dialog blocks the conversation view
+  User->>ChatController: unsubscribe(group_id, user_id) when the conversation view is left
+  %% @trace receive-new-messages-live -> UC-6

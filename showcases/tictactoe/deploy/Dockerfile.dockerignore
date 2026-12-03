@@ -1,0 +1,7 @@
+# @trace -> node:AppContainer, component:GameDomain, component:GameService, node:Browser, D-7, D-14, D-15, D-16, D-17, D-18, D-19, D-20, D-21, CON-1, CON-4, CON-3
+# Build context is the workspace root: send only the application code to Docker.
+**
+!src/
+!src/**
+!pyproject.toml
+**/__pycache__

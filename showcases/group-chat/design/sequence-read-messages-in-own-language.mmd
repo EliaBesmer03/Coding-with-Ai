@@ -1,0 +1,22 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant TranslationService
+  participant TranslationProvider
+  participant TranslationClient
+  actor Translation_API
+  Note over ChatController: translation is triggered automatically after a message has been displayed, both for live delivery and for loaded history#59; the reader performs no action
+  ChatController->>TranslationService: translate_message(message, target_language)
+  Note over TranslationService: target_language is the reader's stored sign-up language, source_language is the sender's stored sign-up language#59; no language detection
+  TranslationService->>TranslationProvider: translate(text, source_language, target_language)
+  Note over TranslationProvider,TranslationClient: TranslationProvider is realized by TranslationClient, which performs the external call
+  TranslationClient-)Translation_API: translation request with configured endpoint and api_key
+  Translation_API-->>TranslationClient: translated text
+  TranslationClient-->>TranslationProvider: translated text
+  TranslationProvider-->>TranslationService: translated text
+  TranslationService-->>ChatController: translated text (cached for this message and target language)
+  TranslationService-->>ChatController: [the translation API returns an error or does not answer within 5 seconds] None
+  Note over ChatController,User: [the translation API returns an error or does not answer within 5 seconds] original text stays visible, no error dialog is shown
+  ChatController-->>User: translated text replaces the original text in the same place, the message is shown once
+  %% @trace read-messages-in-own-language -> UC-7

@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- @trace -> CON-2, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7 -->
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>{% block title %}Group Chat{% endblock %}</title>
+  <link rel='stylesheet' href="{{ url_for('static', path='style.css') }}">
+  <script defer src="{{ url_for('static', path='app.js') }}"></script>
+</head>
+<body>
+  <header class='topbar'>
+    <a class='brand' href='/groups'>Group Chat</a>
+    {% block header %}{% endblock %}
+  </header>
+  <main class='page'>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

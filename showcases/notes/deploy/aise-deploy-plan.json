@@ -1,0 +1,103 @@
+{
+  "deviations": [],
+  "inputs": {
+    "code_plan_sha256": "a40cc54945a37021575c6a5113add7d75c1055ef8498dffe5dd2f02e24db82f3",
+    "design_sha256": "cdfee917857b74ac945b54983345b87746d05d1298ead22f92590586a2abc157",
+    "requirements_sha256": "6a093f56eb34798d0f06ee8b1fd18180c6945ccebab5c8efaf1e9de017efb950",
+    "source_sha256": "59b68079f65999230edf2d97f337bf17cef2a530d35cebc6e96d3dfa40b266de"
+  },
+  "node_roles": [
+    {
+      "node": "node:NoteOwnerBrowser",
+      "reason": "Runs in the user's browser; served by the application, no artefact.",
+      "role": "client"
+    }
+  ],
+  "package": "notes_app",
+  "probes": [
+    {
+      "expect_status": [
+        200,
+        204,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-1",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-container",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppContainer"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-2",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-container",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppContainer"
+        },
+        {
+          "kind": "artifact",
+          "ref": "CON-1"
+        },
+        {
+          "kind": "artifact",
+          "ref": "D-19"
+        },
+        {
+          "kind": "artifact",
+          "ref": "REQ-1"
+        }
+      ]
+    }
+  ],
+  "readme_notes": [
+    "Notes are stored as a JSON file at /data/notes.json by default; override the path with NOTES_DATA_FILE. Mount a Docker volume at /data so notes survive container restarts, and back up that volume or JSON file to preserve data.",
+    "The application listens on port 8000 by default; override it with PORT. No environment variables are required and no external integrations are used.",
+    "This is a single-user web app with no login, accounts, roles or sharing. All note features are reachable directly from the browser UI.",
+    "Deletion is immediate and permanent: there is no confirmation step and no undo. Notes must have at least one tag; title/text length limits and tag case handling are not specified by the current requirements.",
+    "Filtering matches the exact tag string selected or entered, as spelled on the notes. A tag with no matches shows an explicit empty-state message rather than an error."
+  ],
+  "targets": [
+    {
+      "catalog_image": null,
+      "components": [
+        "component:NoteUi",
+        "component:NoteManagement",
+        "component:NoteStorage",
+        "component:NotesDomain"
+      ],
+      "depends_on": [],
+      "env": [],
+      "kind": "compose",
+      "node": "node:AppContainer",
+      "port": 8000,
+      "protocol": "http",
+      "published": true,
+      "role": "application",
+      "secrets": [],
+      "service": "app-container",
+      "volumes": []
+    }
+  ]
+}

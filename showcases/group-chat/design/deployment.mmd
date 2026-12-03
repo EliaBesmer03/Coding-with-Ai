@@ -1,0 +1,20 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_AppServer["AppServer · container · Docker, python:3.12-slim, FastAPI, Jinja2, uvicorn, SQLite on a Docker volume"]
+    n_AppServer__ChatService["ChatService"]
+    n_AppServer__Domain["Domain"]
+    n_AppServer__Realtime["Realtime"]
+    n_AppServer__Storage["Storage"]
+    n_AppServer__Translation["Translation"]
+  end
+  %% @trace AppServer -> component:ChatService, component:Domain, component:Realtime, component:Storage, component:Translation
+  subgraph n_Browser["Browser · browser · HTML5, vanilla JavaScript, EventSource, current Chrome/Firefox"]
+    n_Browser__ChatUi["ChatUi"]
+  end
+  %% @trace Browser -> component:ChatUi
+  subgraph n_TranslationProvider["TranslationProvider · external · External HTTP translation API"]
+    n_TranslationProvider__TranslationProvider["TranslationProvider"]
+  end
+  %% @trace TranslationProvider -> component:TranslationProvider
+  n_AppServer -->|"HTTPS"| n_TranslationProvider
+  n_Browser -->|"HTTP/SSE"| n_AppServer

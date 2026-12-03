@@ -1,0 +1,4682 @@
+{
+  "branch_coverage_target": 0.7,
+  "inputs": {
+    "code_plan_sha256": "fee2b44847214fbc04a54e99e41f1c3053cb0a1f2fb7cd27152b764e846485cd",
+    "design_sha256": "3d0b77ddd9609b5290ee6e87ead96778e30a27f1ca29a65f6ed442aa2db84986",
+    "requirements_sha256": "f21771488d4d92daf811482337d030d936ba9a6dda946af15adddd3a7dd68a53",
+    "source_sha256": "83c68707bf185b2f397661a092eec4559d2a074f5e8c0504bf0e7bc21e8967e2"
+  },
+  "line_coverage_target": 0.8,
+  "managed_files": [
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/manual_checklist.md",
+      "sha256": "653cd068037996157dde26e3bb491c307494e89a078096e08a585d23273d085e"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_acceptance_behaviour.py",
+      "sha256": "f77a0612fe0449c62df7105967ecd1ce47de2b6f70befa1ba95910eeb0abdea6"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_delivery_flow.py",
+      "sha256": "92ec3b3dc183fe728c4d455ca906e6aff1d9bff7edfca53bc9fbe6c0f346a49e"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_group_flow.py",
+      "sha256": "06e5439119c2aced1beaab782551406854376e912fa2b81aa60fb540307c97a7"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_session_persistence.py",
+      "sha256": "7511868d224b8b8d64884c0e822c3e9cf622d84ded3790e8432841d6c71e6d46"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_translation_flow.py",
+      "sha256": "d31875abd75988216b6b2575ae939239a4f37fed27d56578f0be2bcf5c8926cb"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/system/test_end_to_end_chat.py",
+      "sha256": "e7596764111264a900d24e7b70f18df306cc014d36db137c03808fd1d0d9bfba"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_chat_controller_groups.py",
+      "sha256": "08952fe15d963a36233af827f29c6c4e03726f4ca41074576f2fe21ed6a6ccd3"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_chat_controller_messages.py",
+      "sha256": "0dbd838f9f7ae036b917b22a0bf5e2515099e853b529a2dbbaf5d8d64adfe01b"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_chat_controller_session.py",
+      "sha256": "cc3de1a54072a920179008df9c2e59faa19f6eaff3746d0b07c5e765668ae0d3"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_chat_controller_signup.py",
+      "sha256": "63ed645effe95a51815a583df2de9024d5bb7adfc02d61bbb2969411383fa20e"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_group_repository.py",
+      "sha256": "f163c9ab57cf495498d525c57084c13eb373d4fdcf28ecbc75072dbbf2e503b5"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_message_repository.py",
+      "sha256": "d21108c6bc293a524ea6579f532b1bb63fd2cec1bfb69a02b8386de24727548e"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_realtime_hub.py",
+      "sha256": "b2e4ad7988c1e0588653c581eb88391e521daa7c59f0a703690fb08ed5111511"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_translation_client.py",
+      "sha256": "776b8615b9faecbb5828709e9995fc72d9ded694585f888650e15f5ebb0018d9"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_translation_service.py",
+      "sha256": "fa0cbfc8d24c58a7ec3f0f27f8f6a032030c19911081fd5cdb0c94fc96566eb3"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_user_repository.py",
+      "sha256": "c4a8568b2bcde723b7fdd88d4edf1f2f350c29e116c3928bc2c46f9354bc1b10"
+    }
+  ],
+  "package": "group_chat",
+  "scenarios": [
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call ChatController.create_group(user_id, '   ') and then '\\t\\n'",
+      "arrange": [
+        "Build a ChatController with in-memory repositories and a stub TranslationProvider",
+        "Sign up a user and record the current number of stored groups"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.create_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "GroupRepository.list_all",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:create-group",
+        "D-16",
+        "D-31"
+      ],
+      "id": "TST-1",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both calls return None, an error is signalled to the caller, and no group is added: the group overview still lists exactly the groups that existed before the attempt.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-group"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-31"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_create_group_rejects_blank_name",
+      "title": "Blank group name is rejected and no group is created",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call ChatController.create_group(user_id, name_51_chars) and then with a 50 character name",
+      "arrange": [
+        "Build a ChatController with in-memory repositories",
+        "Sign up a user and prepare a group name of 51 characters"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.create_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-16",
+        "D-31",
+        "sequence:create-group"
+      ],
+      "id": "TST-2",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The 51 character name returns None and creates no group; the 50 character name creates the group, so only names of 1-50 characters are accepted.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-16"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_create_group_rejects_name_over_50_chars",
+      "title": "Group name longer than 50 characters is rejected",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call ChatController.create_group(user_id, 'Team') and then ChatController.open_group(user_id, group.id) and ChatController.list_groups(user_id)",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository, GroupRepository and MessageRepository backed by a temporary SQLite file and a stub TranslationProvider",
+        "Sign up a user with name 'Anna' and language 'en' and keep the returned user id"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.create_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:create-group",
+        "D-7",
+        "D-16",
+        "class:ChatController"
+      ],
+      "id": "TST-3",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "create_group returns a persisted Group for a 1-50 character name; the new group appears in the creator's group overview and opening it returns an empty message history.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-group"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_create_group_returns_group_and_empty_history",
+      "title": "Create a group returns a reachable group with empty history",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "Call ChatController.leave_group(user_id, group_id) and then publish a newly sent message to that group",
+      "arrange": [
+        "Build a ChatController with in-memory repositories and a RealtimeHub",
+        "Sign up a user",
+        "Create a group and subscribe the user to it through ChatController.subscribe"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.leave_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "User.left_group_ids",
+          "path": "src/group_chat/chat_service/user.py"
+        },
+        {
+          "element": "RealtimeHub.unsubscribe",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:leave-group",
+        "D-35",
+        "class:RealtimeHub"
+      ],
+      "id": "TST-4",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "leave_group returns True, the group id is recorded in the user's left_group_ids, and after leaving no further message is delivered to that user's subscription for the group.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:leave-group"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_leave_group_marks_left_and_unsubscribes",
+      "title": "Leaving a listed group records the left group and unsubscribes the user",
+      "use_cases": [
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "Call ChatController.leave_group again for the already-left group and for the non-existent group id",
+      "arrange": [
+        "Build a ChatController with in-memory repositories",
+        "Sign up a user, create one group and leave it once",
+        "Create a second group and never visit it, and record a non-existent group id"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.leave_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:leave-group",
+        "D-35"
+      ],
+      "id": "TST-5",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both calls return False and the user's left set, the group overview and the group itself are unchanged.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:leave-group"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_leave_group_of_unlisted_group_returns_false",
+      "title": "Leaving a group that is not listed changes nothing and returns false",
+      "use_cases": [
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Call ChatController.list_groups for user A and for user B",
+      "arrange": [
+        "Build a ChatController with in-memory repositories",
+        "Sign up user A and user B",
+        "Create groups 'Alpha' and 'Beta'",
+        "Mark group 'Alpha' as left for user A through UserRepository.mark_left"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.list_groups",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "UserRepository.mark_left",
+          "path": "src/group_chat/chat_service/user_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-33",
+        "D-35",
+        "sequence:leave-group"
+      ],
+      "id": "TST-6",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "User A's overview lists only 'Beta'; user B's overview still lists both 'Alpha' and 'Beta', so leaving affects only the leaving user's visibility.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_list_groups_excludes_left_groups",
+      "title": "Group overview excludes only the groups the user has left",
+      "use_cases": [
+        "UC-4",
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Call ChatController.list_groups for the third user who created no group",
+      "arrange": [
+        "Build a ChatController with in-memory repositories",
+        "Sign up three users and have two of them create one group each"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.list_groups",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:open-group",
+        "D-12"
+      ],
+      "id": "TST-7",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The third user's overview lists both groups created by other users, by name, without any join or invitation step.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:open-group"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_list_groups_lists_all_groups_for_new_user",
+      "title": "Every existing group is listed for a user who has not left anything",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "Call ChatController.open_group(user_id, group_id) after leaving and, separately, after a new message is sent to the group",
+      "arrange": [
+        "Build a ChatController with in-memory repositories",
+        "Sign up a user, create a group, send one message to it and have the user leave the group"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.open_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "User.left_group_ids",
+          "path": "src/group_chat/chat_service/user.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:open-group",
+        "D-35",
+        "D-12"
+      ],
+      "id": "TST-8",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "open_group returns None for the left group, so no message content, including messages sent after leaving, is shown to the leaving user.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:open-group"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12",
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_open_group_refuses_group_the_user_left",
+      "title": "Opening a group the user has left is refused",
+      "use_cases": [
+        "UC-4",
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call ChatController.open_group(user_id, group_id)",
+      "arrange": [
+        "Install a deterministic fake clock fixture that yields controlled, increasing timestamps",
+        "Build a ChatController with in-memory repositories using that clock for message timestamps",
+        "Sign up a user, create a group and send three messages using the fake clock"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.open_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:open-group",
+        "D-5",
+        "D-13",
+        "D-30"
+      ],
+      "id": "TST-9",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned list contains all three stored messages ordered by server timestamp, each message exactly once, carrying the sender name and original text.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:open-group"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_chat_controller_groups.py",
+      "test_name": "test_open_group_returns_chronological_history",
+      "title": "Opening a group returns its stored history in chronological order",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call ChatController.send_message(user_id, group_id, 'hi')",
+      "arrange": [
+        "Build a ChatController with in-memory repositories and an observing RealtimeHub double that records every message passed to publish",
+        "Sign up a user, create a group and subscribe the user to the group"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:send-message",
+        "D-17",
+        "D-11",
+        "sequence:receive-new-messages-live"
+      ],
+      "id": "TST-10",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The message passed to the hub is the stored message and carries a server id and timestamp, so subscribers only ever receive persisted messages and live delivery shares message identity with history.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:receive-new-messages-live"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_chat_controller_messages.py",
+      "test_name": "test_send_message_publishes_only_after_storage",
+      "title": "Message is stored before it is published to subscribers",
+      "use_cases": [
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call ChatController.send_message with '', '   ' and '\\n\\t' and then read the group history",
+      "arrange": [
+        "Build a ChatController with in-memory repositories and a RealtimeHub",
+        "Sign up a user and create a group"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:send-message",
+        "D-16",
+        "D-31"
+      ],
+      "id": "TST-11",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each call returns None with a validation hint available to the caller and the group history stays empty, so nothing is stored or published.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:send-message"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-31"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_chat_controller_messages.py",
+      "test_name": "test_send_message_rejects_blank_text",
+      "title": "Sending a message rejects blank text and stores nothing",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call ChatController.send_message with the 2001 character text and then with the 2000 character text",
+      "arrange": [
+        "Build a ChatController with in-memory repositories",
+        "Sign up a user, create a group and prepare a 2001 character text and a 2000 character text"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-16",
+        "D-31",
+        "sequence:send-message"
+      ],
+      "id": "TST-12",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The 2001 character text returns None and stores nothing; the 2000 character text is accepted and stored, so the accepted range is 1-2000 characters.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-16"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_chat_controller_messages.py",
+      "test_name": "test_send_message_rejects_text_over_2000_chars",
+      "title": "Message text longer than 2000 characters is rejected",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call ChatController.send_message(user_id, group_id, 'Hallo zusammen') and inspect the returned Message",
+      "arrange": [
+        "Install a deterministic fake clock returning a fixed timestamp",
+        "Build a ChatController with in-memory repositories using that clock",
+        "Sign up a user named 'Lena' with language 'de' and create a group"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "Message.source_language",
+          "path": "src/group_chat/domain/entities.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:send-message",
+        "D-8",
+        "D-22",
+        "class:Message"
+      ],
+      "id": "TST-13",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The stored message carries the sender's display name, the sender's sign-up language as source language without any detection step, the submitted original text and a server-assigned timestamp.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/test_chat_controller_messages.py",
+      "test_name": "test_send_message_stores_sender_name_and_language",
+      "title": "Stored message carries sender name, sign-up language and server timestamp",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call ChatController.translate_message(message_id, reader_id)",
+      "arrange": [
+        "Build a ChatController whose TranslationService uses a stub TranslationProvider that returns None (simulating an API error)",
+        "Sign up a sender and a reader, create a group and send one message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.translate_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "sequence:read-messages-in-own-language"
+      ],
+      "id": "TST-14",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call yields no translated text (None) and does not raise, so the already displayed original text stays visible and no error dialog is required.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_chat_controller_messages.py",
+      "test_name": "test_translate_message_returns_none_when_provider_fails",
+      "title": "Controllers report no translation when the provider fails",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call ChatController.translate_message(message_id, reader_id) and inspect the stub provider's recorded arguments",
+      "arrange": [
+        "Build a ChatController whose TranslationService uses a recording stub TranslationProvider",
+        "Sign up a sender with language 'de' and a reader with language 'fr', create a group and send one German message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.translate_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "TranslationProvider.translate",
+          "path": "src/group_chat/translation/provider.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:read-messages-in-own-language",
+        "D-22",
+        "D-21"
+      ],
+      "id": "TST-15",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The provider is called with the message original text, the sender's sign-up language as source and the reader's sign-up language as target, with no language-detection call and no reader action.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:read-messages-in-own-language"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-22"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/test_chat_controller_messages.py",
+      "test_name": "test_translate_message_uses_reader_signup_language",
+      "title": "Translation request uses the stored reader language as target",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Call ChatController.resume_session(user_id) with the stored user id",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository",
+        "Sign up a user named 'Mia' with language 'en' and keep the returned user id"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.resume_session",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "UserRepository.get",
+          "path": "src/group_chat/chat_service/user_repository.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:resume-session",
+        "D-1",
+        "D-32"
+      ],
+      "id": "TST-16",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The resumed user has the same id, name 'Mia' and language 'en', so a returning session keeps the sign-up identity and the same translation target without signing up again.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:resume-session"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-10"
+      ],
+      "target_file": "tests/unit/test_chat_controller_session.py",
+      "test_name": "test_resume_session_returns_same_name_and_language",
+      "title": "Resuming with a known user id restores the same identity",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Call ChatController.resume_session(4711)",
+      "arrange": [
+        "Build a ChatController with an empty in-memory UserRepository"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.resume_session",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:resume-session",
+        "D-32"
+      ],
+      "id": "TST-17",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call returns None so the sign-up form is shown again instead of resuming a non-existent identity.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:resume-session"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "UC-2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_chat_controller_session.py",
+      "test_name": "test_resume_session_unknown_id_returns_none",
+      "title": "Resuming with an unknown user id reports no session",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Call ChatController.sign_up('Jonas', 'de')",
+      "arrange": [
+        "Build a ChatController with an empty in-memory UserRepository"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "User.id",
+          "path": "src/group_chat/chat_service/user.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:sign-up",
+        "D-6",
+        "D-7",
+        "D-15"
+      ],
+      "id": "TST-18",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A user is created with a server-assigned unique id, the stored display name 'Jonas' and the chosen language 'de', so the chat can open with that identity.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:sign-up"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-10"
+      ],
+      "target_file": "tests/unit/test_chat_controller_signup.py",
+      "test_name": "test_sign_up_creates_user_with_assigned_id",
+      "title": "Successful sign-up turns the visitor into a signed-in user with the chosen language",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call ChatController.sign_up('', 'en') and ChatController.sign_up('   ', 'en')",
+      "arrange": [
+        "Build a ChatController with an empty in-memory UserRepository"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "UserRepository.get",
+          "path": "src/group_chat/chat_service/user_repository.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:sign-up",
+        "D-16",
+        "D-31"
+      ],
+      "id": "TST-19",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both calls return None and remain rejected with an error signalled to the caller; no user is stored for either attempt.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:sign-up"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-31"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_chat_controller_signup.py",
+      "test_name": "test_sign_up_rejects_blank_name",
+      "title": "Whitespace-only name is rejected and creates no user",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call ChatController.sign_up('Nina', '') and ChatController.sign_up('Nina', 'xx')",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository and the offered language list containing 'en','de','fr'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:sign-up",
+        "D-16"
+      ],
+      "id": "TST-20",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both attempts return None and no user is created, because a language from the offered list is required for sign-up.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:sign-up"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_chat_controller_signup.py",
+      "test_name": "test_sign_up_rejects_missing_or_unknown_language",
+      "title": "Missing or unoffered language is rejected",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call ChatController.sign_up with a 51 character name and then with a 50 character name, both with language 'en'",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-16",
+        "D-31",
+        "sequence:sign-up"
+      ],
+      "id": "TST-21",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The 51 character name returns None and creates no user; the 50 character name creates a user, so accepted names are 1-50 characters.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-16"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_chat_controller_signup.py",
+      "test_name": "test_sign_up_rejects_name_over_50_chars",
+      "title": "Name longer than 50 characters is rejected",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Sign up with name '  Sara  ' and language 'fr', then resume the session by the returned id",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "User.language",
+          "path": "src/group_chat/chat_service/user.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "sequence:sign-up",
+        "sequence:resume-session"
+      ],
+      "id": "TST-22",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The stored display name has surrounding whitespace removed and the language remains 'fr' on resume, so the sign-up language is the fixed target language for the user's reading.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:resume-session"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_chat_controller_signup.py",
+      "test_name": "test_sign_up_trims_and_stores_language",
+      "title": "Stored language is kept unchanged for the user",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Sign up two users both named 'Alex' with language 'en' and compare the returned user ids",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "UserRepository.add",
+          "path": "src/group_chat/chat_service/user_repository.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:sign-up",
+        "D-15",
+        "D-6"
+      ],
+      "id": "TST-23",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both sign-ups succeed, the two user ids differ and each id resolves to its own stored user, so identical display names are treated as different users.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:sign-up"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10"
+      ],
+      "target_file": "tests/unit/test_chat_controller_signup.py",
+      "test_name": "test_two_users_same_display_name_get_distinct_ids",
+      "title": "Two visitors with the same display name receive distinct user ids",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call GroupRepository.add(group) and then GroupRepository.get on the returned id",
+      "arrange": [
+        "Create a GroupRepository over a temporary SQLite file",
+        "Construct a Group with the name 'Design'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GroupRepository.add",
+          "path": "src/group_chat/storage/repositories.py"
+        },
+        {
+          "element": "GroupRepository.get",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "D-7",
+        "class:GroupRepository"
+      ],
+      "id": "TST-24",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "add returns the persisted group with a server-assigned id and get returns a group with the same id and name.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_group_repository.py",
+      "test_name": "test_group_add_assigns_id_and_get_returns_group",
+      "title": "Group repository assigns an id and returns the stored group",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Call GroupRepository.list_all()",
+      "arrange": [
+        "Create a GroupRepository over a temporary SQLite file",
+        "Add three groups with distinct names"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "GroupRepository.list_all",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "class:GroupRepository",
+        "D-33"
+      ],
+      "id": "TST-25",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "All three stored groups are returned, so the overview source contains every existing group and per-user filtering happens above the repository.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-33"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/unit/test_group_repository.py",
+      "test_name": "test_list_all_returns_every_group",
+      "title": "Listing groups returns every stored group",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call MessageRepository.add(message) and inspect the returned Message",
+      "arrange": [
+        "Install a deterministic fake clock returning a fixed timestamp",
+        "Create a MessageRepository over a temporary SQLite file",
+        "Construct a Message for group 1 from sender 1 named 'Tom' with source language 'en' and text 'hello'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "MessageRepository.add",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "D-7",
+        "D-30",
+        "class:MessageRepository"
+      ],
+      "id": "TST-26",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned message has a server-assigned positive id and the controlled server timestamp from the fake clock, so the caller receives the persisted entity.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-30"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_message_repository.py",
+      "test_name": "test_add_assigns_server_id_and_timestamp",
+      "title": "Adding a message assigns a server id and server timestamp",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "NFR-2"
+        }
+      ],
+      "action": "Call MessageRepository.list_by_group(7) twice and compare the returned id sequences",
+      "arrange": [
+        "Install a deterministic fake clock that always returns the same fixed timestamp",
+        "Create a MessageRepository over a temporary SQLite file and add three messages for group 7 in that order under the frozen clock"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-30",
+        "class:MessageRepository"
+      ],
+      "id": "TST-27",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both reads return all three messages with identical timestamps in the same fixed order determined by the id tie-break, each message exactly once, so all readers see one deterministic order.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "NFR-2"
+            },
+            "kind": "artifact",
+            "ref": "NFR-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_message_repository.py",
+      "test_name": "test_list_by_group_orders_by_created_at_then_id",
+      "title": "Group history is ordered by created_at then id for identical timestamps",
+      "use_cases": [
+        "UC-4",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Discard the repository instance, construct a new MessageRepository against the same database file and call list_by_group(3)",
+      "arrange": [
+        "Create a MessageRepository over a temporary SQLite file on disk",
+        "Add two messages for group 3"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "D-24",
+        "component:Storage"
+      ],
+      "id": "TST-28",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both previously stored messages are still returned in chronological order after the restart, so no stored message is lost.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-24"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_message_repository.py",
+      "test_name": "test_messages_survive_repository_restart",
+      "title": "Stored messages survive reopening the storage on the same database file",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call RealtimeHub.publish(message) and inspect which users were delivered the message",
+      "arrange": [
+        "Create a RealtimeHub",
+        "Subscribe user 1 and user 2 to group 5 and user 3 to group 6",
+        "Prepare a stored message for group 5"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "RealtimeHub.subscribe",
+          "path": "src/group_chat/realtime/hub.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "D-11",
+        "D-19",
+        "D-26",
+        "class:RealtimeHub"
+      ],
+      "id": "TST-29",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Users 1 and 2, who have group 5 open, receive the message; user 3, who has another group open, receives nothing, so delivery is limited to subscribers of the open group.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-19"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-26"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_realtime_hub.py",
+      "test_name": "test_publish_delivers_to_subscribers_of_the_group",
+      "title": "Publishing delivers only to subscribers of that group",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call RealtimeHub.publish(message_for_group_9)",
+      "arrange": [
+        "Create a RealtimeHub",
+        "Subscribe user 1 to group 5 only",
+        "Prepare a stored message for group 9"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "D-19",
+        "D-26"
+      ],
+      "id": "TST-30",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "No subscriber receives the message, because no notification or delivery is required for groups whose conversation view is not open.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-19"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_realtime_hub.py",
+      "test_name": "test_publish_to_group_without_subscribers_delivers_nothing",
+      "title": "Publishing to a group without subscribers delivers to nobody",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "Call RealtimeHub.publish(message)",
+      "arrange": [
+        "Create a RealtimeHub",
+        "Subscribe user 1 and user 2 to group 5",
+        "Unsubscribe user 1 from group 5",
+        "Prepare a stored message for group 5"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "RealtimeHub.unsubscribe",
+          "path": "src/group_chat/realtime/hub.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:leave-group",
+        "D-35"
+      ],
+      "id": "TST-31",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Only user 2 receives the message after user 1 unsubscribed, so a user who has left stops receiving that group's messages while other users continue unchanged.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:leave-group"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-12"
+      ],
+      "target_file": "tests/unit/test_realtime_hub.py",
+      "test_name": "test_unsubscribe_stops_delivery",
+      "title": "Unsubscribing stops later live delivery for that user",
+      "use_cases": [
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Call TranslationClient.translate('Hallo', 'de', 'en')",
+      "arrange": [
+        "Monkeypatch the HTTP client call used by TranslationClient so no real network request is made, recording the request URL, headers and JSON body",
+        "Construct TranslationClient with endpoint 'https://translate.example/api', api key 'secret-key' and a 5 second timeout"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationClient.translate",
+          "path": "src/group_chat/chat_service/wiring.py"
+        },
+        {
+          "element": "TranslationProvider.translate",
+          "path": "src/group_chat/translation/provider.py"
+        }
+      ],
+      "design_refs": [
+        "D-10",
+        "D-27",
+        "D-34",
+        "class:TranslationClient"
+      ],
+      "id": "TST-32",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Exactly one request is sent to the configured external endpoint carrying the API credentials server-side and the text with source 'de' and target 'en'; the returned translated text is passed back.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-27"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-34"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/test_translation_client.py",
+      "test_name": "test_translation_client_posts_to_configured_endpoint_with_credentials",
+      "title": "External adapter sends the translation request to the configured endpoint with credentials",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call TranslationClient.translate('Hallo', 'de', 'fr') for both stubbed outcomes",
+      "arrange": [
+        "Monkeypatch the HTTP client call to raise a transport error, and separately to return an error status response",
+        "Construct TranslationClient with a configured endpoint, api key and 5 second timeout"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationClient.translate",
+          "path": "src/group_chat/chat_service/wiring.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "D-27",
+        "class:TranslationClient"
+      ],
+      "id": "TST-33",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both calls yield no translated text (None) instead of raising, so the caller can keep the original text visible.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_translation_client.py",
+      "test_name": "test_translation_client_returns_none_on_api_error",
+      "title": "External adapter returns no translation on API error",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call TranslationService.translate_message(message, 'en') twice and once with target 'fr'",
+      "arrange": [
+        "Create a counting stub TranslationProvider that returns a translated string",
+        "Create a TranslationService with that stub and one Message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "D-23",
+        "class:TranslationService"
+      ],
+      "id": "TST-34",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The first two calls with the same target reuse the cached translation (provider invoked once) and return the same text; the French target triggers its own translation, so repeated readers see the translation without extra external calls.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-23"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6",
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_translation_service.py",
+      "test_name": "test_translation_is_cached_per_message_and_target",
+      "title": "Successful translations are cached per message and target language",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call TranslationService.translate_message(message, 'en')",
+      "arrange": [
+        "Create a TranslationService with a stub TranslationProvider that returns None",
+        "Construct a Message with source language 'de' and text 'Guten Tag'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "class:TranslationService"
+      ],
+      "id": "TST-35",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The service returns None on provider failure so the caller keeps the original text permanently without an error dialog.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_translation_service.py",
+      "test_name": "test_translation_returns_none_on_provider_failure",
+      "title": "Toggling between languages returns None on provider failure",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call TranslationService.translate_message(message, 'en') and inspect the recorded provider arguments",
+      "arrange": [
+        "Create a recording stub TranslationProvider that returns 'Hello there'",
+        "Create a TranslationService with that stub",
+        "Construct a Message with sender language 'de' and text 'Hallo zusammen'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        },
+        {
+          "element": "TranslationProvider.translate",
+          "path": "src/group_chat/translation/provider.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-22",
+        "D-34",
+        "sequence:read-messages-in-own-language"
+      ],
+      "id": "TST-36",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The provider receives the message text with source language 'de' taken from the stored message and target language 'en' taken from the reader, and no language detection step is performed.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-22"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/test_translation_service.py",
+      "test_name": "test_translation_uses_message_source_language",
+      "title": "Translation service uses the message source language without detection",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "Call UserRepository.mark_left(first_user_id, 42) and then fetch both users",
+      "arrange": [
+        "Create an in-memory UserRepository",
+        "Add two users and keep their assigned ids"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "UserRepository.mark_left",
+          "path": "src/group_chat/chat_service/user_repository.py"
+        },
+        {
+          "element": "User.left_group_ids",
+          "path": "src/group_chat/chat_service/user.py"
+        }
+      ],
+      "design_refs": [
+        "D-35",
+        "class:UserRepository"
+      ],
+      "id": "TST-37",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Only the first user's left_group_ids contains 42; the second user and any stored group or message remain untouched, so per-user state is keyed by the unique user id.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10",
+        "REQ-12"
+      ],
+      "target_file": "tests/unit/test_user_repository.py",
+      "test_name": "test_mark_left_records_group_on_user",
+      "title": "Leaving a group is recorded on the user and only for that user",
+      "use_cases": [
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "NFR-2"
+        }
+      ],
+      "action": "Record the fake-clock time, call ChatController.open_group(reader_id, group_id) for the group with the largest history and record the fake-clock time afterwards",
+      "arrange": [
+        "Install a deterministic fake clock fixture controlled by the test",
+        "Create a MessageRepository over a temporary SQLite file and a ChatController with an in-memory UserRepository",
+        "Store 10,000 messages across several groups under the fake clock and sign up a reader"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        },
+        {
+          "element": "ChatController.open_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-23",
+        "D-30",
+        "D-24",
+        "class:MessageRepository"
+      ],
+      "id": "TST-38",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The full stored history of the group is returned in chronological order and the fake-clock duration for opening it stays within 3.0 seconds.",
+        "kind": "property",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "NFR-2"
+            },
+            "kind": "artifact",
+            "ref": "NFR-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-23"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-30"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9",
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_delivery_flow.py",
+      "test_name": "test_large_history_loads_within_budget",
+      "title": "Opening a group with 10,000 stored messages meets the history budget",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "User A sends one message through ChatController.send_message and the hub deliveries for both subscribers are collected",
+      "arrange": [
+        "Build a ChatController wired to a MessageRepository over a temporary SQLite file, a RealtimeHub and a stub TranslationProvider",
+        "Sign up users A and B, create one group and have both subscribe to it"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        },
+        {
+          "element": "RealtimeHub.subscribe",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "D-11",
+        "D-17",
+        "D-18",
+        "D-19",
+        "D-26",
+        "sequence:receive-new-messages-live"
+      ],
+      "id": "TST-39",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each subscriber receives the stored message exactly once, identified by the same server message id, without any page reload request.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_delivery_flow.py",
+      "test_name": "test_live_delivery_reaches_all_open_readers_once",
+      "title": "Live delivery reaches every reader with the group open exactly once",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "NFR-2"
+        }
+      ],
+      "action": "Send the prepared messages through ChatController.send_message and collect the deliveries per (group, user)",
+      "arrange": [
+        "Build a ChatController with SQLite-backed repositories on a temporary file and a RealtimeHub",
+        "Sign up 50 users and create 20 groups, subscribing each user to at least one open group",
+        "Prepare one message per user-group pair to be sent in the same run"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "D-17",
+        "D-11",
+        "D-30",
+        "component:Realtime"
+      ],
+      "id": "TST-40",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Every sent message is stored and delivered exactly once to every reader with that group open, with no loss and no duplicates across 50 concurrent users and 20 groups.",
+        "kind": "property",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "NFR-2"
+            },
+            "kind": "artifact",
+            "ref": "NFR-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_delivery_flow.py",
+      "test_name": "test_many_users_and_groups_deliver_exactly_once",
+      "title": "50 users across 20 groups get every message exactly once",
+      "use_cases": [
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "User A sends twenty messages; for each message record the fake-clock timestamp at send and at the hub delivery to user B",
+      "arrange": [
+        "Install a deterministic fake clock fixture starting at 0.0",
+        "Build a ChatController with SQLite-backed repositories, a RealtimeHub and a stub TranslationProvider that advances the fake clock by 4.0 seconds",
+        "Sign up users A and B, create a group and have B subscribe to it"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "D-20",
+        "D-26",
+        "D-29",
+        "sequence:receive-new-messages-live"
+      ],
+      "id": "TST-41",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "For at least 95% of the messages the original text reaches the subscribed reader within 2.0 fake seconds after sending, before any translation exists.",
+        "kind": "property",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-29"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-8"
+      ],
+      "target_file": "tests/integration/test_delivery_flow.py",
+      "test_name": "test_original_text_delivered_within_two_seconds",
+      "title": "Original text is displayed within the two second delivery target",
+      "use_cases": [
+        "UC-6",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "NFR-2"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Send one message from each user within the frozen clock second and then read the group history and the collected live deliveries",
+      "arrange": [
+        "Install a deterministic fake clock that returns the same fixed timestamp for both writes",
+        "Build a ChatController with SQLite-backed repositories using that clock",
+        "Sign up two users and create one group"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "MessageRepository.list_by_group",
+          "path": "src/group_chat/storage/repositories.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-30",
+        "sequence:send-message"
+      ],
+      "id": "TST-42",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both messages are persisted and appear exactly once each in a fixed order shared by history and live delivery, determined by the timestamp then id tie-break.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "NFR-2"
+            },
+            "kind": "artifact",
+            "ref": "NFR-2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-30"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_delivery_flow.py",
+      "test_name": "test_simultaneous_messages_persist_and_shown_once",
+      "title": "Two messages in the same second both persist and are shown once in a fixed order",
+      "use_cases": [
+        "UC-4",
+        "UC-5",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-12"
+        }
+      ],
+      "action": "User A leaves the group, then user B sends a new message to the group, then read list_groups, open_group and the collected deliveries for both users",
+      "arrange": [
+        "Build a ChatController with SQLite-backed repositories, a RealtimeHub and a stub TranslationProvider",
+        "Sign up users A and B with the same display name 'Sam', create a group and let both subscribe to it"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.leave_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.list_groups",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.open_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "RealtimeHub.publish",
+          "path": "src/group_chat/realtime/hub.py"
+        }
+      ],
+      "design_refs": [
+        "D-35",
+        "sequence:leave-group",
+        "D-12"
+      ],
+      "id": "TST-43",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The group disappears from user A's overview and cannot be opened by user A, no new message is delivered to user A, while user B still lists the group, keeps the full history and receives the new message.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:leave-group"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11",
+        "REQ-12",
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_group_flow.py",
+      "test_name": "test_left_group_hides_group_and_stops_delivery_for_that_user_only",
+      "title": "Leaving hides the group and stops delivery only for the leaving user",
+      "use_cases": [
+        "UC-4",
+        "UC-6",
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-12"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "User B creates a third group and sends a message to the first group, then the overview, history and deliveries of users B and C are read",
+      "arrange": [
+        "Build a ChatController with SQLite-backed repositories and a RealtimeHub",
+        "Sign up users A, B and C, create two groups and have A leave the first group"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.leave_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.create_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-35",
+        "D-12",
+        "sequence:open-group"
+      ],
+      "id": "TST-44",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Groups, stored messages and live delivery for users B and C remain exactly as before, including the group user A left, which still lists and delivers for them.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-12"
+      ],
+      "target_file": "tests/integration/test_group_flow.py",
+      "test_name": "test_regression_users_who_did_not_leave_keep_full_behaviour",
+      "title": "Users who have not left keep unchanged group, message and delivery behaviour",
+      "use_cases": [
+        "UC-3",
+        "UC-4",
+        "UC-5",
+        "UC-6",
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Create a group, send two messages to it and reopen the group through ChatController.open_group",
+      "arrange": [
+        "Build a ChatController with SQLite-backed repositories on a temporary database file and a stub TranslationProvider",
+        "Sign up a user with language 'en'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.sign_up",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.create_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.send_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.open_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:send-message",
+        "sequence:open-group",
+        "D-23",
+        "D-24"
+      ],
+      "id": "TST-45",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The new group is reachable and empty at first, then contains both sent messages in chronological order with sender name and original text when reopened.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:open-group"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_group_flow.py",
+      "test_name": "test_signup_to_group_message_history_flow",
+      "title": "Sign-up, group creation and messaging work together with persisted history",
+      "use_cases": [
+        "UC-1",
+        "UC-3",
+        "UC-4",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Resume the reader's session by the stored user id and then request the translation of that message for the resumed user",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository and a recording stub TranslationProvider",
+        "Sign up a reader with language 'fr' and a sender with language 'de', create a group and send a German message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.resume_session",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "ChatController.translate_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-1",
+        "D-32",
+        "sequence:resume-session"
+      ],
+      "id": "TST-46",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The resumed user has the same id, name and language, and the translation request still uses 'fr' as target language, so a reload does not change identity or translation target.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:resume-session"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-10",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_session_persistence.py",
+      "test_name": "test_session_resumes_with_same_identity_after_reload",
+      "title": "Resuming after a reload keeps the same identity and translation language",
+      "use_cases": [
+        "UC-2",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "NFR-1"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Open the group, record the originally returned message texts, then request translations through the controller using the fake clock",
+      "arrange": [
+        "Install a deterministic fake clock fixture and a stub TranslationProvider that advances the fake clock by 2.0 seconds before returning a translated string",
+        "Build a ChatController with a stored group containing two messages"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.open_group",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-20",
+        "D-23",
+        "D-29",
+        "sequence:open-group"
+      ],
+      "id": "TST-47",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The group history is returned with the original texts before any translation completes and the view remains usable, with the translated text replacing the original in the same message entry afterwards.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "NFR-1"
+            },
+            "kind": "artifact",
+            "ref": "NFR-1"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8",
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_translation_flow.py",
+      "test_name": "test_conversation_usable_while_translation_pending",
+      "title": "Conversation stays usable while a translation is pending",
+      "use_cases": [
+        "UC-4",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Request the translation of that message for the German sender, the English reader and the French reader",
+      "arrange": [
+        "Build a ChatController with an in-memory UserRepository and a stub TranslationProvider that maps (text, de, en) to an English string and (text, de, fr) to a French string",
+        "Sign up a German sender, an English reader and a French reader, create a group and send one German message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.translate_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        },
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:read-messages-in-own-language",
+        "D-2",
+        "D-21",
+        "D-22"
+      ],
+      "id": "TST-48",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The English reader receives the English text, the French reader the French text, and the German sender's view keeps the original German text; no reader triggered the translation manually.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:read-messages-in-own-language"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_translation_flow.py",
+      "test_name": "test_message_translated_into_each_readers_language",
+      "title": "German message is translated per reader while the sender keeps the original",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Request the translation of the message for the reader and then reopen the group",
+      "arrange": [
+        "Build a ChatController with a stub TranslationProvider that always returns None (simulating an API error)",
+        "Sign up a sender and a reader with different languages, create a group and send one message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "ChatController.translate_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "D-29",
+        "sequence:read-messages-in-own-language"
+      ],
+      "id": "TST-49",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "No translated text is returned or displayed, the original text remains visible for that message and no error dialog or blocking state occurs.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_translation_flow.py",
+      "test_name": "test_original_text_kept_when_translation_fails",
+      "title": "No translation is shown when the provider fails so the original text remains",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "NFR-1"
+        }
+      ],
+      "action": "Request the translation of each of the ten messages for the reader, measuring elapsed fake-clock time per message",
+      "arrange": [
+        "Install a deterministic fake clock fixture that starts at 0.0 and is advanced only by calls to the fake clock",
+        "Build a ChatController with a stub TranslationProvider that advances the fake clock by 2.5 seconds and returns a translated string",
+        "Sign up a sender and a reader, create a group and send ten messages"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        },
+        {
+          "element": "ChatController.translate_message",
+          "path": "src/group_chat/chat_service/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "D-23",
+        "class:TranslationService"
+      ],
+      "id": "TST-50",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "At least 90% of the messages have the translated text available within 3.0 fake seconds of the send, and every measured duration stays within the bounded target.",
+        "kind": "property",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "NFR-1"
+            },
+            "kind": "artifact",
+            "ref": "NFR-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-23"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_translation_flow.py",
+      "test_name": "test_translation_latency_within_target",
+      "title": "Ninety percent of translations are available within three seconds",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "POST '/groups' with name '   ' using follow_redirects disabled",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Sign up a user through the HTTP endpoints"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "create_group",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-31",
+        "sequence:create-group"
+      ],
+      "id": "TST-51",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The submission is answered with an error response that shows the group-name validation message, and no new group entry appears in the returned overview.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-31"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_blank_group_name_shows_error_over_http",
+      "title": "Creating a group with a blank name shows an error over HTTP",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "POST '/groups/{group_id}/messages' with text '   ' using follow_redirects disabled and then GET '/groups/{group_id}'",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Sign up a user and create a group through the HTTP endpoints"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "post_message",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-31",
+        "sequence:send-message"
+      ],
+      "id": "TST-52",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The submission is answered with a redirect carrying a validation hint and the conversation view still contains no message, so nothing was sent.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-31"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_blank_message_shows_validation_hint",
+      "title": "Blank message text is rejected over HTTP with a validation hint",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-2"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "CON-3"
+        }
+      ],
+      "action": "Request GET '/' and inspect the returned HTML and status; then POST '/signup' with follow_redirects disabled",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path and stub translation configuration",
+        "Create an HTTP test client for the app"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "index",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "signup",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "component:ChatUi",
+        "node:AppServer"
+      ],
+      "id": "TST-53",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The sign-up page is served with status 200 by URL alone, the form offers a display name field and language choices only, and a valid POST answers with a 303 redirect to the group overview.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-2"
+            },
+            "kind": "artifact",
+            "ref": "CON-2"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_browser_facing_pages_are_served_without_installation",
+      "title": "Sign-up page is reachable over HTTP without installation",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "GET '/groups/{group_id}' with the session cookie and parse the rendered message entries",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Sign up a user, create a group and post two messages through the HTTP endpoints"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "group",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "post_message",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:open-group",
+        "D-5",
+        "D-30",
+        "component:ChatUi"
+      ],
+      "id": "TST-54",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The conversation page shows both messages in the order they were sent, with sender name and text, for a returning request after the earlier posts.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:open-group"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9",
+        "REQ-4"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_conversation_view_shows_history_in_order",
+      "title": "Conversation view serves the stored history in chronological order",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Open GET '/groups/{group_id}/events' and read the first streamed events, then close the stream",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path and a stub translation provider",
+        "Sign up a reader and a sender, create a group with one stored message and authenticate the reader"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "group_events",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-26",
+        "D-19",
+        "D-20",
+        "sequence:receive-new-messages-live"
+      ],
+      "id": "TST-55",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The response uses the text/event-stream media type and emits the stored message in its original text first as a message event, followed by a translation event carrying the reader's translated text for the same message id.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-26"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-8"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_events_endpoint_streams_original_then_translation",
+      "title": "Live event endpoint streams originals then translations to the open group",
+      "use_cases": [
+        "UC-4",
+        "UC-6",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "POST '/groups/{alpha_id}/leave' with follow_redirects disabled and then GET '/groups' with the same session cookie",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Sign up a user through the HTTP endpoints and create two groups named 'Alpha' and 'Beta'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "groups",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "leave_group",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-35",
+        "component:ChatUi"
+      ],
+      "id": "TST-56",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The overview page lists 'Beta' by name and no longer lists 'Alpha', and a repeated GET with the same cookie shows the same absence, so the left group is not rendered for this user.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-12"
+            },
+            "kind": "artifact",
+            "ref": "REQ-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-35"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_leave_group_removes_group_from_overview",
+      "title": "Group overview lists groups by name and hides groups the user left",
+      "use_cases": [
+        "UC-4",
+        "UC-8"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "POST '/groups/{group_id}/messages' with text 'hello team' using follow_redirects disabled",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Sign up a user and create a group through the HTTP endpoints"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "post_message",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:send-message",
+        "D-25"
+      ],
+      "id": "TST-57",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The POST answers with a 303 redirect to the group's conversation view, so the sender is returned to the group view where the message is shown.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:send-message"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_post_message_redirects_back_to_conversation",
+      "title": "Posting a message redirects back to the open conversation",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "POST '/signup' with an empty name and with a whitespace-only name, using follow_redirects disabled",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Create an HTTP test client and fetch the group overview without a session cookie to confirm no user exists"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "signup",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "sequence:sign-up",
+        "D-31",
+        "D-25"
+      ],
+      "id": "TST-58",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each invalid submission answers with an error response that shows a validation message instead of the chat, and no session cookie identifying a created user is returned.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:sign-up"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-31"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_signup_invalid_shows_error_and_creates_no_user",
+      "title": "Invalid sign-up submission shows an error and creates no user",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-3"
+        }
+      ],
+      "action": "Request GET '/' and inspect the rendered form fields",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Create an HTTP test client"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "index",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "component:ChatUi"
+      ],
+      "id": "TST-59",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The form contains a display name input and language options only, with no password, e-mail or verification field.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_signup_page_has_no_password_or_email_fields",
+      "title": "Sign-up page contains no password or e-mail verification field",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "POST '/signup' with a valid name and language, then GET '/groups' with the resulting cookies",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Create an HTTP test client that keeps cookies"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "signup",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "groups",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-32",
+        "sequence:sign-up"
+      ],
+      "id": "TST-60",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The sign-up response sets a persistent cookie carrying the server-assigned user id, and the next request using that cookie opens the chat as the same signed-in user with the same target language.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-32"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-10"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_signup_sets_resume_cookie_and_redirects",
+      "title": "Successful sign-up sets the resume cookie for the assigned user id",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "GET '/', GET '/groups' and GET '/groups/{group_id}' and scan the full response bodies and headers for the sentinel key and the configured endpoint credentials",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path and configure a sentinel translation API key value in the server environment",
+        "Sign up a user and create a group through the HTTP endpoints"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "group",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "index",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-27",
+        "D-34",
+        "D-25",
+        "node:AppServer"
+      ],
+      "id": "TST-61",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "None of the served pages, scripts or headers contains the translation API credentials, which stay in server configuration only.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-27"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_translation_credentials_never_sent_to_browser",
+      "title": "Translation API credentials are never included in browser responses",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Fetch the group overview and the conversation view for the English-speaking user and for the German-speaking user",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path and a stub translation provider that maps German to English",
+        "Sign up a German-speaking user and an English-speaking user through separate HTTP clients",
+        "Have the German user create a group and post a German message"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "create_group",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "post_message",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "group",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-2",
+        "D-23",
+        "D-25",
+        "sequence:read-messages-in-own-language"
+      ],
+      "id": "TST-62",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The group created by one user is visible to the other without any join step, and the English reader's history shows the English translation while the German reader keeps the original German text.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-11"
+            },
+            "kind": "artifact",
+            "ref": "REQ-11"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6",
+        "REQ-11",
+        "REQ-9"
+      ],
+      "target_file": "tests/system/test_end_to_end_chat.py",
+      "test_name": "test_two_users_share_translated_group_conversation",
+      "title": "Two users share one group and each reads in their own language",
+      "use_cases": [
+        "UC-3",
+        "UC-4",
+        "UC-5",
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-2"
+        }
+      ],
+      "action": "In each browser, sign up with name and language, create a group, send a message and read the conversation",
+      "arrange": [
+        "Start the application locally with a configured translation endpoint",
+        "Open a current Chrome window and a current Firefox window without installing extensions"
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "index",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "node:Browser",
+        "component:ChatUi"
+      ],
+      "id": "TST-63",
+      "level": "acceptance",
+      "manual_reason": "The approved dependencies contain no browser-automation package, so rendering, layout and interaction in real Chrome and Firefox windows cannot be exercised by an automated test.",
+      "oracle": {
+        "expected": "Sign-up, group creation, sending and reading messages are all usable in both current Chrome and Firefox with no installation or plugin.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-2"
+            },
+            "kind": "artifact",
+            "ref": "CON-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "node:Browser"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5"
+      ],
+      "target_file": "tests/acceptance/manual_checklist.md",
+      "test_name": null,
+      "title": "Cross-browser usability in current Chrome and Firefox",
+      "use_cases": [
+        "UC-1",
+        "UC-3",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Reopen the same browser profile, navigate to the chat URL and open the group overview",
+      "arrange": [
+        "Start the application locally and sign up in a fresh browser profile with name and language",
+        "Close the browser completely"
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "groups",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-32",
+        "D-1",
+        "sequence:resume-session"
+      ],
+      "id": "TST-64",
+      "level": "acceptance",
+      "manual_reason": "Browser restart and profile-level cookie persistence are properties of a real browser process and cannot be reproduced without a browser-automation package, which is not an approved dependency.",
+      "oracle": {
+        "expected": "The user is recognised with the same name and language without signing up again, and the same user id is reused in the same browser profile so per-user state such as left groups still applies.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-10"
+            },
+            "kind": "artifact",
+            "ref": "REQ-10"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-10"
+      ],
+      "target_file": "tests/acceptance/manual_checklist.md",
+      "test_name": null,
+      "title": "Identity is retained after closing and reopening the browser",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Send a message from one window and observe the other window's open conversation",
+      "arrange": [
+        "Run the application locally and open one group's conversation view in two browser windows as two different signed-in users",
+        "Do not reload either window"
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "group_events",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-26",
+        "D-19",
+        "sequence:receive-new-messages-live"
+      ],
+      "id": "TST-65",
+      "level": "acceptance",
+      "manual_reason": "Observing that the DOM updates live in an open browser conversation requires a real browser session; no browser-automation package is an approved dependency, so only the server-side event contract is automated.",
+      "oracle": {
+        "expected": "The message appears in the other user's open conversation without any page reload or manual refresh, and no notification appears for groups whose conversation view is not open.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-7"
+      ],
+      "target_file": "tests/acceptance/manual_checklist.md",
+      "test_name": null,
+      "title": "New messages appear in the open conversation without a page reload",
+      "use_cases": [
+        "UC-4",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-8"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Observe the reader's open conversation while the translation arrives",
+      "arrange": [
+        "Run the application locally with a working external translation configuration",
+        "Open a group as an English-speaking reader while a German-speaking sender posts in another window"
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "group_events",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-20",
+        "D-29",
+        "sequence:read-messages-in-own-language"
+      ],
+      "id": "TST-66",
+      "level": "acceptance",
+      "manual_reason": "In-place replacement of a rendered message entry is a browser DOM behaviour that cannot be verified without a real browser and no browser-automation package is approved.",
+      "oracle": {
+        "expected": "The message is first shown in the original German text, then the translation replaces it in the same place in the conversation, and the message appears exactly once rather than twice.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8",
+        "REQ-6"
+      ],
+      "target_file": "tests/acceptance/manual_checklist.md",
+      "test_name": null,
+      "title": "Translation replaces the original text in place without duplicating the message",
+      "use_cases": [
+        "UC-7"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Stop the app, rebuild a fresh app instance and controller against the same database file, and request GET '/groups/{group_id}' again with the same session cookie",
+      "arrange": [
+        "Build the FastAPI app against a persistent temporary database file and sign up a user who creates a group and posts two messages",
+        "Record the stored history served by GET '/groups/{group_id}'"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "lifespan",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "build_controller",
+          "path": "src/group_chat/chat_service/wiring.py"
+        }
+      ],
+      "design_refs": [
+        "D-24",
+        "component:Storage",
+        "node:AppServer"
+      ],
+      "id": "TST-67",
+      "level": "acceptance",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "All previously sent messages are still served in chronological order after the server restart, so no stored message is lost.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-24"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/acceptance/test_acceptance_behaviour.py",
+      "test_name": "test_history_survives_server_restart",
+      "title": "Stored history survives a server restart",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-3"
+        }
+      ],
+      "action": "Sign up with only a name and a language, create a group and post a message using only the session cookie from sign-up",
+      "arrange": [
+        "Build the FastAPI app with a temporary database path",
+        "Create an HTTP test client that keeps cookies"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "signup",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "create_group",
+          "path": "src/group_chat/web.py"
+        },
+        {
+          "element": "post_message",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-25",
+        "sequence:sign-up"
+      ],
+      "id": "TST-68",
+      "level": "acceptance",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Sign-up, group creation and message posting all succeed without any password, e-mail or verification input, so the whole chat is usable with name and language alone.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5"
+      ],
+      "target_file": "tests/acceptance/test_acceptance_behaviour.py",
+      "test_name": "test_no_password_required_for_any_chat_feature",
+      "title": "No password, e-mail or verification step is needed to use chat features",
+      "use_cases": [
+        "UC-1",
+        "UC-3",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Open GET '/groups/{group_id}/events', advance the fake clock past the 5 second translation limit and read the streamed events for the message",
+      "arrange": [
+        "Install a deterministic fake clock fixture starting at 0.0",
+        "Build the FastAPI app with a stub translation provider that advances the fake clock by 6.0 seconds and then returns no translation, simulating a timeout beyond the 5 second limit",
+        "Sign up a reader and a sender, create a group with one stored message and authenticate the reader"
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "TranslationService.translate_message",
+          "path": "src/group_chat/translation/service.py"
+        },
+        {
+          "element": "group_events",
+          "path": "src/group_chat/web.py"
+        }
+      ],
+      "design_refs": [
+        "D-9",
+        "D-29",
+        "sequence:read-messages-in-own-language"
+      ],
+      "id": "TST-69",
+      "level": "acceptance",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The original text is delivered and remains visible permanently for that message, no translated replacement is emitted and no error dialog or blocking state is produced in the conversation stream.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-29"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/acceptance/test_acceptance_behaviour.py",
+      "test_name": "test_translation_timeout_keeps_original_without_error_dialog",
+      "title": "Translation failure keeps the original text permanently without blocking the view",
+      "use_cases": [
+        "UC-7"
+      ]
+    }
+  ]
+}

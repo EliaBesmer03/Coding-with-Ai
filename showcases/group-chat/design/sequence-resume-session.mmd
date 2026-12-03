@@ -1,0 +1,13 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant UserRepository
+  User->>ChatController: resume_session(user_id)
+  ChatController->>UserRepository: get(user_id)
+  UserRepository-->>ChatController: [stored user id is known] user
+  UserRepository-->>ChatController: [stored user id is unknown] None
+  ChatController-->>User: [no stored user could be found] None (sign-up form shown again)
+  Note over ChatController: keep the stored language as the target language for every message this user reads
+  ChatController-->>User: user (chat opens without signing up again)
+  %% @trace resume-session -> UC-2

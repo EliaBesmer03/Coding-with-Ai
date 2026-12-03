@@ -1,0 +1,131 @@
+{
+  "deviations": [
+    {
+      "approval": {
+        "entry_index": 3,
+        "entry_sha256": "faed2e46499b9fc6d92c91b4027fad25f7636a04d0e264fb8f1ae0859a804fca",
+        "excerpt": "Keep plain HTTP as accepted before (option c).",
+        "kind": "developer"
+      },
+      "note": "The deployment serves plain HTTP on port 8000; the README states that TLS is not provided by the container.",
+      "rule": "tls-not-provided",
+      "subject": "node:AppServer"
+    }
+  ],
+  "inputs": {
+    "code_plan_sha256": "4e0cf1f6a2744384f32696e6a1dae24c870a54cecfab03620898ca8ce71ff2f9",
+    "design_sha256": "aa6d2dd6be705731618e106863d580db0d8c03aea3021e896c6b54932a5e8e4b",
+    "requirements_sha256": "016b75d6234f5122e47d48ae92949e3d65635f5b3735b416c531b7e734c00fed",
+    "source_sha256": "fb8bf1683db3ddea355ba63652cb88697389d8cee555ba31eebbb668e8b1f86c"
+  },
+  "node_roles": [
+    {
+      "node": "node:WebBrowser",
+      "reason": "Runs in the user's browser; served by the application, no artefact.",
+      "role": "client"
+    }
+  ],
+  "package": "habit_tracker",
+  "probes": [
+    {
+      "expect_status": [
+        200,
+        204,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-1",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppServer"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200
+      ],
+      "id": "PRB-2",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppServer"
+        },
+        {
+          "kind": "artifact",
+          "ref": "CON-1"
+        },
+        {
+          "kind": "artifact",
+          "ref": "CON-2"
+        }
+      ]
+    }
+  ],
+  "readme_notes": [
+    "The SQLite database is stored at /data/habits.db through HABITS_DB_PATH on the Docker volume habit-store-data; back up that volume or database file to preserve habits and completions.",
+    "HABITS_TIMEZONE is read only at start-up and defaults to Europe/Zurich; an invalid or empty value makes the process exit non-zero with an error naming the value, and changing it requires a restart.",
+    "The container serves plain HTTP on port 8000 and does not provide TLS; terminate TLS in front of it if HTTPS is required.",
+    "The app is single-user with no login, and no external integration is required."
+  ],
+  "targets": [
+    {
+      "catalog_image": null,
+      "components": [
+        "component:Bootstrap",
+        "component:HabitWeb",
+        "component:HabitCore",
+        "component:HabitModel",
+        "component:HabitStore"
+      ],
+      "depends_on": [],
+      "env": [
+        {
+          "kind": "config",
+          "name": "HABITS_DB_PATH",
+          "origin": "code_observed",
+          "reason": "Points the HabitStore file at the habit-store-data volume (read in src/habit_tracker/application.py:36).",
+          "required": false,
+          "sources": [
+            {
+              "kind": "artifact",
+              "ref": "component:HabitStore"
+            }
+          ],
+          "value": "/data/habits.db"
+        }
+      ],
+      "kind": "compose",
+      "node": "node:AppServer",
+      "port": 8000,
+      "protocol": "http",
+      "published": true,
+      "role": "application",
+      "secrets": [],
+      "service": "app-server",
+      "volumes": [
+        {
+          "component": "component:HabitStore",
+          "expect_file": "habits.db",
+          "mount_path": "/data",
+          "name": "habit-store-data",
+          "via_env": [
+            "HABITS_DB_PATH"
+          ]
+        }
+      ]
+    }
+  ]
+}

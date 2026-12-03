@@ -1,0 +1,18 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant UserRepository
+  participant RealtimeHub
+  User->>ChatController: leave_group(user_id, group_id)
+  ChatController->>UserRepository: get(user_id)
+  UserRepository-->>ChatController: user
+  Note over ChatController: validate that the group is currently listed for this user (exists and group_id is not in user.left_group_ids)
+  ChatController-->>User: [group is not listed for the user] False (group not listed or already left, nothing changes)
+  ChatController->>UserRepository: mark_left(user_id, group_id)
+  UserRepository-->>ChatController: user (group_id recorded in left_group_ids)
+  ChatController->>ChatController: unsubscribe(group_id, user_id)
+  ChatController->>RealtimeHub: unsubscribe(group_id, user_id)
+  Note over RealtimeHub: remove the user from the group's subscribers so later publishes are not delivered
+  ChatController-->>User: True (group disappears from the overview on the next render#59; stored messages, other users and the group itself are unchanged)
+  %% @trace leave-group -> UC-8

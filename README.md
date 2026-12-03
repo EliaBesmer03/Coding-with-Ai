@@ -91,6 +91,7 @@ src/aise/
   web/           FastAPI + HTMX UI: chat, artefact tabs, Mermaid rendering, trace view
 tests/           mirrors src/; showcase fixtures under tests/phases/testing/eval/sources/
 docs/            architecture, evaluation reports, browser checklist
+showcases/       the five finished showcase projects (artefacts + git history)
 SPEC*.md         project-wide spec and one spec per module
 CAPABILITY-MAP.md  module index and build order
 tasks/           current plan and task list (archive/ holds finished modules)
@@ -98,15 +99,24 @@ tasks/           current plan and task list (archive/ holds finished modules)
 
 ## Showcase projects
 
-Developed end to end in the UI (description → requirements → design → code → tests → Docker
-deployment → maintenance change), with notes on every stop and its fix:
+Each one was developed end to end with aise (description → requirements → design → code →
+tests → Docker deployment → one maintenance change through P7). The generated artefacts and
+the project's full git history (`history.bundle`) are under [showcases/](showcases/); the
+comparison of how aise behaved on each size is in
+[docs/eval/showcases.md](docs/eval/showcases.md).
 
-| Size | Project | Maintenance change | Notes |
-|---|---|---|---|
-| Small | Tic-tac-toe: two players, score | persistence of the score (P7) | [walkthrough](docs/eval/) |
-| Medium | Expenses: amounts, categories, monthly totals, SQLite | recurring monthly expenses | [walkthrough-expenses](docs/eval/walkthrough-expenses-2026-11-25.md) |
-| Medium | Habit tracker: daily ticks, current and longest streak, SQLite | automatic weekly joker | [walkthrough-habits](docs/eval/walkthrough-habits-2026-11-28.md) |
-| Larger | `group-chat`: multi-user chat with live updates and a translation API | planned | stresses real-time (SSE), an external API, multiple nodes |
+| Size | Project | Maintenance change (P7) | Tests | Notes |
+|---|---|---|---|---|
+| Small | [tictactoe](showcases/tictactoe/): two players, score kept on the server | the score survives a restart (SQLite) | 61 | developed in the UI |
+| Small | [notes](showcases/notes/): notes with tags, filter, SQLite | pinned notes on top | 36 | unattended run, [report](docs/eval/e2e-2026-12-02-0946-live.md) |
+| Medium | [expenses](showcases/expenses/): amounts, categories, monthly totals, SQLite | recurring monthly expenses | 48 | [walkthrough](docs/eval/walkthrough-expenses-2026-11-25.md) |
+| Medium | [habit-tracker](showcases/habit-tracker/): daily ticks, current and longest streak | automatic weekly joker | 44 | [walkthrough](docs/eval/walkthrough-habits-2026-11-28.md) |
+| Larger | [group-chat](showcases/group-chat/): real-time chat (SSE), every message translated by an external API | a member can leave a group | 65 | unattended run, [report](docs/eval/e2e-2026-12-02-1733-group-chat-live.md) |
+
+To open a showcase in aise again, clone its history into a folder named after the project's
+slug (`slug` in `.aise/project.toml`), e.g. `git clone showcases/notes/history.bundle
+workspaces/notes-1202-0919`, and start `uv run aise serve`. To run the app: `docker compose -f
+deploy/docker-compose.yml up --build` inside the showcase (see its `deploy/README.md`).
 
 Earlier per-phase evaluation fixtures (`todo-cli`, `library-web`, `group-chat`) with their
 generated requirements, diagrams and code are under

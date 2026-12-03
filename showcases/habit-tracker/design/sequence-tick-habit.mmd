@@ -1,0 +1,29 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant HabitController
+  participant AppClock
+  participant HabitService
+  participant HabitRepository
+  participant Habit
+  participant HabitSummary
+  User->>HabitController: tick_habit(habit_id)
+  HabitController->>AppClock: today()
+  AppClock-->>HabitController: return today
+  HabitController->>HabitService: tick_habit(habit_id, today)
+  HabitService->>AppClock: today()
+  AppClock-->>HabitService: return today
+  HabitService-->>HabitController: [completed_on is not today in the app time zone] return error 'Only today can be ticked'
+  HabitService->>HabitRepository: find_by_id(habit_id)
+  HabitRepository-->>HabitService: return habit
+  HabitService->>Habit: tick(completed_on)
+  Habit-->>HabitService: return
+  HabitService->>HabitRepository: update(habit)
+  HabitRepository-->>HabitService: return
+  HabitService->>Habit: is_done_on(today)
+  HabitService->>Habit: current_streak(today)
+  HabitService->>Habit: longest_streak(today)
+  HabitService->>HabitSummary: HabitSummary(id, name, done_today, current_streak, longest_streak)
+  HabitService-->>HabitController: return HabitSummary
+  HabitController-->>User: return updated habit list with habit ticked for today
+  %% @trace tick-habit -> UC-3

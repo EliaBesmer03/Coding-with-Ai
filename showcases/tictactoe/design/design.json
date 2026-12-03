@@ -1,0 +1,2331 @@
+{
+  "version": 4,
+  "actors": [
+    {
+      "name": "Player",
+      "description": "A person sitting at the computer who plays tic-tac-toe against a second person on the same board and machine; both players act through the same pointer and are distinguished only by their mark (X or O)."
+    },
+    {
+      "name": "Browser Session",
+      "description": "One browser profile identified by the app's opaque, random, first-party identifier cookie for the app origin. The cookie carries no game or score data and is the only client-side value the app stores; it is created on the first visit and sent with every request so the server can find that browser's SQLite rows."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Play a game on one computer",
+      "actors": [
+        "Player"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-5",
+        "CON-1"
+      ],
+      "description": "Two players take turns on the single 3x3 board using the same pointer. The app opens with an empty board and X to move; after every valid move the turn indicator switches to the other mark, and after a win or draw the result message replaces the turn information."
+    },
+    {
+      "id": "UC-2",
+      "name": "Place a mark on an empty cell",
+      "actors": [
+        "Player"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5"
+      ],
+      "description": "A player clicks an empty cell and the current player's mark appears there. Clicking a cell that already holds X or O changes nothing and does not pass the turn."
+    },
+    {
+      "id": "UC-3",
+      "name": "See the game result",
+      "actors": [
+        "Player"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-5"
+      ],
+      "description": "As soon as the third mark of a row, column or diagonal is placed the app announces the winning mark; when the ninth mark fills the board without a line it announces a draw. After either result the board is locked, no further marks can be placed and no next player is shown."
+    },
+    {
+      "id": "UC-4",
+      "name": "Start a new game",
+      "actors": [
+        "Player"
+      ],
+      "requirements": [
+        "REQ-9",
+        "REQ-2",
+        "REQ-10"
+      ],
+      "description": "After a win or draw the player activates the 'New game' control; all nine cells are cleared, the turn indicator goes back to X and the score counters keep their values."
+    },
+    {
+      "id": "UC-5",
+      "name": "View the score",
+      "actors": [
+        "Player",
+        "Browser Session"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-13"
+      ],
+      "description": "The app shows counters for X wins, O wins and draws, each increased exactly once at the moment a result is first declared and unchanged by starting a new game. The counters are read from the server-side SQLite store for the requesting browser identifier, start at 0 when no score has been stored for it yet, and can only be brought back to 0 by deleting that stored data or the browser's identifier cookie; there is no reset control."
+    },
+    {
+      "id": "UC-6",
+      "name": "Resume an unfinished game after restart",
+      "actors": [
+        "Player",
+        "Browser Session"
+      ],
+      "requirements": [
+        "REQ-11",
+        "REQ-12",
+        "REQ-2",
+        "REQ-10",
+        "CON-4"
+      ],
+      "description": "On reload or reopening the app URL in the same browser (identifier cookie still present) and also after the app container has been restarted, the score and an unfinished game (marks and next player) are restored from the server-side SQLite file on the Docker volume, keyed by the browser-scoped identifier. A stored game that is already over is discarded on this page load by resetting and saving a fresh empty game, so the app opens with an empty board and X to move while the score is kept; the finished game is only retained in the store until that load so a later select request is rejected."
+    },
+    {
+      "id": "UC-7",
+      "name": "Reset a browser's score by deleting its stored data",
+      "actors": [
+        "Player",
+        "Browser Session"
+      ],
+      "requirements": [
+        "REQ-13",
+        "CON-4"
+      ],
+      "description": "Outside the app the player deletes the app's identifier cookie or the stored SQLite data for that identifier. On the next load the app resolves a new identifier, finds no stored rows, shows X wins = 0, O wins = 0 and draws = 0 and starts an empty board with X to move, while the stored data of other browsers is unchanged."
+    }
+  ],
+  "classes": [
+    {
+      "name": "PlayerMark",
+      "stereotype": "enum",
+      "description": "The two marks placed on the board; X starts every fresh game and the mark identifies whose turn it is.",
+      "attributes": [],
+      "operations": [],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "name": "GameResult",
+      "stereotype": "enum",
+      "description": "The declared outcome of a finished game: X wins, O wins or draw.",
+      "attributes": [],
+      "operations": [],
+      "requirements": [
+        "REQ-6",
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "name": "Board",
+      "stereotype": "entity",
+      "description": "The 3x3 grid of cells holding PlayerMark values or nothing; it validates placements and detects winning lines and a full board.",
+      "attributes": [
+        {
+          "name": "cells",
+          "type": "list[PlayerMark | None]",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "get_cell",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "PlayerMark | None",
+          "visibility": "public"
+        },
+        {
+          "name": "is_empty",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "place_mark",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            },
+            {
+              "name": "mark",
+              "type": "PlayerMark"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "winning_mark",
+          "parameters": [],
+          "returns": "PlayerMark | None",
+          "visibility": "public"
+        },
+        {
+          "name": "is_full",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "reset",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "REQ-9"
+      ]
+    },
+    {
+      "name": "Game",
+      "stereotype": "entity",
+      "description": "One tic-tac-toe game: it owns the board, tracks the next mark, rejects moves after the game ends, declares a win or draw, and resets for a new game.",
+      "attributes": [
+        {
+          "name": "board",
+          "type": "Board",
+          "visibility": "public"
+        },
+        {
+          "name": "current_player",
+          "type": "PlayerMark",
+          "visibility": "public"
+        },
+        {
+          "name": "result",
+          "type": "GameResult | None",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "place_mark",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "is_over",
+          "parameters": [],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "reset",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ]
+    },
+    {
+      "name": "ScoreBoard",
+      "stereotype": "entity",
+      "description": "The running totals of X wins, O wins and draws that span completed games and survive container restarts because they are stored server-side in SQLite on a Docker volume, per browser identifier, until that stored data or the identifier cookie is deleted.",
+      "attributes": [
+        {
+          "name": "x_wins",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "o_wins",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "draws",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "record_result",
+          "parameters": [
+            {
+              "name": "result",
+              "type": "GameResult"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "to_dict",
+          "parameters": [],
+          "returns": "dict",
+          "visibility": "public"
+        },
+        {
+          "name": "from_dict",
+          "parameters": [
+            {
+              "name": "data",
+              "type": "dict"
+            }
+          ],
+          "returns": "ScoreBoard",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13"
+      ]
+    },
+    {
+      "name": "GameRepository",
+      "stereotype": "repository",
+      "description": "Reads and writes the score and the game in the server-side SQLite store, keyed by the browser-scoped identifier of the request. It stores the game with its current result, including a finished game, so a later select request can see that the game is over and reject the click; GameController.start() discards a stored finished game on page load so the app reopens with an empty board.",
+      "attributes": [
+        {
+          "name": "storage",
+          "type": "SqliteStore",
+          "visibility": "private"
+        },
+        {
+          "name": "score_key",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "game_key",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "load_score",
+          "parameters": [
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": "ScoreBoard",
+          "visibility": "public"
+        },
+        {
+          "name": "save_score",
+          "parameters": [
+            {
+              "name": "score",
+              "type": "ScoreBoard"
+            },
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "load_game",
+          "parameters": [
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": "Game | None",
+          "visibility": "public"
+        },
+        {
+          "name": "save_game",
+          "parameters": [
+            {
+              "name": "game",
+              "type": "Game"
+            },
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ]
+    },
+    {
+      "name": "GameController",
+      "stereotype": "controller",
+      "description": "Coordinates a click, a game start or a new game, obtains the browser-scoped identifier from the first-party identifier cookie (creating and setting an opaque random ID on the first visit, with no account or login), records a declared result in the score exactly once, and reads and writes the score and game through the GameRepository keyed by that identifier. On page load it discards a stored finished game so an empty board with X to move is shown, while a select request on a stored finished game is rejected without changing the board, result message or turn indicator.",
+      "attributes": [
+        {
+          "name": "game",
+          "type": "Game",
+          "visibility": "public"
+        },
+        {
+          "name": "score",
+          "type": "ScoreBoard",
+          "visibility": "public"
+        },
+        {
+          "name": "repository",
+          "type": "GameRepository",
+          "visibility": "public"
+        },
+        {
+          "name": "identifier",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "start",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "select_cell",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "new_game",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "result_message",
+          "parameters": [
+            {
+              "name": "result",
+              "type": "GameResult"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "resolve_identifier",
+          "parameters": [
+            {
+              "name": "cookie_value",
+              "type": "str | None"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "CON-1",
+        "CON-4"
+      ]
+    },
+    {
+      "name": "SqliteStore",
+      "stereotype": "external",
+      "description": "The server-side SQLite database file kept on the Docker volume. It opens or creates the file and its tables automatically on first start and exposes get_item, set_item and remove_item equivalents, each keyed by the browser-scoped identifier, so every read and write is scoped to exactly one browser.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "ensure_schema",
+          "parameters": [],
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "get_item",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "str"
+            },
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "visibility": "public"
+        },
+        {
+          "name": "set_item",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "str"
+            },
+            {
+              "name": "value",
+              "type": "str"
+            },
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "remove_item",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "str"
+            },
+            {
+              "name": "identifier",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "CON-4"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "composition",
+      "source": "Game",
+      "target": "Board",
+      "label": "owns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "GameController",
+      "target": "Game",
+      "label": "controls",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "GameController",
+      "target": "ScoreBoard",
+      "label": "displays and updates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "GameController",
+      "target": "GameRepository",
+      "label": "loads and saves through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "GameController",
+      "target": "GameResult",
+      "label": "maps results to messages",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "dependency",
+      "source": "GameRepository",
+      "target": "Game",
+      "label": "persists unfinished",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..1"
+    },
+    {
+      "kind": "dependency",
+      "source": "GameRepository",
+      "target": "ScoreBoard",
+      "label": "persists",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "Game",
+      "target": "PlayerMark",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "Game",
+      "target": "GameResult",
+      "label": "declares",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..1"
+    },
+    {
+      "kind": "dependency",
+      "source": "Board",
+      "target": "PlayerMark",
+      "label": "holds",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "dependency",
+      "source": "ScoreBoard",
+      "target": "GameResult",
+      "label": "counts",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "dependency",
+      "source": "GameRepository",
+      "target": "SqliteStore",
+      "label": "reads and writes",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "play-game",
+      "use_case": "UC-1",
+      "participants": [
+        "Player",
+        "GameController",
+        "GameRepository",
+        "SqliteStore",
+        "ScoreBoard",
+        "Game",
+        "Board"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "start()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "resolve_identifier(cookie_value)",
+          "kind": "call",
+          "condition": "a new opaque identifier is generated and set as a first-party cookie when no cookie is present"
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_score(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(score_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored score row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "ScoreBoard",
+          "message": "from_dict(data)",
+          "kind": "call",
+          "condition": "stored score exists"
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "ScoreBoard",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_game(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(game_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored game row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "Game or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show stored marks in the same cells and the stored next-player indicator",
+          "kind": "return",
+          "condition": "stored game is unfinished"
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "reset()",
+          "kind": "call",
+          "condition": "no game is stored or the stored game is already over"
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "reset()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_game(game, identifier)",
+          "kind": "call",
+          "condition": "the stored game was absent or already over, so a fresh empty game replaces it"
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(game_key, serialized fresh game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show empty board and turn indicator X",
+          "kind": "return",
+          "condition": "no unfinished game is restored"
+        },
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "after each valid move the turn indicator switches to the other mark via select_cell(row, col)",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "place-mark",
+      "use_case": "UC-2",
+      "participants": [
+        "Player",
+        "GameController",
+        "GameRepository",
+        "SqliteStore",
+        "Game",
+        "Board"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "select_cell(row, col)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_game(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(game_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored game row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "Game or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "reset()",
+          "kind": "call",
+          "condition": "no game is stored"
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "is_over()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "true",
+          "kind": "return",
+          "condition": "stored game already ended in a win or a draw"
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "return false; no mark placed, the stored finished board and its result message are shown unchanged and nothing is saved",
+          "kind": "return",
+          "condition": "stored game already ended in a win or a draw"
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "false",
+          "kind": "return",
+          "condition": "game is active"
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "place_mark(row, col)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "is_empty(row, col)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "false",
+          "kind": "return",
+          "condition": "cell already contains X or O"
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "false",
+          "kind": "return",
+          "condition": "cell already contains X or O"
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "return false; no mark placed, turn indicator unchanged, nothing saved",
+          "kind": "return",
+          "condition": "cell already contains X or O"
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "true",
+          "kind": "return",
+          "condition": "cell is empty"
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "place_mark(row, col, current_player)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "true",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "winning_mark()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "None",
+          "kind": "return",
+          "condition": "no winning line"
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "is_full()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "false",
+          "kind": "return",
+          "condition": "board not full"
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "true",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_game(game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(game_key, serialized unfinished game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show mark in the cell and turn indicator for the other mark",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "see-game-result",
+      "use_case": "UC-3",
+      "participants": [
+        "Player",
+        "GameController",
+        "GameRepository",
+        "SqliteStore",
+        "Game",
+        "Board",
+        "ScoreBoard"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "select_cell(row, col)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_game(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(game_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored game row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "Game or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "is_over()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "false",
+          "kind": "return",
+          "condition": "game is still active"
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "place_mark(row, col)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "is_empty(row, col)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "true",
+          "kind": "return",
+          "condition": "cell is empty"
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "place_mark(row, col, current_player)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "true",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "winning_mark()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "winning mark",
+          "kind": "return",
+          "condition": "third mark completes a row, column or diagonal"
+        },
+        {
+          "source": "Game",
+          "target": "Game",
+          "message": "result = GameResult.X_WINS or GameResult.O_WINS",
+          "kind": "note",
+          "condition": "winning mark is present"
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "true",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "result_message(GameResult.X_WINS or GameResult.O_WINS)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "winner message naming X or O",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "ScoreBoard",
+          "message": "record_result(GameResult.X_WINS or GameResult.O_WINS)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_score(score, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(score_key, serialized score, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_game(game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(game_key, serialized finished game with result, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show result message; no next-player label and board is locked",
+          "kind": "return",
+          "condition": "win was declared"
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "None",
+          "kind": "return",
+          "condition": "no winning line"
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "is_full()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Board",
+          "target": "Game",
+          "message": "true",
+          "kind": "return",
+          "condition": "board is full after the ninth mark"
+        },
+        {
+          "source": "Game",
+          "target": "Game",
+          "message": "result = GameResult.DRAW",
+          "kind": "note",
+          "condition": "no winning line and board is full"
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "true",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "result_message(GameResult.DRAW)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "draw message",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "ScoreBoard",
+          "message": "record_result(GameResult.DRAW)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_score(score, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(score_key, serialized score, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_game(game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(game_key, serialized finished game with result, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show draw message; no next-player label and board is locked",
+          "kind": "return",
+          "condition": "draw was declared"
+        }
+      ]
+    },
+    {
+      "name": "new-game",
+      "use_case": "UC-4",
+      "participants": [
+        "Player",
+        "GameController",
+        "Game",
+        "Board",
+        "GameRepository",
+        "SqliteStore",
+        "ScoreBoard"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "new_game()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "reset()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "reset()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "GameController",
+          "message": "current_player = X",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_game(game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(game_key, serialized game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show empty board and turn indicator X",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "score counters remain unchanged",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "view-score",
+      "use_case": "UC-5",
+      "participants": [
+        "Player",
+        "GameController",
+        "GameRepository",
+        "SqliteStore",
+        "ScoreBoard"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "start()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "resolve_identifier(cookie_value)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_score(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(score_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored score row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "ScoreBoard",
+          "message": "from_dict(data)",
+          "kind": "call",
+          "condition": "stored score exists"
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "ScoreBoard",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "ScoreBoard with X wins = 0, O wins = 0 and draws = 0",
+          "kind": "return",
+          "condition": "no stored score exists for this identifier"
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show X wins, O wins and draws counters",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "no reset control is provided; counters return to 0 only when the stored SQLite data for this identifier or the identifier cookie is deleted",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "resume-game",
+      "use_case": "UC-6",
+      "participants": [
+        "Player",
+        "GameController",
+        "GameRepository",
+        "SqliteStore",
+        "ScoreBoard",
+        "Game",
+        "Board"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "start()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "resolve_identifier(cookie_value)",
+          "kind": "call",
+          "condition": "a new opaque identifier is generated and set as a first-party cookie when no cookie is present"
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_score(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(score_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored score row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "ScoreBoard",
+          "message": "from_dict(data)",
+          "kind": "call",
+          "condition": "stored score exists"
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "ScoreBoard",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_game(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(game_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "stored game row or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "Game or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show the stored marks in the same cells and the stored next-player indicator",
+          "kind": "return",
+          "condition": "an unfinished game is restored"
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "reset()",
+          "kind": "call",
+          "condition": "no game is stored or the stored game is already over (win or draw)"
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "reset()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "save_game(game, identifier)",
+          "kind": "call",
+          "condition": "the stored game was absent or already over, so a fresh empty game replaces it"
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "set_item(game_key, serialized fresh game, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show nine empty cells and turn indicator X while the score counters remain unchanged",
+          "kind": "return",
+          "condition": "no unfinished game is restored"
+        }
+      ]
+    },
+    {
+      "name": "clear-storage",
+      "use_case": "UC-7",
+      "participants": [
+        "Player",
+        "Browser Session",
+        "GameController",
+        "GameRepository",
+        "SqliteStore",
+        "ScoreBoard",
+        "Game",
+        "Board"
+      ],
+      "steps": [
+        {
+          "source": "Player",
+          "target": "Browser Session",
+          "message": "delete the app's identifier cookie (or the stored SQLite data for it) outside the app",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "Player",
+          "target": "GameController",
+          "message": "start()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameController",
+          "message": "resolve_identifier(cookie_value)",
+          "kind": "call",
+          "condition": "no cookie is present, so a new opaque identifier is generated and set as a first-party cookie"
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_score(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(score_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "ScoreBoard with X wins = 0, O wins = 0 and draws = 0",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "GameRepository",
+          "message": "load_game(identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "SqliteStore",
+          "message": "get_item(game_key, identifier)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "SqliteStore",
+          "target": "GameRepository",
+          "message": "None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameRepository",
+          "target": "GameController",
+          "message": "None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Game",
+          "message": "reset()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Game",
+          "target": "Board",
+          "message": "reset()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "show X wins = 0, O wins = 0, draws = 0 and an empty board with X to move",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "GameController",
+          "target": "Player",
+          "message": "other browsers keep their own stored data because their identifier cookies are unchanged",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "GameDomain",
+      "kind": "library",
+      "description": "Game rules and data shared by the other components: the 3x3 board, one game with turn order and result, the marks, the results and the running score. Depends on nothing.",
+      "classes": [
+        "PlayerMark",
+        "GameResult",
+        "Board",
+        "Game",
+        "ScoreBoard"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12 (dataclasses, enum)"
+    },
+    {
+      "name": "GameService",
+      "kind": "service",
+      "description": "Coordinates a cell click, the app start and a new game, enforces the game rules through Game, records a declared win or draw in the score exactly once and exposes the current board, turn, result and counters for rendering. It resolves the browser-scoped identifier from the first-party cookie (setting an opaque random ID on the first visit, no login) and persists score and unfinished game through GameRepository into the SQLite file on the Docker volume. The service is reachable on TCP port 8001 at http://localhost:8001/.",
+      "classes": [
+        "GameController",
+        "GameRepository",
+        "SqliteStore"
+      ],
+      "depends_on": [
+        "GameDomain"
+      ],
+      "technology": "Python 3.12, FastAPI, Jinja2, Uvicorn (port 8001), sqlite3"
+    },
+    {
+      "name": "GameUI",
+      "kind": "ui",
+      "description": "The 3x3 board page, turn indicator, result message, score counters and the 'New game' control, rendered on the server with Jinja2 templates and submitted back as HTML forms. The UI holds no persistence logic and no game data: the browser only stores and sends the opaque browser-scoped identifier cookie; no localStorage, sessionStorage or IndexedDB is used.",
+      "classes": [],
+      "depends_on": [
+        "GameService"
+      ],
+      "technology": "HTML5, Jinja2-rendered pages, first-party browser-scoped identifier cookie"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "AppContainer",
+      "kind": "container",
+      "hosts": [
+        "GameDomain",
+        "GameService"
+      ],
+      "technology": "Docker, python:3.12-slim, FastAPI + Uvicorn, served on TCP port 8001; exactly one Docker volume (game-data) mounted into the container holding the SQLite database file, created automatically with its schema on first start",
+      "connects_to": []
+    },
+    {
+      "name": "Browser",
+      "kind": "browser",
+      "hosts": [
+        "GameUI"
+      ],
+      "technology": "Chromium/Firefox browser, HTML5, Jinja2-rendered pages, only the first-party browser-scoped identifier cookie is stored client-side (no localStorage, sessionStorage or IndexedDB)",
+      "connects_to": [
+        {
+          "node": "AppContainer",
+          "protocol": "HTTP on port 8001"
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "One 'Player' actor for both marks",
+      "context": "REQ-1 describes two people playing on the same machine with the same pointer and no accounts, so the system cannot and need not tell them apart.",
+      "decision": "Model a single role 'Player' that both people share; their difference is carried by the turn (X or O), not by the actor.",
+      "alternatives": [
+        "Two actors 'Player X' and 'Player O'",
+        "An actor per person with an identity or login"
+      ],
+      "consequences": "Every use case lists the same actor; requirements that talk about 'a player' map directly onto it and no identity handling is introduced.",
+      "elements": [
+        "actor:Player",
+        "UC-1",
+        "UC-2"
+      ],
+      "requirements": [
+        "REQ-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Separate placing a mark from playing the game",
+      "context": "REQ-3 and REQ-4 describe the click on a cell and its validation, while REQ-1, REQ-2 and REQ-5 describe the alternation of turns and the turn indicator over the whole game.",
+      "decision": "Split the goal 'play a game' into UC-1 (taking turns, who starts, turn display) and UC-2 (clicking an empty cell and rejecting occupied ones).",
+      "alternatives": [
+        "A single use case 'Play tic-tac-toe' containing all move and turn rules"
+      ],
+      "consequences": "The move-validation rules are described in one place and the turn/start rules in another; both reference REQ-5 for the indicator.",
+      "elements": [
+        "UC-1",
+        "UC-2"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Win and draw merged into one 'See the game result' use case",
+      "context": "REQ-6, REQ-7 and REQ-8 all describe the same goal from the player's side: learn how the game ended and find that no further move is possible.",
+      "decision": "Model a single use case covering win detection, draw declaration and the locking of the board and turn indicator after either outcome.",
+      "alternatives": [
+        "Separate use cases 'Announce the winner' and 'Announce a draw'",
+        "A separate use case for locking the board after the game"
+      ],
+      "consequences": "The common post-condition (no next player, no further marks) is stated once; the two result kinds remain distinct in the use case description and in REQ-6 / REQ-7.",
+      "elements": [
+        "UC-3"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Score display kept apart from score storage and reset",
+      "context": "REQ-10 describes the visible counters, REQ-11 and REQ-12 their survival across restarts, and REQ-13 states that only deleting the stored server-side data or the browser's identifier cookie resets them.",
+      "decision": "Keep 'View the score' (UC-5) for the counters and their increment rules, put restoration and discarding of finished games in 'Resume an unfinished game after restart' (UC-6), and give the storage-reset case its own use case (UC-7).",
+      "alternatives": [
+        "Fold score, persistence and reset into the play and new-game use cases",
+        "Model persistence as a system-internal step not visible to the actor"
+      ],
+      "consequences": "Persistence is treated as a server-side SQLite store the player reaches only through the browser-scoped identifier cookie, and the absence of an in-app reset is made explicit in UC-7.",
+      "elements": [
+        "UC-5",
+        "UC-6",
+        "UC-7",
+        "actor:Browser Session",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Game owns the Board by composition",
+      "context": "REQ-3, REQ-4, REQ-6 and REQ-7 describe cell placement, occupation checks and winning-line detection for exactly one board at a time.",
+      "decision": "Model Board as an entity owned by Game by composition, with the cell grid and line/full checks inside Board, while Game owns turn order, game-over state and reset.",
+      "alternatives": [
+        "Put the 3x3 grid directly into Game",
+        "Make Board a free-standing service shared between controllers"
+      ],
+      "consequences": "Board rules stay testable and isolated, Game enforces turn and end-of-game rules, and exactly one board exists per game.",
+      "elements": [
+        "class:Game",
+        "class:Board"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "ScoreBoard is separate from Game because it spans games",
+      "context": "REQ-10, REQ-11 and REQ-12 require counters that survive a completed game, survive restarts and are not cleared by starting a new game.",
+      "decision": "Model ScoreBoard as its own entity holding x_wins, o_wins and draws; Game declares its result and GameController records that result in ScoreBoard exactly when the game first ends.",
+      "alternatives": [
+        "Store the score as fields on Game",
+        "Keep the score only in the browser UI state"
+      ],
+      "consequences": "The score can be loaded and saved independently of the currently unfinished game, and discarding a finished Game does not touch the counters.",
+      "elements": [
+        "class:ScoreBoard",
+        "class:Game",
+        "class:GameController"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Repository over a SQLite store on a Docker volume",
+      "context": "REQ-11 and CON-4 require the score and an unfinished game to be stored server-side in a SQLite file on a Docker volume, scoped per browser by an opaque identifier cookie, with no account or login.",
+      "decision": "Use a GameRepository for loading and saving the score and the game keyed by the browser-scoped identifier, and model SqliteStore as the server-side store exposing get_item, set_item and remove_item equivalents against the SQLite file on the Docker volume.",
+      "alternatives": [
+        "Call sqlite3 directly from GameController",
+        "Keep score and board in browser localStorage",
+        "Run a separate database container"
+      ],
+      "consequences": "Persistence details stay out of the gameplay classes, the repository stores the game with its current result (including a finished one), GameController.start() discards a stored finished game on page load, and a select request on a stored finished game is rejected; every read and write is scoped to the requesting browser's identifier.",
+      "elements": [
+        "class:GameRepository",
+        "class:SqliteStore",
+        "class:GameController",
+        "component:GameService",
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Finished games are saved with their result and discarded on page load",
+      "context": "REQ-12 requires that after a win or draw a reload shows an empty board with X to move while the score is kept; REQ-8 and the DIA-2 evidence require that a select request after the game has ended is rejected instead of starting a new game.",
+      "decision": "GameRepository.save_game writes the game row with its current result, including a finished game, and load_game returns it. GameController.start() resets and saves a fresh empty game when the stored game is over (or absent), so a reload shows an empty board with X to move, while GameController.select_cell loads the stored finished game, sees is_over() true and rejects the click with the board and result message unchanged.",
+      "alternatives": [
+        "Remove the finished game on game over so the next select starts a new game (the DIA-2 bug)",
+        "Store a finished flag and let the UI hide the finished board"
+      ],
+      "consequences": "The finished game is retained exactly long enough to reject further clicks after the game ends; the next page load discards it so REQ-12 is satisfied, and the score rows remain unaffected.",
+      "elements": [
+        "class:GameRepository",
+        "class:Game",
+        "class:GameController",
+        "sequence:see-game-result",
+        "sequence:resume-game",
+        "sequence:place-mark",
+        "REQ-8",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "requirements": [
+        "REQ-8",
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "GameController records the score once when result is first declared",
+      "context": "REQ-10 states that the matching counter increases exactly once per game at the moment the result is first declared, and REQ-13 forbids an in-app reset control.",
+      "decision": "GameController.select_cell detects when a placed mark first ends the game, records the result in ScoreBoard once and saves it; no reset operation is provided on ScoreBoard or in the controller.",
+      "alternatives": [
+        "Recalculate the score from a history of games",
+        "Expose a reset button on the scoreboard"
+      ],
+      "consequences": "Counter increments are tied to the single game-over transition, and the only way to zero the counters is deleting the stored SQLite data for that browser or its identifier cookie outside the app.",
+      "elements": [
+        "class:GameController",
+        "class:ScoreBoard",
+        "class:SqliteStore",
+        "REQ-10",
+        "REQ-13",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-13",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Game entity has no display text; result wording belongs outside it",
+      "context": "REQ-5, REQ-6 and REQ-7 require a turn indicator, a winner message naming X or O and a draw message, but the entity should expose the domain result rather than presentation strings.",
+      "decision": "Game exposes its result as GameResult and its next mark as PlayerMark only. GameController.result_message maps GameResult values to display text, and templates/UI render that text.",
+      "alternatives": [
+        "Keep result_message on Game",
+        "Store preformatted winner and draw strings in GameResult"
+      ],
+      "consequences": "Domain entities remain free of UI wording, while the controller or view can change message text without changing game rules.",
+      "elements": [
+        "class:Game",
+        "class:GameController"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "Move validation and game-over locking both live in Game",
+      "context": "REQ-3 and REQ-4 require that only an empty cell accepts a mark and that an occupied cell neither changes the board nor passes the turn; REQ-8 requires that no move is possible after a win or draw.",
+      "decision": "GameController delegates the click to Game.place_mark(row, col). Game first checks is_over() and returns false for a finished game; otherwise it asks Board.is_empty(row, col) before Board.place_mark(row, col, mark). A rejected placement returns false without changing current_player, the board or persisted state.",
+      "alternatives": [
+        "Check occupancy and game-over in GameController before calling Game",
+        "Let the UI disable occupied cells and the board only"
+      ],
+      "consequences": "All move and turn rules are enforced by the entity classes, and an invalid click has no effect on the board, the turn indicator or persisted state.",
+      "elements": [
+        "sequence:place-mark",
+        "sequence:see-game-result",
+        "class:Game",
+        "class:Board",
+        "class:GameController"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "GameController records the result in ScoreBoard exactly once",
+      "context": "REQ-10 states that the matching counter increases exactly once per game at the moment the result is first declared.",
+      "decision": "After Game.place_mark(row, col) makes Game.is_over() true, GameController maps the declared result through result_message(result), calls ScoreBoard.record_result(result) once and then persists the score. Later clicks are rejected because Game.is_over() remains true.",
+      "alternatives": [
+        "Let Game update ScoreBoard directly",
+        "Recalculate the score from a game history on each load"
+      ],
+      "consequences": "The single game-over transition is the only place that increments a counter, so a finished game cannot be counted twice, whether the result is a win or a draw.",
+      "elements": [
+        "sequence:see-game-result",
+        "sequence:place-mark",
+        "class:GameController",
+        "class:ScoreBoard"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-13"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Finished games are saved until the next page load discards them",
+      "context": "REQ-12 requires an empty board with X to move after a win or draw, while REQ-8 and DIA-2 require a select after game over to be rejected rather than starting a new game.",
+      "decision": "GameRepository.save_game(game, identifier) stores the game with its current result, finished or not, and load_game returns it. GameController.start() discards a stored finished game by resetting and saving a fresh empty game, so the UI never shows a finished board after a load; GameController.select_cell loads the stored finished game, sees is_over() and rejects the click with the board and result message unchanged.",
+      "alternatives": [
+        "Remove the finished game on game over so the next select starts a new game (the DIA-2 bug)",
+        "Store a finished flag and let the UI hide the board"
+      ],
+      "consequences": "The restore path still opens with nine empty cells and X to move, while a finished game stays available until that load so extra select requests are rejected; the score rows for the identifier remain independent of the game row.",
+      "elements": [
+        "sequence:see-game-result",
+        "sequence:resume-game",
+        "sequence:place-mark",
+        "class:GameRepository",
+        "class:SqliteStore",
+        "class:GameController",
+        "REQ-8",
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-8",
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Server-side SQLite file on a Docker volume is the only persistence path",
+      "context": "CON-4, REQ-11 and REQ-13 require the score and an unfinished game to be stored server-side in a SQLite database file on a Docker volume, scoped to one browser by an opaque first-party identifier cookie, with no account, login or client-side game data. Deleting the stored data or the identifier cookie must be the only way to reset the counters.",
+      "decision": "SqliteStore persists the score and the game (unfinished or just finished) in a SQLite file on the Docker volume, keyed by the browser-scoped identifier that GameController resolves from the first-party cookie (an opaque random ID set on the first visit). The identifier cookie is the only client-side value; no localStorage, sessionStorage or IndexedDB is used. Each valid move saves both records; when a result is declared the finished game is saved with its result so a later select is rejected, and the next page load discards it while the score rows remain.",
+      "alternatives": [
+        "Keep browser localStorage persistence",
+        "Run a separate database container",
+        "Write a JSON file on the server instead of SQLite"
+      ],
+      "consequences": "Data survives stopping, removing and recreating the app container while the Docker volume is kept. Two browsers or profiles have different identifier cookies and see separate scores and separate games; deleting the cookie yields a new identifier with zero counters and an empty board. Pre-existing localStorage entries are ignored because the app never reads localStorage. Extra selects after game over are rejected, and reloads still open on an empty board with X to move.",
+      "elements": [
+        "component:GameService",
+        "class:SqliteStore",
+        "class:GameRepository",
+        "class:GameController",
+        "node:AppContainer",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "Server-rendered board with HTML forms and server-side persistence",
+      "context": "CON-1 and REQ-1 require a browser app with no installation where two players click cells on one board. CON-4 requires persistence server-side in a SQLite file on a Docker volume, while game rules should be enforced by the generated Python code.",
+      "decision": "FastAPI renders the board page with Jinja2 templates. Cell clicks and the 'New game' control are HTML form POSTs handled by GameController, which applies the rule checks, resolves the browser-scoped identifier from the first-party cookie (setting an opaque random ID on the first visit), reads and writes score and unfinished game through GameRepository over SqliteStore, and redirects back to the board page. The UI carries no persistence logic: the browser only stores and sends the identifier cookie.",
+      "alternatives": [
+        "A JavaScript single-page app talking to a JSON API",
+        "WebSocket-driven live updates between tabs",
+        "UI-side localStorage persistence"
+      ],
+      "consequences": "Game rules, turn logic and persistence all live on the server; the client holds nothing but the identifier cookie. Every click is a full page request, open tabs do not synchronise live, and a reload shows the state most recently saved to SQLite.",
+      "elements": [
+        "component:GameService",
+        "component:GameUI",
+        "class:GameController",
+        "class:GameRepository",
+        "class:SqliteStore",
+        "CON-1",
+        "CON-4",
+        "REQ-1",
+        "REQ-3",
+        "REQ-9",
+        "REQ-11"
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-4",
+        "REQ-1",
+        "REQ-3",
+        "REQ-9",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "One container with exactly one SQLite storage volume and no database component",
+      "context": "The application is a small single-board game with one user-facing page. CON-4 requires the score and board to live in a SQLite file on a Docker volume and forbids client-side game data.",
+      "decision": "Deploy only GameDomain and GameService in a single Docker container running FastAPI. The container gets exactly one Docker volume (game-data) mounted at a fixed path that holds the SQLite database file which the app creates with its schema automatically on first start. There is no separate database container and no database component: the SQLite file store (SqliteStore) lives inside GameService. The browser runs GameUI, which stores only the identifier cookie.",
+      "alternatives": [
+        "Separate API and SQLite database containers",
+        "A separate static web server for the UI",
+        "Browser localStorage persistence"
+      ],
+      "consequences": "A single image plus one volume runs the game; the volume keeps score and unfinished game across container restarts and recreations, and removing the volume resets every browser's data. Component boundaries still keep GameDomain testable without HTTP or SQLite.",
+      "elements": [
+        "component:GameDomain",
+        "component:GameService",
+        "component:GameUI",
+        "node:AppContainer",
+        "node:Browser",
+        "class:SqliteStore",
+        "CON-1",
+        "CON-4",
+        "REQ-11"
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-4",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Shared game entities in a domain component that depends on nothing",
+      "context": "GameService and GameUI both use Game, Board and ScoreBoard, and persistence is server-side in a SQLite file on a Docker volume.",
+      "decision": "Put PlayerMark, GameResult, Board, Game and ScoreBoard in a GameDomain library component with no dependencies. GameService depends on GameDomain and owns the whole persistence path (GameController, GameRepository, SqliteStore). GameUI renders the pages, holds no classes and no client-side storage beyond the identifier cookie, and depends on GameService.",
+      "alternatives": [
+        "Duplicate the entities in service and UI",
+        "Let a storage component own the shared game entities"
+      ],
+      "consequences": "One definition of the board, turn and result rules is shared by gameplay and persistence, and the dependency direction is GameService -> GameDomain with GameUI -> GameService, forming no cycle.",
+      "elements": [
+        "component:GameDomain",
+        "component:GameService",
+        "component:GameUI",
+        "class:Game",
+        "class:Board",
+        "class:ScoreBoard",
+        "class:GameRepository",
+        "class:SqliteStore",
+        "REQ-3",
+        "REQ-6",
+        "REQ-10",
+        "REQ-11"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-6",
+        "REQ-10",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Finished games are saved with their result and removed on the next page load",
+      "context": "REQ-12 requires the app to reopen with an empty board and X to move after a win or draw, while REQ-8 and DIA-2 require that a select after game over is rejected without changing the result message or turn indicator.",
+      "decision": "GameRepository stores the game with its current result, including a finished game. GameController.start() discards a stored finished game on page load by resetting and saving a fresh empty game, so the restore path opens on an empty board with X to move; GameController.select_cell loads the finished game and rejects the click with the board and result message unchanged.",
+      "alternatives": [
+        "Remove the finished game as soon as the game is over (the DIA-2 bug)",
+        "Store a finished flag and hide the board in the UI"
+      ],
+      "consequences": "Every load starts from an empty board with X to move after a finished game, while the finished state is available long enough to reject extra selects; the score values remain beyond the recorded result.",
+      "elements": [
+        "component:GameService",
+        "class:GameRepository",
+        "class:SqliteStore",
+        "class:GameController",
+        "class:Game",
+        "REQ-8",
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-8",
+        "REQ-11",
+        "REQ-12",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "Result recorded in the score exactly once, with no reset control",
+      "context": "REQ-10 requires each counter to increase exactly once per game at the moment the result is first declared, and REQ-13 forbids an in-app score reset.",
+      "decision": "GameController detects the single game-over transition after a placement, calls ScoreBoard.record_result once and hands the updated score to GameRepository for saving. Later clicks are rejected because the game is over. No reset operation is exposed on the scoreboard page.",
+      "alternatives": [
+        "Recalculate the counters from a history of games",
+        "Offer a reset button on the scoreboard"
+      ],
+      "consequences": "A finished game cannot be counted twice, a new game leaves the counters untouched, and the counters return to zero only by deleting the stored SQLite data for that browser or its identifier cookie outside the app.",
+      "elements": [
+        "component:GameService",
+        "component:GameUI",
+        "class:GameController",
+        "class:ScoreBoard",
+        "class:SqliteStore",
+        "REQ-9",
+        "REQ-10",
+        "REQ-13",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-9",
+        "REQ-10",
+        "REQ-13",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-20",
+      "title": "App service is served on TCP port 8001",
+      "context": "CON-3 states the app's web service must be reachable on TCP port 8001 rather than 8000, so the browser URL, start command and any configuration must use 8001.",
+      "decision": "GameService (FastAPI + Uvicorn in AppContainer) binds and serves the board page on TCP port 8001, and the Browser node reaches AppContainer over HTTP on port 8001 (http://localhost:8001/).",
+      "alternatives": [
+        "Keep the default port 8000 and remap it only from the outside",
+        "Serve on 8001 only when an environment variable is set and default to 8000"
+      ],
+      "consequences": "Opening http://localhost:8001/ shows the 3x3 board and turn indicator; the app is not served on port 8000, and any start command, config file or link uses 8001.",
+      "elements": [
+        "node:AppContainer",
+        "node:Browser",
+        "component:GameService"
+      ],
+      "requirements": [
+        "CON-3"
+      ]
+    },
+    {
+      "id": "D-21",
+      "title": "Existing localStorage data is discarded, not migrated",
+      "context": "CON-4 forbids client-side storage of score and board, and REQ-11 states that pre-existing localStorage entries for the app are ignored and never imported into the stored score or board.",
+      "decision": "The app never reads localStorage, sessionStorage or IndexedDB. On rollout, any pre-existing localStorage entries for the app origin are ignored and never migrated into the SQLite store; no migration or dual-write path is implemented. A browser starts from whatever its identifier already has in SQLite (empty for a new identifier).",
+      "alternatives": [
+        "Migrate localStorage into SQLite on the first request",
+        "Dual-write to localStorage and SQLite during a transition period"
+      ],
+      "consequences": "Rollout is a clean cut: stale localStorage values have no effect on the game, score or board, and users may delete them without losing anything.",
+      "elements": [
+        "class:SqliteStore",
+        "class:GameRepository",
+        "component:GameService",
+        "component:GameUI",
+        "REQ-11",
+        "CON-4"
+      ],
+      "requirements": [
+        "REQ-11",
+        "CON-4"
+      ]
+    },
+    {
+      "id": "D-22",
+      "title": "Finished games stay stored until the next page load to reject extra clicks",
+      "context": "DIA-2 shows that removing the game row on game over lets the next POST /select load nothing, create a fresh game and accept the click, turning the result message into Turn: O.",
+      "decision": "Persist the finished game, with its result, in SQLite; GameController.select_cell loads it and rejects the click when Game.is_over(), rendering the unchanged finished board and result message. GameController.start() discards a stored finished game and saves a fresh empty game so a reload shows nine empty cells with X to move, satisfying REQ-12.",
+      "alternatives": [
+        "Remove the finished game on game over (previous D-13/D-18)",
+        "Keep the finished board across reloads (violates REQ-12)"
+      ],
+      "consequences": "An extra select after the result is declared is rejected without changing the board, result message or turn indicator, while reloads still open on an empty board with X to move and the score is kept.",
+      "elements": [
+        "class:GameRepository",
+        "class:GameController",
+        "sequence:see-game-result",
+        "sequence:place-mark",
+        "sequence:resume-game",
+        "REQ-8",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "requirements": [
+        "REQ-8",
+        "REQ-11",
+        "REQ-12"
+      ]
+    }
+  ]
+}

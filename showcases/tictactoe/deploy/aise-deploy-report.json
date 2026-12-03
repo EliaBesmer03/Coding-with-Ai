@@ -1,0 +1,246 @@
+{
+  "artefacts_sha256": "639faf3d207d4259305fdfbabf7161e7a777fb283c99cfd381e8de490ff92c14",
+  "diagnoses": [],
+  "findings": [],
+  "finished_at": "2026-12-01T16:33:58.742318Z",
+  "hand_edited": [],
+  "id": "RUN-C5853383",
+  "inputs": {
+    "code_plan_sha256": "fc2456154dca526eb8b732de3b8ff8fada458cbc8b08bb80a6352a201cb27d02",
+    "design_sha256": "fbc5859b00afb5a81653006253e4da3dc2d3718cd48016f4f8561e05f5207697",
+    "requirements_sha256": "f74c284b7dd47798d898e501bab6d259b13047481913a60872f4ff95cbd1c1fe",
+    "source_sha256": "5a1c7fa7b41119739128289b26c0c950ff8f4ecfe471b21c10d671562e4cb5b1"
+  },
+  "matrix": [
+    {
+      "artefact": "service app-container",
+      "aspect": "service",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "node:AppContainer"
+    },
+    {
+      "artefact": "8001",
+      "aspect": "port",
+      "design": "Browser (HTTP on port 8001)",
+      "finding_rule": null,
+      "runtime": "8001",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": "http",
+      "aspect": "protocol",
+      "design": "http",
+      "finding_rule": null,
+      "runtime": "http",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": "/data",
+      "aspect": "volume",
+      "design": "component:GameService",
+      "finding_rule": null,
+      "runtime": "/data",
+      "status": "consistent",
+      "subject": "component:GameService"
+    },
+    {
+      "artefact": "uvicorn tictactoe.service.app:app --host 0.0.0.0 --port 8001",
+      "aspect": "entrypoint",
+      "design": null,
+      "finding_rule": null,
+      "runtime": "uvicorn tictactoe.service.app:app --host 0.0.0.0 --port 8001",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": "fastapi>=0.115, jinja2>=3.1, python-multipart>=0.0.9, uvicorn>=0.30",
+      "aspect": "dependency",
+      "design": null,
+      "finding_rule": null,
+      "runtime": "fastapi>=0.115, jinja2>=3.1, python-multipart>=0.0.9, uvicorn>=0.30",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:GameDomain"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:GameService"
+    }
+  ],
+  "plan_sha256": "63020cc47cc21cfae6df07662ecc772a47f8d331bf1951749a86ecb8b8cd385f",
+  "source_commit_sha": "e515cfed383262410a2514922fcf2cad07b1199b",
+  "started_at": "2026-12-01T16:33:52.307816Z",
+  "status": "passed",
+  "supersedes_report_sha256": "9aa890a8613a8eaa41dd26650c464d8ac2c4ecc0cb2922323cdcebd44e4e3edb",
+  "trigger": "revision",
+  "verification": {
+    "image": {
+      "base_digest": "python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "base_image": "python:3.12-slim",
+      "image_id": "sha256:9370b4bed4c8e025087d5139e70587af8a70c482e234ddbfe464c0f4fab6c88b",
+      "resolved_packages": [
+        "annotated-doc==0.0.7",
+        "annotated-types==0.8.0",
+        "anyio==4.16.0",
+        "click==8.5.1",
+        "fastapi==0.165.0",
+        "h11==0.16.0",
+        "idna==3.20",
+        "Jinja2==3.1.6",
+        "MarkupSafe==3.0.4",
+        "opentelemetry-api==1.45.2",
+        "pydantic==2.14.4",
+        "pydantic_core==2.50.5",
+        "python-multipart==0.0.34",
+        "starlette==1.10.0",
+        "typing-inspection==0.4.5",
+        "typing_extensions==4.16.0",
+        "uvicorn==0.55.0"
+      ],
+      "size_bytes": 229306300,
+      "tag": "aise-deploy/tictactoe:run-c5853383"
+    },
+    "kind": "completed",
+    "probes": [
+      {
+        "attempt": "initial",
+        "elapsed_s": 0.001672957994742319,
+        "exit_code": null,
+        "observed": "<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-13, CON-1, CON-4 -->\n<!DOCTYPE html>\n<html lang='en'>\n<head>\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Tic-tac-toe</title>\n  <style>\n    body { font-family: system-ui, sans-serif; margin: 2rem; }\n    #scoreboard { display: flex; gap: 1rem; margin-bottom: 1rem; }\n    .board-row { display: flex; }\n    .cell-form { margin:",
+        "outcome": "passed",
+        "probe_id": "PRB-1",
+        "status_code": 200
+      },
+      {
+        "attempt": "initial",
+        "elapsed_s": 0.001672957994742319,
+        "exit_code": null,
+        "observed": "<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-13, CON-1, CON-4 -->\n<!DOCTYPE html>\n<html lang='en'>\n<head>\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Tic-tac-toe</title>\n  <style>\n    body { font-family: system-ui, sans-serif; margin: 2rem; }\n    #scoreboard { display: flex; gap: 1rem; margin-bottom: 1rem; }\n    .board-row { display: flex; }\n    .cell-form { margin:",
+        "outcome": "passed",
+        "probe_id": "PRB-2",
+        "status_code": 200
+      },
+      {
+        "attempt": "after_restart",
+        "elapsed_s": 0.001614374981727451,
+        "exit_code": null,
+        "observed": "<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-13, CON-1, CON-4 -->\n<!DOCTYPE html>\n<html lang='en'>\n<head>\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Tic-tac-toe</title>\n  <style>\n    body { font-family: system-ui, sans-serif; margin: 2rem; }\n    #scoreboard { display: flex; gap: 1rem; margin-bottom: 1rem; }\n    .board-row { display: flex; }\n    .cell-form { margin:",
+        "outcome": "passed",
+        "probe_id": "PRB-1",
+        "status_code": 200
+      },
+      {
+        "attempt": "after_restart",
+        "elapsed_s": 0.001614374981727451,
+        "exit_code": null,
+        "observed": "<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-13, CON-1, CON-4 -->\n<!DOCTYPE html>\n<html lang='en'>\n<head>\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Tic-tac-toe</title>\n  <style>\n    body { font-family: system-ui, sans-serif; margin: 2rem; }\n    #scoreboard { display: flex; gap: 1rem; margin-bottom: 1rem; }\n    .board-row { display: flex; }\n    .cell-form { margin:",
+        "outcome": "passed",
+        "probe_id": "PRB-2",
+        "status_code": 200
+      }
+    ],
+    "stages": [
+      {
+        "detail": "plan and files passed every check",
+        "duration_s": 2e-06,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "validate",
+        "started_at": "2026-12-01T16:33:52.310092Z"
+      },
+      {
+        "detail": "built aise-deploy/tictactoe:run-c5853383",
+        "duration_s": 0.499864,
+        "outcome": "passed",
+        "output_tail": "#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 1.46kB done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/python:3.12-slim\n#2 DONE 0.0s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [1/6] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1\n#4 resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 done\n#4 DONE 0.0s\n\n#5 [internal] load build context\n#5 transferring context: 31.08kB done\n#5 DONE 0.0s\n\n#6 [2/6] RUN [\"useradd\", \"--create-home\", \"--uid\", \"1000\", \"app\"]\n#6 CACHED\n\n#7 [3/6] WORKDIR /app\n#7 CACHED\n\n#8 [4/6] RUN [\"pip\", \"install\", \"--no-cache-dir\", \"fastapi>=0.115\", \"jinja2>=3.1\", \"python-multipart>=0.0.9\", \"uvicorn>=0.30\"]\n#8 CACHED\n\n#9 [5/6] COPY src/ ./src/\n#9 CACHED\n\n#10 [6/6] RUN [\"install\", \"-d\", \"-o\", \"app\", \"-g\", \"app\", \"/data\"]\n#10 DONE 0.1s\n\n#11 exporting to image\n#11 exporting layers 0.0s done\n#11 exporting manifest sha256:cda4bc741ab90fc538c7386e1b8c8778acfc773fb8d2eba804bedabac022cd33 done\n#11 exporting config sha256:41d08761c4cd946666a47ab4acf39644be99cc5a5435e0cf3bbb03505bf6c061 done\n#11 exporting attestation manifest sha256:dcf7cf0a87a5c27d250b6fe24c74130e5b3ae60825b7916899aa278e04c20208 done\n#11 exporting manifest list sha256:9370b4bed4c8e025087d5139e70587af8a70c482e234ddbfe464c0f4fab6c88b done\n#11 naming to docker.io/aise-deploy/tictactoe:run-c5853383 done\n#11 unpacking to docker.io/aise-deploy/tictactoe:run-c5853383 done\n#11 DONE 0.1s\n",
+        "stage": "image_build",
+        "started_at": "2026-12-01T16:33:52.831176Z"
+      },
+      {
+        "detail": "effective smoke config derived",
+        "duration_s": 0.002123,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "compose_config",
+        "started_at": "2026-12-01T16:33:54.107615Z"
+      },
+      {
+        "detail": "services started on an internal network",
+        "duration_s": 0.178357,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "start",
+        "started_at": "2026-12-01T16:33:54.142710Z"
+      },
+      {
+        "detail": "/ answered 200",
+        "duration_s": 1.394247,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "readiness",
+        "started_at": "2026-12-01T16:33:54.321123Z"
+      },
+      {
+        "detail": "initial: 2/2 probes passed",
+        "duration_s": 0.321624,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "probe",
+        "started_at": "2026-12-01T16:33:55.715423Z"
+      },
+      {
+        "detail": "app-container restarted",
+        "duration_s": 0.362983,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "restart",
+        "started_at": "2026-12-01T16:33:56.037074Z"
+      },
+      {
+        "detail": "/ answered 200",
+        "duration_s": 1.35456,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "readiness",
+        "started_at": "2026-12-01T16:33:56.400107Z"
+      },
+      {
+        "detail": "after_restart: 2/2 probes passed",
+        "duration_s": 0.346275,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "probe",
+        "started_at": "2026-12-01T16:33:57.754719Z"
+      },
+      {
+        "detail": "containers, volumes and network removed",
+        "duration_s": 0.423097,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "teardown",
+        "started_at": "2026-12-01T16:33:58.317367Z"
+      }
+    ],
+    "volume_checks": {
+      "game-service-data/tictactoe.db": true
+    }
+  }
+}

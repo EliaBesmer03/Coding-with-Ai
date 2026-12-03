@@ -1,0 +1,91 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class Category {
+    <<value>>
+    -name: str
+    -key: str
+    +from_text(text: str) Category
+    +display_name() str
+  }
+  %% @trace Category -> REQ-3, UC-1, UC-2, UC-3
+  class CategoryTotal {
+    <<value>>
+    +category: Category
+    +total: Money
+    +create(category: Category, total: Money) CategoryTotal
+  }
+  %% @trace CategoryTotal -> REQ-2, REQ-3, REQ-5, UC-3
+  class Expense {
+    <<entity>>
+    +id: int
+    +amount: Money
+    +category: Category
+    +date: date
+    +note: str
+    +recurring: bool
+    +create(amount: Money, category: Category, date: date, note: str, recurring: bool) Expense
+  }
+  %% @trace Expense -> CON-3, REQ-1, REQ-2, REQ-3, REQ-6, REQ-9, UC-1
+  class ExpenseController {
+    <<controller>>
+    -service: ExpenseService
+    +index() str
+    +create(amount_text: str, category_text: str, date_text: str, note_text: str, recurring: bool) str
+    +monthly(year: int, month: int) str
+  }
+  %% @trace ExpenseController -> CON-1, CON-2, REQ-1, REQ-4, REQ-5, REQ-7, REQ-9, UC-1, UC-2, UC-3
+  class ExpenseRepository {
+    <<repository>>
+    -db_path: str
+    +init_schema() None
+    +save(expense: Expense) Expense
+    +find_all_newest_first() list~Expense~
+    +find_by_month(year: int, month: int) list~Expense~
+  }
+  %% @trace ExpenseRepository -> CON-3, REQ-4, REQ-5, REQ-6, REQ-9, UC-1, UC-2, UC-3
+  class ExpenseService {
+    <<service>>
+    -repository: ExpenseRepository
+    +add_expense(amount_text: str, category_text: str, date_text: str, note_text: str, recurring: bool) Expense
+    +list_expenses() list~Expense~
+    +monthly_totals(year: int, month: int) MonthlyTotals
+    -validate_date(date_text: str) date
+    +initialize() None
+  }
+  %% @trace ExpenseService -> REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-7, REQ-8, REQ-9, UC-1, UC-2, UC-3
+  class Money {
+    <<value>>
+    -amount: Decimal
+    +from_text(text: str) Money
+    +add(other: Money) Money
+    +format() str
+  }
+  %% @trace Money -> REQ-2, REQ-5, REQ-7, REQ-8, UC-1, UC-2, UC-3
+  class MonthlyTotals {
+    <<value>>
+    +year: int
+    +month: int
+    +lines: list~CategoryTotal~
+    +grand_total: Money
+    +create(year: int, month: int, lines: list~CategoryTotal~, grand_total: Money) MonthlyTotals
+  }
+  %% @trace MonthlyTotals -> REQ-2, REQ-5, REQ-7, UC-3
+  class ValidationError {
+    <<value>>
+    +field: str
+    +message: str
+  }
+  %% @trace ValidationError -> REQ-1, REQ-2, REQ-3, REQ-8
+  CategoryTotal "*" --> "1" Category : category
+  ExpenseController "1" --> "1" ExpenseService : delegates to
+  ExpenseRepository "1" --> "*" Expense : stores
+  ExpenseService "1" --> "1" ExpenseRepository : persists via
+  CategoryTotal "1" *-- "1" Money : total
+  Expense "1" *-- "1" Category : category
+  Expense "1" *-- "1" Money : amount
+  MonthlyTotals "1" *-- "*" CategoryTotal : lines
+  MonthlyTotals "1" *-- "1" Money : grand_total
+  ExpenseController ..> ValidationError : renders message of
+  ExpenseService ..> Category : creates
+  ExpenseService ..> Money : creates
+  ExpenseService ..> ValidationError : raises

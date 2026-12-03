@@ -1,0 +1,88 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class AppClock {
+    <<service>>
+    -_time_zone_name: str
+    -_time_zone: ZoneInfo
+    +from_environment(environ: dict~str, str~) AppClock
+    +today() date
+    +now() datetime
+  }
+  %% @trace AppClock -> REQ-3, REQ-4, REQ-5, REQ-8, REQ-9, UC-1, UC-2, UC-3, UC-4, UC-6
+  class Application {
+    <<service>>
+    -_clock: AppClock
+    -_repository: HabitRepository
+    -_service: HabitService
+    -_controller: HabitController
+    +start()
+  }
+  %% @trace Application -> CON-1, CON-2, REQ-4, REQ-7, UC-6
+  class Habit {
+    <<entity>>
+    -id: int
+    -name: str
+    -completions: list~date~
+    -created_on: date
+    +__init__(id: int, name: str, created_on: date, completions: list~date~)
+    +is_done_on(day: date) bool
+    +normalized_name() str
+    +tick(day: date)
+    +undo(day: date)
+    +current_streak(today: date) int
+    +longest_streak(today: date) int
+  }
+  %% @trace Habit -> REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, UC-1, UC-2, UC-3, UC-4
+  class HabitController {
+    <<controller>>
+    -_service: HabitService
+    +show_habits() str
+    +create_habit(name: str) str
+    +tick_habit(habit_id: int, completed_on: date) str
+    +undo_habit(habit_id: int, completed_on: date) str
+    +delete_habit(habit_id: int) str
+  }
+  %% @trace HabitController -> CON-1, CON-2, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6
+  class HabitRepository {
+    <<repository>>
+    -_path: str
+    -_connection: sqlite3.Connection
+    +load() list~Habit~
+    +list_all() list~Habit~
+    +find_by_id(habit_id: int) Habit None
+    +find_by_name(name: str) Habit None
+    +add(habit: Habit)
+    +update(habit: Habit)
+    +delete(habit_id: int)
+  }
+  %% @trace HabitRepository -> REQ-2, REQ-7, REQ-10, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6
+  class HabitService {
+    <<service>>
+    -_repository: HabitRepository
+    -_clock: AppClock
+    +list_habits() list~HabitSummary~
+    +create_habit(name: str) HabitSummary
+    +tick_habit(habit_id: int, completed_on: date) HabitSummary
+    +undo_habit(habit_id: int, completed_on: date) HabitSummary
+    +delete_habit(habit_id: int)
+  }
+  %% @trace HabitService -> REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6
+  class HabitSummary {
+    <<value>>
+    +id: int
+    +name: str
+    +done_today: bool
+    +current_streak: int
+    +longest_streak: int
+    +HabitSummary(id: int, name: str, done_today: bool, current_streak: int, longest_streak: int) HabitSummary
+  }
+  %% @trace HabitSummary -> REQ-1, REQ-5, REQ-6, REQ-7, UC-1, UC-2, UC-3, UC-4
+  HabitController "1" --> "1" HabitService : delegates
+  HabitRepository "1" --> "*" Habit : stores and rehydrates
+  HabitService "1" --> "1" AppClock : uses
+  HabitService "1" --> "1" HabitRepository : uses
+  Application "1" ..> "1" AppClock : loads
+  Application "1" ..> "1" HabitController : creates
+  Application "1" ..> "1" HabitRepository : creates and loads
+  Application "1" ..> "1" HabitService : creates
+  HabitService "1" ..> "0..*" HabitSummary : creates

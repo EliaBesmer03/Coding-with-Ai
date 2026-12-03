@@ -1,0 +1,5 @@
+name = "Group chat 1202-1241"
+slug = "group-chat-1202-1241"
+description = "A real-time group chat in the browser where several users write in their own language and every message is automatically translated into each reader's language using an external translation API."
+created = 2026-12-02T11:41:38.341241+00:00
+language = "python"

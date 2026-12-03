@@ -1,0 +1,805 @@
+{
+  "final_full_run_id": "RUN-1",
+  "id": "SEQ-1",
+  "runs": [
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/notes_app/__init__.py": 1.0,
+            "src/notes_app/__main__.py": 0.0,
+            "src/notes_app/domain/__init__.py": 1.0,
+            "src/notes_app/domain/note.py": 0.95,
+            "src/notes_app/main.py": 0.0,
+            "src/notes_app/service/__init__.py": 1.0,
+            "src/notes_app/service/note_service.py": 1.0,
+            "src/notes_app/storage/__init__.py": 1.0,
+            "src/notes_app/storage/note_repository.py": 0.94,
+            "src/notes_app/ui/__init__.py": 1.0,
+            "src/notes_app/ui/note_controller.py": 1.0
+          },
+          "coverage_details": {
+            "src/notes_app/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 1,
+              "statements_total": 1
+            },
+            "src/notes_app/__main__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 2,
+              "line_rate": 0.0,
+              "missing_branches": [
+                "14->-1",
+                "14->15"
+              ],
+              "missing_lines": [
+                1,
+                3,
+                5,
+                9,
+                10,
+                11,
+                14,
+                15
+              ],
+              "statements_covered": 0,
+              "statements_total": 8
+            },
+            "src/notes_app/domain/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 2,
+              "statements_total": 2
+            },
+            "src/notes_app/domain/note.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.95,
+              "missing_branches": [],
+              "missing_lines": [
+                51
+              ],
+              "statements_covered": 19,
+              "statements_total": 20
+            },
+            "src/notes_app/main.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 6,
+              "line_rate": 0.0,
+              "missing_branches": [
+                "53->54",
+                "53->56",
+                "58->59",
+                "58->60",
+                "60->61",
+                "60->63"
+              ],
+              "missing_lines": [
+                1,
+                3,
+                4,
+                5,
+                6,
+                7,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                16,
+                18,
+                19,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                32,
+                33,
+                34,
+                35,
+                36,
+                37,
+                45,
+                46,
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                56,
+                58,
+                59,
+                60,
+                61,
+                63,
+                65,
+                77,
+                78,
+                84,
+                85,
+                86,
+                87,
+                88,
+                100,
+                101,
+                102,
+                103,
+                104,
+                108,
+                109,
+                114,
+                115,
+                116,
+                117,
+                121,
+                122,
+                127,
+                128,
+                129,
+                130
+              ],
+              "statements_covered": 0,
+              "statements_total": 68
+            },
+            "src/notes_app/service/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/notes_app/service/note_service.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 2,
+              "branches_total": 2,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 24,
+              "statements_total": 24
+            },
+            "src/notes_app/storage/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/notes_app/storage/note_repository.py": {
+              "branch_rate": 0.6,
+              "branches_covered": 12,
+              "branches_total": 20,
+              "line_rate": 0.94,
+              "missing_branches": [
+                "57->59",
+                "59->56",
+                "90->92",
+                "100->105",
+                "105->106",
+                "118->119",
+                "165->166",
+                "165->167"
+              ],
+              "missing_lines": [
+                106,
+                119,
+                164,
+                165,
+                166,
+                167
+              ],
+              "statements_covered": 94,
+              "statements_total": 100
+            },
+            "src/notes_app/ui/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/notes_app/ui/note_controller.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 2,
+              "branches_total": 2,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 29,
+              "statements_total": 29
+            }
+          },
+          "duration_s": 0.695346458000131,
+          "output_tail": "....................................                                     [100%]\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n36 passed in 0.17s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 45,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_clear_filter_restores_full_unfiltered_order",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 59,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_create_note_accepted_shows_note_in_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 71,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_create_note_rejected_message_and_count_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 83,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_delete_note_removes_from_list_immediately",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.002,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 97,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_pin_note_orders_pinned_first_and_unpin_restores_position",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 118,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_show_notes_none_returns_full_ordered_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_controller.py",
+              "line": 129,
+              "message": null,
+              "nodeid": "tests/integration/test_note_controller.py::test_show_notes_tag_returns_filtered_and_unknown_empty",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_repository.py",
+              "line": 29,
+              "message": null,
+              "nodeid": "tests/integration/test_note_repository.py::test_add_assigns_increasing_id_and_sequence_and_round_trips_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_repository.py",
+              "line": 73,
+              "message": null,
+              "nodeid": "tests/integration/test_note_repository.py::test_delete_persists_removal_to_disk",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_note_repository.py",
+              "line": 95,
+              "message": null,
+              "nodeid": "tests/integration/test_note_repository.py::test_list_all_defaults_missing_pinned_to_false",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_repository.py",
+              "line": 125,
+              "message": null,
+              "nodeid": "tests/integration/test_note_repository.py::test_list_by_tag_matches_exact_tag_string",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_repository.py",
+              "line": 147,
+              "message": null,
+              "nodeid": "tests/integration/test_note_repository.py::test_set_pinned_persists_flag_across_new_repository",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 30,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_create_note_accepts_single_and_multiple_tags_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 48,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_create_note_empty_tags_raises_and_stores_nothing",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 61,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_create_note_increments_note_count_one_per_success",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_note_service.py",
+              "line": 75,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_create_note_stores_title_text_and_tags_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 91,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_delete_last_note_leaves_empty_list_and_new_service_sees_empty",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 105,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_delete_note_removes_note_from_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 121,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_delete_pinned_note_absent_after_reload_and_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 138,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_by_tag_filters_exact_and_keeps_order",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 153,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_by_tag_pinned_first",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 170,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_by_tag_unknown_returns_empty",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 183,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_multiple_pinned_newest_first",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 198,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_orders_newest_first_with_same_second_sequence_tiebreak",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 211,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_pinned_first",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_note_service.py",
+              "line": 225,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_list_notes_returns_each_stored_note_exactly_once",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_note_service.py",
+              "line": 243,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_pin_note_persists_across_repository_reload_and_service_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.002,
+              "file": "tests/integration/test_note_service.py",
+              "line": 262,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_pinned_same_second_tiebreak_wxyz",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.002,
+              "file": "tests/integration/test_note_service.py",
+              "line": 279,
+              "message": null,
+              "nodeid": "tests/integration/test_note_service.py::test_unpin_note_returns_to_unpinned_position",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_controller.py",
+              "line": 58,
+              "message": null,
+              "nodeid": "tests/unit/test_note_controller.py::test_create_note_returns_validation_message_and_leaves_list_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_controller.py",
+              "line": 76,
+              "message": null,
+              "nodeid": "tests/unit/test_note_controller.py::test_delete_note_delegates_and_refreshes_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_controller.py",
+              "line": 93,
+              "message": null,
+              "nodeid": "tests/unit/test_note_controller.py::test_pin_and_unpin_delegate_and_refresh_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_entity.py",
+              "line": 7,
+              "message": null,
+              "nodeid": "tests/unit/test_note_entity.py::test_note_holds_fields_and_pinned_false",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_service_validation.py",
+              "line": 51,
+              "message": null,
+              "nodeid": "tests/unit/test_note_service_validation.py::test_create_note_rejects_empty_tags_before_persistence",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_service_validation.py",
+              "line": 68,
+              "message": null,
+              "nodeid": "tests/unit/test_note_service_validation.py::test_list_notes_by_tag_sorts_pinned_first_then_newest_first",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_note_service_validation.py",
+              "line": 108,
+              "message": null,
+              "nodeid": "tests/unit/test_note_service_validation.py::test_list_notes_sorts_pinned_first_then_newest_first",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [
+        {
+          "message": "test definition is missing required trace D-10",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-1",
+          "severity": "warning",
+          "trace_ref": "D-10"
+        },
+        {
+          "message": "test definition is missing required trace D-22",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-1",
+          "severity": "warning",
+          "trace_ref": "D-22"
+        },
+        {
+          "message": "test definition is missing required trace REQ-2",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-1",
+          "severity": "warning",
+          "trace_ref": "REQ-2"
+        },
+        {
+          "message": "test definition is missing required trace UC-1",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-1",
+          "severity": "warning",
+          "trace_ref": "UC-1"
+        },
+        {
+          "message": "test definition is missing required trace sequence:create-note",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-1",
+          "severity": "warning",
+          "trace_ref": "sequence:create-note"
+        },
+        {
+          "message": "test definition is missing required trace D-15",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-2",
+          "severity": "warning",
+          "trace_ref": "D-15"
+        },
+        {
+          "message": "test definition is missing required trace D-17",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-2",
+          "severity": "warning",
+          "trace_ref": "D-17"
+        },
+        {
+          "message": "test definition is missing required trace D-24",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-2",
+          "severity": "warning",
+          "trace_ref": "D-24"
+        },
+        {
+          "message": "test definition is missing required trace REQ-5",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-2",
+          "severity": "warning",
+          "trace_ref": "REQ-5"
+        },
+        {
+          "message": "test definition is missing required trace UC-4",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-2",
+          "severity": "warning",
+          "trace_ref": "UC-4"
+        },
+        {
+          "message": "test definition is missing required trace sequence:delete-note",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-2",
+          "severity": "warning",
+          "trace_ref": "sequence:delete-note"
+        },
+        {
+          "message": "test definition is missing required trace D-15",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": "D-15"
+        },
+        {
+          "message": "test definition is missing required trace D-24",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": "D-24"
+        },
+        {
+          "message": "test definition is missing required trace D-25",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": "D-25"
+        },
+        {
+          "message": "test definition is missing required trace REQ-7",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": "REQ-7"
+        },
+        {
+          "message": "test definition is missing required trace UC-5",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": "UC-5"
+        },
+        {
+          "message": "test definition is missing required trace sequence:pin-note",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "missing-test-trace",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": "sequence:pin-note"
+        },
+        {
+          "message": "approved trace points to unknown reference class:Note",
+          "path": "src/notes_app/domain/note.py",
+          "rule": "trace-dangling",
+          "scenario_id": null,
+          "severity": "warning",
+          "trace_ref": "class:Note"
+        },
+        {
+          "message": "approved trace points to unknown reference class:Note",
+          "path": "src/notes_app/domain/note.py",
+          "rule": "trace-dangling",
+          "scenario_id": null,
+          "severity": "warning",
+          "trace_ref": "class:Note"
+        },
+        {
+          "message": "TST-3 arranges notes [C, B, A] but makes the post-pin list [B, A] (dropping note C) and the post-unpin list [B, C, A] (leaving B first after unpin). These fake post-action lists are not valid outcomes under REQ-7/D-25 and the scenario's freshly ordered list expectation, so the assertions on ['B','A'] and ['B','C','A'] are not source-backed and can mask a list-refresh defect such as unpinned notes disappearing.",
+          "path": "tests/unit/test_note_controller.py",
+          "rule": "invalid-test-oracle",
+          "scenario_id": "TST-3",
+          "severity": "warning",
+          "trace_ref": null
+        },
+        {
+          "message": "TST-6's fake list_by_tag result contains only one unpinned note, so the test verifies pinned-first ordering and the pinned-group newest-first/creation-sequence ordering, but it does not exercise the required newest-first and same-second creation-sequence ordering within the unpinned group (REQ-4 criterion 3 / the scenario's 'within each group' oracle). The expected list therefore cannot detect an unpinned-group ordering defect.",
+          "path": "tests/unit/test_note_service_validation.py",
+          "rule": "missing-boundary-coverage",
+          "scenario_id": "TST-6",
+          "severity": "warning",
+          "trace_ref": "REQ-4#3"
+        },
+        {
+          "message": "TST-16 asserts the exact repository list order [\"A\", \"C\"], but the mapped oracle only requires that the reopened repository contains A and C and does not contain B. The repository list_all order is not specified; sorting is assigned to NoteService by D-8, so this exact-order assertion can reject a valid implementation.",
+          "path": "tests/integration/test_note_repository.py",
+          "rule": "over-specified-oracle",
+          "scenario_id": "TST-16",
+          "severity": "warning",
+          "trace_ref": null
+        },
+        {
+          "message": "TST-18's final assertion is always true because its second disjunct repeats the already asserted set equality for the matching titles. It does not add an exact-tag-string check and cannot detect substring or case-insensitive tag matching.",
+          "path": "tests/integration/test_note_repository.py",
+          "rule": "tautological-assertion",
+          "scenario_id": "TST-18",
+          "severity": "warning",
+          "trace_ref": null
+        },
+        {
+          "message": "TST-26 never asserts that the note is actually pinned before deletion, and it never checks the unfiltered list immediately after deletion. A no-op pin_note (or an implementation that only deletes unpinned notes) would still leave both reloaded lists empty and the test would pass, so the 'deleted pinned note' acceptance case in REQ-7#9 is not truly exercised.",
+          "path": "tests/integration/test_note_service.py",
+          "rule": "Deleted-pinned-note scenario does not establish the pinned precondition or immediate absence",
+          "scenario_id": "TST-26",
+          "severity": "warning",
+          "trace_ref": "REQ-7#9"
+        },
+        {
+          "message": "The check omits the mapped arrange step of using a fresh browser profile with no prior session. Without that setup, the check cannot establish that the features are reachable without login or account creation rather than through pre-existing browser state.",
+          "path": "tests/acceptance/manual_browser_checks.md",
+          "rule": "Missing arrange/precondition setup",
+          "scenario_id": "TST-39",
+          "severity": "warning",
+          "trace_ref": null
+        },
+        {
+          "message": "aggregate branch coverage 0.500 is below target 0.700",
+          "path": null,
+          "rule": "branch-coverage-target",
+          "scenario_id": null,
+          "severity": "warning",
+          "trace_ref": null
+        },
+        {
+          "message": "aggregate line coverage 0.671 is below target 0.800",
+          "path": null,
+          "rule": "line-coverage-target",
+          "scenario_id": null,
+          "severity": "warning",
+          "trace_ref": null
+        }
+      ],
+      "finished_at": "2026-12-02T08:46:12.791792Z",
+      "id": "RUN-1",
+      "kind": "full",
+      "plan_sha256": "47aba54a9005b1ab1b91f8288e5c40768baab1f0dff4d639d3ce2305c8469416",
+      "previous_run_id": null,
+      "selected_nodeids": [],
+      "source_commit_sha": "94e501cb8d4d31e2f19d1332f4946e1ec0d075a0",
+      "source_sha256": "59b68079f65999230edf2d97f337bf17cef2a530d35cebc6e96d3dfa40b266de",
+      "started_at": "2026-12-02T08:46:11.195278Z",
+      "tests_sha256": "20b90372390492611304c4a7078b860618456b8a1ea474adcc6facceefefe629"
+    }
+  ],
+  "supersedes_report_sha256": null,
+  "trigger": "initial",
+  "trigger_commit_sha": null
+}

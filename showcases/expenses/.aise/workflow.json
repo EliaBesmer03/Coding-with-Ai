@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "phases": {
+    "requirements": {
+      "status": "approved",
+      "approved_sha": "ea6561f69eb929556646145de740cf3ea84d97fb",
+      "approved_by": "Elia Besmer",
+      "approved_at": "2026-11-24T15:41:25.056553Z",
+      "stale_reason": null,
+      "drift_suspected": null,
+      "last_error": null,
+      "questions": [],
+      "proposal_id": null
+    },
+    "design": {
+      "status": "approved",
+      "approved_sha": "e03939bfd70617e412286616842c6838cc7c10a0",
+      "approved_by": "Elia Besmer",
+      "approved_at": "2026-11-24T16:02:14.351007Z",
+      "stale_reason": null,
+      "drift_suspected": null,
+      "last_error": null,
+      "questions": [],
+      "proposal_id": null
+    },
+    "code": {
+      "status": "approved",
+      "approved_sha": "2f02d3bf50241252e0341a1966f0b32a0e1a48ce",
+      "approved_by": "Elia Besmer",
+      "approved_at": "2026-11-24T16:06:48.080925Z",
+      "stale_reason": null,
+      "drift_suspected": null,
+      "last_error": null,
+      "questions": [],
+      "proposal_id": null
+    },
+    "tests": {
+      "status": "approved",
+      "approved_sha": "e7884fd8d7f3b636b589f67c6e05f3d0c008a380",
+      "approved_by": "Elia Besmer",
+      "approved_at": "2026-11-25T09:37:09.882937Z",
+      "stale_reason": null,
+      "drift_suspected": null,
+      "last_error": null,
+      "questions": [],
+      "proposal_id": null
+    },
+    "deployment": {
+      "status": "approved",
+      "approved_sha": "6eabdc4db9882f1621bb96bb54005710807d309f",
+      "approved_by": "Elia Besmer",
+      "approved_at": "2026-11-25T09:39:04.119088Z",
+      "stale_reason": null,
+      "drift_suspected": null,
+      "last_error": null,
+      "questions": [],
+      "proposal_id": null
+    }
+  },
+  "last_seen_sha": "bb9d4a649a5abbe0f0f25059e8fbfa8fa586b265"
+}

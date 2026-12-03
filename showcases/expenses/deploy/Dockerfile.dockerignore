@@ -1,0 +1,7 @@
+# @trace -> node:AppServer, component:WebInterface, component:ExpenseCore, component:DomainModel, component:ExpenseStorage, node:UserBrowser, D-15, D-16, D-17, D-18, D-19, D-20, D-21, D-22, CON-1, CON-2, CON-3
+# Build context is the workspace root: send only the application code to Docker.
+**
+!src/
+!src/**
+!pyproject.toml
+**/__pycache__

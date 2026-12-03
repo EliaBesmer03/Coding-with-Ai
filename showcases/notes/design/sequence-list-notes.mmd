@@ -1,0 +1,15 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Note_Owner
+  participant NoteController
+  participant NoteService
+  participant NoteRepository
+  Note_Owner->>NoteController: show_notes(None)
+  NoteController->>NoteService: list_notes()
+  NoteService->>NoteRepository: list_all()
+  NoteRepository-->>NoteService: all stored notes
+  Note over NoteService: sort notes by pinned descending, then (created_at, sequence) descending for the pinned-first newest-first tie-break
+  NoteService-->>NoteController: notes ordered pinned first and newest first within each group
+  NoteController-->>Note_Owner: unfiltered note list
+  Note over NoteController: [page reload or application restart] on page reload or application restart show_notes(None) reads the persisted storage file again, so the same notes, content, pin states and order are shown
+  %% @trace list-notes -> UC-2

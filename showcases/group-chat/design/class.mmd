@@ -1,0 +1,119 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class ChatController {
+    <<controller>>
+    -user_repository: UserRepository
+    -group_repository: GroupRepository
+    -message_repository: MessageRepository
+    -translation_service: TranslationService
+    -realtime_hub: RealtimeHub
+    -supported_languages: list~str~
+    +sign_up(name: str, language: str) User None
+    +resume_session(user_id: int) User None
+    +create_group(user_id: int, name: str) Group None
+    +list_groups(user_id: int) list~Group~
+    +open_group(user_id: int, group_id: int) list~Message~ None
+    +send_message(user_id: int, group_id: int, text: str) Message None
+    +translate_message(message_id: int, reader_id: int) str None
+    +subscribe(group_id: int, user_id: int)
+    +unsubscribe(group_id: int, user_id: int)
+    +leave_group(user_id: int, group_id: int) bool
+  }
+  %% @trace ChatController -> CON-2, CON-3, NFR-1, NFR-2, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7, UC-8
+  class Group {
+    <<entity>>
+    +id: int
+    +name: str
+    +__init__(name: str)
+  }
+  %% @trace Group -> REQ-3, REQ-4
+  class GroupRepository {
+    <<repository>>
+    -groups: dict~int, Group~
+    -next_id: int
+    +add(group: Group) Group
+    +get(group_id: int) Group None
+    +list_all() list~Group~
+  }
+  %% @trace GroupRepository -> REQ-3, REQ-4, REQ-11, UC-3, UC-4
+  class Message {
+    <<entity>>
+    +id: int
+    +group_id: int
+    +sender_id: int
+    +sender_name: str
+    +source_language: str
+    +text: str
+    +created_at: float
+    +__init__(group_id: int, sender_id: int, sender_name: str, source_language: str, text: str)
+  }
+  %% @trace Message -> NFR-2, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9
+  class MessageRepository {
+    <<repository>>
+    -messages: dict~int, Message~
+    -next_id: int
+    +add(message: Message) Message
+    +get(message_id: int) Message None
+    +list_by_group(group_id: int) list~Message~
+  }
+  %% @trace MessageRepository -> NFR-2, REQ-5, REQ-7, REQ-9, UC-4, UC-5
+  class RealtimeHub {
+    <<service>>
+    -subscribers: dict~int, set~int~~
+    +subscribe(group_id: int, user_id: int)
+    +unsubscribe(group_id: int, user_id: int)
+    +publish(message: Message)
+  }
+  %% @trace RealtimeHub -> NFR-2, REQ-4, REQ-7, UC-4, UC-5, UC-6, UC-8
+  class TranslationClient {
+    <<external>>
+    -endpoint: str
+    -api_key: str
+    -timeout_seconds: float
+    +translate(text: str, source_language: str, target_language: str) str None
+  }
+  %% @trace TranslationClient -> CON-1, REQ-6, REQ-8, UC-7
+  class TranslationProvider {
+    <<interface>>
+    +translate(text: str, source_language: str, target_language: str) str None
+  }
+  %% @trace TranslationProvider -> CON-1, REQ-6, REQ-8, UC-7
+  class TranslationService {
+    <<service>>
+    -provider: TranslationProvider
+    -cache: dict~tuple~int, str~, str~
+    +translate_message(message: Message, target_language: str) str None
+  }
+  %% @trace TranslationService -> CON-1, NFR-1, REQ-6, REQ-8, UC-4, UC-6, UC-7
+  class User {
+    <<entity>>
+    +id: int
+    +name: str
+    +language: str
+    +left_group_ids: set~int~
+    +__init__(name: str, language: str)
+  }
+  %% @trace User -> CON-3, REQ-1, REQ-2, REQ-6, REQ-10, REQ-11, REQ-12, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7, UC-8
+  class UserRepository {
+    <<repository>>
+    -users: dict~int, User~
+    -next_id: int
+    +add(user: User) User
+    +get(user_id: int) User None
+    +mark_left(user_id: int, group_id: int) User None
+  }
+  %% @trace UserRepository -> REQ-1, REQ-2, REQ-6, REQ-10, REQ-11, REQ-12, UC-1, UC-2, UC-4, UC-8
+  ChatController "1" --> "1" GroupRepository : uses
+  ChatController "1" --> "1" MessageRepository : uses
+  ChatController "1" --> "1" RealtimeHub : uses
+  ChatController "1" --> "1" TranslationService : uses
+  ChatController "1" --> "1" UserRepository : uses
+  GroupRepository "1" --> "*" Group : stores
+  Message "*" --> "1" Group : belongs to
+  MessageRepository "1" --> "*" Message : stores
+  User "1" --> "*" Message : sends
+  UserRepository "1" --> "*" User : stores
+  RealtimeHub "1" ..> "*" Message : broadcasts
+  TranslationService "1" ..> "*" Message : translates text of
+  TranslationService "1" ..> "1" TranslationProvider : uses
+  TranslationProvider "1" <|.. "1" TranslationClient : implements

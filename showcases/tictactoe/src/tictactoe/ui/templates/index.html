@@ -1,0 +1,52 @@
+<!-- @trace -> UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-13, CON-1, CON-4 -->
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Tic-tac-toe</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; }
+    #scoreboard { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    .board-row { display: flex; }
+    .cell-form { margin: 0; }
+    .cell { width: 4rem; height: 4rem; font-size: 1.5rem; margin: 0.1rem; }
+    .cell:disabled { opacity: 0.8; }
+    .status { font-weight: 600; margin: 1rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tic-tac-toe</h1>
+    <div id='scoreboard' aria-label='Score'>
+      <span id='x-wins'>X wins: {{ score.x_wins }}</span>
+      <span id='o-wins'>O wins: {{ score.o_wins }}</span>
+      <span id='draws'>Draws: {{ score.draws }}</span>
+    </div>
+    {% if result %}
+      <p id='result-message' class='status'>{{ result_message }}</p>
+    {% else %}
+      {% set turn = current_player.value if current_player is not none and current_player.value is defined else (current_player if current_player is not none else '') %}
+      <p id='turn-indicator' class='status'>Turn: {{ turn }}</p>
+    {% endif %}
+    <div id='board' role='grid' aria-label='3 by 3 board'>
+      {% for row in range(3) %}
+        <div class='board-row' role='row'>
+          {% for col in range(3) %}
+            {% set cell = cells[row][col] %}
+            {% set mark = cell.value if cell is not none and cell.value is defined else (cell if cell is not none else '') %}
+            <form method='post' action='/select' class='cell-form'>
+              <input type='hidden' name='row' value='{{ row }}'>
+              <input type='hidden' name='col' value='{{ col }}'>
+              <button type='submit' class='cell' role='gridcell' {% if result or cell is not none %}disabled{% endif %}>{{ mark }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <form method='post' action='/new-game'>
+      <button type='submit' id='new-game'>New game</button>
+    </form>
+  </main>
+</body>
+</html>

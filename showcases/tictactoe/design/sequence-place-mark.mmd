@@ -1,0 +1,35 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Player
+  participant GameController
+  participant GameRepository
+  participant SqliteStore
+  participant Game
+  participant Board
+  Player->>GameController: select_cell(row, col)
+  GameController->>GameRepository: load_game(identifier)
+  GameRepository->>SqliteStore: get_item(game_key, identifier)
+  SqliteStore-->>GameRepository: stored game row or None
+  GameRepository-->>GameController: Game or None
+  GameController->>Game: [no game is stored] reset()
+  GameController->>Game: is_over()
+  Game-->>GameController: [stored game already ended in a win or a draw] true
+  GameController-->>Player: [stored game already ended in a win or a draw] return false#59; no mark placed, the stored finished board and its result message are shown unchanged and nothing is saved
+  Game-->>GameController: [game is active] false
+  GameController->>Game: place_mark(row, col)
+  Game->>Board: is_empty(row, col)
+  Board-->>Game: [cell already contains X or O] false
+  Game-->>GameController: [cell already contains X or O] false
+  GameController-->>Player: [cell already contains X or O] return false#59; no mark placed, turn indicator unchanged, nothing saved
+  Board-->>Game: [cell is empty] true
+  Game->>Board: place_mark(row, col, current_player)
+  Board-->>Game: true
+  Game->>Board: winning_mark()
+  Board-->>Game: [no winning line] None
+  Game->>Board: is_full()
+  Board-->>Game: [board not full] false
+  Game-->>GameController: true
+  GameController->>GameRepository: save_game(game, identifier)
+  GameRepository->>SqliteStore: set_item(game_key, serialized unfinished game, identifier)
+  GameController-->>Player: show mark in the cell and turn indicator for the other mark
+  %% @trace place-mark -> UC-2

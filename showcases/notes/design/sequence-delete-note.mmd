@@ -1,0 +1,20 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Note_Owner
+  participant NoteController
+  participant NoteService
+  participant NoteRepository
+  Note_Owner->>NoteController: delete_note(note_id)
+  NoteController->>NoteService: delete_note(note_id)
+  NoteService->>NoteRepository: delete(note_id)
+  Note over NoteRepository: remove the note from the storage file on disk and persist the change
+  NoteRepository-->>NoteService: note removed
+  NoteService-->>NoteController: return from delete_note
+  NoteController->>NoteService: [note was deleted] list_notes()
+  NoteService->>NoteRepository: [note was deleted] list_all()
+  NoteRepository-->>NoteService: [note was deleted] all stored notes
+  Note over NoteService: [note was deleted] sort notes by pinned descending, then (created_at, sequence) descending
+  NoteService-->>NoteController: [note was deleted] notes ordered pinned first and newest first within each group without the deleted note
+  NoteController-->>Note_Owner: [note was deleted] note gone from the list immediately#59; refreshed note list rendered
+  Note over NoteController: [page reload or application restart] after a page reload or application restart the note stays absent because it is no longer in the storage file
+  %% @trace delete-note -> UC-4

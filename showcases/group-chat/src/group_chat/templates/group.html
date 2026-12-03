@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ group.name }} - Group Chat{% endblock %}
+{% block header %}<span class='who'>{{ user.name }} - {{ user.language }}</span>{% endblock %}
+{% block content %}
+<!-- @trace -> REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-12, NFR-1, NFR-2, UC-4, UC-5, UC-6, UC-7, UC-8 -->
+<section class='conversation' data-group-id='{{ group_id }}' id='conversation'>
+  <h1>{{ group.name }}</h1>
+  <a href='/groups' class='back'>All groups</a>
+  <form method='post' action='/groups/{{ group_id }}/leave' class='leave-form'>
+    <button type='submit'>Leave group</button>
+  </form>
+  {% if error %}<p class='error' role='alert'>{{ error }}</p>{% endif %}
+  <div id='messages' class='messages' data-group-id='{{ group_id }}' aria-live='polite'>
+    {% for message in messages %}
+    <article class='message' id='message-{{ message.id }}' data-message-id='{{ message.id }}' data-original-text='{{ message.original_text }}'>
+      <div class='meta'><strong>{{ message.sender_name }}</strong><time datetime='{{ message.created_at }}'>{{ message.created_at }}</time></div>
+      <p class='text'>{{ message.text }}</p>
+    </article>
+    {% else %}
+    <p class='empty' id='empty-conversation'>No messages yet. Say hello.</p>
+    {% endfor %}
+  </div>
+  <form method='post' action='/groups/{{ group_id }}/messages' class='composer'>
+    <label for='message-text'>Message</label>
+    <textarea id='message-text' name='text' maxlength='2000' rows='3' required></textarea>
+    <button type='submit'>Send</button>
+  </form>
+</section>
+{% endblock %}

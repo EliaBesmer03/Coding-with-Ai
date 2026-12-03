@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- @trace -> class:HabitController, UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, CON-1, CON-2 -->
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Habit Tracker</title>
+<style>
+body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f7; color: #222; }
+main { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+h1 { margin-bottom: 1rem; }
+section { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+form { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+input { padding: 0.5rem; border: 1px solid #bbb; border-radius: 4px; }
+button { padding: 0.5rem 0.75rem; border: 1px solid #888; border-radius: 4px; background: #eee; cursor: pointer; }
+button:hover { background: #e0e0e0; }
+.error { color: #b00020; background: #fdecee; border: 1px solid #f3b6bd; padding: 0.75rem; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; border-bottom: 1px solid #eee; padding: 0.5rem; vertical-align: middle; }
+td form { margin-right: 0.5rem; }
+.hint { color: #555; }
+</style>
+</head>
+<body>
+<main>
+<h1>Habit Tracker</h1>
+
+{% if error %}
+<p class='error' role='alert'>{{ error }}</p>
+{% endif %}
+
+<section aria-labelledby='create-heading'>
+<h2 id='create-heading'>Add a habit</h2>
+<form method='post' action='/habits'>
+<label for='habit-name'>Habit name</label>
+<input id='habit-name' name='name' type='text' required autocomplete='off'>
+<button type='submit'>Add habit</button>
+</form>
+</section>
+
+<section aria-labelledby='list-heading'>
+<h2 id='list-heading'>Habits</h2>
+{% if habits %}
+<table>
+<thead>
+<tr>
+<th>Habit</th>
+<th>Today</th>
+<th>Current streak</th>
+<th>Longest streak</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+{% for habit in habits %}
+<tr>
+<td>{{ habit.name }}</td>
+<td>{% if habit.done_today %}Done today{% else %}Not done today{% endif %}</td>
+<td>{{ habit.current_streak }}</td>
+<td>{{ habit.longest_streak }}</td>
+<td>
+{% if habit.done_today %}
+<form method='post' action='/habits/{{ habit.id }}/undo'>
+<button type='submit'>Undo today's tick</button>
+</form>
+{% else %}
+<form method='post' action='/habits/{{ habit.id }}/tick'>
+<button type='submit'>Tick for today</button>
+</form>
+{% endif %}
+<form method='post' action='/habits/{{ habit.id }}/delete'>
+<button type='submit'>Delete habit</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class='hint'>No habits yet. Add your first habit above.</p>
+{% endif %}
+</section>
+</main>
+</body>
+</html>

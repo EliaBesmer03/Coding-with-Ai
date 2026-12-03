@@ -1,0 +1,751 @@
+{
+  "final_full_run_id": "RUN-1",
+  "id": "SEQ-2",
+  "runs": [
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/tictactoe/__init__.py": 1.0,
+            "src/tictactoe/domain/__init__.py": 1.0,
+            "src/tictactoe/domain/board.py": 1.0,
+            "src/tictactoe/domain/enums.py": 1.0,
+            "src/tictactoe/domain/game.py": 0.9714285714285714,
+            "src/tictactoe/domain/scoreboard.py": 1.0,
+            "src/tictactoe/service/__init__.py": 1.0,
+            "src/tictactoe/service/app.py": 0.9841269841269841,
+            "src/tictactoe/service/controller.py": 0.9821428571428571,
+            "src/tictactoe/service/repository.py": 0.8243243243243243,
+            "src/tictactoe/service/sqlite_store.py": 1.0,
+            "src/tictactoe/ui/__init__.py": 1.0
+          },
+          "coverage_details": {
+            "src/tictactoe/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/tictactoe/domain/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 1,
+              "statements_total": 1
+            },
+            "src/tictactoe/domain/board.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 8,
+              "branches_total": 8,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 32,
+              "statements_total": 32
+            },
+            "src/tictactoe/domain/enums.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 9,
+              "statements_total": 9
+            },
+            "src/tictactoe/domain/game.py": {
+              "branch_rate": 0.9285714285714286,
+              "branches_covered": 13,
+              "branches_total": 14,
+              "line_rate": 0.9714285714285714,
+              "missing_branches": [
+                "31->32"
+              ],
+              "missing_lines": [
+                32
+              ],
+              "statements_covered": 34,
+              "statements_total": 35
+            },
+            "src/tictactoe/domain/scoreboard.py": {
+              "branch_rate": 0.8333333333333334,
+              "branches_covered": 5,
+              "branches_total": 6,
+              "line_rate": 1.0,
+              "missing_branches": [
+                "30->-24"
+              ],
+              "missing_lines": [],
+              "statements_covered": 20,
+              "statements_total": 20
+            },
+            "src/tictactoe/service/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/tictactoe/service/app.py": {
+              "branch_rate": 0.75,
+              "branches_covered": 3,
+              "branches_total": 4,
+              "line_rate": 0.9841269841269841,
+              "missing_branches": [
+                "123->124"
+              ],
+              "missing_lines": [
+                124
+              ],
+              "statements_covered": 62,
+              "statements_total": 63
+            },
+            "src/tictactoe/service/controller.py": {
+              "branch_rate": 0.9444444444444444,
+              "branches_covered": 17,
+              "branches_total": 18,
+              "line_rate": 0.9821428571428571,
+              "missing_branches": [
+                "100->102"
+              ],
+              "missing_lines": [
+                102
+              ],
+              "statements_covered": 55,
+              "statements_total": 56
+            },
+            "src/tictactoe/service/repository.py": {
+              "branch_rate": 0.8181818181818182,
+              "branches_covered": 18,
+              "branches_total": 22,
+              "line_rate": 0.8243243243243243,
+              "missing_branches": [
+                "56->65",
+                "66->68",
+                "86->87",
+                "116->117"
+              ],
+              "missing_lines": [
+                84,
+                85,
+                87,
+                90,
+                91,
+                113,
+                114,
+                115,
+                117,
+                118,
+                121,
+                122,
+                123
+              ],
+              "statements_covered": 61,
+              "statements_total": 74
+            },
+            "src/tictactoe/service/sqlite_store.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 2,
+              "branches_total": 2,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 32,
+              "statements_total": 32
+            },
+            "src/tictactoe/ui/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            }
+          },
+          "duration_s": 2.9898491670028307,
+          "output_tail": ".............................................................            [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n61 passed, 1 warning in 2.51s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.046,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 169,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_deleted_identifier_cookie_yields_zero_counters_and_empty_board",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.034,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 208,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_draw_shows_draw_message_without_next_player",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.032,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 223,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_index_after_draw_shows_empty_board_and_draw_score",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.026,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 236,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_index_after_finished_game_shows_empty_board_and_x_turn",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.025,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 254,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_index_after_o_win_shows_empty_board_and_o_score",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.013,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 267,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_index_renders_board_turn_indicator_and_score_counters",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.012,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 281,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_index_sets_identifier_cookie_on_first_visit",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.022,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 307,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_new_game_route_clears_board_and_keeps_score",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.011,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 323,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_page_markup_holds_no_client_side_storage",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.011,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 350,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_select_route_places_current_mark",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.012,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 365,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_select_route_rejects_occupied_cell",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.023,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 383,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_separate_identifiers_see_separate_state",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.017,
+              "file": "tests/integration/test_app_routes.py",
+              "line": 405,
+              "message": null,
+              "nodeid": "tests/integration/test_app_routes.py::test_win_shows_winner_message_and_new_game_control",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_controller.py",
+              "line": 15,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_new_game_keeps_existing_nonzero_score_across_reload",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_repository.py",
+              "line": 32,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_counters_zero_after_deleting_sqlite_file",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_repository.py",
+              "line": 54,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_default_score_is_zero_for_unknown_identifier",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_repository.py",
+              "line": 65,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_load_unfinished_game_none_when_nothing_saved",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_repository.py",
+              "line": 77,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_save_and_load_game_preserves_marks_and_next_player",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_repository.py",
+              "line": 94,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_save_and_load_score_per_identifier",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_repository.py",
+              "line": 114,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_save_game_removes_unfinished_row_once_game_over",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_repository.py",
+              "line": 143,
+              "message": null,
+              "nodeid": "tests/integration/test_repository.py::test_second_identifier_isolated_from_first",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_sqlite_store.py",
+              "line": 5,
+              "message": null,
+              "nodeid": "tests/integration/test_sqlite_store.py::test_ensure_schema_creates_file_and_table",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_sqlite_store.py",
+              "line": 22,
+              "message": null,
+              "nodeid": "tests/integration/test_sqlite_store.py::test_items_scoped_by_identifier",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_sqlite_store.py",
+              "line": 40,
+              "message": null,
+              "nodeid": "tests/integration/test_sqlite_store.py::test_remove_item_deletes_only_matching_row",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.224,
+              "file": "tests/system/test_play_game_over_http.py",
+              "line": 119,
+              "message": null,
+              "nodeid": "tests/system/test_play_game_over_http.py::test_full_game_declares_x_win_and_updates_score_once",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.217,
+              "file": "tests/system/test_play_game_over_http.py",
+              "line": 150,
+              "message": null,
+              "nodeid": "tests/system/test_play_game_over_http.py::test_game_loads_without_install_or_login",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.223,
+              "file": "tests/system/test_play_game_over_http.py",
+              "line": 167,
+              "message": null,
+              "nodeid": "tests/system/test_play_game_over_http.py::test_second_browser_sees_separate_state",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.403,
+              "file": "tests/system/test_port_8001.py",
+              "line": 140,
+              "message": null,
+              "nodeid": "tests/system/test_port_8001.py::test_board_page_served_at_port_8001_and_not_8000",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.414,
+              "file": "tests/system/test_port_8001.py",
+              "line": 154,
+              "message": null,
+              "nodeid": "tests/system/test_port_8001.py::test_runtime_entrypoint_and_page_forms_use_port_8001",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.061,
+              "file": "tests/system/test_restart_persistence.py",
+              "line": 119,
+              "message": null,
+              "nodeid": "tests/system/test_restart_persistence.py::test_score_survives_service_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.024,
+              "file": "tests/system/test_restart_persistence.py",
+              "line": 141,
+              "message": null,
+              "nodeid": "tests/system/test_restart_persistence.py::test_unfinished_game_survives_service_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_board.py",
+              "line": 6,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_board.py::test_board_starts_empty_and_not_full",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_board.py",
+              "line": 21,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_board.py::test_is_full_true_after_nine_non_winning_marks",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_board.py",
+              "line": 49,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_board.py::test_place_mark_accepts_empty_and_rejects_occupied",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_board.py",
+              "line": 67,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_board.py::test_reset_clears_all_cells",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_board.py",
+              "line": 84,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_board.py::test_winning_mark_detects_all_rows_columns_and_diagonals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_board.py",
+              "line": 107,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_board.py::test_winning_mark_is_none_without_complete_line",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 6,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_draw_declared_when_board_full_without_winner",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 35,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_fresh_game_starts_with_x_and_not_over",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 49,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_no_move_allowed_after_game_over",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 76,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_o_win_sets_o_wins_result",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 93,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_occupied_cell_rejected_without_turn_change",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 127,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_place_mark_places_x_and_switches_turn_to_o",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 141,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_reset_returns_game_to_fresh_x_turn_and_playable",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_game.py",
+              "line": 165,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_game.py::test_top_row_x_win_sets_x_wins_result",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_scoreboard.py",
+              "line": 8,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_scoreboard.py::test_from_dict_defaults_missing_counters_to_zero",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_scoreboard.py",
+              "line": 22,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_scoreboard.py::test_initial_score_is_zero",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_scoreboard.py",
+              "line": 38,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_scoreboard.py::test_record_result_increments_only_matching_counter",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/domain/test_scoreboard.py",
+              "line": 66,
+              "message": null,
+              "nodeid": "tests/unit/domain/test_scoreboard.py::test_to_dict_from_dict_round_trip",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 51,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_draw_result_message_announces_draw",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 70,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_new_game_clears_board_resets_x_and_keeps_score",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 97,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_resolve_identifier_generates_new_identifier_when_no_cookie",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 113,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_resolve_identifier_reuses_existing_cookie_value",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 125,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_result_recorded_exactly_once_when_game_ends",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 149,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_select_after_game_over_leaves_board_and_turn_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 167,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_select_cell_places_current_mark_and_switches_turn",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_select_occupied_cell_leaves_board_and_turn_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 207,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_start_loads_stored_score_for_identifier",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 222,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_start_loads_unfinished_game_with_next_player",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 244,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_start_without_stored_game_shows_empty_board_and_x",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/service/test_controller.py",
+              "line": 269,
+              "message": null,
+              "nodeid": "tests/unit/service/test_controller.py::test_winner_result_message_names_winning_mark",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [],
+      "finished_at": "2026-12-01T16:14:08.692041Z",
+      "id": "RUN-1",
+      "kind": "full",
+      "plan_sha256": "51cfc8c3c82806e64eebeb3e7f1df8799075381931c8a340326e7761ae8a4082",
+      "previous_run_id": null,
+      "selected_nodeids": [],
+      "source_commit_sha": "874043eb8835ba51886845e361c91c95fc6b2746",
+      "source_sha256": "5a1c7fa7b41119739128289b26c0c950ff8f4ecfe471b21c10d671562e4cb5b1",
+      "started_at": "2026-12-01T16:14:04.845242Z",
+      "tests_sha256": "05e822534c2d5ddae7f3383a5668d16107e904bef38d44e6c5c71207afd8310e"
+    }
+  ],
+  "supersedes_report_sha256": "6ac93f1e270fdbf8ca8496cde96773b9ab3a31f988322e65b1d5c8ec4f47e2b8",
+  "trigger": "manual_rerun",
+  "trigger_commit_sha": "874043eb8835ba51886845e361c91c95fc6b2746"
+}

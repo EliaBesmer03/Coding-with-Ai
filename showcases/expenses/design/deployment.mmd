@@ -1,0 +1,11 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_AppServer["AppServer · container · Docker, python:3.12-slim, Gunicorn + Flask, SQLite file on a mounted volume"]
+    n_AppServer__DomainModel["DomainModel"]
+    n_AppServer__ExpenseCore["ExpenseCore"]
+    n_AppServer__ExpenseStorage["ExpenseStorage"]
+    n_AppServer__WebInterface["WebInterface"]
+  end
+  %% @trace AppServer -> component:DomainModel, component:ExpenseCore, component:ExpenseStorage, component:WebInterface
+  n_UserBrowser["UserBrowser · browser · Modern browser (HTML5, CSS)"]
+  n_UserBrowser -->|"HTTPS"| n_AppServer

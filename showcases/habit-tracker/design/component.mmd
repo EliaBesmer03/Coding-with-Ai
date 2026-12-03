@@ -1,0 +1,19 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_Bootstrap["Bootstrap · cli · Python 3.12 (uvicorn launch)<br/>Application"]
+  %% @trace Bootstrap -> class:Application
+  c_HabitCore["HabitCore · service · Python 3.12, zoneinfo<br/>AppClock, HabitService"]
+  %% @trace HabitCore -> class:AppClock, class:HabitService
+  c_HabitModel["HabitModel · library · Python 3.12<br/>Habit, HabitSummary"]
+  %% @trace HabitModel -> class:Habit, class:HabitSummary
+  c_HabitStore[("HabitStore · database · SQLite 3 (Python sqlite3), database file on a mounted volume<br/>HabitRepository")]
+  %% @trace HabitStore -> class:HabitRepository
+  c_HabitWeb["HabitWeb · ui · Python 3.12, FastAPI, Jinja2 server-rendered HTML<br/>HabitController"]
+  %% @trace HabitWeb -> class:HabitController
+  c_Bootstrap --> c_HabitCore
+  c_Bootstrap --> c_HabitStore
+  c_Bootstrap --> c_HabitWeb
+  c_HabitCore --> c_HabitModel
+  c_HabitCore --> c_HabitStore
+  c_HabitStore --> c_HabitModel
+  c_HabitWeb --> c_HabitCore

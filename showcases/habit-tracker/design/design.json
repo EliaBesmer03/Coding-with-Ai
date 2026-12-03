@@ -1,0 +1,2164 @@
+{
+  "version": 5,
+  "actors": [
+    {
+      "name": "User",
+      "description": "The single person who uses the app in a desktop browser without logging in: creates, ticks, undoes and deletes habits and reads their streaks."
+    },
+    {
+      "name": "Operator",
+      "description": "The person who starts the server process and thereby fixes the app time zone through the HABITS_TIMEZONE environment variable; has no in-app controls."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "View habits with streaks",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-11",
+        "CON-1",
+        "CON-2"
+      ],
+      "description": "Open the app and see the habit list; for each habit the current streak (consecutive completed or joker-covered days ending today, or ending yesterday if today is not yet ticked) and the longest streak ever recorded under the same joker rule, plus whether the habit is done today. The joker covers at most one missed day per Monday-start week when it directly follows a completed or joker-covered day, counts in the streak length, cannot start a streak, is never stored, and is recomputed retroactively for all stored completions; today and the Monday-start weeks come only from the app time zone."
+    },
+    {
+      "id": "UC-2",
+      "name": "Create habit",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-7",
+        "REQ-11"
+      ],
+      "description": "Add a habit with a descriptive name. The name is trimmed, must not be empty and must be unique ignoring case and surrounding spaces; the trimmed value is stored. A new habit starts with current and longest streak of 0 and appears immediately in the list. The name cannot be changed afterwards."
+    },
+    {
+      "id": "UC-3",
+      "name": "Tick habit for today",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-9"
+      ],
+      "description": "Mark a habit as done for the current day in the app time zone, recording exactly one completion dated today and updating the displayed current and longest streak. Ticking an already ticked habit changes nothing; requests for past or future dates are rejected with a visible error."
+    },
+    {
+      "id": "UC-4",
+      "name": "Undo today's tick",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-8",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ],
+      "description": "Remove the completion recorded for today so the habit is shown as not done for today, and the streaks are recomputed without today's completion. Completions dated before today cannot be undone this way; such an attempt is rejected with a visible error."
+    },
+    {
+      "id": "UC-5",
+      "name": "Delete habit",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-7"
+      ],
+      "description": "Delete a habit together with all its completions, including completions dated before today; the habit disappears from the list immediately and other habits' streaks are unaffected. Deleted data stays gone after reload or restart."
+    },
+    {
+      "id": "UC-6",
+      "name": "Start app with configured time zone",
+      "actors": [
+        "Operator"
+      ],
+      "requirements": [
+        "REQ-4"
+      ],
+      "description": "Start the server with HABITS_TIMEZONE read once at start-up (default Europe/Zurich). An invalid or empty value makes the process exit with a non-zero status and an error message naming the invalid value, without serving the habit list page."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Habit",
+      "stereotype": "entity",
+      "description": "A single habit with a fixed name, the calendar date on which it was created and the dates on which it was completed; can be rebuilt from storage together with its existing completion dates and creation date. No completion or streak day can lie before the creation date. current_streak(today) and longest_streak(today) walk the stored completion dates from created_on and apply the automatic weekly joker: in each Monday-start calendar week of the app time zone at most one missed day is covered, and only when it directly follows a completed or joker-covered day in the active streak; covered days count in the streak span and length, a joker never starts a streak, and no joker state is stored, so the rule applies retroactively to all stored completion history. The app-local today passed to both operations comes only from AppClock; longest_streak uses it to decide which days have already ended, so an in-progress today neither adds a covered day nor breaks the longest streak.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "completions",
+          "type": "list[date]",
+          "visibility": "private"
+        },
+        {
+          "name": "created_on",
+          "type": "date",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "created_on",
+              "type": "date"
+            },
+            {
+              "name": "completions",
+              "type": "list[date]"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "is_done_on",
+          "parameters": [
+            {
+              "name": "day",
+              "type": "date"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "normalized_name",
+          "parameters": [],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "tick",
+          "parameters": [
+            {
+              "name": "day",
+              "type": "date"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "undo",
+          "parameters": [
+            {
+              "name": "day",
+              "type": "date"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "current_streak",
+          "parameters": [
+            {
+              "name": "today",
+              "type": "date"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "longest_streak",
+          "parameters": [
+            {
+              "name": "today",
+              "type": "date"
+            }
+          ],
+          "returns": "int",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11"
+      ]
+    },
+    {
+      "name": "HabitSummary",
+      "stereotype": "value",
+      "description": "Read-only view of a habit with its today status and computed streak values for the habit list.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "done_today",
+          "type": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "current_streak",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "longest_streak",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "HabitSummary",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "int"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "done_today",
+              "type": "bool"
+            },
+            {
+              "name": "current_streak",
+              "type": "int"
+            },
+            {
+              "name": "longest_streak",
+              "type": "int"
+            }
+          ],
+          "returns": "HabitSummary",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "HabitRepository",
+      "stereotype": "repository",
+      "description": "SQLite-backed persistence boundary: loads habits together with their stored creation date and completion dates at start-up, answers id and normalized-name lookups, and writes habit and completion rows on add, update and delete.",
+      "attributes": [
+        {
+          "name": "_path",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "_connection",
+          "type": "sqlite3.Connection",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "load",
+          "parameters": [],
+          "returns": "list[Habit]",
+          "visibility": "public"
+        },
+        {
+          "name": "list_all",
+          "parameters": [],
+          "returns": "list[Habit]",
+          "visibility": "public"
+        },
+        {
+          "name": "find_by_id",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Habit | None",
+          "visibility": "public"
+        },
+        {
+          "name": "find_by_name",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "Habit | None",
+          "visibility": "public"
+        },
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "habit",
+              "type": "Habit"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "update",
+          "parameters": [
+            {
+              "name": "habit",
+              "type": "Habit"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "delete",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "name": "HabitService",
+      "stereotype": "service",
+      "description": "Orchestrates creating, listing, ticking, undoing and deleting habits with validation and streak computation.",
+      "attributes": [
+        {
+          "name": "_repository",
+          "type": "HabitRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "_clock",
+          "type": "AppClock",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "list_habits",
+          "parameters": [],
+          "returns": "list[HabitSummary]",
+          "visibility": "public"
+        },
+        {
+          "name": "create_habit",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "HabitSummary",
+          "visibility": "public"
+        },
+        {
+          "name": "tick_habit",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            },
+            {
+              "name": "completed_on",
+              "type": "date"
+            }
+          ],
+          "returns": "HabitSummary",
+          "visibility": "public"
+        },
+        {
+          "name": "undo_habit",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            },
+            {
+              "name": "completed_on",
+              "type": "date"
+            }
+          ],
+          "returns": "HabitSummary",
+          "visibility": "public"
+        },
+        {
+          "name": "delete_habit",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11"
+      ]
+    },
+    {
+      "name": "HabitController",
+      "stereotype": "controller",
+      "description": "Web controller that exposes the habit list and actions and maps errors to visible messages.",
+      "attributes": [
+        {
+          "name": "_service",
+          "type": "HabitService",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "show_habits",
+          "parameters": [],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "create_habit",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "tick_habit",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            },
+            {
+              "name": "completed_on",
+              "type": "date"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "undo_habit",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            },
+            {
+              "name": "completed_on",
+              "type": "date"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "delete_habit",
+          "parameters": [
+            {
+              "name": "habit_id",
+              "type": "int"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "CON-1",
+        "CON-2"
+      ]
+    },
+    {
+      "name": "AppClock",
+      "stereotype": "service",
+      "description": "Holds the app time zone read once at start-up from HABITS_TIMEZONE and provides today's date in that zone.",
+      "attributes": [
+        {
+          "name": "_time_zone_name",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "_time_zone",
+          "type": "ZoneInfo",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "from_environment",
+          "parameters": [
+            {
+              "name": "environ",
+              "type": "dict[str, str]"
+            }
+          ],
+          "returns": "AppClock",
+          "visibility": "public"
+        },
+        {
+          "name": "today",
+          "parameters": [],
+          "returns": "date",
+          "visibility": "public"
+        },
+        {
+          "name": "now",
+          "parameters": [],
+          "returns": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-8",
+        "REQ-9"
+      ]
+    },
+    {
+      "name": "Application",
+      "stereotype": "service",
+      "description": "Starts the app, loads the time zone configuration and the persisted habits, and exits with a non-zero status when the configured time zone is invalid.",
+      "attributes": [
+        {
+          "name": "_clock",
+          "type": "AppClock",
+          "visibility": "private"
+        },
+        {
+          "name": "_repository",
+          "type": "HabitRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "_service",
+          "type": "HabitService",
+          "visibility": "private"
+        },
+        {
+          "name": "_controller",
+          "type": "HabitController",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "start",
+          "parameters": [],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-7",
+        "CON-1",
+        "CON-2"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "association",
+      "source": "HabitController",
+      "target": "HabitService",
+      "label": "delegates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "HabitService",
+      "target": "HabitRepository",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "HabitService",
+      "target": "AppClock",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "HabitService",
+      "target": "HabitSummary",
+      "label": "creates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "kind": "association",
+      "source": "HabitRepository",
+      "target": "Habit",
+      "label": "stores and rehydrates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "dependency",
+      "source": "Application",
+      "target": "AppClock",
+      "label": "loads",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "Application",
+      "target": "HabitRepository",
+      "label": "creates and loads",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "Application",
+      "target": "HabitService",
+      "label": "creates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "Application",
+      "target": "HabitController",
+      "label": "creates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "view-habits",
+      "use_case": "UC-1",
+      "participants": [
+        "User",
+        "HabitController",
+        "AppClock",
+        "HabitService",
+        "HabitRepository",
+        "Habit",
+        "HabitSummary"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "HabitController",
+          "message": "show_habits()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitController",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "HabitController",
+          "message": "render tick/undo action carrying today in the app time zone only",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "HabitService",
+          "message": "list_habits()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitService",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return habits",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "is_done_on(today)",
+          "kind": "call",
+          "condition": "for each habit"
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "current_streak(today)",
+          "kind": "call",
+          "condition": "for each habit"
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "longest_streak(today)",
+          "kind": "call",
+          "condition": "for each habit"
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitSummary",
+          "message": "HabitSummary(id, name, done_today, current_streak, longest_streak)",
+          "kind": "call",
+          "condition": "for each habit"
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return list[HabitSummary]",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "User",
+          "message": "return rendered habit list with streaks and a today-only tick action",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "create-habit",
+      "use_case": "UC-2",
+      "participants": [
+        "User",
+        "HabitController",
+        "AppClock",
+        "HabitService",
+        "HabitRepository",
+        "Habit",
+        "HabitSummary"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "HabitController",
+          "message": "create_habit(name)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "HabitService",
+          "message": "create_habit(name)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitService",
+          "message": "trim name to trimmed_name",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return error 'Habit name must not be empty'",
+          "kind": "return",
+          "condition": "trimmed_name is empty"
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "find_by_name(trimmed_name)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return existing habit or None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return error 'Habit name already exists'",
+          "kind": "return",
+          "condition": "existing habit found ignoring case and surrounding spaces"
+        },
+        {
+          "source": "HabitService",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitService",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "__init__(id, trimmed_name, today, [])",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "add(habit)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitSummary",
+          "message": "HabitSummary(id, trimmed_name, False, 0, 0)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return HabitSummary",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "User",
+          "message": "return page with new habit shown immediately",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "tick-habit",
+      "use_case": "UC-3",
+      "participants": [
+        "User",
+        "HabitController",
+        "AppClock",
+        "HabitService",
+        "HabitRepository",
+        "Habit",
+        "HabitSummary"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "HabitController",
+          "message": "tick_habit(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitController",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "HabitService",
+          "message": "tick_habit(habit_id, today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitService",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return error 'Only today can be ticked'",
+          "kind": "return",
+          "condition": "completed_on is not today in the app time zone"
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "find_by_id(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return habit",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "tick(completed_on)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Habit",
+          "target": "HabitService",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "update(habit)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "is_done_on(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "current_streak(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "longest_streak(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitSummary",
+          "message": "HabitSummary(id, name, done_today, current_streak, longest_streak)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return HabitSummary",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "User",
+          "message": "return updated habit list with habit ticked for today",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "undo-tick",
+      "use_case": "UC-4",
+      "participants": [
+        "User",
+        "HabitController",
+        "AppClock",
+        "HabitService",
+        "HabitRepository",
+        "Habit",
+        "HabitSummary"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "HabitController",
+          "message": "undo_habit(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitController",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "HabitService",
+          "message": "undo_habit(habit_id, today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "AppClock",
+          "message": "today()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "HabitService",
+          "message": "return today",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return error 'Only today's tick can be undone'",
+          "kind": "return",
+          "condition": "completed_on is before today or not today in the app time zone"
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "find_by_id(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return habit",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "undo(completed_on)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Habit",
+          "target": "HabitService",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "update(habit)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "is_done_on(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "current_streak(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "Habit",
+          "message": "longest_streak(today)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitSummary",
+          "message": "HabitSummary(id, name, done_today, current_streak, longest_streak)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return HabitSummary",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "User",
+          "message": "return updated habit list with habit not done for today",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "delete-habit",
+      "use_case": "UC-5",
+      "participants": [
+        "User",
+        "HabitController",
+        "HabitService",
+        "HabitRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "HabitController",
+          "message": "delete_habit(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "HabitService",
+          "message": "delete_habit(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitRepository",
+          "message": "delete(habit_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "HabitService",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitService",
+          "target": "HabitController",
+          "message": "return",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "HabitController",
+          "target": "User",
+          "message": "return page with the deleted habit removed; the habit list is re-rendered by show_habits()",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "start-app",
+      "use_case": "UC-6",
+      "participants": [
+        "Operator",
+        "Application",
+        "AppClock",
+        "HabitRepository",
+        "HabitService",
+        "HabitController"
+      ],
+      "steps": [
+        {
+          "source": "Operator",
+          "target": "Application",
+          "message": "start()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Application",
+          "target": "AppClock",
+          "message": "from_environment(environ)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "AppClock",
+          "message": "default HABITS_TIMEZONE to Europe/Zurich when unset",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "AppClock",
+          "target": "Application",
+          "message": "raise ValueError naming invalid HABITS_TIMEZONE value",
+          "kind": "return",
+          "condition": "HABITS_TIMEZONE is empty or not a valid IANA time zone name"
+        },
+        {
+          "source": "Application",
+          "target": "Operator",
+          "message": "exit non-zero with error message naming the invalid value; no habit list page is served",
+          "kind": "return",
+          "condition": "HABITS_TIMEZONE is empty or not a valid IANA time zone name"
+        },
+        {
+          "source": "AppClock",
+          "target": "Application",
+          "message": "return app clock",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "Application",
+          "target": "HabitRepository",
+          "message": "create repository with the SQLite database path",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "Application",
+          "target": "HabitRepository",
+          "message": "load()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "HabitRepository",
+          "target": "Application",
+          "message": "return persisted habits with completion dates",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "Application",
+          "target": "HabitService",
+          "message": "create service with clock and repository",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "Application",
+          "target": "HabitController",
+          "message": "create controller with service and clock",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "Application",
+          "target": "HabitController",
+          "message": "show_habits()",
+          "kind": "call",
+          "condition": ""
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "HabitWeb",
+      "kind": "ui",
+      "description": "Server-rendered web page that shows the habit list with streaks and exposes the create, tick, undo and delete actions, mapping errors to visible messages. No login, no settings page.",
+      "classes": [
+        "HabitController"
+      ],
+      "depends_on": [
+        "HabitCore"
+      ],
+      "technology": "Python 3.12, FastAPI, Jinja2 server-rendered HTML"
+    },
+    {
+      "name": "HabitCore",
+      "kind": "service",
+      "description": "Domain and use-case logic: habit service with name validation, today-only date rules, streak computation as exposed through summaries, and the start-up clock that reads HABITS_TIMEZONE.",
+      "classes": [
+        "HabitService",
+        "AppClock"
+      ],
+      "depends_on": [
+        "HabitModel",
+        "HabitStore"
+      ],
+      "technology": "Python 3.12, zoneinfo"
+    },
+    {
+      "name": "HabitStore",
+      "kind": "database",
+      "description": "Persistence boundary for habits and their completion dates; stores, rehydrates, updates and deletes habits and answers id and case-insensitive name lookups. It rehydrates Habit entities from the shared model component.",
+      "classes": [
+        "HabitRepository"
+      ],
+      "depends_on": [
+        "HabitModel"
+      ],
+      "technology": "SQLite 3 (Python sqlite3), database file on a mounted volume"
+    },
+    {
+      "name": "Bootstrap",
+      "kind": "cli",
+      "description": "Process entry point: reads and validates HABITS_TIMEZONE before anything is served, wires clock, repository, service and controller, and exits non-zero with an error naming the invalid value.",
+      "classes": [
+        "Application"
+      ],
+      "depends_on": [
+        "HabitWeb",
+        "HabitCore",
+        "HabitStore"
+      ],
+      "technology": "Python 3.12 (uvicorn launch)"
+    },
+    {
+      "name": "HabitModel",
+      "kind": "library",
+      "description": "Shared domain types: the Habit entity with its fixed name, creation date and completion dates plus the read-only HabitSummary view. Depends on nothing, so both the domain logic and the persistence boundary can use it without a component cycle.",
+      "classes": [
+        "Habit",
+        "HabitSummary"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "WebBrowser",
+      "kind": "browser",
+      "hosts": [],
+      "technology": "Current stable release of a major desktop browser",
+      "connects_to": [
+        {
+          "node": "AppServer",
+          "protocol": "HTTPS"
+        }
+      ]
+    },
+    {
+      "name": "AppServer",
+      "kind": "container",
+      "hosts": [
+        "Bootstrap",
+        "HabitWeb",
+        "HabitCore",
+        "HabitModel",
+        "HabitStore"
+      ],
+      "technology": "Docker, python:3.12-slim, SQLite database file on a mounted volume, HABITS_TIMEZONE passed as environment variable",
+      "connects_to": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "Tick and undo modelled as two use cases",
+      "context": "REQ-3 says ticking an already ticked habit changes nothing, while REQ-8 gives the user an explicit way to remove today's completion; both change the same completion record.",
+      "decision": "Model 'Tick habit for today' and 'Undo today's tick' as separate use cases with their own error rules instead of a single toggle use case.",
+      "alternatives": [
+        "One 'Toggle today's completion' use case covering both directions",
+        "A single 'Edit completions' use case"
+      ],
+      "consequences": "The no-op behaviour of repeated ticking and the rejection of undoing past completions stay visible in the model; the two use cases share the streak-recalculation rules of REQ-5 and REQ-6.",
+      "elements": [
+        "UC-3",
+        "UC-4",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Habit name validation belongs to creating a habit",
+      "context": "REQ-2 defines trimming, emptiness and case-insensitive uniqueness of names, which only matter at creation because REQ-11 forbids renaming.",
+      "decision": "Fold name validation into the 'Create habit' use case and add no separate validation use case and no rename use case.",
+      "alternatives": [
+        "A dedicated 'Validate habit name' use case",
+        "A 'Rename habit' use case constrained to unique names"
+      ],
+      "consequences": "REQ-2 is fully realised by one use case; the absence of renaming (REQ-11) is expressed by omitting that goal and stating the fixed name in creation and viewing.",
+      "elements": [
+        "UC-2",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Time zone set by the operator, not by a user goal",
+      "context": "REQ-4 fixes the app time zone through HABITS_TIMEZONE at start-up, forbids any in-app setting and requires start-up failure for invalid values.",
+      "decision": "Express time zone handling as an operator start-up use case; the user-facing use cases only consume the resulting date and offer no time zone control.",
+      "alternatives": [
+        "A 'Configure time zone' use case for the User",
+        "A separate 'Validate time zone' use case"
+      ],
+      "consequences": "No settings page or time zone control appears in the user's goals; invalid configuration surfaces as a failed start, and changing the value only takes effect after a restart.",
+      "elements": [
+        "UC-6",
+        "actor:Operator"
+      ],
+      "requirements": [
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Streaks shown as part of viewing the habit list",
+      "context": "REQ-5 and REQ-6 both describe per-habit values shown whenever habits are listed, and REQ-7 requires them to survive restarts and reloads.",
+      "decision": "Merge current streak and longest streak display into one 'View habits with streaks' use case rather than one use case per streak type.",
+      "alternatives": [
+        "Separate 'Show current streak' and 'Show longest streak' use cases",
+        "A 'View habit details' use case per habit"
+      ],
+      "consequences": "Streak computation rules are stated once; the same view is reused after creation, ticking, undoing and deleting, which keeps REQ-7 observable in every use case.",
+      "elements": [
+        "UC-1",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Date restriction kept inside the tick use case",
+      "context": "REQ-9 forbids recording completions for any date other than today in the app time zone, while REQ-3 covers the normal tick flow.",
+      "decision": "Treat the today-only restriction as part of 'Tick habit for today' instead of a separate 'Reject backdated completion' use case.",
+      "alternatives": [
+        "A standalone use case for rejecting past or future completions",
+        "Modelling date selection as a user choice constrained by validation"
+      ],
+      "consequences": "The habit list offers no date picker; rejected past or future requests are described as error paths of the tick goal.",
+      "elements": [
+        "UC-3",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-9",
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "Model Habit as an entity with identity and fixed name",
+      "context": "Habits are created, ticked, deleted and must keep their name after creation; they are not interchangeable values.",
+      "decision": "Model Habit as an entity with an id, a fixed name, the app-local date it was created and its own completion dates.",
+      "alternatives": [
+        "A value object containing only a name and list of dates",
+        "A plain dictionary of habit data"
+      ],
+      "consequences": "Habit identity survives persistence and supports deletion by id; the creation date fixes the earliest day a streak can count; renaming is absent by design.",
+      "elements": [
+        "class:Habit"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-7",
+        "REQ-10",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Store completions as dates inside Habit",
+      "context": "A completion is only a calendar date for a habit, and a day is either completed or not; completions have no independent behaviour.",
+      "decision": "Keep completions as a list of dates on Habit rather than introducing a separate Completion entity.",
+      "alternatives": [
+        "A separate Completion entity with its own id",
+        "A completion count instead of the actual dates"
+      ],
+      "consequences": "Tick is idempotent per date, undo removes today's date, and deleting a habit removes its completions by construction.",
+      "elements": [
+        "class:Habit"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Rehydrate Habits with their stored completions",
+      "context": "Habits and their completion dates are persisted and must survive a server restart, so instances created at load time must carry the already-stored dates rather than starting empty.",
+      "decision": "Give Habit a constructor Habit(id, name, created_on, completions) and let HabitRepository.load rehydrate each habit with the creation date and the completion dates read for it from the SQLite database.",
+      "alternatives": [
+        "A Habit(id, name) constructor plus a separate setter called by the repository",
+        "Loading only habit names and lazily fetching completion dates per request"
+      ],
+      "consequences": "Streaks computed right after start-up equal the streaks before the restart, completions dated before today are never lost or rewritten on load, and the original creation date bounds the streak window after every restart.",
+      "elements": [
+        "class:Habit",
+        "class:HabitRepository"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "Expose computed streaks through HabitSummary",
+      "context": "The habit list needs current streak, longest streak and today status, but these are computed per view and are not stored state.",
+      "decision": "Use HabitSummary as a read-only value object produced by HabitService for the habit list.",
+      "alternatives": [
+        "Store current and longest streak attributes on Habit",
+        "Return raw Habit objects to the controller"
+      ],
+      "consequences": "Streak rules stay in the domain and are recomputed on every list view, so creation, ticking, undoing and deleting always show current values.",
+      "elements": [
+        "class:HabitSummary"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Use a SQLite-backed repository for persistence and name uniqueness",
+      "context": "Habits and completions must survive restarts and reloads, and creation must check uniqueness ignoring case and surrounding spaces.",
+      "decision": "Introduce HabitRepository as the persistence boundary over a SQLite file: load rehydrates all habits with their completion dates at start-up, and add, update and delete write the corresponding habit and completion rows.",
+      "alternatives": [
+        "Keep habits in an in-memory list",
+        "Read and write a JSON file directly from HabitService"
+      ],
+      "consequences": "HabitService stays focused on validation and use-case orchestration, while the repository owns the database file, loads persisted state once at start-up and provides find by id, find by normalized name and deletion of a habit with its completion rows.",
+      "elements": [
+        "class:HabitRepository"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "Load persisted habits during start-up",
+      "context": "The server process restart scenario of REQ-7 requires that the habit list shown after start-up contains the previously stored habits, completions and streaks.",
+      "decision": "Let Application create the repository, call load so persisted habits and completion dates are present in memory, and only then wire the service and controller.",
+      "alternatives": [
+        "Load habits lazily on the first list request"
+      ],
+      "consequences": "The very first page served after a restart already reflects stored data, and no request path depends on load order.",
+      "elements": [
+        "class:Application",
+        "class:HabitRepository"
+      ],
+      "requirements": [
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "Read and validate the time zone in AppClock at startup",
+      "context": "The app time zone is fixed by HABITS_TIMEZONE at start-up, invalid values must abort start-up, and every tick uses the app-local date.",
+      "decision": "Use AppClock as the single source of today's date and time-zone validation, reading HABITS_TIMEZONE once in from_environment.",
+      "alternatives": [
+        "Call system date functions directly in HabitService",
+        "Use the browser time zone for completions"
+      ],
+      "consequences": "One clock instance is created at start-up; an invalid or empty value raises before any habit page is served, and all completion dates use the same time zone.",
+      "elements": [
+        "class:AppClock"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Validate name creation in HabitService and omit renaming",
+      "context": "Name trimming and case-insensitive uniqueness are required only when creating a habit, and renaming is explicitly forbidden.",
+      "decision": "Put create-time name validation in HabitService and provide no rename operation on Habit or in the controller.",
+      "alternatives": [
+        "A separate name-validation service",
+        "A rename operation constrained to unique names"
+      ],
+      "consequences": "Creation validates the trimmed name against the repository; the fixed name is the only name that can be shown and stored.",
+      "elements": [
+        "class:HabitService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Use Application as the start-up entry point",
+      "context": "The operator starts the process and the process must fail before serving pages when HABITS_TIMEZONE is invalid.",
+      "decision": "Model one Application service that loads the clock, wires the repository, service and controller, and starts the web app.",
+      "alternatives": [
+        "Let the web controller start the app",
+        "Let AppClock alone perform the entire start-up"
+      ],
+      "consequences": "Start-up failure for invalid time zones is handled before any controller is reachable, and dependency wiring is explicit.",
+      "elements": [
+        "class:Application"
+      ],
+      "requirements": [
+        "REQ-4",
+        "CON-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "Keep the controller thin and the service domain-focused",
+      "context": "The app is browser-based with no login, but the same habit operations must be reusable from the web layer and testable without HTTP.",
+      "decision": "Let HabitController translate web actions to HabitService calls and map errors to visible messages, while HabitService owns the use-case logic.",
+      "alternatives": [
+        "Put all validation and persistence in the controller",
+        "Use one controller per use case"
+      ],
+      "consequences": "Use cases remain independent of HTTP details, and the single-user browser constraint is represented by the controller without authentication logic.",
+      "elements": [
+        "class:HabitController",
+        "class:HabitService"
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-2",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "Validate habit names in HabitService before persistence",
+      "context": "REQ-2 defines trimming, emptiness and case-insensitive uniqueness of names, and creation is the only time a name can be set.",
+      "decision": "Let HabitService trim the submitted name, reject empty values, and ask HabitRepository for an existing habit before creating and storing a new habit.",
+      "alternatives": [
+        "Validate names in HabitController",
+        "Validate names inside HabitRepository alone"
+      ],
+      "consequences": "The controller stays a thin web adapter and the repository remains the persistence and name-lookup boundary, while all create-time name rules are applied in one service operation.",
+      "elements": [
+        "sequence:create-habit",
+        "class:HabitService",
+        "class:HabitRepository"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Derive today's tick date from AppClock, never from the browser",
+      "context": "REQ-4 forbids using the browser time zone and REQ-9 allows a tick action only for today's date, so the rendered action and the date passed to HabitService must both come from the app clock.",
+      "decision": "Give HabitController access to the app AppClock: show_habits renders the tick/undo action with AppClock.today() and tick_habit/undo_habit obtain today() from AppClock before calling HabitService with that date.",
+      "alternatives": [
+        "Let the browser send the date in the form",
+        "Render a date picker and let the user choose a date"
+      ],
+      "consequences": "The habit list offers a tick action only for today in the app time zone with no date control in the UI, and the controller never trusts a client-supplied date.",
+      "elements": [
+        "sequence:view-habits",
+        "sequence:tick-habit",
+        "sequence:undo-tick",
+        "class:HabitController",
+        "class:AppClock"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Check today-only dates in HabitService using AppClock",
+      "context": "REQ-3 and REQ-9 allow ticks only for today in the app time zone, and REQ-8 allows undoing only today's tick.",
+      "decision": "Have HabitService obtain today() from AppClock and reject tick or undo requests whose completed_on is not today before touching the Habit.",
+      "alternatives": [
+        "Check dates in HabitController",
+        "Let Habit.tick or Habit.undo reject any non-today date"
+      ],
+      "consequences": "The date rule is applied uniformly for both tick and undo, the browser's time zone never influences the decision, and the habit entity only receives valid app-local dates.",
+      "elements": [
+        "sequence:tick-habit",
+        "sequence:undo-tick",
+        "class:HabitService",
+        "class:AppClock"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-8",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "Make ticking idempotent inside Habit",
+      "context": "REQ-3 states that ticking an already ticked habit changes nothing and must leave exactly one completion for today.",
+      "decision": "Delegate the no-op behaviour to Habit.tick(day), which records the date only once per day, and let HabitService update the repository after the call.",
+      "alternatives": [
+        "Check for an existing completion in HabitService before calling tick",
+        "Store a completion counter instead of dates"
+      ],
+      "consequences": "A day remains either completed or not, repeated ticks cannot create duplicate completion records, and streak computation always works from the stored date list.",
+      "elements": [
+        "sequence:tick-habit",
+        "class:Habit"
+      ],
+      "requirements": [
+        "REQ-3"
+      ]
+    },
+    {
+      "id": "D-20",
+      "title": "Load and validate HABITS_TIMEZONE once during Application start-up",
+      "context": "REQ-4 requires the time zone to be read only at start-up, default to Europe/Zurich, and abort with a non-zero status and error message for an invalid or empty value.",
+      "decision": "Application calls AppClock.from_environment(environ) before wiring or serving anything, and propagates its ValueError as a process exit with a message naming the invalid value.",
+      "alternatives": [
+        "Read HABITS_TIMEZONE lazily when a completion is recorded",
+        "Expose a settings page for changing the time zone at runtime"
+      ],
+      "consequences": "No habit list page is served with an invalid time zone, changing the variable takes effect only after restart, and all later tick and streak operations use the same fixed AppClock.",
+      "elements": [
+        "sequence:start-app",
+        "class:Application",
+        "class:AppClock"
+      ],
+      "requirements": [
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-21",
+      "title": "Load persisted habits during start-up before serving the list",
+      "context": "REQ-7 requires the habit list after a restart to show the previously stored habits, completions and streaks.",
+      "decision": "Application creates HabitRepository, calls load() to rehydrate habits with their completion dates, then wires HabitService and HabitController and renders the list through show_habits().",
+      "alternatives": [
+        "Load habits lazily on the first list request"
+      ],
+      "consequences": "The first page served after a restart already reflects stored data, and streaks computed right after start-up equal those before the restart.",
+      "elements": [
+        "sequence:start-app",
+        "class:Application",
+        "class:HabitRepository"
+      ],
+      "requirements": [
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-22",
+      "title": "Delete habit and completions through HabitRepository",
+      "context": "REQ-10 requires deleting a habit to remove all its completions, including past ones, while leaving other habits untouched.",
+      "decision": "HabitService calls HabitRepository.delete(habit_id), and HabitRepository removes the stored Habit together with its completion dates; the controller then re-renders the list via show_habits().",
+      "alternatives": [
+        "Delete completions one by one before deleting the habit",
+        "Keep deleted habits and hide them in the view"
+      ],
+      "consequences": "Because completions are stored inside Habit, deleting the habit removes all its dates by construction, the reload of the list goes through the same view path as UC-1, and the deletion survives later list views and reloads.",
+      "elements": [
+        "sequence:delete-habit",
+        "sequence:view-habits",
+        "class:HabitRepository",
+        "class:Habit"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-23",
+      "title": "Single container, server-rendered web app",
+      "context": "CON-1 requires a browser-based app for one user with no login (CON-2) and no installation step; the workload is tiny and read-mostly.",
+      "decision": "Ship one Docker container running one Python web process that renders the habit list as HTML; the browser only displays pages and submits forms.",
+      "alternatives": [
+        "Separate front-end SPA plus a JSON API service",
+        "Microservices for habits, streaks and configuration"
+      ],
+      "consequences": "One process to start and restart, no client-side state or API versioning, and no authentication layer; every action results in a full page render that already shows the updated habits and streaks.",
+      "elements": [
+        "component:HabitWeb",
+        "node:AppServer",
+        "node:WebBrowser"
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-2",
+        "REQ-1",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-24",
+      "title": "Persist habits and completions in a SQLite file on a mounted volume",
+      "context": "REQ-7 requires habits and completions to survive server restarts and browser reloads, and REQ-10 requires deleting a habit to remove all its completions.",
+      "decision": "Use HabitRepository over a single SQLite database file stored on a Docker volume; completions are rows keyed by habit id and date so a date can be recorded at most once per habit.",
+      "alternatives": [
+        "A JSON file rewritten on every change",
+        "An in-memory store",
+        "A separate database server container"
+      ],
+      "consequences": "Data survives restarts without a second service, deletes cascade to completions, duplicate ticks are prevented by the key, and the volume must be mounted for durability.",
+      "elements": [
+        "component:HabitStore",
+        "node:AppServer"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-25",
+      "title": "Fix the app time zone from HABITS_TIMEZONE at start-up only",
+      "context": "REQ-4 fixes the day boundary by an environment variable read at start-up, forbids in-app configuration, forbids using the browser time zone, and requires a failing start for an invalid or empty value.",
+      "decision": "Bootstrap creates AppClock from HABITS_TIMEZONE (default Europe/Zurich) before wiring or serving anything; an invalid IANA name or empty value makes the process exit non-zero with a message naming the value. Today's date for ticks, undos and streaks always comes from this one clock.",
+      "alternatives": [
+        "Reading the variable lazily per request",
+        "A settings page storing the time zone in the database",
+        "Deriving the date from the browser time zone"
+      ],
+      "consequences": "No page is served with an invalid configuration, a change of the variable only takes effect after a restart, already stored completion dates are never rewritten, and all date rules are consistent.",
+      "elements": [
+        "component:Bootstrap",
+        "component:HabitCore",
+        "node:AppServer"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-26",
+      "title": "Compute streaks on read instead of storing them",
+      "context": "REQ-5 and REQ-6 require current and longest streak to reflect the stored completion dates and the app-local today, including right after ticking, undoing or deleting.",
+      "decision": "Store the habit's creation date and its completion dates, and compute current and longest streak in Habit, exposed to the page through the read-only HabitSummary value object; no streak counters are stored. Both streaks ignore days before created_on, and the longest streak is capped by the number of days from created_on to today.",
+      "alternatives": [
+        "Persisting streak counters and updating them on every tick, undo and date rollover",
+        "A nightly job that recalculates streaks"
+      ],
+      "consequences": "There is no counter to corrupt or migrate and the 00:01 streak drop of REQ-5 happens automatically, while a habit created today can never display a longest streak larger than 1; streaks are recomputed on each list render, which is negligible for one user.",
+      "elements": [
+        "component:HabitCore",
+        "component:HabitStore"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-27",
+      "title": "Repository as the persistence and name-uniqueness boundary",
+      "context": "REQ-2 needs case-insensitive uniqueness ignoring surrounding spaces, REQ-7 needs durable storage and REQ-10 needs deletion with completions.",
+      "decision": "Keep HabitRepository as the only component touching storage; it provides list, find-by-id, find-by-normalized-name, add, update and delete, while HabitService holds validation and use-case rules.",
+      "alternatives": [
+        "Reading and writing the file directly from HabitService",
+        "Enforcing uniqueness only in the browser"
+      ],
+      "consequences": "Storage can be changed without touching use-case logic, the service stays testable with a fake repository, and uniqueness is enforced on the server where the single user cannot bypass it.",
+      "elements": [
+        "component:HabitStore",
+        "component:HabitCore"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-28",
+      "title": "Repository rehydrates Habit entities from the domain model",
+      "context": "REQ-7 requires stored habits and their completion dates to be available right after a restart, so HabitRepository must construct Habit(id, name, completions) instances; at the same time HabitService depends on the repository boundary for persistence.",
+      "decision": "Accept the resulting component-level reference from HabitStore to HabitCore (HabitRepository → Habit) alongside HabitCore → HabitStore: the class graph itself stays acyclic, and the reverse edge only expresses that the persistence boundary rebuilds domain entities.",
+      "alternatives": [
+        "Moving the Habit entity into the storage component",
+        "Collapsing domain and persistence into one component",
+        "Introducing a separate shared model component for Habit and HabitSummary"
+      ],
+      "consequences": "The persistence boundary can load fully populated habits without an extra mapping layer, while all validation, ticking and streak rules stay in HabitCore; the two components are always deployed together in the same container, so the mutual reference creates no deployment or build-order problem.",
+      "elements": [
+        "component:HabitStore",
+        "component:HabitCore",
+        "class:HabitRepository",
+        "class:Habit"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-29",
+      "title": "Extract shared domain types into their own component",
+      "context": "The component graph had a cycle (HabitCore -> HabitStore -> HabitCore) because HabitRepository must rehydrate Habit instances while HabitService persists through HabitRepository, and the start-up sequence referenced a repository creation step that is not an operation.",
+      "decision": "Move Habit and HabitSummary into a new component HabitModel that depends on nothing; HabitCore and HabitStore both depend on HabitModel, removing the cycle. Correct the start-app sequence so the repository instantiation is a note instead of a call to a non-existent HabitRepository operation.",
+      "alternatives": [
+        "Move the Habit entity into HabitStore",
+        "Collapse domain and persistence into one component",
+        "Drop the HabitStore -> HabitCore dependency and map rows to habits in HabitService",
+        "Add a real create_repository operation to HabitRepository"
+      ],
+      "consequences": "The class graph stays acyclic and both components build on the same shared types; HabitModel is deployed in the same container, so the split adds no deployment cost. The start-up sequence only calls operations that exist.",
+      "elements": [
+        "component:HabitModel",
+        "component:HabitCore",
+        "component:HabitStore",
+        "class:Habit",
+        "class:HabitSummary",
+        "class:HabitRepository",
+        "sequence:start-app"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "D-30",
+      "title": "Anchor streaks at the habit's creation date",
+      "context": "The developer wants each habit to carry the date it was created, so that streak days never reach back before creation and the longest streak can never exceed the number of days the habit has existed.",
+      "decision": "Add created_on to Habit, set it from AppClock.today() when the habit is created, persist it with the habit in HabitRepository.load/add, and let current_streak(today) and longest_streak() ignore days before created_on and cap the longest streak at the number of days from created_on to today.",
+      "alternatives": [
+        "Store a creation timestamp outside the domain model and filter streaks in HabitService",
+        "Derive the creation date from the earliest stored completion date",
+        "Bound only the longest streak and leave an unbounded window for the current streak"
+      ],
+      "consequences": "Every habit now has a fixed creation day in the app time zone; rehydrated habits keep their original creation date across restarts, undo and tick cannot produce streak days before creation, and a habit created today shows current and longest streaks of at most 1.",
+      "elements": [
+        "class:Habit",
+        "class:HabitRepository",
+        "sequence:create-habit",
+        "REQ-1",
+        "REQ-5",
+        "REQ-6"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-31",
+      "title": "Apply the Monday-start automatic weekly joker inside Habit streak computation",
+      "context": "REQ-5 and REQ-6 define a joker that is never stored: per habit, at most one missed day in each Monday-start calendar week of the app time zone is covered when it immediately follows a completed or joker-covered day in the active streak; covered days count in the streak span and length, the joker cannot start a streak, and the rule applies retroactively to all stored completion history. Streaks are anchored at created_on (D-30) and computed on read (D-26).",
+      "decision": "Implement the joker inside Habit.current_streak(today) and Habit.longest_streak(): walk the stored completion dates from created_on to the app-local today, derive each day's Monday-start week from the date itself, and treat a missed day as covered when it directly follows a completed or covered day and no joker has been used yet in its Monday-start week; covered days are counted as streak days and a second miss in the same week breaks the streak. AppClock.today remains the only source of today, hence of the current week; no joker flag is stored, HabitRepository/HabitStore persistence stays unchanged, and HabitSummary exposes the resulting values unchanged per D-9.",
+      "alternatives": [
+        "Persisting a per-habit, per-week joker-used flag",
+        "Letting a joker day start a streak",
+        "Counting covered days in the span but not in the streak length",
+        "Computing the joker in HabitService instead of the Habit entity"
+      ],
+      "consequences": "Old completions automatically gain joker coverage with no migration or extra storage; a missing day before any active streak neither starts a streak nor consumes the week's joker; streaks stay recomputed on every list view so tick, undo and delete immediately reflect the joker rule, and they never reach back before created_on.",
+      "elements": [
+        "class:Habit",
+        "class:HabitSummary",
+        "class:AppClock",
+        "UC-1",
+        "component:HabitCore"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-32",
+      "title": "Pass the app-local today into longest_streak",
+      "context": "REQ-6 requires the longest streak to change only after a day has ended (2 at 23:59 on 2024-01-03, 3 at 00:01 on 2024-01-04), while the longest_streak() operation had no way to know which day is today; D-31 requires today to come only from AppClock and Habit must not hold a clock reference.",
+      "decision": "Give Habit.longest_streak a today parameter (longest_streak(today)) supplied by HabitService from AppClock.today(), mirroring current_streak(today); Habit keeps no clock attribute and no joker state.",
+      "alternatives": [
+        "Give Habit an AppClock attribute or constructor parameter",
+        "Compute the longest streak in HabitService instead of Habit",
+        "Keep longest_streak() parameterless and let it call system date functions"
+      ],
+      "consequences": "Habit stays a pure domain entity that receives the app-local date, so the in-progress today neither adds a covered day nor breaks the longest streak and rollover behaviour of REQ-6 is implementable; all list, tick and undo flows pass the same AppClock.today() to both streak operations.",
+      "elements": [
+        "class:Habit",
+        "class:HabitService",
+        "class:AppClock",
+        "UC-1",
+        "UC-3",
+        "UC-4",
+        "sequence:view-habits",
+        "sequence:tick-habit",
+        "sequence:undo-tick"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ]
+    }
+  ]
+}

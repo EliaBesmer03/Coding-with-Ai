@@ -1,0 +1,3615 @@
+{
+  "branch_coverage_target": 0.7,
+  "inputs": {
+    "code_plan_sha256": "122db78d432d8480e703c49541d1e3cec9b2053e2444f79c37ad6ae267819e19",
+    "design_sha256": "c762a857865a88a81efe14c0789c874406b9bb2633344eba0bdc8f621ec44ebf",
+    "requirements_sha256": "a9ea5dc198adb076840d0bf2409455393576d61212735c5f5be2dfead2099544",
+    "source_sha256": "8ea5403529adefc2795372f6b06b27ed7fc876b7ee5ec2a6ead1d671c9687be6"
+  },
+  "line_coverage_target": 0.8,
+  "managed_files": [
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_browser_month_picker.py",
+      "sha256": "bdfa092201456822506629b1cc568753a81be188c4330860de74924d6b904d7f"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_browser_open.py",
+      "sha256": "2da6cad2e27d09a8335f16f3e3a446759b8d0f1d6092316d134ca4f669722bf3"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_browser_recurring_checkbox.py",
+      "sha256": "31358107dd7f43cbb0f624c89d3286c69103c42b2025f41bfcb0111a19e89faa"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_manual_browser_storage.py",
+      "sha256": "2da6cad2e27d09a8335f16f3e3a446759b8d0f1d6092316d134ca4f669722bf3"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_controller.py",
+      "sha256": "f805068184b709e85cbd9b1ec9d5e12b59d8aac3fb1abc753258ad19a80165bd"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_service.py",
+      "sha256": "5ecfd6f323201b96af288ea43aef549736f1028a0aea3018504d33ccb5605a91"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_storage.py",
+      "sha256": "c1caeacf1a19a826cba9247195e75fedf73cb3174d247af8739bdba8baa04049"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_web.py",
+      "sha256": "80dd9e2f15c6337f2620c458c385fa1cd7948bdf1f17f8a7d78b54def33054cc"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_category.py",
+      "sha256": "e2a60134ac2eea46d0481aa0a09f033c26b3d05c19ecdeebaf60723e940b5bf8"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_expense.py",
+      "sha256": "43442c8e988715eb0a987fc8db4c68fa8f03c7effbf1ef680f5eee5bea60794d"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_money.py",
+      "sha256": "cef7f2c4d71839df9a882bb34351467e7da43495aef5678c8a59168c99197492"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_service.py",
+      "sha256": "5cd6eea4015c4368583da232458a05894c6f86f81bd3a895305511af07689f76"
+    }
+  ],
+  "package": "expenses",
+  "scenarios": [
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call Category.from_text('Gifts') and read the resulting display name.",
+      "arrange": [
+        "Start from a domain state in which no category list, dropdown configuration or prior category record exists."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Category.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Category.display_name",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Category",
+        "D-6"
+      ],
+      "id": "TST-1",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call returns a Category whose display name is 'Gifts'; no prior category setup step is required to save a never-used category name.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Category"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_category.py",
+      "test_name": "test_category_from_text_accepts_unseen_name",
+      "title": "Category accepts a previously unseen free-text name",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call Category.from_text('   ').",
+      "arrange": [
+        "Prepare the whitespace-only category text '   '."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Category.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Category",
+        "class:ValidationError",
+        "D-11"
+      ],
+      "id": "TST-2",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A ValidationError for the category field is raised and no Category value is produced, so an all-whitespace category is invalid.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#4"
+          },
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_category.py",
+      "test_name": "test_category_from_text_rejects_blank",
+      "title": "Category rejects a whitespace-only name",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Read the matching key and the display name of each of the three Category values.",
+      "arrange": [
+        "Create category values from the texts 'Food', 'food' and ' Food '."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Category.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Category.key",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Category.display_name",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Category",
+        "D-6"
+      ],
+      "id": "TST-3",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "All three texts yield the same matching key, while each display name is the trimmed original text; categories identical after trimming and case-folding match each other.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Category"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_category.py",
+      "test_name": "test_category_from_text_trims_and_casefolds_for_matching",
+      "title": "Category matching key trims whitespace and ignores case",
+      "use_cases": [
+        "UC-1",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Call Expense.create(amount, category, date, 'lunch', True) and read the recurring and note attributes.",
+      "arrange": [
+        "Create Money, Category and date values for CHF 15.00, 'Food' and 2024-01-15."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Expense.create",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Expense.recurring",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Expense.note",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Expense",
+        "D-5",
+        "D-21"
+      ],
+      "id": "TST-4",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The created Expense carries the recurring flag True and the note 'lunch' alongside the supplied amount, category and date, unchanged.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-21"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_expense.py",
+      "test_name": "test_expense_create_preserves_recurring_flag_and_note",
+      "title": "Expense creation preserves the recurring flag and the note",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Add the two Money values with Money.add and format the result with Money.format.",
+      "arrange": [
+        "Create Money values from the texts '20.00' and '30.00'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.add",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.format",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "D-8"
+      ],
+      "id": "TST-5",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The sum is labelled with CHF and shown with exactly two decimals as 'CHF 50.00'.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Money"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_add_formats_two_decimals",
+      "title": "Adding two CHF amounts yields a two-decimal formatted total",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Format both Money values with Money.format.",
+      "arrange": [
+        "Create Money values from '12.50' and from '12.5'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.format",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "D-6"
+      ],
+      "id": "TST-6",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both formatted values are 'CHF 12.50': every amount carries the CHF indicator and exactly two decimal places.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_format_uses_chf_and_two_decimals",
+      "title": "Money formatting uses the CHF indicator and exactly two decimals",
+      "use_cases": [
+        "UC-2",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Parse the text with Money.from_text and format the resulting Money.",
+      "arrange": [
+        "Prepare the amount text '0.01'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.format",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "D-6"
+      ],
+      "id": "TST-7",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A Money value is produced and formats as 'CHF 0.01'; an amount of 0.01 is above zero and therefore accepted.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "class:Money"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_from_text_accepts_smallest_positive_amount",
+      "title": "Money parsing accepts the smallest positive amount",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Parse each text with Money.from_text, then read the decimal value and the formatted text of each result.",
+      "arrange": [
+        "Prepare the amount texts '12.5' and '12.500'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.to_decimal",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.format",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "D-6"
+      ],
+      "id": "TST-8",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each parsed amount has the numeric value 12.50 and formats as 'CHF 12.50'; trailing zeros in the entered text do not make an amount invalid.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#4"
+          },
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_from_text_accepts_two_decimals_and_trailing_zeros",
+      "title": "Money parsing accepts two decimals and trailing zeros",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Parse the text with Money.from_text.",
+      "arrange": [
+        "Prepare the amount text '12.345'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "class:ValidationError",
+        "D-11"
+      ],
+      "id": "TST-9",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A ValidationError for the amount field is raised and no Money value is produced, so an amount with more than two decimal places cannot be recorded.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#6"
+          },
+          {
+            "acceptance": {
+              "criterion": 9,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_from_text_rejects_more_than_two_decimals",
+      "title": "Money parsing rejects amounts with more than two decimal places",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Parse the text with Money.from_text.",
+      "arrange": [
+        "Prepare the amount text 'abc'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "class:ValidationError",
+        "D-11"
+      ],
+      "id": "TST-10",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A ValidationError for the amount field is raised and no Money value is produced.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_from_text_rejects_non_numeric",
+      "title": "Money parsing rejects a non-numeric amount",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Parse each text separately with Money.from_text.",
+      "arrange": [
+        "Prepare the amount texts '0' and '-5.00'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.domain.Money.from_text",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:Money",
+        "class:ValidationError",
+        "D-11"
+      ],
+      "id": "TST-11",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each parse raises a ValidationError for the amount field; neither zero nor a negative amount is accepted.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_money.py",
+      "test_name": "test_money_from_text_rejects_zero_and_negative",
+      "title": "Money parsing rejects zero and negative amounts",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call add_expense four times on separate fresh doubles: with category '   ', with amount 'abc', with date '2024-02-30', and with amount '12.345'.",
+      "arrange": [
+        "Build an ExpenseService over a repository double that records every save call."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.add_expense",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:ValidationError",
+        "sequence:add-expense",
+        "D-9",
+        "D-11"
+      ],
+      "id": "TST-12",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each call raises a ValidationError naming the offending field (category, amount, date, amount respectively) and the repository double records no save call, so no expense is created.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#6"
+          },
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#7"
+          },
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#8"
+          },
+          {
+            "acceptance": {
+              "criterion": 9,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_add_expense_invalid_inputs_raise_field_validation_errors",
+      "title": "Service rejects invalid amount, category and date input without saving",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call add_expense with an empty amount, then with an empty category, then with an empty date, keeping the other fields valid in each call.",
+      "arrange": [
+        "Build an ExpenseService over a repository double that records every save call."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.add_expense",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:ValidationError",
+        "sequence:add-expense",
+        "D-9"
+      ],
+      "id": "TST-13",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each call raises a ValidationError for the missing field and the repository double records no save call; no expense is created for any of the three submissions.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_add_expense_missing_required_fields_raise_validation_errors",
+      "title": "Service rejects missing required fields without saving",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call add_expense('15.00', 'Food', '2024-01-15', '', True).",
+      "arrange": [
+        "Build an ExpenseService over a repository double that records every save call and returns the saved expense."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.add_expense",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.Expense.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "sequence:add-expense",
+        "D-22"
+      ],
+      "id": "TST-14",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Exactly one Expense is returned and exactly one save is recorded; the saved expense carries the recurring flag True with the entered amount, category and date and no copies are stored.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-22"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_add_expense_recurring_creates_exactly_one_with_flag",
+      "title": "Service creates exactly one recurring expense when the flag is set",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call add_expense('12.50', 'Food', '2024-03-10', 'lunch', False).",
+      "arrange": [
+        "Build an ExpenseService over a repository double that records every save call and returns the saved expense."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.add_expense",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.Expense.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "sequence:add-expense",
+        "D-2"
+      ],
+      "id": "TST-15",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Exactly one non-recurring Expense is returned and exactly one save is recorded with the recurring flag False and the supplied amount, category, date and note.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_add_expense_valid_non_recurring_creates_exactly_one",
+      "title": "Service creates exactly one non-recurring expense from valid input",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call add_expense('0', 'Food', '2024-03-10', '', True).",
+      "arrange": [
+        "Build an ExpenseService over a repository double that records every save call."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.add_expense",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.ValidationError",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:ValidationError",
+        "sequence:add-expense",
+        "D-11"
+      ],
+      "id": "TST-16",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A ValidationError for the amount field is raised and the repository double records no save call; an amount of zero is rejected even when the recurring checkbox is checked.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-8"
+            },
+            "kind": "artifact",
+            "ref": "REQ-8#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8",
+        "REQ-1"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_add_expense_zero_with_recurring_checked_rejected",
+      "title": "Zero amount with the recurring checkbox checked is rejected",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call monthly_totals(2024, 5) and read the category lines and the grand total.",
+      "arrange": [
+        "Build an ExpenseService whose repository returns, for May 2024, only one recurring Food expense of CHF 15.00 dated 2024-01-15 and one non-recurring Travel expense of CHF 5.00 dated 2024-05-02."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.Money.add",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.CategoryTotal.create",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.MonthlyTotals.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:MonthlyTotals",
+        "sequence:view-monthly-totals",
+        "D-14"
+      ],
+      "id": "TST-17",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The result has exactly two lines, Food at CHF 15.00 and Travel at CHF 5.00, and no other category lines.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_monthly_totals_excludes_categories_not_projected",
+      "title": "Monthly totals contain only the categories projected into the month",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call monthly_totals for the month containing those expenses and add up the totals of the returned category lines.",
+      "arrange": [
+        "Build an ExpenseService whose repository returns Food CHF 20.00, Food CHF 30.00 and Travel CHF 10.00 for the requested month."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.Money.add",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.CategoryTotal.create",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.MonthlyTotals.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:MonthlyTotals",
+        "sequence:view-monthly-totals",
+        "D-14"
+      ],
+      "id": "TST-18",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The grand total of the result equals the sum of the category line totals; for the supplied data both are CHF 60.00.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_monthly_totals_grand_total_equals_sum_of_lines",
+      "title": "Grand total equals the sum of the displayed category totals",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call monthly_totals(2024, 3).",
+      "arrange": [
+        "Build an ExpenseService whose repository returns, for March 2024, expenses in categories 'Food' CHF 20.00, 'food' CHF 30.00 and 'Travel' CHF 10.00."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.Category.key",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.Money.add",
+          "path": "src/expenses/domain.py"
+        },
+        {
+          "element": "expenses.domain.CategoryTotal.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:Category",
+        "sequence:view-monthly-totals",
+        "D-6",
+        "D-14"
+      ],
+      "id": "TST-19",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The result contains one Food line totalling CHF 50.00 and one Travel line totalling CHF 10.00, because categories that are identical after trimming and case-folding are summed together.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_monthly_totals_groups_case_insensitive_categories",
+      "title": "Monthly totals group categories ignoring whitespace and case",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Call monthly_totals(2024, 3) and read the category lines and the grand total.",
+      "arrange": [
+        "Build an ExpenseService whose repository returns no expenses for the requested month."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.domain.MonthlyTotals.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:MonthlyTotals",
+        "sequence:view-monthly-totals",
+        "D-14"
+      ],
+      "id": "TST-20",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The result has no category lines and a grand total shown as 'CHF 0.00'.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_service.py",
+      "test_name": "test_monthly_totals_no_expenses_returns_zero_grand_total",
+      "title": "Monthly totals for a month without expenses show no lines and zero grand total",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call controller.create('15.00', 'Food', '2024-01-15', '', True), then call controller.monthly for 2024-01, 2024-02, 2024-03 and 2024-12.",
+      "arrange": [
+        "Create a temporary SQLite database file with an initialised schema and an ExpenseController over the real ExpenseService."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.create",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_by_month",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "class:ExpenseRepository",
+        "sequence:view-monthly-totals",
+        "D-22"
+      ],
+      "id": "TST-21",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each of the four rendered months shows a Food total of CHF 15.00 and a grand total of CHF 15.00; only one row is stored in the database.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_create_recurring_checkbox_creates_recurring_expense",
+      "title": "Recurring expense created through the controller is projected into later months",
+      "use_cases": [
+        "UC-1",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call controller.create('12.50', 'Food', '2024-03-10', '', False), then read the stored expenses through find_all_newest_first.",
+      "arrange": [
+        "Create a temporary SQLite database file, initialise the schema through a real ExpenseRepository and build an ExpenseController over the real ExpenseService."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.create",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "class:ExpenseRepository",
+        "sequence:add-expense",
+        "D-15"
+      ],
+      "id": "TST-22",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered page contains the new expense and the stored list holds exactly one expense with amount 12.50, category Food and date 2024-03-10; the list contains one row more than before and includes the newly added expense.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#4"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_create_renders_new_expense_in_list",
+      "title": "Controller renders the newly created expense in the list",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call controller.create once with an empty amount and valid remaining fields, and once with amount '12.345' and valid remaining fields.",
+      "arrange": [
+        "Create a temporary SQLite database file with an initialised schema and an ExpenseController over the real ExpenseService; the repository is empty."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.create",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "class:ValidationError",
+        "sequence:add-expense",
+        "D-9"
+      ],
+      "id": "TST-23",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each rendered page displays a validation message for the rejected field, and the stored expense list remains empty after both submissions.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 9,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:add-expense"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_create_renders_validation_message_and_creates_nothing",
+      "title": "Controller renders a validation message and creates no expense for invalid input",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call controller.index().",
+      "arrange": [
+        "Create a temporary SQLite database file with an initialised schema, no stored expenses, and an ExpenseController over the real ExpenseService."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "sequence:view-expense-list",
+        "D-13"
+      ],
+      "id": "TST-24",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered page shows an empty-state message instead of an error and lists no expense rows.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-expense-list"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_index_empty_state_message",
+      "title": "Expense list page shows the empty-state message when nothing is stored",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call controller.index().",
+      "arrange": [
+        "Create a temporary SQLite database file and store one non-recurring expense of 12.50 in category Food dated 2024-03-10 via the real service."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.domain.Money.format",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "class:Money",
+        "sequence:view-expense-list",
+        "D-13"
+      ],
+      "id": "TST-25",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered list shows the expense's amount as 'CHF 12.50' together with its category Food and its date 2024-03-10.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-expense-list"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2",
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_index_shows_list_with_amounts_in_chf",
+      "title": "Expense list shows stored amounts in CHF with two decimals",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call controller.monthly(2024, 3) and then controller.monthly(2024, 6).",
+      "arrange": [
+        "Create a temporary SQLite database file, store a recurring expense of CHF 15.00 in Food dated 2024-01-15 and a non-recurring expense of CHF 5.00 dated 2024-03-02 using the real service."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "sequence:view-monthly-totals",
+        "D-14"
+      ],
+      "id": "TST-26",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The March 2024 page shows a grand total of CHF 20.00 and the June 2024 page shows a grand total of CHF 15.00, so changing the month updates the grand total.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_monthly_changing_month_updates_grand_total",
+      "title": "Changing the selected month updates the grand total",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Call controller.monthly(2024, 3).",
+      "arrange": [
+        "Create a temporary SQLite database file with an initialised schema and an ExpenseController over the real ExpenseService; no expenses are stored."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.domain.MonthlyTotals.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "sequence:view-monthly-totals",
+        "D-14"
+      ],
+      "id": "TST-27",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The monthly section of the rendered page contains no category lines and shows the grand total 'CHF 0.00'.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_monthly_no_expenses_zero_grand_total",
+      "title": "Monthly view with no expenses shows no category lines and a zero grand total",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call controller.monthly(2024, 3).",
+      "arrange": [
+        "Create a temporary SQLite database file and store, via the real service, non-recurring expenses of CHF 20.00 and CHF 30.00 in Food and CHF 10.00 in Travel, all dated in March 2024."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "class:MonthlyTotals",
+        "sequence:view-monthly-totals",
+        "D-14"
+      ],
+      "id": "TST-28",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered monthly view shows 'Food: CHF 50.00' and 'Travel: CHF 10.00' as category lines and a grand total of CHF 60.00.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-2"
+      ],
+      "target_file": "tests/integration/test_controller.py",
+      "test_name": "test_monthly_renders_category_lines_and_grand_total",
+      "title": "Monthly view renders the per-category lines and the grand total",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call monthly_totals(2024, 3) and monthly_totals(2024, 4).",
+      "arrange": [
+        "Create a temporary SQLite database file with an initialised schema and build an ExpenseService over the real ExpenseRepository.",
+        "Create one non-recurring Food expense of CHF 12.50 dated 2024-03-15 through add_expense with the recurring flag False."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.service.ExpenseService.add_expense",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.service.ExpenseService.monthly_totals",
+          "path": "src/expenses/service.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_by_month",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseService",
+        "class:ExpenseRepository",
+        "sequence:view-monthly-totals",
+        "D-22"
+      ],
+      "id": "TST-29",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The March 2024 result contains a Food line of CHF 12.50 and grand total CHF 12.50, while the April 2024 result contains no category lines and a grand total of CHF 0.00, because the non-recurring expense is counted only in its own month.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_service.py",
+      "test_name": "test_non_recurring_expense_counted_only_in_own_month",
+      "title": "Non-recurring expense is counted only in its own month",
+      "use_cases": [
+        "UC-1",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call find_all_newest_first.",
+      "arrange": [
+        "Create a temporary SQLite database file, initialise the schema, and save one recurring Food expense of CHF 15.00 dated 2024-01-15."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.domain.Expense.create",
+          "path": "src/expenses/domain.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "sequence:view-expense-list",
+        "D-13",
+        "D-22"
+      ],
+      "id": "TST-30",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned list contains exactly one expense for the recurring row, dated 2024-01-15, no matter how many months lie after that date.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#4"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-expense-list"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_find_all_does_not_duplicate_recurring_expense",
+      "title": "Repository list returns one row per stored recurring expense",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call find_all_newest_first.",
+      "arrange": [
+        "Create a temporary SQLite database file, initialise the schema and save two non-recurring expenses dated 2024-03-01 and 2024-03-10."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "sequence:view-expense-list",
+        "D-13"
+      ],
+      "id": "TST-31",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The list contains the 2024-03-10 expense above the 2024-03-01 expense, i.e. sorted by date with the newest first.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-expense-list"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_find_all_newest_first_orders_by_date_desc",
+      "title": "Repository list is ordered newest first",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call find_by_month(2024, 3).",
+      "arrange": [
+        "Create a temporary SQLite database file, initialise the schema and save one non-recurring Food expense of CHF 5.00 dated 2024-02-28."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_by_month",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "sequence:view-monthly-totals",
+        "D-8"
+      ],
+      "id": "TST-32",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned list contains no expense, because the non-recurring expense dated 2024-02-28 lies outside the selected month 2024-03.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_find_by_month_excludes_non_recurring_outside_month",
+      "title": "Month query excludes non-recurring expenses dated outside the month",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call find_by_month(2023, 12).",
+      "arrange": [
+        "Create a temporary SQLite database file, initialise the schema and save one recurring Food expense of CHF 15.00 dated 2024-01-15."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_by_month",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "sequence:view-monthly-totals",
+        "D-22"
+      ],
+      "id": "TST-33",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned list contains no expense, because a recurring expense dated 2024-01-15 is not projected into 2023-12 or any earlier month.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#6"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_find_by_month_excludes_recurring_before_own_month",
+      "title": "Month query excludes recurring expenses from months before their own",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call find_by_month for 2024-01, 2024-02, 2024-03 and 2024-12.",
+      "arrange": [
+        "Create a temporary SQLite database file, initialise the schema and save one recurring Food expense of CHF 15.00 dated 2024-01-31."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_by_month",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "sequence:view-monthly-totals",
+        "D-22"
+      ],
+      "id": "TST-34",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each of the four month queries returns the single recurring expense, so it is projected into its own month and every later month regardless of its day of month.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_find_by_month_includes_recurring_in_own_and_later_months",
+      "title": "Month query projects a recurring expense into its own and later months",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Open the SQLite file directly, select the recurring column of the stored rows, and also read the expenses back with find_all_newest_first.",
+      "arrange": [
+        "Create a temporary SQLite database file and initialise the schema, then save one recurring and one non-recurring expense."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "D-17",
+        "D-22"
+      ],
+      "id": "TST-35",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The database row for the recurring expense stores the recurring flag exactly as entered and the non-recurring row stores it as false; both flags are returned unchanged when the rows are read back.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-22"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_save_persists_recurring_flag",
+      "title": "Stored recurring flag round-trips through the SQLite file",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Save a non-recurring expense of 12.50 in Food dated 2024-03-10, then query the SQLite database file directly for the stored expense rows.",
+      "arrange": [
+        "Use a temporary SQLite database file path that does not exist yet and initialise the schema."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseRepository",
+        "D-17"
+      ],
+      "id": "TST-36",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The database file exists after saving and a query returns a stored expense row whose amount, category and date match the entered 12.50, Food and 2024-03-10.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_storage.py",
+      "test_name": "test_save_stores_row_with_amount_category_date",
+      "title": "SQLite file holds a row with the entered amount, category and date",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call controller.index() and compare the number of rendered expense entries with the number of rows returned by find_all_newest_first.",
+      "arrange": [
+        "Create a temporary SQLite database file and store one recurring expense dated 2024-01-15 plus two non-recurring expenses via the real service."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "class:ExpenseRepository",
+        "sequence:view-expense-list",
+        "D-13"
+      ],
+      "id": "TST-37",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The expense list shows exactly three entries, equal to the number of stored expenses, because no recurring copies are rendered for later months and the recurring expense appears exactly once.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-expense-list"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_expense_list_row_count_equals_stored_count",
+      "title": "Expense list row count equals the number of stored expenses",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Request the index page and inspect the rendered recurring checkbox markup.",
+      "arrange": [
+        "Create a temporary SQLite database file with an initialised schema and build the Flask application via create_app with that database path."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "class:ExpenseController",
+        "component:WebInterface",
+        "D-15",
+        "D-22"
+      ],
+      "id": "TST-38",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered entry form contains an optional recurring checkbox that is not pre-selected, so the default is not recurring.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "component:WebInterface"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_form_recurring_checkbox_unchecked_by_default",
+      "title": "Recurring checkbox is unchecked by default on the entry form",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-2"
+        }
+      ],
+      "action": "Request the index page and inspect the rendered response for username or password input fields.",
+      "arrange": [
+        "Create a temporary SQLite database file and build the Flask application via create_app with that database path."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "D-20"
+      ],
+      "id": "TST-39",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The index response contains no username, password or other credential input, so no screen asks for credentials.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-2"
+            },
+            "kind": "artifact",
+            "ref": "CON-2#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-2"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_get_index_has_no_credential_fields",
+      "title": "No screen asks for credentials",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-2"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "CON-2"
+        }
+      ],
+      "action": "Request the index page without sending any credentials, cookie or authentication header.",
+      "arrange": [
+        "Create a temporary SQLite database file, store one expense of CHF 12.50 in Food dated 2024-03-10 via the real service, and build the Flask application via create_app with that database path."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "D-20",
+        "D-17"
+      ],
+      "id": "TST-40",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unauthenticated response lists the stored expense with its amount and category without any login step, so opening the app shows the expense list directly and all stored expenses are visible without authentication.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-2"
+            },
+            "kind": "artifact",
+            "ref": "CON-2#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "CON-2"
+            },
+            "kind": "artifact",
+            "ref": "CON-2#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-2",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_get_index_shows_expenses_without_authentication",
+      "title": "All stored expenses are visible without authentication",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Request /monthly?month=2024-03, then /monthly?month=2024-06, then /monthly?month=2023-12.",
+      "arrange": [
+        "Create a temporary SQLite database file, store a recurring expense of CHF 15.00 dated 2024-01-15 and a non-recurring expense of CHF 5.00 dated 2024-03-02 via the real service, and build the Flask application via create_app."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "sequence:view-monthly-totals",
+        "D-15",
+        "D-22"
+      ],
+      "id": "TST-41",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The March 2024 response shows a grand total of CHF 20.00, the June 2024 response CHF 15.00, and the December 2023 response CHF 0.00, because the recurring expense is not counted before its own month.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#4"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_get_monthly_grand_total_for_multiple_months",
+      "title": "HTTP monthly route returns the grand total for the requested month",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Request /monthly?month=2023-12 and /monthly?month=2024-05.",
+      "arrange": [
+        "Create a temporary SQLite database file, store one recurring Food expense of CHF 15.00 dated 2024-01-15 via the real service, and build the Flask application via create_app."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "sequence:view-monthly-totals",
+        "D-22"
+      ],
+      "id": "TST-42",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The December 2023 response shows no Food category line, while the May 2024 response shows a Food line of CHF 15.00, since a single recurring expense dated 2024-01-15 appears from its own month onwards.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_get_monthly_projects_recurring_into_later_months",
+      "title": "HTTP monthly route projects a recurring expense into later months only",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-3"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "CON-3"
+        }
+      ],
+      "action": "Call controller.index() and inspect the rendered expense entries for edit, delete, stop or pause controls.",
+      "arrange": [
+        "Create a temporary SQLite database file, store one recurring and one non-recurring expense via the real service, and build an ExpenseController over the real ExpenseService."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "sequence:view-expense-list",
+        "D-18"
+      ],
+      "id": "TST-43",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered list shows the expenses without any edit, delete, stop, pause or end-recurrence control on the rows.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-3"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_index_has_no_edit_delete_or_stop_controls",
+      "title": "Rendered expense rows contain no edit, delete or stop-recurrence controls",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-1"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Request the index page.",
+      "arrange": [
+        "Create a temporary SQLite database file and build the Flask application via create_app with that database path."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "class:ExpenseController",
+        "D-15"
+      ],
+      "id": "TST-44",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rendered interface contains an expense entry form with amount, category, date and recurring inputs, where the category input is a free-text text field rather than a fixed dropdown; it also contains an expense list section and a monthly per-category totals section.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "component:WebInterface"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-1",
+        "REQ-1",
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_index_provides_form_list_and_monthly_view",
+      "title": "Index page provides the entry form, expense list and monthly view",
+      "use_cases": [
+        "UC-1",
+        "UC-2",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-3"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "CON-3"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "CON-3"
+        }
+      ],
+      "action": "Send POST requests to /expenses/1/edit, /expenses/1/delete, /expenses/1/stop and PUT/DELETE requests to /expenses/1, then read the stored expenses and request /monthly?month=2024-06.",
+      "arrange": [
+        "Create a temporary SQLite database file, store one recurring expense dated 2024-01-15 via the real service, and build the Flask application via create_app."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.find_all_newest_first",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "class:ExpenseRepository",
+        "D-18"
+      ],
+      "id": "TST-45",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "No request succeeds in changing the stored data: the stored expense list is unchanged with one recurring expense, and the June 2024 monthly view still counts it; no UI action or endpoint changes or removes an existing expense.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-3"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_no_edit_delete_or_stop_endpoints",
+      "title": "No endpoint modifies or deletes a stored expense",
+      "use_cases": [
+        "UC-2",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Discard the first application instance, build a new application via create_app over the same database file path, then request the index page and /monthly?month=2024-03.",
+      "arrange": [
+        "Create a temporary SQLite database file path, build the Flask application via create_app over that path and post a non-recurring expense of CHF 12.50 dated 2024-03-10 and a recurring expense of CHF 15.00 dated 2024-01-15."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.init_schema",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "node:AppServer",
+        "D-12",
+        "D-17"
+      ],
+      "id": "TST-46",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After the restart the index page lists both expenses with unchanged amount, category and date, and the March 2024 monthly view shows the same per-category totals as before the restart.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_post_expense_persists_across_app_recreation",
+      "title": "Expenses persist across application restarts with unchanged list and totals",
+      "use_cases": [
+        "UC-1",
+        "UC-2",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Discard the application instance, build a new application via create_app over the same database file, then request /monthly?month=2024-06.",
+      "arrange": [
+        "Create a temporary SQLite database file path, build the Flask application via create_app and post a recurring expense of CHF 15.00 in Food dated 2024-01-15 with the recurring checkbox submitted."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.storage.ExpenseRepository.save",
+          "path": "src/expenses/storage.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "class:ExpenseRepository",
+        "D-17",
+        "D-22"
+      ],
+      "id": "TST-47",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After the restart the June 2024 monthly view still shows the Food total of CHF 15.00, so the stored expense still counts as recurring in every later month.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-22"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_post_recurring_flag_survives_restart",
+      "title": "Recurring flag survives an application restart",
+      "use_cases": [
+        "UC-1",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "CON-3"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Attempt to stop the recurrence through POST and form-based requests to plausible stop/end endpoints, then request /monthly for 2024-02, 2024-03 and 2024-12.",
+      "arrange": [
+        "Create a temporary SQLite database file, store a recurring expense of CHF 15.00 in Food dated 2024-01-15 via the real service, and build the Flask application via create_app."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        },
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "sequence:view-monthly-totals",
+        "D-18",
+        "D-22"
+      ],
+      "id": "TST-48",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Every later month still shows the Food total of CHF 15.00 after the attempts, so no UI action or endpoint can end the recurrence.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "CON-3"
+            },
+            "kind": "artifact",
+            "ref": "CON-3#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-3",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_web.py",
+      "test_name": "test_recurring_expense_continues_in_later_months_and_cannot_be_stopped",
+      "title": "A recurring expense keeps counting in later months after mutation attempts",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Open the app in a browser, use the month picker to choose a different month and observe the monthly view.",
+      "arrange": [
+        "Start the application with stored expenses in at least two different months."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.monthly",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "sequence:view-monthly-totals",
+        "D-15"
+      ],
+      "id": "TST-49",
+      "level": "acceptance",
+      "manual_reason": "Interacting with a native browser month-picker widget requires a real browser; no browser-automation package is in the approved dependencies, and the resulting month request is covered by automated HTTP tests instead.",
+      "oracle": {
+        "expected": "The month picker lets the user select a month and the per-category totals and grand total shown correspond to the selected month.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-monthly-totals"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/acceptance/test_manual_browser_month_picker.py",
+      "test_name": null,
+      "title": "Selecting a month with the month picker updates the monthly view",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Open the application URL in an ordinary desktop browser and observe the first rendered page.",
+      "arrange": [
+        "Start the approved single-container deployment with the runtime entrypoint and make it reachable from a desktop browser."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "node:UserBrowser",
+        "node:AppServer",
+        "D-19"
+      ],
+      "id": "TST-50",
+      "level": "acceptance",
+      "manual_reason": "Showing the app in a real browser cannot be automated: the approved dependencies contain no browser-automation package, so the browser-rendered interface check requires a manual acceptance check; the underlying HTTP contract is covered by automated integration tests.",
+      "oracle": {
+        "expected": "The browser displays the expense tracker interface directly, with no installation step and no login step.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "node:UserBrowser"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-1"
+      ],
+      "target_file": "tests/acceptance/test_manual_browser_open.py",
+      "test_name": null,
+      "title": "Opening the app URL in a browser shows the expense tracker interface",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Open the app in a browser and visually inspect each expense list row for any recurring checkbox or other recurrence control.",
+      "arrange": [
+        "Start the application with at least one stored recurring expense."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "expenses.controller.ExpenseController.index",
+          "path": "src/expenses/controller.py"
+        }
+      ],
+      "design_refs": [
+        "component:WebInterface",
+        "sequence:view-expense-list",
+        "D-22"
+      ],
+      "id": "TST-51",
+      "level": "acceptance",
+      "manual_reason": "Judging the rendered list rows in a real browser session is a visual check; the absence of update/delete endpoints is covered by automated integration tests, so this single UI check is manual.",
+      "oracle": {
+        "expected": "The expense list rows show no recurring checkbox and no way to change the recurring value after creation.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-9"
+            },
+            "kind": "artifact",
+            "ref": "REQ-9#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:view-expense-list"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/acceptance/test_manual_browser_recurring_checkbox.py",
+      "test_name": null,
+      "title": "No recurring checkbox is offered when viewing an existing expense",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Clear the browser's cookies, local storage and site data, then reload the app URL.",
+      "arrange": [
+        "Start the application with several stored expenses and load the app in a browser."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "expenses.web.create_app",
+          "path": "src/expenses/web.py"
+        }
+      ],
+      "design_refs": [
+        "component:ExpenseStorage",
+        "node:UserBrowser",
+        "D-17",
+        "D-20"
+      ],
+      "id": "TST-52",
+      "level": "acceptance",
+      "manual_reason": "Clearing browser storage requires driving a real browser profile, which the approved dependencies cannot automate; server-side persistence itself is covered by automated restart tests.",
+      "oracle": {
+        "expected": "After clearing browser storage the expense list still shows the same expenses, because they are stored in the server-side SQLite database file.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/acceptance/test_manual_browser_storage.py",
+      "test_name": null,
+      "title": "Clearing browser storage does not remove expenses",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    }
+  ]
+}

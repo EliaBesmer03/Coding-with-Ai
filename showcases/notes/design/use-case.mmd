@@ -1,0 +1,18 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_Note_Owner(("Note Owner"))
+  UC_1(["UC-1: Create note"])
+  %% @trace UC-1 -> CON-1, REQ-1, REQ-2, REQ-6
+  UC_2(["UC-2: List notes"])
+  %% @trace UC-2 -> CON-1, REQ-3, REQ-6, REQ-7
+  UC_3(["UC-3: Filter notes by tag"])
+  %% @trace UC-3 -> CON-1, REQ-3, REQ-4, REQ-7
+  UC_4(["UC-4: Delete note"])
+  %% @trace UC-4 -> CON-1, REQ-5, REQ-6, REQ-7
+  UC_5(["UC-5: Pin note"])
+  %% @trace UC-5 -> REQ-3, REQ-4, REQ-6, REQ-7
+  a_Note_Owner --- UC_1
+  a_Note_Owner --- UC_2
+  a_Note_Owner --- UC_3
+  a_Note_Owner --- UC_4
+  a_Note_Owner --- UC_5

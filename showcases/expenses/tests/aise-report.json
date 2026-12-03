@@ -1,0 +1,1430 @@
+{
+  "final_full_run_id": "RUN-3",
+  "id": "SEQ-1",
+  "runs": [
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/expenses/__init__.py": 1.0,
+            "src/expenses/controller.py": 1.0,
+            "src/expenses/domain.py": 0.927710843373494,
+            "src/expenses/service.py": 0.9166666666666666,
+            "src/expenses/storage.py": 0.9642857142857143,
+            "src/expenses/web.py": 0.8717948717948718
+          },
+          "coverage_details": {
+            "src/expenses/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/expenses/controller.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 2,
+              "branches_total": 2,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 50,
+              "statements_total": 50
+            },
+            "src/expenses/domain.py": {
+              "branch_rate": 0.6,
+              "branches_covered": 6,
+              "branches_total": 10,
+              "line_rate": 0.927710843373494,
+              "missing_branches": [
+                "33->34",
+                "39->40",
+                "41->42",
+                "75->76"
+              ],
+              "missing_lines": [
+                34,
+                37,
+                38,
+                40,
+                42,
+                76
+              ],
+              "statements_covered": 77,
+              "statements_total": 83
+            },
+            "src/expenses/service.py": {
+              "branch_rate": 0.8333333333333334,
+              "branches_covered": 10,
+              "branches_total": 12,
+              "line_rate": 0.9166666666666666,
+              "missing_branches": [
+                "35->36",
+                "37->38"
+              ],
+              "missing_lines": [
+                36,
+                38,
+                82,
+                83
+              ],
+              "statements_covered": 44,
+              "statements_total": 48
+            },
+            "src/expenses/storage.py": {
+              "branch_rate": 0.5,
+              "branches_covered": 2,
+              "branches_total": 4,
+              "line_rate": 0.9642857142857143,
+              "missing_branches": [
+                "102->103",
+                "106->107"
+              ],
+              "missing_lines": [
+                103,
+                107
+              ],
+              "statements_covered": 54,
+              "statements_total": 56
+            },
+            "src/expenses/web.py": {
+              "branch_rate": 0.5,
+              "branches_covered": 1,
+              "branches_total": 2,
+              "line_rate": 0.8717948717948718,
+              "missing_branches": [
+                "29->30"
+              ],
+              "missing_lines": [
+                25,
+                26,
+                27,
+                30,
+                31
+              ],
+              "statements_covered": 34,
+              "statements_total": 39
+            }
+          },
+          "duration_s": 0.6992674579996674,
+          "output_tail": "....................                                                     [100%]\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n20 passed in 0.36s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.029,
+              "file": "tests/integration/test_controller.py",
+              "line": 46,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_recurring_checkbox_creates_recurring_expense",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 71,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_renders_new_expense_in_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 90,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_renders_validation_message_and_creates_nothing",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.007,
+              "file": "tests/integration/test_controller.py",
+              "line": 111,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_index_empty_state_message",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 122,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_index_shows_list_with_amounts_in_chf",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 134,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_changing_month_updates_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 156,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_no_expenses_zero_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 167,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_renders_category_lines_and_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.007,
+              "file": "tests/integration/test_web.py",
+              "line": 87,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_expense_list_row_count_equals_stored_count",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 111,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_form_recurring_checkbox_unchecked_by_default",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 127,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_index_has_no_credential_fields",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 145,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_index_shows_expenses_without_authentication",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.007,
+              "file": "tests/integration/test_web.py",
+              "line": 163,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_monthly_grand_total_for_multiple_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_monthly_projects_recurring_into_later_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 215,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_index_has_no_edit_delete_or_stop_controls",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 234,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_index_provides_form_list_and_monthly_view",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.007,
+              "file": "tests/integration/test_web.py",
+              "line": 261,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_no_edit_delete_or_stop_endpoints",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.012,
+              "file": "tests/integration/test_web.py",
+              "line": 291,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_post_expense_persists_across_app_recreation",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.012,
+              "file": "tests/integration/test_web.py",
+              "line": 336,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_post_recurring_flag_survives_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/integration/test_web.py",
+              "line": 363,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_recurring_expense_continues_in_later_months_and_cannot_be_stopped",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [],
+      "finished_at": "2026-11-25T09:35:13.955241Z",
+      "id": "RUN-1",
+      "kind": "selected",
+      "plan_sha256": "12ced2591bce69255e14e0e4ca0a6df2fccb8f167f05c6d3279900f37dcfc7b0",
+      "previous_run_id": null,
+      "selected_nodeids": [
+        "tests/integration/test_controller.py::test_create_recurring_checkbox_creates_recurring_expense",
+        "tests/integration/test_controller.py::test_create_renders_new_expense_in_list",
+        "tests/integration/test_controller.py::test_create_renders_validation_message_and_creates_nothing",
+        "tests/integration/test_controller.py::test_index_empty_state_message",
+        "tests/integration/test_controller.py::test_index_shows_list_with_amounts_in_chf",
+        "tests/integration/test_controller.py::test_monthly_changing_month_updates_grand_total",
+        "tests/integration/test_controller.py::test_monthly_no_expenses_zero_grand_total",
+        "tests/integration/test_controller.py::test_monthly_renders_category_lines_and_grand_total",
+        "tests/integration/test_web.py::test_expense_list_row_count_equals_stored_count",
+        "tests/integration/test_web.py::test_form_recurring_checkbox_unchecked_by_default",
+        "tests/integration/test_web.py::test_get_index_has_no_credential_fields",
+        "tests/integration/test_web.py::test_get_index_shows_expenses_without_authentication",
+        "tests/integration/test_web.py::test_get_monthly_grand_total_for_multiple_months",
+        "tests/integration/test_web.py::test_get_monthly_projects_recurring_into_later_months",
+        "tests/integration/test_web.py::test_index_has_no_edit_delete_or_stop_controls",
+        "tests/integration/test_web.py::test_index_provides_form_list_and_monthly_view",
+        "tests/integration/test_web.py::test_no_edit_delete_or_stop_endpoints",
+        "tests/integration/test_web.py::test_post_expense_persists_across_app_recreation",
+        "tests/integration/test_web.py::test_post_recurring_flag_survives_restart",
+        "tests/integration/test_web.py::test_recurring_expense_continues_in_later_months_and_cannot_be_stopped"
+      ],
+      "source_commit_sha": "b6733b0773efa5373f3bc58201280514c3b429a4",
+      "source_sha256": "8ea5403529adefc2795372f6b06b27ed7fc876b7ee5ec2a6ead1d671c9687be6",
+      "started_at": "2026-11-25T09:35:12.091273Z",
+      "tests_sha256": "5beb6590c9939e396356eec031d666340f3e15a9fdcb5415679af50d1b79d83f"
+    },
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/expenses/__init__.py": 1.0,
+            "src/expenses/controller.py": 1.0,
+            "src/expenses/domain.py": 0.9759036144578314,
+            "src/expenses/service.py": 1.0,
+            "src/expenses/storage.py": 0.9642857142857143,
+            "src/expenses/web.py": 0.8717948717948718
+          },
+          "coverage_details": {
+            "src/expenses/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/expenses/controller.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 2,
+              "branches_total": 2,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 50,
+              "statements_total": 50
+            },
+            "src/expenses/domain.py": {
+              "branch_rate": 0.8,
+              "branches_covered": 8,
+              "branches_total": 10,
+              "line_rate": 0.9759036144578314,
+              "missing_branches": [
+                "33->34",
+                "39->40"
+              ],
+              "missing_lines": [
+                34,
+                40
+              ],
+              "statements_covered": 81,
+              "statements_total": 83
+            },
+            "src/expenses/service.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 12,
+              "branches_total": 12,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 48,
+              "statements_total": 48
+            },
+            "src/expenses/storage.py": {
+              "branch_rate": 0.5,
+              "branches_covered": 2,
+              "branches_total": 4,
+              "line_rate": 0.9642857142857143,
+              "missing_branches": [
+                "102->103",
+                "106->107"
+              ],
+              "missing_lines": [
+                103,
+                107
+              ],
+              "statements_covered": 54,
+              "statements_total": 56
+            },
+            "src/expenses/web.py": {
+              "branch_rate": 0.5,
+              "branches_covered": 1,
+              "branches_total": 2,
+              "line_rate": 0.8717948717948718,
+              "missing_branches": [
+                "29->30"
+              ],
+              "missing_lines": [
+                25,
+                26,
+                27,
+                30,
+                31
+              ],
+              "statements_covered": 34,
+              "statements_total": 39
+            }
+          },
+          "duration_s": 0.7319543329977023,
+          "output_tail": "................................................                         [100%]\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n48 passed in 0.41s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.03,
+              "file": "tests/integration/test_controller.py",
+              "line": 46,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_recurring_checkbox_creates_recurring_expense",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 71,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_renders_new_expense_in_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 90,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_renders_validation_message_and_creates_nothing",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 111,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_index_empty_state_message",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 122,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_index_shows_list_with_amounts_in_chf",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 134,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_changing_month_updates_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 156,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_no_expenses_zero_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 167,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_renders_category_lines_and_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_service.py",
+              "line": 8,
+              "message": null,
+              "nodeid": "tests/integration/test_service.py::test_non_recurring_expense_counted_only_in_own_month",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_storage.py",
+              "line": 33,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_all_does_not_duplicate_recurring_expense",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 50,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_all_newest_first_orders_by_date_desc",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_storage.py",
+              "line": 67,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_by_month_excludes_non_recurring_outside_month",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_storage.py",
+              "line": 79,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_by_month_excludes_recurring_before_own_month",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 91,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_by_month_includes_recurring_in_own_and_later_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 115,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_save_persists_recurring_flag",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_storage.py",
+              "line": 143,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_save_stores_row_with_amount_category_date",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 87,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_expense_list_row_count_equals_stored_count",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 111,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_form_recurring_checkbox_unchecked_by_default",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 127,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_index_has_no_credential_fields",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_web.py",
+              "line": 145,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_index_shows_expenses_without_authentication",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 163,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_monthly_grand_total_for_multiple_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_web.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_monthly_projects_recurring_into_later_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_web.py",
+              "line": 215,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_index_has_no_edit_delete_or_stop_controls",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_web.py",
+              "line": 234,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_index_provides_form_list_and_monthly_view",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_web.py",
+              "line": 261,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_no_edit_delete_or_stop_endpoints",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.01,
+              "file": "tests/integration/test_web.py",
+              "line": 291,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_post_expense_persists_across_app_recreation",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/integration/test_web.py",
+              "line": 336,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_post_recurring_flag_survives_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 363,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_recurring_expense_continues_in_later_months_and_cannot_be_stopped",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_category.py",
+              "line": 9,
+              "message": null,
+              "nodeid": "tests/unit/test_category.py::test_category_from_text_accepts_unseen_name",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_category.py",
+              "line": 21,
+              "message": null,
+              "nodeid": "tests/unit/test_category.py::test_category_from_text_rejects_blank",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_category.py",
+              "line": 35,
+              "message": null,
+              "nodeid": "tests/unit/test_category.py::test_category_from_text_trims_and_casefolds_for_matching",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_expense.py",
+              "line": 7,
+              "message": null,
+              "nodeid": "tests/unit/test_expense.py::test_expense_create_preserves_recurring_flag_and_note",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 11,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_add_formats_two_decimals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 25,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_format_uses_chf_and_two_decimals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 40,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_accepts_smallest_positive_amount",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 55,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_accepts_two_decimals_and_trailing_zeros",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 76,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_rejects_more_than_two_decimals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 89,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_rejects_non_numeric",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 102,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_rejects_zero_and_negative",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 41,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_invalid_inputs_raise_field_validation_errors",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 96,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_missing_required_fields_raise_validation_errors",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 130,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_recurring_creates_exactly_one_with_flag",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 151,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_valid_non_recurring_creates_exactly_one",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 174,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_zero_with_recurring_checked_rejected",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_excludes_categories_not_projected",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 210,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_grand_total_equals_sum_of_lines",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 232,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_groups_case_insensitive_categories",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 251,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_no_expenses_returns_zero_grand_total",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [],
+      "finished_at": "2026-11-25T09:35:14.952212Z",
+      "id": "RUN-2",
+      "kind": "full",
+      "plan_sha256": "12ced2591bce69255e14e0e4ca0a6df2fccb8f167f05c6d3279900f37dcfc7b0",
+      "previous_run_id": "RUN-1",
+      "selected_nodeids": [],
+      "source_commit_sha": "b6733b0773efa5373f3bc58201280514c3b429a4",
+      "source_sha256": "8ea5403529adefc2795372f6b06b27ed7fc876b7ee5ec2a6ead1d671c9687be6",
+      "started_at": "2026-11-25T09:35:13.955873Z",
+      "tests_sha256": "5beb6590c9939e396356eec031d666340f3e15a9fdcb5415679af50d1b79d83f"
+    },
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/expenses/__init__.py": 1.0,
+            "src/expenses/controller.py": 1.0,
+            "src/expenses/domain.py": 0.9759036144578314,
+            "src/expenses/service.py": 1.0,
+            "src/expenses/storage.py": 0.9642857142857143,
+            "src/expenses/web.py": 0.8717948717948718
+          },
+          "coverage_details": {
+            "src/expenses/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/expenses/controller.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 2,
+              "branches_total": 2,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 50,
+              "statements_total": 50
+            },
+            "src/expenses/domain.py": {
+              "branch_rate": 0.8,
+              "branches_covered": 8,
+              "branches_total": 10,
+              "line_rate": 0.9759036144578314,
+              "missing_branches": [
+                "33->34",
+                "39->40"
+              ],
+              "missing_lines": [
+                34,
+                40
+              ],
+              "statements_covered": 81,
+              "statements_total": 83
+            },
+            "src/expenses/service.py": {
+              "branch_rate": 1.0,
+              "branches_covered": 12,
+              "branches_total": 12,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 48,
+              "statements_total": 48
+            },
+            "src/expenses/storage.py": {
+              "branch_rate": 0.5,
+              "branches_covered": 2,
+              "branches_total": 4,
+              "line_rate": 0.9642857142857143,
+              "missing_branches": [
+                "102->103",
+                "106->107"
+              ],
+              "missing_lines": [
+                103,
+                107
+              ],
+              "statements_covered": 54,
+              "statements_total": 56
+            },
+            "src/expenses/web.py": {
+              "branch_rate": 0.5,
+              "branches_covered": 1,
+              "branches_total": 2,
+              "line_rate": 0.8717948717948718,
+              "missing_branches": [
+                "29->30"
+              ],
+              "missing_lines": [
+                25,
+                26,
+                27,
+                30,
+                31
+              ],
+              "statements_covered": 34,
+              "statements_total": 39
+            }
+          },
+          "duration_s": 0.727605832998961,
+          "output_tail": "................................................                         [100%]\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n48 passed in 0.43s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.031,
+              "file": "tests/integration/test_controller.py",
+              "line": 46,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_recurring_checkbox_creates_recurring_expense",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 71,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_renders_new_expense_in_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller.py",
+              "line": 90,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_create_renders_validation_message_and_creates_nothing",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 111,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_index_empty_state_message",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 122,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_index_shows_list_with_amounts_in_chf",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 134,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_changing_month_updates_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 156,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_no_expenses_zero_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller.py",
+              "line": 167,
+              "message": null,
+              "nodeid": "tests/integration/test_controller.py::test_monthly_renders_category_lines_and_grand_total",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_service.py",
+              "line": 8,
+              "message": null,
+              "nodeid": "tests/integration/test_service.py::test_non_recurring_expense_counted_only_in_own_month",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 33,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_all_does_not_duplicate_recurring_expense",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 50,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_all_newest_first_orders_by_date_desc",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_storage.py",
+              "line": 67,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_by_month_excludes_non_recurring_outside_month",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 79,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_by_month_excludes_recurring_before_own_month",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 91,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_find_by_month_includes_recurring_in_own_and_later_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_storage.py",
+              "line": 115,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_save_persists_recurring_flag",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_storage.py",
+              "line": 143,
+              "message": null,
+              "nodeid": "tests/integration/test_storage.py::test_save_stores_row_with_amount_category_date",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.007,
+              "file": "tests/integration/test_web.py",
+              "line": 87,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_expense_list_row_count_equals_stored_count",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 111,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_form_recurring_checkbox_unchecked_by_default",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 127,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_index_has_no_credential_fields",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 145,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_index_shows_expenses_without_authentication",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.007,
+              "file": "tests/integration/test_web.py",
+              "line": 163,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_monthly_grand_total_for_multiple_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_get_monthly_projects_recurring_into_later_months",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 215,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_index_has_no_edit_delete_or_stop_controls",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_web.py",
+              "line": 234,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_index_provides_form_list_and_monthly_view",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 261,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_no_edit_delete_or_stop_endpoints",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.01,
+              "file": "tests/integration/test_web.py",
+              "line": 291,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_post_expense_persists_across_app_recreation",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.009,
+              "file": "tests/integration/test_web.py",
+              "line": 336,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_post_recurring_flag_survives_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_web.py",
+              "line": 363,
+              "message": null,
+              "nodeid": "tests/integration/test_web.py::test_recurring_expense_continues_in_later_months_and_cannot_be_stopped",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_category.py",
+              "line": 9,
+              "message": null,
+              "nodeid": "tests/unit/test_category.py::test_category_from_text_accepts_unseen_name",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_category.py",
+              "line": 21,
+              "message": null,
+              "nodeid": "tests/unit/test_category.py::test_category_from_text_rejects_blank",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_category.py",
+              "line": 35,
+              "message": null,
+              "nodeid": "tests/unit/test_category.py::test_category_from_text_trims_and_casefolds_for_matching",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_expense.py",
+              "line": 7,
+              "message": null,
+              "nodeid": "tests/unit/test_expense.py::test_expense_create_preserves_recurring_flag_and_note",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 11,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_add_formats_two_decimals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 25,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_format_uses_chf_and_two_decimals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 40,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_accepts_smallest_positive_amount",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 55,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_accepts_two_decimals_and_trailing_zeros",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 76,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_rejects_more_than_two_decimals",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 89,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_rejects_non_numeric",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_money.py",
+              "line": 102,
+              "message": null,
+              "nodeid": "tests/unit/test_money.py::test_money_from_text_rejects_zero_and_negative",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 41,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_invalid_inputs_raise_field_validation_errors",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 96,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_missing_required_fields_raise_validation_errors",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 130,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_recurring_creates_exactly_one_with_flag",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 151,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_valid_non_recurring_creates_exactly_one",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 174,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_add_expense_zero_with_recurring_checked_rejected",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_excludes_categories_not_projected",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 210,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_grand_total_equals_sum_of_lines",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 232,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_groups_case_insensitive_categories",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_service.py",
+              "line": 251,
+              "message": null,
+              "nodeid": "tests/unit/test_service.py::test_monthly_totals_no_expenses_returns_zero_grand_total",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [],
+      "finished_at": "2026-11-25T09:37:04.133591Z",
+      "id": "RUN-3",
+      "kind": "full",
+      "plan_sha256": "12ced2591bce69255e14e0e4ca0a6df2fccb8f167f05c6d3279900f37dcfc7b0",
+      "previous_run_id": "RUN-2",
+      "selected_nodeids": [],
+      "source_commit_sha": "b6733b0773efa5373f3bc58201280514c3b429a4",
+      "source_sha256": "8ea5403529adefc2795372f6b06b27ed7fc876b7ee5ec2a6ead1d671c9687be6",
+      "started_at": "2026-11-25T09:37:02.363750Z",
+      "tests_sha256": "5beb6590c9939e396356eec031d666340f3e15a9fdcb5415679af50d1b79d83f"
+    }
+  ],
+  "supersedes_report_sha256": "5fb562a7bedee3e41e23c745e2ed7eb70e04f3edf240f381b8c034869e3f6eec",
+  "trigger": "test_revision",
+  "trigger_commit_sha": null
+}

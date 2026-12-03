@@ -1,0 +1,2576 @@
+{
+  "version": 4,
+  "actors": [
+    {
+      "name": "User",
+      "description": "A visitor who signs up, and a signed-in person who creates and opens groups, sends messages and reads the conversation in their own language."
+    },
+    {
+      "name": "Translation API",
+      "description": "The configured external service that translates a message from the sender's sign-up language into the reader's sign-up language."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Sign up",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-10",
+        "CON-2",
+        "CON-3"
+      ],
+      "description": "The visitor enters a display name of 1–50 characters and chooses a preferred language; the server assigns a unique user id, stores name and language, and the browser stores the id so the chat starts and later resumes as the same user."
+    },
+    {
+      "id": "UC-2",
+      "name": "Resume session",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-10"
+      ],
+      "description": "A returning user is recognised by the browser-stored user id after a reload or browser restart and keeps the same name, id and translation language without signing up again."
+    },
+    {
+      "id": "UC-3",
+      "name": "Create group",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-3"
+      ],
+      "description": "A signed-in user creates a group by entering a group name and can open it from the group overview with an empty message history."
+    },
+    {
+      "id": "UC-4",
+      "name": "Open group and view history",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-9",
+        "REQ-11",
+        "NFR-2"
+      ],
+      "description": "A signed-in user sees in the group overview exactly the groups that exist and that they have not left, selects one and sees its conversation with all stored messages in chronological order, persisted across reloads and server restarts; each message is shown in its original text and then translated into the reader's language according to Read messages in own language. Opening a group the user has left is refused and hidden."
+    },
+    {
+      "id": "UC-5",
+      "name": "Send message",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-5",
+        "NFR-2"
+      ],
+      "description": "A group member submits a non-empty text and the message is stored with the sender's name and a server timestamp and appears immediately in the sender's conversation view."
+    },
+    {
+      "id": "UC-6",
+      "name": "Receive new messages live",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-7",
+        "NFR-2"
+      ],
+      "description": "A group member with the group open receives newly sent messages without reloading, in a fixed chronological order and without duplicates."
+    },
+    {
+      "id": "UC-7",
+      "name": "Read messages in own language",
+      "actors": [
+        "User",
+        "Translation API"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "NFR-1",
+        "CON-1"
+      ],
+      "description": "For each message in an open group the reader sees the original text immediately and then automatically the translation from the sender's sign-up language into the language chosen at sign-up; if the translation API errors or does not answer within 5 seconds, the original text stays visible permanently without blocking the conversation view."
+    },
+    {
+      "id": "UC-8",
+      "name": "Leave group",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-12"
+      ],
+      "description": "A signed-in user leaves a group currently listed in their overview; the group disappears from that user's overview and live delivery stops for that user via unsubscribe, without deleting messages or affecting other users."
+    }
+  ],
+  "classes": [
+    {
+      "name": "User",
+      "stereotype": "entity",
+      "description": "A signed-up person with a display name, preferred language and the set of group ids they have left.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "language",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "left_group_ids",
+          "type": "set[int]",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "language",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-6",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "CON-3"
+      ]
+    },
+    {
+      "name": "Group",
+      "stereotype": "entity",
+      "description": "A named conversation that holds a chronological message history.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4"
+      ]
+    },
+    {
+      "name": "Message",
+      "stereotype": "entity",
+      "description": "A text message in a group with the sender's name, the sender's sign-up language and a server timestamp.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "group_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "sender_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "sender_name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "source_language",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "created_at",
+          "type": "float",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            },
+            {
+              "name": "sender_id",
+              "type": "int"
+            },
+            {
+              "name": "sender_name",
+              "type": "str"
+            },
+            {
+              "name": "source_language",
+              "type": "str"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "name": "TranslationProvider",
+      "stereotype": "interface",
+      "description": "Local interface for translating text from a source language into a target language; implemented by the external adapter TranslationClient and used by TranslationService, so the service never depends on the external provider directly.",
+      "attributes": [],
+      "operations": [
+        {
+          "name": "translate",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "source_language",
+              "type": "str"
+            },
+            {
+              "name": "target_language",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "CON-1"
+      ]
+    },
+    {
+      "name": "TranslationClient",
+      "stereotype": "external",
+      "description": "Adapter for the configured external translation API; credentials stay in server configuration and are never sent to the browser. Implements TranslationProvider.",
+      "attributes": [
+        {
+          "name": "endpoint",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "api_key",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "timeout_seconds",
+          "type": "float",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "translate",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "source_language",
+              "type": "str"
+            },
+            {
+              "name": "target_language",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "CON-1"
+      ]
+    },
+    {
+      "name": "ChatController",
+      "stereotype": "controller",
+      "description": "Entry point for sign-up, session resume, groups, messages and leaving; validates input, filters the group overview to the signed-in user's not-left groups, coordinates repositories, translation and live delivery.",
+      "attributes": [
+        {
+          "name": "user_repository",
+          "type": "UserRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "group_repository",
+          "type": "GroupRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "message_repository",
+          "type": "MessageRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "translation_service",
+          "type": "TranslationService",
+          "visibility": "private"
+        },
+        {
+          "name": "realtime_hub",
+          "type": "RealtimeHub",
+          "visibility": "private"
+        },
+        {
+          "name": "supported_languages",
+          "type": "list[str]",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "sign_up",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "language",
+              "type": "str"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        },
+        {
+          "name": "resume_session",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        },
+        {
+          "name": "create_group",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "Group | None",
+          "visibility": "public"
+        },
+        {
+          "name": "list_groups",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Group]",
+          "visibility": "public"
+        },
+        {
+          "name": "open_group",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            },
+            {
+              "name": "group_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Message] | None",
+          "visibility": "public"
+        },
+        {
+          "name": "send_message",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            },
+            {
+              "name": "group_id",
+              "type": "int"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": "Message | None",
+          "visibility": "public"
+        },
+        {
+          "name": "translate_message",
+          "parameters": [
+            {
+              "name": "message_id",
+              "type": "int"
+            },
+            {
+              "name": "reader_id",
+              "type": "int"
+            }
+          ],
+          "returns": "str | None",
+          "visibility": "public"
+        },
+        {
+          "name": "subscribe",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            },
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "unsubscribe",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            },
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "leave_group",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            },
+            {
+              "name": "group_id",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "CON-2",
+        "CON-3",
+        "NFR-1",
+        "NFR-2"
+      ]
+    },
+    {
+      "name": "UserRepository",
+      "stereotype": "repository",
+      "description": "Persists users, including the set of groups each user has left, and returns stored users with their server-assigned id.",
+      "attributes": [
+        {
+          "name": "users",
+          "type": "dict[int, User]",
+          "visibility": "private"
+        },
+        {
+          "name": "next_id",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "user",
+              "type": "User"
+            }
+          ],
+          "returns": "User",
+          "visibility": "public"
+        },
+        {
+          "name": "get",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        },
+        {
+          "name": "mark_left",
+          "parameters": [
+            {
+              "name": "user_id",
+              "type": "int"
+            },
+            {
+              "name": "group_id",
+              "type": "int"
+            }
+          ],
+          "returns": "User | None",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-6",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "name": "GroupRepository",
+      "stereotype": "repository",
+      "description": "Persists groups and lists the groups available in the overview.",
+      "attributes": [
+        {
+          "name": "groups",
+          "type": "dict[int, Group]",
+          "visibility": "private"
+        },
+        {
+          "name": "next_id",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "group",
+              "type": "Group"
+            }
+          ],
+          "returns": "Group",
+          "visibility": "public"
+        },
+        {
+          "name": "get",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Group | None",
+          "visibility": "public"
+        },
+        {
+          "name": "list_all",
+          "parameters": [],
+          "returns": "list[Group]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-11"
+      ]
+    },
+    {
+      "name": "MessageRepository",
+      "stereotype": "repository",
+      "description": "Stores messages, assigns server identity and timestamp on add, and returns chronological group history with a deterministic tie-break.",
+      "attributes": [
+        {
+          "name": "messages",
+          "type": "dict[int, Message]",
+          "visibility": "private"
+        },
+        {
+          "name": "next_id",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "Message"
+            }
+          ],
+          "returns": "Message",
+          "visibility": "public"
+        },
+        {
+          "name": "get",
+          "parameters": [
+            {
+              "name": "message_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Message | None",
+          "visibility": "public"
+        },
+        {
+          "name": "list_by_group",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Message]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "name": "TranslationService",
+      "stereotype": "service",
+      "description": "Obtains a cached translation from the sender's stored language into the reader's language through the local TranslationProvider interface and returns None on failure or timeout so the original text remains.",
+      "attributes": [
+        {
+          "name": "provider",
+          "type": "TranslationProvider",
+          "visibility": "private"
+        },
+        {
+          "name": "cache",
+          "type": "dict[tuple[int, str], str]",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "translate_message",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "Message"
+            },
+            {
+              "name": "target_language",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "name": "RealtimeHub",
+      "stereotype": "service",
+      "description": "Maintains which users have which group open and publishes stored messages to those open conversations.",
+      "attributes": [
+        {
+          "name": "subscribers",
+          "type": "dict[int, set[int]]",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "subscribe",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            },
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "unsubscribe",
+          "parameters": [
+            {
+              "name": "group_id",
+              "type": "int"
+            },
+            {
+              "name": "user_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "publish",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "Message"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-7",
+        "NFR-2"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "realization",
+      "source": "TranslationClient",
+      "target": "TranslationProvider",
+      "label": "implements",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "TranslationService",
+      "target": "TranslationProvider",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "UserRepository",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "GroupRepository",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "MessageRepository",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "TranslationService",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ChatController",
+      "target": "RealtimeHub",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "TranslationService",
+      "target": "Message",
+      "label": "translates text of",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "dependency",
+      "source": "RealtimeHub",
+      "target": "Message",
+      "label": "broadcasts",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "association",
+      "source": "Message",
+      "target": "Group",
+      "label": "belongs to",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "User",
+      "target": "Message",
+      "label": "sends",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "association",
+      "source": "UserRepository",
+      "target": "User",
+      "label": "stores",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "association",
+      "source": "GroupRepository",
+      "target": "Group",
+      "label": "stores",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "association",
+      "source": "MessageRepository",
+      "target": "Message",
+      "label": "stores",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "sign-up",
+      "use_case": "UC-1",
+      "participants": [
+        "User",
+        "ChatController",
+        "UserRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "sign_up(name, language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "validate name is 1-50 characters and language is one of supported_languages",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "None (error message shown, no user created)",
+          "kind": "return",
+          "condition": "name is empty or whitespace-only, or no language is chosen"
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "add(user)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user (with server-assigned id)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "store user id in browser storage so the session can be resumed",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "user (chat opens with the chosen name and language)",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "resume-session",
+      "use_case": "UC-2",
+      "participants": [
+        "User",
+        "ChatController",
+        "UserRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "resume_session(user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "get(user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": "stored user id is known"
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "None",
+          "kind": "return",
+          "condition": "stored user id is unknown"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "None (sign-up form shown again)",
+          "kind": "return",
+          "condition": "no stored user could be found"
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "keep the stored language as the target language for every message this user reads",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "user (chat opens without signing up again)",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "create-group",
+      "use_case": "UC-3",
+      "participants": [
+        "User",
+        "ChatController",
+        "GroupRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "create_group(user_id, name)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "validate name is 1-50 characters",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "None (error message shown, no group created)",
+          "kind": "return",
+          "condition": "name is empty or whitespace-only"
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "add(group)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "group (with server-assigned id)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "group (reachable in the group overview with an empty history)",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "open-group",
+      "use_case": "UC-4",
+      "participants": [
+        "User",
+        "ChatController",
+        "UserRepository",
+        "GroupRepository",
+        "MessageRepository",
+        "TranslationService",
+        "RealtimeHub"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "list_groups(user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "get(user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "GroupRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "GroupRepository",
+          "target": "ChatController",
+          "message": "groups",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "filter out groups whose id is in user.left_group_ids",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "groups (listed by name in the overview; left groups are absent)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "open_group(user_id, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "get(user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "if group_id is in user.left_group_ids, the group is hidden and not opened",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "None (group not opened because the user has left it)",
+          "kind": "return",
+          "condition": "group_id is in user.left_group_ids"
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageRepository",
+          "message": "list_by_group(group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "MessageRepository",
+          "target": "ChatController",
+          "message": "messages (all stored messages, chronological by created_at then id)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "messages in their original text, shown immediately in chronological order without waiting for translations",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "translations are resolved per message after the history is displayed, so the conversation view stays usable while translations are pending",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "TranslationService",
+          "message": "translate_message(message, target_language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "translated text (cached for this message and target language)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "translated text replaces the original text in the same message entry keyed by message id",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "None",
+          "kind": "return",
+          "condition": "the translation API fails or times out"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "original text remains visible for that message, no error dialog blocks the conversation view",
+          "kind": "note",
+          "condition": "the translation API fails or times out"
+        },
+        {
+          "source": "ChatController",
+          "target": "RealtimeHub",
+          "message": "subscribe(group_id, user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "messages (conversation view open, new messages arrive live)",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "send-message",
+      "use_case": "UC-5",
+      "participants": [
+        "User",
+        "ChatController",
+        "MessageRepository",
+        "RealtimeHub"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "send_message(user_id, group_id, text)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "validate text is 1-2000 characters and build Message with sender_name and source_language from the stored user",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "None (validation hint shown, nothing sent)",
+          "kind": "return",
+          "condition": "text is empty or whitespace-only"
+        },
+        {
+          "source": "ChatController",
+          "target": "MessageRepository",
+          "message": "add(message)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "MessageRepository",
+          "target": "ChatController",
+          "message": "message (with server id and created_at)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "RealtimeHub",
+          "message": "publish(message)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "RealtimeHub",
+          "target": "RealtimeHub",
+          "message": "publish delivers the stored message to every subscriber of the group, including the sender, who is subscribed because the group is open",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "message (shown immediately in the sender's conversation view in original text)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "User",
+          "message": "the echoed publish carrying the same message id is ignored by the sender's conversation view, so the message is shown exactly once",
+          "kind": "note",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "receive-new-messages-live",
+      "use_case": "UC-6",
+      "participants": [
+        "User",
+        "ChatController",
+        "RealtimeHub",
+        "TranslationService"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "subscribe(group_id, user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "RealtimeHub",
+          "message": "subscribe(group_id, user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "RealtimeHub",
+          "message": "publish(message)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "RealtimeHub",
+          "target": "User",
+          "message": "stored message in its original text, delivered to every subscriber with the group open",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "RealtimeHub",
+          "target": "RealtimeHub",
+          "message": "deliver each stored message exactly once, ordered by created_at then id so all readers see the same fixed order; the sender's view deduplicates the echo by message id",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "TranslationService",
+          "message": "translate_message(message, target_language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "translated text (cached for this message and target language)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "translated text replaces the original text in the same message entry keyed by message id; the message is shown once, not twice",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "None",
+          "kind": "return",
+          "condition": "the translation API returns an error or does not answer within 5 seconds"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "original text stays visible permanently, no error dialog blocks the conversation view",
+          "kind": "note",
+          "condition": "the translation API returns an error or does not answer within 5 seconds"
+        },
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "unsubscribe(group_id, user_id) when the conversation view is left",
+          "kind": "call",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "read-messages-in-own-language",
+      "use_case": "UC-7",
+      "participants": [
+        "User",
+        "ChatController",
+        "TranslationService",
+        "TranslationProvider",
+        "TranslationClient",
+        "Translation API"
+      ],
+      "steps": [
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "translation is triggered automatically after a message has been displayed, both for live delivery and for loaded history; the reader performs no action",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "TranslationService",
+          "message": "translate_message(message, target_language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "TranslationService",
+          "message": "target_language is the reader's stored sign-up language, source_language is the sender's stored sign-up language; no language detection",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "TranslationProvider",
+          "message": "translate(text, source_language, target_language)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "TranslationProvider",
+          "target": "TranslationClient",
+          "message": "TranslationProvider is realized by TranslationClient, which performs the external call",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "TranslationClient",
+          "target": "Translation API",
+          "message": "translation request with configured endpoint and api_key",
+          "kind": "async",
+          "condition": ""
+        },
+        {
+          "source": "Translation API",
+          "target": "TranslationClient",
+          "message": "translated text",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TranslationClient",
+          "target": "TranslationProvider",
+          "message": "translated text",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TranslationProvider",
+          "target": "TranslationService",
+          "message": "translated text",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "translated text (cached for this message and target language)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "TranslationService",
+          "target": "ChatController",
+          "message": "None",
+          "kind": "return",
+          "condition": "the translation API returns an error or does not answer within 5 seconds"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "original text stays visible, no error dialog is shown",
+          "kind": "note",
+          "condition": "the translation API returns an error or does not answer within 5 seconds"
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "translated text replaces the original text in the same place, the message is shown once",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "name": "leave-group",
+      "use_case": "UC-8",
+      "participants": [
+        "User",
+        "ChatController",
+        "UserRepository",
+        "RealtimeHub"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ChatController",
+          "message": "leave_group(user_id, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "get(user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "validate that the group is currently listed for this user (exists and group_id is not in user.left_group_ids)",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "False (group not listed or already left, nothing changes)",
+          "kind": "return",
+          "condition": "group is not listed for the user"
+        },
+        {
+          "source": "ChatController",
+          "target": "UserRepository",
+          "message": "mark_left(user_id, group_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "UserRepository",
+          "target": "ChatController",
+          "message": "user (group_id recorded in left_group_ids)",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "ChatController",
+          "message": "unsubscribe(group_id, user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "RealtimeHub",
+          "message": "unsubscribe(group_id, user_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "RealtimeHub",
+          "target": "RealtimeHub",
+          "message": "remove the user from the group's subscribers so later publishes are not delivered",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ChatController",
+          "target": "User",
+          "message": "True (group disappears from the overview on the next render; stored messages, other users and the group itself are unchanged)",
+          "kind": "return",
+          "condition": ""
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Domain",
+      "kind": "library",
+      "description": "Shared entities Group and Message used by storage, realtime and translation logic; depends on nothing.",
+      "classes": [
+        "Group",
+        "Message"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12, dataclasses"
+    },
+    {
+      "name": "Storage",
+      "kind": "database",
+      "description": "SQLite-backed repositories for groups and messages, including deterministic chronological history reads.",
+      "classes": [
+        "GroupRepository",
+        "MessageRepository"
+      ],
+      "depends_on": [
+        "Domain"
+      ],
+      "technology": "Python 3.12, SQLite, sqlite3"
+    },
+    {
+      "name": "Translation",
+      "kind": "service",
+      "description": "Owns the local TranslationProvider interface, translation caching and failure handling; translates from the stored message source language into the reader's sign-up language. It defines the interface the external adapter implements and does not depend on the external TranslationProvider component.",
+      "classes": [
+        "TranslationService",
+        "TranslationProvider"
+      ],
+      "depends_on": [
+        "Domain"
+      ],
+      "technology": "Python 3.12, httpx, asyncio"
+    },
+    {
+      "name": "TranslationProvider",
+      "kind": "external",
+      "description": "External translation API accessed with configured endpoint and credentials by TranslationClient, which implements the local TranslationProvider interface defined in the Translation component; never exposed to the browser.",
+      "classes": [
+        "TranslationClient"
+      ],
+      "depends_on": [
+        "Translation"
+      ],
+      "technology": "External HTTP translation API"
+    },
+    {
+      "name": "Realtime",
+      "kind": "service",
+      "description": "Maintains subscriptions for open group conversations and publishes stored messages live to those subscribers.",
+      "classes": [
+        "RealtimeHub"
+      ],
+      "depends_on": [
+        "Domain"
+      ],
+      "technology": "Python 3.12, asyncio, FastAPI StreamingResponse"
+    },
+    {
+      "name": "ChatService",
+      "kind": "service",
+      "description": "Application entry point: sign-up and session identity (User and UserRepository) plus ChatController for groups, messages, validation, translation orchestration and live delivery.",
+      "classes": [
+        "ChatController",
+        "UserRepository",
+        "User"
+      ],
+      "depends_on": [
+        "Domain",
+        "Storage",
+        "Translation",
+        "Realtime"
+      ],
+      "technology": "Python 3.12, FastAPI"
+    },
+    {
+      "name": "ChatUi",
+      "kind": "ui",
+      "description": "Browser UI for sign-up, group overview and conversation view; pages are rendered by the Python server and use HTML forms plus Server-Sent Events for live updates.",
+      "classes": [],
+      "depends_on": [
+        "ChatService"
+      ],
+      "technology": "HTML5, CSS, vanilla JavaScript, EventSource, current Chrome/Firefox"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "AppServer",
+      "kind": "container",
+      "hosts": [
+        "Domain",
+        "Storage",
+        "Translation",
+        "Realtime",
+        "ChatService"
+      ],
+      "technology": "Docker, python:3.12-slim, FastAPI, Jinja2, uvicorn, SQLite on a Docker volume",
+      "connects_to": [
+        {
+          "node": "TranslationProvider",
+          "protocol": "HTTPS"
+        }
+      ]
+    },
+    {
+      "name": "Browser",
+      "kind": "browser",
+      "hosts": [
+        "ChatUi"
+      ],
+      "technology": "HTML5, vanilla JavaScript, EventSource, current Chrome/Firefox",
+      "connects_to": [
+        {
+          "node": "AppServer",
+          "protocol": "HTTP/SSE"
+        }
+      ]
+    },
+    {
+      "name": "TranslationProvider",
+      "kind": "external",
+      "hosts": [
+        "TranslationProvider"
+      ],
+      "technology": "External HTTP translation API",
+      "connects_to": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "Session resume separated from sign-up",
+      "context": "REQ-1 covers first-time sign-up, while REQ-2 requires that the same name and language are recognised after a reload or browser restart. These are different user goals with different acceptance criteria.",
+      "decision": "Model returning to the chat without signing up again as its own use case, Resume session, and keep Sign up focused on the first-time form and language choice.",
+      "alternatives": [
+        "Include REQ-2 as a postcondition of Sign up and omit a separate use case.",
+        "Treat persistence as a non-functional aspect without any use case."
+      ],
+      "consequences": "The persistence goal and its verification are explicit, and sign-up remains a small first-time interaction.",
+      "elements": [
+        "UC-1",
+        "UC-2",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Translation success and failure kept in one reading use case",
+      "context": "REQ-6 defines automatic translation into the reader's language and REQ-8 defines showing the original text while translation is pending or when it fails. Both describe the same reader goal of reading a message.",
+      "decision": "Cover REQ-6 and REQ-8 together in Read messages in own language, treating the original-text display and replacement as the main flow with a fallback, instead of splitting them into two use cases.",
+      "alternatives": [
+        "Create a separate use case for translation failure.",
+        "Create a separate use case for replacing the original text with the translation."
+      ],
+      "consequences": "The reader goal stays whole, and the delivery, replacement and permanent-fallback behaviour are designed and tested in one place.",
+      "elements": [
+        "UC-7",
+        "actor:User",
+        "actor:Translation API"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Sending and receiving as separate use cases",
+      "context": "REQ-5 describes the sender submitting a message, while REQ-7 describes other members receiving it live and in order. The actors, timing concerns and acceptance criteria differ.",
+      "decision": "Model Send message and Receive new messages live as separate use cases, both involving the same User actor in different roles.",
+      "alternatives": [
+        "Merge real-time delivery into Send message as a postcondition.",
+        "Model only Send message and leave delivery as a technical concern."
+      ],
+      "consequences": "The live-delivery goal of the reader is explicit, and the sender-side validation remains separate from the receiver-side ordering and duplicate rules.",
+      "elements": [
+        "UC-5",
+        "UC-6",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Translation service modelled as an external actor",
+      "context": "CON-1 requires every translation to be obtained from a configured external translation API and forbids an in-house engine. The service is outside the system boundary but participates in the reading flow.",
+      "decision": "List Translation API as an actor and involve it in Read messages in own language rather than treating translation as an internal component.",
+      "alternatives": [
+        "Model the translation engine as an internal subsystem without an actor.",
+        "Omit the translation service from the actor list and only mention it in requirements."
+      ],
+      "consequences": "The external dependency and its failure behaviour are visible in the use case model and align with CON-1 and REQ-8.",
+      "elements": [
+        "UC-7",
+        "actor:Translation API"
+      ],
+      "requirements": [
+        "CON-1",
+        "REQ-6",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "History merged into opening a group",
+      "context": "Previously opening a group and viewing its message history were modelled as two use cases that both described loading the same conversation, leading to inconsistent behaviour for translation and history display.",
+      "decision": "Merge viewing history into Open group and view history so that selecting a group has one defined behaviour: load stored messages chronologically and show each message in the reader's language through the reading use case.",
+      "alternatives": [
+        "Keep a separate View message history use case invoked after Open group.",
+        "Restrict Open group to listing and loading untranslated messages."
+      ],
+      "consequences": "There is a single sequence for opening a group, and history persistence, ordering and translation are handled consistently for every opened conversation.",
+      "elements": [
+        "UC-4"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "User, Group and Message are entities",
+      "context": "The requirements give users and groups identities across reloads, and messages must be stored and shown in chronological order across reloads and server restarts.",
+      "decision": "Model User, Group and Message as entities with ids and repository-backed persistence rather than as value objects.",
+      "alternatives": [
+        "Model messages as transient values",
+        "Keep users only in browser storage"
+      ],
+      "consequences": "Identity and persistence are explicit and the history and resume requirements can be realised.",
+      "elements": [
+        "class:User",
+        "class:Group",
+        "class:Message",
+        "class:MessageRepository"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-5",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Repository add returns the stored entity",
+      "context": "The server assigns user, group and message ids, and the server assigns the message timestamp. An add operation returning None with a read-only id would leave the caller unable to use the stored result.",
+      "decision": "UserRepository.add, GroupRepository.add and MessageRepository.add return the stored entity with its id assigned; MessageRepository.add also assigns created_at on the returned Message.",
+      "alternatives": [
+        "Give entities explicit id setters",
+        "Require callers to assign ids and timestamps before calling add"
+      ],
+      "consequences": "Callers always receive the persisted entity and the id/timestamp contract is unambiguous.",
+      "elements": [
+        "class:UserRepository",
+        "class:GroupRepository",
+        "class:MessageRepository",
+        "class:Message"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-5",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Message stores the sender's language at send time",
+      "context": "REQ-6 requires the translation source to be the language the sender picked at sign-up and explicitly forbids language detection. Translation therefore needs the sender's language without relying on detection.",
+      "decision": "Message carries source_language copied from the sending User when the message is created; TranslationService uses that stored value as the source language.",
+      "alternatives": [
+        "Look up the sender's current language on every translation",
+        "Use automatic language detection"
+      ],
+      "consequences": "Translation is decoupled from user lookup and the source language is stable for the message.",
+      "elements": [
+        "class:Message",
+        "class:TranslationService"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "Translation failure keeps the original text",
+      "context": "REQ-8 requires the original text to stay visible when the translation API fails or does not answer within 5 seconds, and NFR-1 bounds translation latency without blocking the conversation view.",
+      "decision": "TranslationService caches successful translations and returns None on API error or timeout. ChatController passes None to the client so the already displayed original text remains.",
+      "alternatives": [
+        "Raise an exception that blocks the view",
+        "Store failure records as translations"
+      ],
+      "consequences": "The reader never loses the message and no error dialog is needed for translation failure.",
+      "elements": [
+        "class:TranslationService",
+        "class:TranslationClient",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "NFR-1",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "External translation provider behind a local TranslationProvider interface",
+      "context": "CON-1 requires every translation to use the configured external translation API, and the generated code must not couple the translation service to the external client. A class named like an external endpoint (TranslationApi/TranslationClient) is not a usable local seam.",
+      "decision": "Define the local interface TranslationProvider with translate(text, source_language, target_language); the external adapter TranslationClient realizes it and reads endpoint and credentials from configuration; TranslationService depends only on TranslationProvider.",
+      "alternatives": [
+        "Let TranslationService depend directly on TranslationClient",
+        "Inline HTTP calls into TranslationService",
+        "Use a second external-looking interface name instead of a local provider interface"
+      ],
+      "consequences": "The external boundary is explicit, the adapter can be swapped or faked without changing the service, and credentials stay server-side.",
+      "elements": [
+        "class:TranslationProvider",
+        "class:TranslationClient",
+        "class:TranslationService",
+        "component:Translation",
+        "component:TranslationProvider",
+        "REQ-6",
+        "REQ-8",
+        "CON-1"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "Real-time delivery is isolated in RealtimeHub",
+      "context": "REQ-4 and REQ-7 require messages to appear in an open conversation without reload, while persistence is handled separately by repositories.",
+      "decision": "A RealtimeHub service maintains group subscriptions and publishes stored messages; ChatController stores the message first and then calls publish.",
+      "alternatives": [
+        "Put subscription state inside ChatController",
+        "Rely on client polling only"
+      ],
+      "consequences": "Live delivery can be tested and changed independently of message persistence.",
+      "elements": [
+        "class:RealtimeHub",
+        "class:ChatController",
+        "class:Message"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-7",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "Per-user group visibility with leaving",
+      "context": "REQ-11 requires every signed-in user who has not left a group to see it, and REQ-12 requires leaving to remove only that user's visibility and delivery. The previous all-groups model cannot represent a user-specific left group.",
+      "decision": "Keep Group as the shared group entity, but persist a per-user set of left group ids on User (left_group_ids) through UserRepository.mark_left. ChatController.list_groups(user_id) filters GroupRepository.list_all to exclude the user's left groups; ChatController.open_group(user_id, group_id) refuses a group the user has left; ChatController.leave_group records the group id in the user's left set and unsubscribes the user from RealtimeHub.",
+      "alternatives": [
+        "Add a Membership or GroupLeave entity and repository",
+        "Store left groups in GroupRepository",
+        "Keep all groups visible and not support leaving"
+      ],
+      "consequences": "Visibility and delivery are per user, leaving does not affect other users or stored messages, and no membership or invitation model is introduced.",
+      "elements": [
+        "class:User",
+        "class:UserRepository",
+        "class:ChatController",
+        "class:RealtimeHub",
+        "UC-4",
+        "UC-8",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "requirements": [
+        "REQ-10",
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Messages belong to a group by group_id, not by owning composition",
+      "context": "Messages are stored, retrieved and broadcast independently by MessageRepository, RealtimeHub and TranslationService using group_id; Group does not maintain a message collection and does not own the message lifecycle.",
+      "decision": "Model the Group-Message relation as an association from Message to Group via group_id with multiplicities * to 1, instead of a composition from Group to Message.",
+      "alternatives": [
+        "Add a message collection to Group and let it own Message lifecycle",
+        "Keep composition and have Group cascade deletions"
+      ],
+      "consequences": "The class model matches how messages are actually stored and retrieved and avoids implying a lifecycle-owning composition that does not exist.",
+      "elements": [
+        "class:Group",
+        "class:Message",
+        "class:MessageRepository"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Chronological order uses created_at then id",
+      "context": "REQ-7 and NFR-2 require messages with identical timestamps to be shown exactly once in the same fixed order for all readers.",
+      "decision": "MessageRepository.list_by_group sorts by created_at and then by id, giving a deterministic order even when two messages share a timestamp.",
+      "alternatives": [
+        "Rely on insertion order only",
+        "Sort only on the client"
+      ],
+      "consequences": "All readers of a group see the same order for simultaneous messages.",
+      "elements": [
+        "class:Message",
+        "class:MessageRepository"
+      ],
+      "requirements": [
+        "REQ-7",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "Display names are not unique and language is fixed after sign-up",
+      "context": "Uniqueness of display names and changing the preferred language after sign-up are open questions, and CON-3 asks for the simplest identification without passwords.",
+      "decision": "User is identified by id; display names are not required to be unique, and the language chosen at sign-up is not changed within this scope.",
+      "alternatives": [
+        "Reject duplicate names",
+        "Add a language-change setting"
+      ],
+      "consequences": "Sign-up stays minimal and translation targets remain the stored sign-up language.",
+      "elements": [
+        "class:User",
+        "class:UserRepository",
+        "class:TranslationService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-6",
+        "CON-3"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "Validation happens in ChatController before any repository call",
+      "context": "REQ-1, REQ-3 and REQ-5 each require an error message and no persisted entity when the input is empty or whitespace-only, and name and text have length limits.",
+      "decision": "ChatController validates name, language and message text itself and returns None without touching the repositories; repositories stay pure storage.",
+      "alternatives": [
+        "Let each repository validate before storing",
+        "Validate only in the browser and trust the client"
+      ],
+      "consequences": "Every rejected input produces the same visible outcome, no half-created entities exist, and the rules are testable in one place.",
+      "elements": [
+        "sequence:sign-up",
+        "sequence:create-group",
+        "sequence:send-message",
+        "class:ChatController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Message is stored first and published afterwards",
+      "context": "REQ-5 requires the sender to see the message immediately, REQ-7 requires live delivery to others, and NFR-2 requires exactly-once delivery with a stable order.",
+      "decision": "ChatController calls MessageRepository.add first and passes the returned Message (with server id and created_at) to RealtimeHub.publish, so subscribers only ever receive stored messages.",
+      "alternatives": [
+        "Publish before storing and persist asynchronously",
+        "Let the client broadcast directly to other clients"
+      ],
+      "consequences": "Live delivery and history use the same message identity and timestamp, and duplicates or losses cannot come from two different sources of truth.",
+      "elements": [
+        "sequence:send-message",
+        "sequence:receive-new-messages-live",
+        "class:RealtimeHub",
+        "class:MessageRepository"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Sender's own message is deduplicated by message id",
+      "context": "The sender has the group open and is therefore a RealtimeHub subscriber, so publish also delivers the new message back to the sender while ChatController already returns it to the sender's conversation view. NFR-2 requires each message to be shown exactly once.",
+      "decision": "The conversation view keys messages by server id and ignores a delivery whose id is already displayed; alternatively RealtimeHub may exclude the sender from the publish delivery. Either way the sender sees the message exactly once.",
+      "alternatives": [
+        "Exclude the sender from publish in RealtimeHub",
+        "Do not return the stored message to the sender and rely on the echo only"
+      ],
+      "consequences": "The echo never produces a duplicate entry and all readers, including the sender, see the message exactly once.",
+      "elements": [
+        "sequence:send-message",
+        "sequence:receive-new-messages-live",
+        "class:RealtimeHub",
+        "class:Message"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "Subscription is tied to the open conversation view",
+      "context": "REQ-4 and REQ-7 limit live delivery to a group whose conversation view is open and explicitly require no notification behaviour for other groups.",
+      "decision": "ChatController subscribes the reader to the group in RealtimeHub when the group is opened and unsubscribes when the view is left; RealtimeHub publishes only to current subscribers.",
+      "alternatives": [
+        "Subscribe every signed-in user to every group",
+        "Let the client poll for new messages"
+      ],
+      "consequences": "Delivery scope matches the acceptance criteria and the hub's subscriber map stays small.",
+      "elements": [
+        "sequence:open-group",
+        "sequence:receive-new-messages-live",
+        "class:RealtimeHub"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-20",
+      "title": "Original text first, translation as a later replacement",
+      "context": "REQ-8 requires the original text within the delivery target and replacement in the same place when the translation arrives, while NFR-1 forbids blocking the conversation view on translation.",
+      "decision": "ChatController shows the delivered message in its original text immediately and only then asks TranslationService for the translation; a returned translation replaces the text in the same message entry keyed by message id and None leaves the original in place.",
+      "alternatives": [
+        "Wait for the translation before displaying the message",
+        "Display the translation as a second, separate message"
+      ],
+      "consequences": "Readers never wait for the translation API, the message is shown exactly once, and the failure path needs no error dialog.",
+      "elements": [
+        "sequence:receive-new-messages-live",
+        "sequence:read-messages-in-own-language",
+        "sequence:open-group",
+        "class:ChatController",
+        "class:TranslationService"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-21",
+      "title": "Translation is triggered automatically, not by the reader",
+      "context": "REQ-6 requires translation to happen automatically and REQ-8 requires the translated text to replace the original in place for new messages too, with no manual action by the reader.",
+      "decision": "After a message has been displayed, ChatController itself requests TranslationService.translate_message and pushes the result to the same message entry; there is no reader-initiated translation request.",
+      "alternatives": [
+        "Let the reader trigger translation per message",
+        "Translate only when the reader opens a group and never for live messages"
+      ],
+      "consequences": "Live messages and history are translated the same way and the reader stays passive.",
+      "elements": [
+        "sequence:receive-new-messages-live",
+        "sequence:read-messages-in-own-language",
+        "class:ChatController",
+        "class:TranslationService"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-22",
+      "title": "Target language is taken from the stored reader, source from the stored message",
+      "context": "REQ-6 requires the source to be the sender's sign-up language and the target the reader's sign-up language, with no language detection and no manual action by the reader.",
+      "decision": "ChatController resolves target_language from the reader's stored User and passes it together with the Message, whose source_language was copied at send time, to TranslationService.",
+      "alternatives": [
+        "Detect languages per message",
+        "Ask the reader to choose a language per conversation"
+      ],
+      "consequences": "Translation direction is deterministic and identical for history and live messages, and the reader stays passive.",
+      "elements": [
+        "sequence:read-messages-in-own-language",
+        "sequence:open-group",
+        "class:ChatController",
+        "class:TranslationService"
+      ],
+      "requirements": [
+        "REQ-6",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-23",
+      "title": "History is shown first and translated asynchronously per reader",
+      "context": "REQ-9 requires a first-time visitor of a group to see all earlier messages translated into their own sign-up language, NFR-2 bounds the time to show a large history, and NFR-1 requires the view to stay usable while translations are pending.",
+      "decision": "ChatController loads the full history from MessageRepository with one list_by_group call and returns the original messages immediately; translations are then resolved per message through the caching TranslationService and replace the original text in place, falling back to the original when a translation is unavailable.",
+      "alternatives": [
+        "Resolve every translation synchronously before returning the history",
+        "Store one translated copy of each message per language",
+        "Show history only in the original language and translate on demand"
+      ],
+      "consequences": "Opening a group is not blocked by the translation API, a large history appears within the time budget, and repeated readers of the same message reuse the translation cache.",
+      "elements": [
+        "sequence:open-group",
+        "class:MessageRepository",
+        "class:TranslationService"
+      ],
+      "requirements": [
+        "REQ-9",
+        "REQ-6",
+        "REQ-8",
+        "NFR-1",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-24",
+      "title": "Server-side SQLite storage on a Docker volume",
+      "context": "REQ-9 requires message history to survive page reloads and server restarts, and NFR-2 requires 10,000 stored messages to be shown quickly. Browser storage would not be a durable server-side source of truth.",
+      "decision": "Store groups and messages in SQLite on the server, with the database file placed on a Docker volume. GroupRepository and MessageRepository in the Storage component access the database; the browser only stores the resume pointer.",
+      "alternatives": [
+        "In-memory repositories",
+        "Browser localStorage or IndexedDB as the primary message store",
+        "A separate database server container"
+      ],
+      "consequences": "Messages survive container restarts and history queries remain local and simple. The deployment stays a single application container plus a volume.",
+      "elements": [
+        "component:Storage",
+        "component:Domain"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-25",
+      "title": "Single Python web container with server-rendered pages",
+      "context": "CON-2 requires a browser-based chat with no client installation, and the project is deployed locally in Docker. The requirements do not justify microservices or a separate frontend build.",
+      "decision": "Run FastAPI in one Python container and render the HTML pages server-side with Jinja templates and HTML forms. The same service exposes the live-update endpoint for open conversations.",
+      "alternatives": [
+        "Separate frontend SPA and backend API containers",
+        "Multiple microservices for chat, storage and translation",
+        "A command-line client"
+      ],
+      "consequences": "Deployment remains a single local Docker container, credentials and database access stay on the server, and the browser needs only standard HTML and JavaScript.",
+      "elements": [
+        "component:ChatService",
+        "component:ChatUi",
+        "node:AppServer",
+        "node:Browser"
+      ],
+      "requirements": [
+        "CON-2",
+        "REQ-1",
+        "REQ-3",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-26",
+      "title": "Real-time delivery via Server-Sent Events for the open group only",
+      "context": "REQ-7 and REQ-4 require messages to appear in an open conversation without reload, while delivery is explicitly limited to the open conversation view.",
+      "decision": "Use Server-Sent Events from RealtimeHub to push stored messages to subscribers of the currently open group. Subscribe on opening a group and unsubscribe when leaving it.",
+      "alternatives": [
+        "WebSockets",
+        "Client polling",
+        "Subscribing every user to every group"
+      ],
+      "consequences": "Live delivery is simple over HTTP, matches the open-view scope, and keeps the subscriber set small. No notification behaviour is implemented for unopened groups.",
+      "elements": [
+        "component:Realtime",
+        "component:ChatService"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-7",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-27",
+      "title": "External translation provider behind the TranslationApi interface",
+      "context": "CON-1 requires every translation to come from an external API with credentials kept in configuration, and REQ-8 requires failure or timeout to leave the original text visible.",
+      "decision": "The Translation component owns the interface TranslationApi and TranslationService calls it; TranslationClient in the external TranslationProvider component realizes the interface and holds the configured endpoint, API key and 5 second timeout. Successful translations are cached; API errors and timeouts return None so the original text remains.",
+      "alternatives": [
+        "Build an in-house translation engine",
+        "Call the translation API directly from ChatService",
+        "Show an error dialog on translation failure"
+      ],
+      "consequences": "External translation is isolated behind one interface with a single adapter, credentials never reach the browser, and translation failure does not block the conversation view.",
+      "elements": [
+        "component:Translation",
+        "component:TranslationProvider",
+        "node:TranslationProvider"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "CON-1",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-28",
+      "title": "Shared Domain component keeps the dependency graph acyclic",
+      "context": "Group and Message are used by storage, realtime and translation. Putting them inside Storage would force other components to depend on storage internals, while User is tightly coupled at class level: User calls ChatController in the sign-up sequence, ChatController uses UserRepository and UserRepository stores User.",
+      "decision": "Group and Message go into a Domain component that depends on nothing; Storage, Translation, Realtime and ChatService depend on it, and Storage never depends on ChatService. Because User, ChatController and UserRepository form a class-level cycle, User and UserRepository are placed together with ChatController in the ChatService component instead of in Domain.",
+      "alternatives": [
+        "Put User in Domain and let Domain depend on ChatService (creates a dependency cycle)",
+        "Duplicate entity definitions in each component",
+        "Merge every server component into one"
+      ],
+      "consequences": "The component graph stays acyclic while the shared entities remain reusable by persistence, live delivery and translation.",
+      "elements": [
+        "component:Domain",
+        "component:Storage",
+        "component:ChatService",
+        "component:Translation",
+        "component:Realtime"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-5",
+        "REQ-6",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "D-29",
+      "title": "Original text first, translation replaces it in place",
+      "context": "REQ-8 requires the original message within the 2-second delivery target and replacement when translation succeeds, while NFR-1 forbids blocking the conversation view on translation.",
+      "decision": "Deliver and display the stored original text immediately. Request translation asynchronously and replace the same message entry with the translated text when it arrives; keep the original if translation returns None.",
+      "alternatives": [
+        "Wait for translation before displaying the message",
+        "Show translation as a second separate message",
+        "Block the view while translation is pending"
+      ],
+      "consequences": "Readers never wait for the translation API, messages are shown exactly once, and translation failure needs no error dialog.",
+      "elements": [
+        "component:ChatService",
+        "component:Translation"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "NFR-1"
+      ]
+    },
+    {
+      "id": "D-30",
+      "title": "Deterministic chronological order by created_at then id",
+      "context": "REQ-7 and NFR-2 require simultaneous messages to be shown exactly once in the same fixed order for all readers.",
+      "decision": "MessageRepository assigns a server timestamp and id, and its group listing sorts by created_at and then id. Live delivery uses the same stored message identity and order.",
+      "alternatives": [
+        "Rely only on insertion order",
+        "Sort differently in each client"
+      ],
+      "consequences": "All readers of a group see identical ordering for messages sent in the same second, and history and live delivery share one source of truth.",
+      "elements": [
+        "component:Storage",
+        "component:Domain",
+        "component:Realtime"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-9",
+        "NFR-2"
+      ]
+    },
+    {
+      "id": "D-31",
+      "title": "Validation in ChatService before any persistence",
+      "context": "REQ-1, REQ-3 and REQ-5 require error messages and no persisted entity for empty or invalid input, including whitespace-only values.",
+      "decision": "ChatController validates name, language and message text before calling repositories. Repositories remain pure storage and are never invoked for invalid input.",
+      "alternatives": [
+        "Validate only in the browser",
+        "Put validation rules into each repository"
+      ],
+      "consequences": "Validation is enforced server-side in one place, rejected inputs create no half-created entities, and the rules are directly testable.",
+      "elements": [
+        "component:ChatService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-32",
+      "title": "Browser remembers only the server user id for session resume",
+      "context": "REQ-2 requires the user to be recognised after reload and browser restart, while durable chat state must remain on the server.",
+      "decision": "After sign-up the browser persists the server-assigned user id. On later visits it resumes the session by that id and reloads the stored name and language from the server database through UserRepository.",
+      "alternatives": [
+        "Store the full user record, including name and language, in the browser",
+        "Require sign-up on every visit",
+        "Use password-based accounts"
+      ],
+      "consequences": "The browser holds only an identifying pointer, while name, language and all messages remain server-side. A cleared browser profile results in a new sign-up, matching the stated scope.",
+      "elements": [
+        "component:ChatUi",
+        "component:ChatService",
+        "component:Storage"
+      ],
+      "requirements": [
+        "REQ-2",
+        "CON-3"
+      ]
+    },
+    {
+      "id": "D-33",
+      "title": "Per-user visibility without a membership model",
+      "context": "REQ-11 and REQ-12 add leaving, so listing all groups for every user is insufficient. The scope still excludes invitations and membership states other than 'has left'.",
+      "decision": "GroupRepository continues to list all groups; ChatController filters that list by the signed-in user's left_group_ids from UserRepository. No Membership entity or invitation link is introduced. Leaving is stored as a per-user set of left group ids on User.",
+      "alternatives": [
+        "Add a Membership entity with roles",
+        "Make groups private by default",
+        "Keep all groups visible to everyone"
+      ],
+      "consequences": "The overview is per-user and leaving is supported with a minimal model change; group identity, message storage and translation are unchanged.",
+      "elements": [
+        "component:ChatService",
+        "component:Storage",
+        "class:GroupRepository",
+        "class:UserRepository",
+        "class:ChatController",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "requirements": [
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "id": "D-34",
+      "title": "External adapter depends on the Translation component that defines its interface",
+      "context": "The class check requires a local interface for the external translation boundary and the component check requires that TranslationClient's realization of TranslationProvider is reflected as a component dependency. Previously Translation depended on the external TranslationProvider component, which is the wrong direction for a seam, and the reading sequence called TranslationClient directly.",
+      "decision": "The Translation component owns the interface TranslationProvider and TranslationService; Translation depends only on Domain. The external TranslationProvider component with its adapter TranslationClient depends on Translation, because TranslationClient realizes the TranslationProvider interface defined there. The reading sequence calls TranslationProvider.translate; TranslationClient is the adapter that performs the external call.",
+      "alternatives": [
+        "Let the Translation component depend on the external TranslationProvider component so the interface is not local",
+        "Place the TranslationProvider interface in the external component and let Translation depend on it",
+        "Let TranslationService call the external client directly without a local interface"
+      ],
+      "consequences": "The dependency arrow points from the external adapter to the local interface, the component graph stays acyclic, and the external API can be replaced or faked without changing the Translation component.",
+      "elements": [
+        "component:Translation",
+        "component:TranslationProvider",
+        "class:TranslationProvider",
+        "class:TranslationClient",
+        "class:TranslationService",
+        "sequence:read-messages-in-own-language"
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-8",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-35",
+      "title": "Left groups are stored per user and enforced in ChatController",
+      "context": "REQ-11 and REQ-12 require per-user overview filtering and delivery stop while messages and groups remain shared. The previous decisions D-12/D-33 assumed all groups visible.",
+      "decision": "Persist the set of group ids a user has left as User.left_group_ids via UserRepository.mark_left; ChatController.list_groups filters on it, ChatController.open_group refuses left groups, and ChatController.leave_group records the id then calls unsubscribe and RealtimeHub.unsubscribe.",
+      "alternatives": [
+        "Add a separate GroupLeave repository/entity",
+        "Remove messages or the group on leave",
+        "Filter only in the UI"
+      ],
+      "consequences": "Leaving affects only visibility and delivery for that user; messages, other users and the group remain untouched, and translation/order decisions D-22, D-23, D-29 and D-30 stay unchanged.",
+      "elements": [
+        "class:User",
+        "class:UserRepository",
+        "class:ChatController",
+        "class:RealtimeHub",
+        "UC-4",
+        "UC-8",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "requirements": [
+        "REQ-11",
+        "REQ-12"
+      ]
+    }
+  ]
+}

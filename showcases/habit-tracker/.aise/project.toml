@@ -1,0 +1,5 @@
+name = "Habit Tracker"
+slug = "habit-tracker"
+description = "A small web app to build good habits. I can add habits like \"read 20 minutes\" or \"go for a run\", tick them off for today, and see my current streak for each habit, so how many days in a row I have done it. I also want to see my longest streak. My data should still be there after the app restarts."
+created = 2026-11-25T14:37:37.500495+00:00
+language = "python"

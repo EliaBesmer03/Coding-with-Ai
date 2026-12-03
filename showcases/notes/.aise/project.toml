@@ -1,0 +1,5 @@
+name = "Notes 1202-0919"
+slug = "notes-1202-0919"
+description = "A small web app for my notes. I can write a note with a title, a text and one or more tags, see all notes newest first, filter the list by a tag, and delete a note. My notes should still be there after the app restarts."
+created = 2026-12-02T08:19:33.183409+00:00
+language = "python"

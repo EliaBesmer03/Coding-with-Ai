@@ -1,0 +1,12 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant GroupRepository
+  User->>ChatController: create_group(user_id, name)
+  Note over ChatController: validate name is 1-50 characters
+  ChatController-->>User: [name is empty or whitespace-only] None (error message shown, no group created)
+  ChatController->>GroupRepository: add(group)
+  GroupRepository-->>ChatController: group (with server-assigned id)
+  ChatController-->>User: group (reachable in the group overview with an empty history)
+  %% @trace create-group -> UC-3

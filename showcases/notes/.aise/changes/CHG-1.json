@@ -1,0 +1,59 @@
+{
+  "category": "additive",
+  "created": "2026-12-02T08:32:20.291027Z",
+  "earliest_phase": "requirements",
+  "end_sha": "8ba2954eed618fad014b03c7340d777e55ed116a",
+  "id": "CHG-1",
+  "instructions": {
+    "code": "Implement the design changes in NotesDomain, NoteStorage, NoteManagement and NoteUi: add Note.pinned; update NoteRepository.add and file persistence/loading to store pinned and default old records to false; add NoteService pin/unpin operations; change NoteService.list_notes and NoteService.list_notes_by_tag to sort pinned notes before unpinned notes and keep the existing newest-first tie-break using creation time plus creation sequence; add NoteController pin/unpin actions and pass the pinned state to the templates; render a pin/unpin control on each note and show pinned notes in the top group. Do not change REQ-1, REQ-2, REQ-5, REQ-6 or CON-1 behaviour.",
+    "deployment": "Regenerate from current inputs",
+    "design": "Update the design for the added pinning behaviour: add a boolean pinned attribute to Note (D-6, D-7); persist it through NoteRepository.add and the file-backed storage from D-9 and D-18, defaulting missing persisted values to false for backward compatibility; add NoteService operations to pin and unpin a note and ensure list_notes and list_notes_by_tag apply ordering 'pinned first, then newest-first by creation time plus creation sequence' (D-8, D-14, D-23); extend NoteController.show_notes and add pin/unpin handling for the browser UI; update D-15/D-24 so successful pin and unpin return a freshly queried list; add a decision recording pinned-first ordering and pin/unpin without a confirmation step, consistent with D-4 and D-17.",
+    "requirements": "Add a new functional requirement REQ-7 'Pin notes and show pinned notes first'. Acceptance must cover: a note can be pinned and unpinned from the browser UI; pinned notes appear before unpinned notes in the unfiltered list; pinned notes remain pinned after page reload and application restart; unpinning returns the note to the normal newest-first position; multiple pinned notes are ordered newest-first using the existing creation time plus creation sequence; filtering by tag still returns matching notes with pinned matching notes first; deleting a pinned note removes it completely. Update REQ-3 and REQ-4 acceptance wording so newest-first ordering applies within pinned and unpinned groups while pinned notes precede unpinned notes. Keep REQ-1, REQ-2, REQ-5, REQ-6 and CON-1 unchanged.",
+    "tests": "Add acceptance tests for REQ-7: pin one of notes A, B and C created in immediate succession and verify the pinned note appears first; pin multiple notes and verify newest-first ordering among pinned notes; unpin a note and verify it returns to the normal newest-first list position; reload the page and restart the application and verify pinned state persists; filter by a tag and verify matching pinned notes appear first; delete a pinned note and verify it is absent after reload and restart. Extend existing REQ-3, REQ-4 and REQ-6 ordering tests to account for pinned notes preceding unpinned notes. Keep regression coverage for REQ-1, REQ-2 and REQ-5."
+  },
+  "kind": "requirement",
+  "questions": [],
+  "rationale": "The request adds a new user-visible capability (pinning notes and surfacing pinned notes at the top). Existing note creation, validation, filtering, deletion, persistence and newest-first ordering must continue to work, so this is an additive minor change starting at requirements.",
+  "reproduction": null,
+  "start_sha": "e465e73e6e35fe1761758dd7aa1081d0e884749e",
+  "status": "done",
+  "steps": [
+    {
+      "action": "Add a new functional requirement REQ-7 'Pin notes and show pinned notes first'. Acceptance must cover: a note can be pinned and unpinned from the browser UI; pinned notes appear before unpinned notes in the unfiltered list; pinned notes remain pinned after page reload and application restart; unpinning returns the note to the normal newest-first position; multiple pinned notes are ordered newest-first using the existing creation time plus creation sequence; filtering by tag still returns matching notes with pinned matching notes first; deleting a pinned note removes it completely. Update REQ-3 and REQ-4 acceptance wording so newest-first ordering applies within pinned and unpinned groups while pinned notes precede unpinned notes. Keep REQ-1, REQ-2, REQ-5, REQ-6 and CON-1 unchanged.",
+      "at": "2026-12-02T08:32:52.614321Z",
+      "commit": "7d9dddd31130c04c80bb8367d29b0125dbac4a43",
+      "outcome": "Revised the requirements: 8 in total, added 1, removed 0.",
+      "phase": "requirements"
+    },
+    {
+      "action": "Update the design for the added pinning behaviour: add a boolean pinned attribute to Note (D-6, D-7); persist it through NoteRepository.add and the file-backed storage from D-9 and D-18, defaulting missing persisted values to false for backward compatibility; add NoteService operations to pin and unpin a note and ensure list_notes and list_notes_by_tag apply ordering 'pinned first, then newest-first by creation time plus creation sequence' (D-8, D-14, D-23); extend NoteController.show_notes and add pin/unpin handling for the browser UI; update D-15/D-24 so successful pin and unpin return a freshly queried list; add a decision recording pinned-first ordering and pin/unpin without a confirmation step, consistent with D-4 and D-17.",
+      "at": "2026-12-02T08:33:57.262056Z",
+      "commit": null,
+      "outcome": "Proposed 27 changes to the design (accept or discard): Added: sequence:pin-note, UC-5, D-25 Changed: class:Note, class:NoteRepository, class:NoteService, class:NoteController, sequence:create-note, sequence:list-notes, sequence:filter-notes-by-tag, sequence:delete-note, component:NotesDomain, component:NoteStorage, component:NoteManagement, component:NoteUi, UC-2, UC-3, UC-4, D-15, D-24 Diagrams: design/use-case.mmd, design/class.mmd, design/sequence-create-note.mmd, design/sequence-delete-note.mmd, design/sequence-filter-notes-by-tag.mmd, design/sequence-list-notes.mmd, design/sequence-pin-note.mmd Requirements affected: REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, CON-1, REQ-7 Edits: - added attribute Note.pinned - updated operation Note.__init__() - updated class Note - updated class NoteRepository - added operation NoteRepository.set_pinned() - updated class NoteService - added operation NoteService.pin_note() - added operation NoteService.unpin_note() - updated class NoteController - added operation NoteController.pin_note() - added operation NoteController.unpin_note() - updated use case UC-2 - updated use case UC-3 - updated use case UC-4 - added use case UC-5 (Pin note) - replaced sequence create-note - replaced sequence list-notes - replaced sequence filter-notes-by-tag - replaced sequence delete-note - added sequence pin-note - replaced component NotesDomain - replaced component NoteStorage - replaced component NoteManagement - replaced component NoteUi - updated decision D-15 - updated decision D-24 - recorded decision D-25 (Pinned-first ordering and pin/unpin without confirmation)",
+      "phase": "design"
+    },
+    {
+      "action": "Implement the design changes in NotesDomain, NoteStorage, NoteManagement and NoteUi: add Note.pinned; update NoteRepository.add and file persistence/loading to store pinned and default old records to false; add NoteService pin/unpin operations; change NoteService.list_notes and NoteService.list_notes_by_tag to sort pinned notes before unpinned notes and keep the existing newest-first tie-break using creation time plus creation sequence; add NoteController pin/unpin actions and pass the pinned state to the templates; render a pin/unpin control on each note and show pinned notes in the top group. Do not change REQ-1, REQ-2, REQ-5, REQ-6 or CON-1 behaviour.",
+      "at": "2026-12-02T08:36:34.178443Z",
+      "commit": null,
+      "outcome": "Proposed 8 code file changes (accept or discard): Affects Note, NoteRepository, NoteService, NoteController, the FastAPI routes and the index template. Existing create, list, filter, delete and persistence behaviour is preserved; older persisted notes without a pinned value load as unpinned. Warnings: - aliased-tag-list (src/notes_app/domain/note.py): `self.tags = tags` stores the caller's list by reference instead of a defensive copy. Any later mutation of the submitted list silently changes the note's tags, which conflicts with REQ-1's 'stored and returned unchanged' and can flip the exact-string tag match used by REQ-4 filtering without any persistence call being made. - boundary-validation (src/notes_app/main.py): Tags are parsed with `part.strip()`, so a tag entered as \" home \" (or with surrounding whitespace) is stored as \"home\", violating REQ-1's \"stored unchanged\" and making the exact-string filter of REQ-4 match a value the user did not type. Comma splitting also makes a tag containing a comma impossible to enter. - boundary-validation (src/notes_app/service/note_service.py): create_note only checks `if not tags`. A single string tag (\"work\") passes that check and is silently stored as the four tags ['w','o','r','k'] via list(tags), and a list with only blank entries ([\"\"]) also passes, so a note can be persisted without a meaningful tag, contrary to REQ-2's intent. Validate the shape and non-blank content of the tag list (and reject non-list input) before building the Note. - boundary-validation (src/notes_app/service/note_service.py): list_notes_by_tag passes the caller's tag straight to the repository with no guard against an empty or None tag. Since REQ-4 defines filtering only for an actual selected tag, an empty filter value reaches exact-string matching in a way the design does not specify; reject or explicitly treat an empty tag as 'no filter' in the service so the filter contract is defined for every caller. - boundary-validation (src/notes_app/sto",
+      "phase": "code"
+    },
+    {
+      "action": "Add acceptance tests for REQ-7: pin one of notes A, B and C created in immediate succession and verify the pinned note appears first; pin multiple notes and verify newest-first ordering among pinned notes; unpin a note and verify it returns to the normal newest-first list position; reload the page and restart the application and verify pinned state persists; filter by a tag and verify matching pinned notes appear first; delete a pinned note and verify it is absent after reload and restart. Extend existing REQ-3, REQ-4 and REQ-6 ordering tests to account for pinned notes preceding unpinned notes. Keep regression coverage for REQ-1, REQ-2 and REQ-5.",
+      "at": "2026-12-02T08:46:13.061483Z",
+      "commit": "0972b95a582d64e1bf0cf455cfff1586b32bb053",
+      "outcome": "Generated, checked and isolatedly ran 7 test files. The full test run passed and its evidence was committed atomically.",
+      "phase": "tests"
+    },
+    {
+      "action": "Regenerate from current inputs",
+      "at": "2026-12-02T08:46:14.217504Z",
+      "commit": null,
+      "outcome": "Proposal ready: Regenerate deployment from the current approved inputs. Files: deploy/.env.example, deploy/Dockerfile, deploy/Dockerfile.dockerignore, deploy/README.md, deploy/docker-compose.yml.",
+      "phase": "deployment"
+    }
+  ],
+  "text": "Notes can be pinned; pinned notes are always shown at the top of the list.",
+  "version_impact": "minor"
+}

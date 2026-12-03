@@ -1,0 +1,25 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant HabitController
+  participant AppClock
+  participant HabitService
+  participant HabitRepository
+  participant Habit
+  participant HabitSummary
+  User->>HabitController: create_habit(name)
+  HabitController->>HabitService: create_habit(name)
+  Note over HabitService: trim name to trimmed_name
+  HabitService-->>HabitController: [trimmed_name is empty] return error 'Habit name must not be empty'
+  HabitService->>HabitRepository: find_by_name(trimmed_name)
+  HabitRepository-->>HabitService: return existing habit or None
+  HabitService-->>HabitController: [existing habit found ignoring case and surrounding spaces] return error 'Habit name already exists'
+  HabitService->>AppClock: today()
+  AppClock-->>HabitService: return today
+  HabitService->>Habit: __init__(id, trimmed_name, today, [])
+  HabitService->>HabitRepository: add(habit)
+  HabitRepository-->>HabitService: return
+  HabitService->>HabitSummary: HabitSummary(id, trimmed_name, False, 0, 0)
+  HabitService-->>HabitController: return HabitSummary
+  HabitController-->>User: return page with new habit shown immediately
+  %% @trace create-habit -> UC-2

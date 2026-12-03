@@ -1,0 +1,15 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_DomainModel["DomainModel · library · Python 3.12 (dataclasses, decimal.Decimal)<br/>Category, CategoryTotal, Expense, Money, MonthlyTotals, ValidationError"]
+  %% @trace DomainModel -> class:Category, class:CategoryTotal, class:Expense, class:Money, class:MonthlyTotals, class:ValidationError
+  c_ExpenseCore["ExpenseCore · service · Python 3.12 (dataclasses, decimal.Decimal)<br/>ExpenseService"]
+  %% @trace ExpenseCore -> class:ExpenseService
+  c_ExpenseStorage[("ExpenseStorage · database · SQLite 3 (Python sqlite3 module)<br/>ExpenseRepository")]
+  %% @trace ExpenseStorage -> class:ExpenseRepository
+  c_WebInterface["WebInterface · ui · Python 3.12, Flask, Jinja2 templates, HTML/CSS<br/>ExpenseController"]
+  %% @trace WebInterface -> class:ExpenseController
+  c_ExpenseCore --> c_DomainModel
+  c_ExpenseCore --> c_ExpenseStorage
+  c_ExpenseStorage --> c_DomainModel
+  c_WebInterface --> c_DomainModel
+  c_WebInterface --> c_ExpenseCore

@@ -1,0 +1,29 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ExpenseController
+  participant ExpenseService
+  participant Money
+  participant Category
+  participant Expense
+  participant ExpenseRepository
+  User->>ExpenseController: create(amount_text, category_text, date_text, note_text, recurring)
+  ExpenseController->>ExpenseService: add_expense(amount_text, category_text, date_text, note_text, recurring)
+  Note over ExpenseService: [amount_text, category_text or date_text is empty] if any of amount_text, category_text or date_text is empty: raise ValidationError for the missing field and stop#59; no value object is created (note_text may be empty#59; recurring is false when the checkbox is unchecked)
+  ExpenseService->>Money: from_text(amount_text)
+  Money-->>ExpenseService: [amount_text is numeric, greater than zero and has at most two decimals] Money
+  Note over Money,ExpenseService: [amount_text is non-numeric, has more than two decimals, or is not greater than zero] raises ValidationError(field='amount', message='Amount must be a positive number with at most two decimals.')#59; no expense is created
+  ExpenseService->>Category: from_text(category_text)
+  Category-->>ExpenseService: [category_text is not empty after trimming whitespace] Category
+  Note over Category,ExpenseService: [category_text is empty after trimming whitespace] raises ValidationError(field='category', message='Category must not be empty.')#59; no expense is created
+  ExpenseService->>ExpenseService: validate_date(date_text)
+  ExpenseService-->>ExpenseService: [date_text is a valid date] date
+  Note over ExpenseService: [date_text is not a valid date] raises ValidationError(field='date', message='Date is invalid.')#59; no expense is created
+  ExpenseService->>Expense: create(amount, category, date, note_text, recurring)
+  Expense-->>ExpenseService: Expense
+  ExpenseService->>ExpenseRepository: save(expense)
+  ExpenseRepository-->>ExpenseService: [the row is stored once with its recurring flag#59; no copies for later months are stored] Expense
+  ExpenseService-->>ExpenseController: Expense
+  ExpenseController-->>User: rendered expense list containing the new expense
+  ExpenseController-->>User: [ValidationError was raised] validation message for the invalid field#59; no expense created
+  %% @trace add-expense -> UC-1

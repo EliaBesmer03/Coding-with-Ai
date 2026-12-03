@@ -1,0 +1,1 @@
+'''Browser-facing UI package for the notes application.'''

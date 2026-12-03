@@ -1,0 +1,26 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Player
+  actor Browser_Session
+  participant GameController
+  participant GameRepository
+  participant SqliteStore
+  participant ScoreBoard
+  participant Game
+  participant Board
+  Note over Player,Browser_Session: delete the app's identifier cookie (or the stored SQLite data for it) outside the app
+  Player->>GameController: start()
+  GameController->>GameController: [no cookie is present, so a new opaque identifier is generated and set as a first-party cookie] resolve_identifier(cookie_value)
+  GameController->>GameRepository: load_score(identifier)
+  GameRepository->>SqliteStore: get_item(score_key, identifier)
+  SqliteStore-->>GameRepository: None
+  GameRepository-->>GameController: ScoreBoard with X wins = 0, O wins = 0 and draws = 0
+  GameController->>GameRepository: load_game(identifier)
+  GameRepository->>SqliteStore: get_item(game_key, identifier)
+  SqliteStore-->>GameRepository: None
+  GameRepository-->>GameController: None
+  GameController->>Game: reset()
+  Game->>Board: reset()
+  GameController-->>Player: show X wins = 0, O wins = 0, draws = 0 and an empty board with X to move
+  Note over GameController,Player: other browsers keep their own stored data because their identifier cookies are unchanged
+  %% @trace clear-storage -> UC-7

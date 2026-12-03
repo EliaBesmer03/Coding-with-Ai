@@ -1,0 +1,28 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_Browser_Session(("Browser Session"))
+  a_Player(("Player"))
+  UC_1(["UC-1: Play a game on one computer"])
+  %% @trace UC-1 -> CON-1, REQ-1, REQ-2, REQ-5
+  UC_2(["UC-2: Place a mark on an empty cell"])
+  %% @trace UC-2 -> REQ-3, REQ-4, REQ-5
+  UC_3(["UC-3: See the game result"])
+  %% @trace UC-3 -> REQ-5, REQ-6, REQ-7, REQ-8
+  UC_4(["UC-4: Start a new game"])
+  %% @trace UC-4 -> REQ-2, REQ-9, REQ-10
+  UC_5(["UC-5: View the score"])
+  %% @trace UC-5 -> REQ-10, REQ-13
+  UC_6(["UC-6: Resume an unfinished game after restart"])
+  %% @trace UC-6 -> CON-4, REQ-2, REQ-10, REQ-11, REQ-12
+  UC_7(["UC-7: Reset a browser's score by deleting its stored data"])
+  %% @trace UC-7 -> CON-4, REQ-13
+  a_Player --- UC_1
+  a_Player --- UC_2
+  a_Player --- UC_3
+  a_Player --- UC_4
+  a_Browser_Session --- UC_5
+  a_Player --- UC_5
+  a_Browser_Session --- UC_6
+  a_Player --- UC_6
+  a_Browser_Session --- UC_7
+  a_Player --- UC_7

@@ -1,0 +1,31 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Note_Owner
+  participant NoteController
+  participant NoteService
+  participant NoteRepository
+  Note_Owner->>NoteController: [pin control activated] pin_note(note_id)
+  NoteController->>NoteService: [pin control activated] pin_note(note_id)
+  NoteService->>NoteRepository: [pin control activated] set_pinned(note_id, True)
+  Note over NoteRepository: [pin control activated] set the pinned flag and rewrite the note in the storage file
+  NoteRepository-->>NoteService: [pin control activated] updated note
+  NoteService-->>NoteController: [pin control activated] return from pin_note
+  Note_Owner->>NoteController: [unpin control activated] unpin_note(note_id)
+  NoteController->>NoteService: [unpin control activated] unpin_note(note_id)
+  NoteService->>NoteRepository: [unpin control activated] set_pinned(note_id, False)
+  Note over NoteRepository: [unpin control activated] clear the pinned flag and rewrite the note in the storage file
+  NoteRepository-->>NoteService: [unpin control activated] updated note
+  NoteService-->>NoteController: [unpin control activated] return from unpin_note
+  NoteController->>NoteService: [tag filter is active after pin or unpin] list_notes_by_tag(tag)
+  NoteService->>NoteRepository: [tag filter is active after pin or unpin] list_by_tag(tag)
+  NoteRepository-->>NoteService: [tag filter is active after pin or unpin] matching notes
+  Note over NoteService: [tag filter is active after pin or unpin] sort notes by pinned descending, then (created_at, sequence) descending
+  NoteService-->>NoteController: [tag filter is active after pin or unpin] filtered notes ordered pinned first and newest first within each group
+  NoteController-->>Note_Owner: [tag filter is active after pin or unpin] filtered note list rendered with the Pinned indicator
+  NoteController->>NoteService: [no tag filter is active after pin or unpin] list_notes()
+  NoteService->>NoteRepository: [no tag filter is active after pin or unpin] list_all()
+  NoteRepository-->>NoteService: [no tag filter is active after pin or unpin] all stored notes
+  Note over NoteService: [no tag filter is active after pin or unpin] sort notes by pinned descending, then (created_at, sequence) descending
+  NoteService-->>NoteController: [no tag filter is active after pin or unpin] notes ordered pinned first and newest first within each group
+  NoteController-->>Note_Owner: [no tag filter is active after pin or unpin] unfiltered note list rendered with the Pinned indicator
+  %% @trace pin-note -> UC-5

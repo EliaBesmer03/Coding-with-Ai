@@ -1,0 +1,24 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_ChatService["ChatService · service · Python 3.12, FastAPI<br/>ChatController, User, UserRepository"]
+  %% @trace ChatService -> class:ChatController, class:User, class:UserRepository
+  c_ChatUi["ChatUi · ui · HTML5, CSS, vanilla JavaScript, EventSource, current Chrome/Firefox"]
+  c_Domain["Domain · library · Python 3.12, dataclasses<br/>Group, Message"]
+  %% @trace Domain -> class:Group, class:Message
+  c_Realtime["Realtime · service · Python 3.12, asyncio, FastAPI StreamingResponse<br/>RealtimeHub"]
+  %% @trace Realtime -> class:RealtimeHub
+  c_Storage[("Storage · database · Python 3.12, SQLite, sqlite3<br/>GroupRepository, MessageRepository")]
+  %% @trace Storage -> class:GroupRepository, class:MessageRepository
+  c_Translation["Translation · service · Python 3.12, httpx, asyncio<br/>TranslationProvider, TranslationService"]
+  %% @trace Translation -> class:TranslationProvider, class:TranslationService
+  c_TranslationProvider{{"TranslationProvider · external · External HTTP translation API<br/>TranslationClient"}}
+  %% @trace TranslationProvider -> class:TranslationClient
+  c_ChatService --> c_Domain
+  c_ChatService --> c_Realtime
+  c_ChatService --> c_Storage
+  c_ChatService --> c_Translation
+  c_ChatUi --> c_ChatService
+  c_Realtime --> c_Domain
+  c_Storage --> c_Domain
+  c_Translation --> c_Domain
+  c_TranslationProvider --> c_Translation

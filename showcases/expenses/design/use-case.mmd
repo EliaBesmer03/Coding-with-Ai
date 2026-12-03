@@ -1,0 +1,12 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_User(("User"))
+  UC_1(["UC-1: Add expense"])
+  %% @trace UC-1 -> CON-1, CON-2, CON-3, REQ-1, REQ-2, REQ-3, REQ-6, REQ-8, REQ-9
+  UC_2(["UC-2: View expense list"])
+  %% @trace UC-2 -> CON-1, CON-2, CON-3, REQ-2, REQ-4, REQ-6, REQ-9
+  UC_3(["UC-3: View monthly totals per category"])
+  %% @trace UC-3 -> CON-1, CON-2, REQ-2, REQ-3, REQ-5, REQ-7, REQ-9
+  a_User --- UC_1
+  a_User --- UC_2
+  a_User --- UC_3

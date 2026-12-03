@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Groups - Group Chat{% endblock %}
+{% block header %}{% if user %}<span class='who'>{{ user.name }} - {{ user.language }}</span>{% endif %}{% endblock %}
+{% block content %}
+<!-- @trace -> REQ-3, REQ-4, UC-3, UC-4 -->
+<section class='panel'>
+  <h1>Groups</h1>
+  {% if error %}<p class='error' role='alert'>{{ error }}</p>{% endif %}
+  <ul class='group-list'>
+    {% for group in groups %}
+    <li><a href='/groups/{{ group.id }}'>{{ group.name }}</a></li>
+    {% else %}
+    <li class='empty'>No groups yet. Create the first one.</li>
+    {% endfor %}
+  </ul>
+</section>
+<section class='panel'>
+  <h2>Create a group</h2>
+  <form method='post' action='/groups' class='stack'>
+    <label for='group-name'>Group name</label>
+    <input id='group-name' name='name' maxlength='50' required autocomplete='off'>
+    <button type='submit'>Create group</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,3279 @@
+{
+  "branch_coverage_target": 0.7,
+  "inputs": {
+    "code_plan_sha256": "a40cc54945a37021575c6a5113add7d75c1055ef8498dffe5dd2f02e24db82f3",
+    "design_sha256": "cdfee917857b74ac945b54983345b87746d05d1298ead22f92590586a2abc157",
+    "requirements_sha256": "6a093f56eb34798d0f06ee8b1fd18180c6945ccebab5c8efaf1e9de017efb950",
+    "source_sha256": "59b68079f65999230edf2d97f337bf17cef2a530d35cebc6e96d3dfa40b266de"
+  },
+  "line_coverage_target": 0.8,
+  "managed_files": [
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/manual_browser_checks.md",
+      "sha256": "b05cd34bde00388ad76a980faf692ce1b776abba2479b58a6484adf249d23d85"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_note_controller.py",
+      "sha256": "a860dc22395d906d411f05510bf580022276c396889192c913b51019b94ee495"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_note_repository.py",
+      "sha256": "269af266369cd038c5ff58c71ffa7b010b8b361daf2a1e3fe2400a7daa682a47"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_note_service.py",
+      "sha256": "eb89a7261a3a48fb30b740b90574a9a5ba666cb8c4e3f7a398c695d18f0d7a4b"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_note_controller.py",
+      "sha256": "81ed9f753a6b97bdaf0a709d49204bd83fd3d4fd52523340400ebb4f335bc6a6"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_note_entity.py",
+      "sha256": "c5d0a58da612c16952c02f76a656fe2d8023879c2d36e9b3ed7a5780f08f07ad"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_note_service_validation.py",
+      "sha256": "4b05fa232456b05d6aaf605c1f051fa904c963e98a2b81674ef86ec24a8f7055"
+    }
+  ],
+  "package": "notes_app",
+  "scenarios": [
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call NoteController(fake_service).create_note('Idea', 'Something', []).",
+      "arrange": [
+        "Create a recording fake NoteService whose create_note raises ValueError('at least one tag is required') and whose list_notes returns one existing note."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.create_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-10",
+        "D-22",
+        "sequence:create-note"
+      ],
+      "id": "TST-1",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The controller catches the ValueError and returns the validation message text; the existing note list is left unchanged.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_note_controller.py",
+      "test_name": "test_create_note_returns_validation_message_and_leaves_list_unchanged",
+      "title": "Controller turns empty-tag rejection into a validation message and leaves the list unchanged",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call NoteController(fake_service).delete_note(2).",
+      "arrange": [
+        "Create a recording fake NoteService whose list_notes returns notes A and C after deletion."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.delete_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-17",
+        "D-24",
+        "sequence:delete-note"
+      ],
+      "id": "TST-2",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The controller calls service.delete_note(2) and then queries the service for the freshly ordered note list; no confirmation step is requested.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:delete-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_note_controller.py",
+      "test_name": "test_delete_note_delegates_and_refreshes_list",
+      "title": "Delete delegates to the service and refreshes the list",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call NoteController(fake_service).pin_note(2) and then NoteController(fake_service).unpin_note(2).",
+      "arrange": [
+        "Create a recording fake NoteService whose list_notes returns the ordered notes after each action."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.pin_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteController.unpin_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-24",
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-3",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Pin calls service.pin_note(2), unpin calls service.unpin_note(2), and after each action the controller queries the freshly ordered list; no confirmation step is requested.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_note_controller.py",
+      "test_name": "test_pin_and_unpin_delegate_and_refresh_list",
+      "title": "Pin and unpin delegate to the service and refresh the list",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Construct a Note with those values and read its public attributes.",
+      "arrange": [
+        "Use explicit values: title 'Groceries', text 'Milk, bread', tags ['home','errands'], created_at 2024-05-01T10:00:00, pinned False."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Note.title",
+          "path": "src/notes_app/domain/note.py"
+        },
+        {
+          "element": "Note.text",
+          "path": "src/notes_app/domain/note.py"
+        },
+        {
+          "element": "Note.tags",
+          "path": "src/notes_app/domain/note.py"
+        },
+        {
+          "element": "Note.created_at",
+          "path": "src/notes_app/domain/note.py"
+        },
+        {
+          "element": "Note.sequence",
+          "path": "src/notes_app/domain/note.py"
+        },
+        {
+          "element": "Note.pinned",
+          "path": "src/notes_app/domain/note.py"
+        }
+      ],
+      "design_refs": [
+        "D-6",
+        "D-7",
+        "D-25"
+      ],
+      "id": "TST-4",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The note exposes the title, text, tag list, creation time, sequence and pinned flag unchanged, with pinned False as required for a newly created note.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_note_entity.py",
+      "test_name": "test_note_holds_fields_and_pinned_false",
+      "title": "Note entity holds its fields and starts unpinned",
+      "use_cases": [
+        "UC-1",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call NoteService(fake_repository).create_note('Idea', 'Something', []).",
+      "arrange": [
+        "Create a recording fake NoteRepository that records every add call and install a deterministic fake clock returning 2024-05-01T10:00:00."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-22",
+        "sequence:create-note"
+      ],
+      "id": "TST-5",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A ValueError reporting that at least one tag is required is raised, the repository add operation is never invoked, and nothing is stored.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_note_service_validation.py",
+      "test_name": "test_create_note_rejects_empty_tags_before_persistence",
+      "title": "Create note rejects an empty tag list before persistence",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call NoteService(fake_repository).list_notes_by_tag('work').",
+      "arrange": [
+        "Create a fake NoteRepository whose list_by_tag('work') returns matching notes unsorted: an older pinned note, a newer unpinned note, and a newer pinned note with a higher same-second creation sequence."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.list_notes_by_tag",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-25",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-6",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Matching pinned notes come before matching unpinned notes; within each group notes are ordered newest first by creation time and then by creation sequence.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_note_service_validation.py",
+      "test_name": "test_list_notes_by_tag_sorts_pinned_first_then_newest_first",
+      "title": "Tag-filtered service list orders pinned first and newest first within each group",
+      "use_cases": [
+        "UC-3",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call NoteService(fake_repository).list_notes().",
+      "arrange": [
+        "Create a fake NoteRepository whose list_all returns notes unsorted, including pinned and unpinned notes sharing the same created_at with different creation sequences."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-14",
+        "D-25",
+        "sequence:list-notes"
+      ],
+      "id": "TST-7",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Notes are ordered pinned before unpinned, then by creation time newest first, then by creation sequence newest first, so same-second pinned notes appear in reverse creation order ahead of unpinned notes.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-7"
+      ],
+      "target_file": "tests/unit/test_note_service_validation.py",
+      "test_name": "test_list_notes_sorts_pinned_first_then_newest_first",
+      "title": "Unfiltered service list orders pinned first, then newest first",
+      "use_cases": [
+        "UC-2",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call controller.show_notes('work') and then controller.show_notes(None).",
+      "arrange": [
+        "Create a temporary file-backed NoteRepository and NoteService, install a deterministic clock, and create notes A, B and C with B tagged 'work' and pinned."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-16",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-8",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The filtered call returns only notes carrying 'work', and the unfiltered call restores every note in pinned-first, newest-first order.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_clear_filter_restores_full_unfiltered_order",
+      "title": "Clearing a tag filter restores the full unfiltered order",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call controller.create_note('Groceries', 'Milk, bread', ['home','errands']) and then controller.show_notes(None).",
+      "arrange": [
+        "Create a temporary file-backed NoteRepository, a NoteService over it, install a deterministic clock, and construct NoteController(service)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.create_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-19",
+        "sequence:create-note"
+      ],
+      "id": "TST-9",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Exactly one note is listed and it carries title 'Groceries', text 'Milk, bread' and both tags 'home' and 'errands'.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_create_note_accepted_shows_note_in_list",
+      "title": "An accepted creation appears in the controller list",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call controller.create_note('Idea', 'Something', []) and then controller.show_notes(None).",
+      "arrange": [
+        "Create a temporary file-backed repository and service holding one existing note, and install a deterministic clock."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.create_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-10",
+        "D-15",
+        "sequence:create-note"
+      ],
+      "id": "TST-10",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The controller reports a validation message, the note count is unchanged, and no note with title 'Idea' is present.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_create_note_rejected_message_and_count_unchanged",
+      "title": "A rejected creation shows a validation message and leaves the count unchanged",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call controller.delete_note(B_id) and then controller.show_notes(None).",
+      "arrange": [
+        "Create notes A, B and C through a temporary file-backed service and record B's id."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.delete_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-17",
+        "sequence:delete-note"
+      ],
+      "id": "TST-11",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The refreshed list contains A and C, and note B is absent immediately after the delete action.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:delete-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_delete_note_removes_from_list_immediately",
+      "title": "A deleted note disappears immediately from the controller list",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Pin A and inspect the list, then pin C and inspect the list, then unpin C and inspect the list again.",
+      "arrange": [
+        "Create notes A, B and C in that order through a temporary file-backed service with a deterministic clock supplying increasing creation times."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.pin_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteController.unpin_note",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-12",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After pinning A the list is A, C, B; after pinning C the pinned group lists C before A; unpinning C yields A, C, B again with C no longer pinned.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#3"
+          },
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_pin_note_orders_pinned_first_and_unpin_restores_position",
+      "title": "Controller pin and unpin return a pinned-first ordered list",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call controller.show_notes(None).",
+      "arrange": [
+        "Create notes A, then B, then C through a temporary file-backed service using a deterministic clock."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "sequence:list-notes"
+      ],
+      "id": "TST-13",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The list shows C, B, A in that order.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_show_notes_none_returns_full_ordered_list",
+      "title": "Unfiltered controller list is newest first",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call controller.show_notes('work') and then controller.show_notes('private').",
+      "arrange": [
+        "Create notes tagged ['work'], ['work','urgent'] and ['home'] through a temporary file-backed service."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteController.show_notes",
+          "path": "src/notes_app/ui/note_controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-16",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-14",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The 'work' filter returns exactly the two notes carrying 'work'; the unknown 'private' filter returns an empty result without raising an error.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-16"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_note_controller.py",
+      "test_name": "test_show_notes_tag_returns_filtered_and_unknown_empty",
+      "title": "Controller tag filter returns exact matches and an empty list for an unknown tag",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Add both notes through NoteRepository.add, then construct a new NoteRepository over the same file and call list_all.",
+      "arrange": [
+        "Use a temporary JSON storage path and two Note objects with explicit creation times, titles, texts and tags."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteRepository.add",
+          "path": "src/notes_app/storage/note_repository.py"
+        },
+        {
+          "element": "NoteRepository.list_all",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-6",
+        "D-8",
+        "D-13",
+        "D-18"
+      ],
+      "id": "TST-15",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each add returns the stored note with a distinct id and an increasing sequence, and after reopening the store both notes are present with title, text, tags and creation time unchanged and pinned false.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_note_repository.py",
+      "test_name": "test_add_assigns_increasing_id_and_sequence_and_round_trips_unchanged",
+      "title": "Repository add returns the stored note with identity and sequence and round-trips unchanged",
+      "use_cases": [
+        "UC-1",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call repository.delete(B_id), then construct a new repository over the same file and call list_all.",
+      "arrange": [
+        "Add notes A, B and C to a temporary file-backed repository and record B's id."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteRepository.delete",
+          "path": "src/notes_app/storage/note_repository.py"
+        },
+        {
+          "element": "NoteRepository.list_all",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-17",
+        "D-18",
+        "sequence:delete-note"
+      ],
+      "id": "TST-16",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reopened repository contains A and C and does not contain B.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:delete-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_note_repository.py",
+      "test_name": "test_delete_persists_removal_to_disk",
+      "title": "Repository delete persists the removal to disk",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [],
+      "action": "Construct NoteRepository over that file and call list_all.",
+      "arrange": [
+        "Create a temporary JSON storage file containing one note record with title, text, tags, created_at, id and sequence but without a pinned field."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteRepository.list_all",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-25"
+      ],
+      "id": "TST-17",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The loaded note has its pinned flag set to false.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_note_repository.py",
+      "test_name": "test_list_all_defaults_missing_pinned_to_false",
+      "title": "Missing persisted pinned values default to false",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call repository.list_by_tag('work').",
+      "arrange": [
+        "Add notes tagged ['work'], ['work','urgent'] and ['home'] to a temporary file-backed repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteRepository.list_by_tag",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-7",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-18",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Exactly the two notes carrying 'work' are returned, and the note tagged only ['home'] is not returned.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_note_repository.py",
+      "test_name": "test_list_by_tag_matches_exact_tag_string",
+      "title": "Repository tag query matches exact tag strings only",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call repository.set_pinned(id, True), then construct a new repository over the same file and call list_all.",
+      "arrange": [
+        "Add one note to a temporary file-backed repository and record its id."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteRepository.set_pinned",
+          "path": "src/notes_app/storage/note_repository.py"
+        },
+        {
+          "element": "NoteRepository.list_all",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-25"
+      ],
+      "id": "TST-19",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded note has pinned set to true.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_note_repository.py",
+      "test_name": "test_set_pinned_persists_flag_across_new_repository",
+      "title": "Repository set_pinned persists the pinned flag",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Create one note with tags ['work'] and one note with tags ['a','b','c'], then list all stored notes.",
+      "arrange": [
+        "Use a temporary file-backed repository and NoteService over it and install a deterministic fake clock."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteRepository.list_all",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-7",
+        "D-10",
+        "sequence:create-note"
+      ],
+      "id": "TST-20",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The single-tag note is accepted carrying ['work'], and the three-tag note stores all three tags exactly as submitted.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_create_note_accepts_single_and_multiple_tags_unchanged",
+      "title": "Create note accepts a single tag and multiple tags unchanged",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call service.create_note('Idea', 'Something', []) and then list all stored notes.",
+      "arrange": [
+        "Use a temporary file-backed repository and NoteService over it and install a deterministic fake clock."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteRepository.list_all",
+          "path": "src/notes_app/storage/note_repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "sequence:create-note"
+      ],
+      "id": "TST-21",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "An error requiring at least one tag is raised, the stored note list stays empty, and no note with title 'Idea' exists.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_create_note_empty_tags_raises_and_stores_nothing",
+      "title": "Empty-tag creation raises and stores nothing",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Create three valid notes in succession and list all notes after the third creation.",
+      "arrange": [
+        "Use a temporary file-backed repository and NoteService over it and install a deterministic fake clock."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-10",
+        "D-15",
+        "sequence:create-note"
+      ],
+      "id": "TST-22",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unfiltered list contains exactly three notes, one more per successful submission.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_create_note_increments_note_count_one_per_success",
+      "title": "Each successful creation increases the note count by exactly one",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Create 'Groceries' with text 'Milk, bread' and tags ['home','errands'], then construct a new repository and service over the same file and list all notes.",
+      "arrange": [
+        "Use a temporary file-backed repository and install a deterministic fake clock returning 2024-05-01T10:00:00."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-7",
+        "D-13",
+        "D-18",
+        "sequence:create-note"
+      ],
+      "id": "TST-23",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "After reopening the store the note still has title 'Groceries', text 'Milk, bread' and tags ['home','errands'] unchanged.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-1"
+            },
+            "kind": "artifact",
+            "ref": "REQ-1#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-13"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_create_note_stores_title_text_and_tags_unchanged",
+      "title": "Created note fields are stored and returned unchanged after reopening the store",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Delete the note, then construct a new repository and service over the same file and list all notes.",
+      "arrange": [
+        "Create one note in a temporary file-backed repository and record its id."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.delete_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-17",
+        "D-18",
+        "sequence:delete-note"
+      ],
+      "id": "TST-24",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded note list is empty and the deleted note is not restored.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:delete-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_delete_last_note_leaves_empty_list_and_new_service_sees_empty",
+      "title": "Deleting the last note leaves an empty list that stays empty after reopening",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Call service.delete_note(B_id) and then service.list_notes().",
+      "arrange": [
+        "Create notes A, B and C in a temporary file-backed repository and record B's id."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.delete_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-17",
+        "sequence:delete-note"
+      ],
+      "id": "TST-25",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The resulting list contains A and C, with B absent.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:delete-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_delete_note_removes_note_from_list",
+      "title": "Deleting a note removes it from the service list",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "Delete the pinned note, then construct new repository and service instances over the same file twice and list notes each time.",
+      "arrange": [
+        "Create one note in a temporary file-backed repository and pin it."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.delete_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-17",
+        "D-25",
+        "sequence:delete-note"
+      ],
+      "id": "TST-26",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The pinned note is absent from every list after deletion, including after re-instantiating the repository and service over the persisted file.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 9,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#9"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-5"
+            },
+            "kind": "artifact",
+            "ref": "REQ-5#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-17"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-5"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_delete_pinned_note_absent_after_reload_and_restart",
+      "title": "A deleted pinned note stays absent after reopening the store",
+      "use_cases": [
+        "UC-4",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call service.list_notes_by_tag('work').",
+      "arrange": [
+        "Install a deterministic fake clock fixed to one second and create notes tagged ['work'], then ['work','urgent'], then ['home'] in that order."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.list_notes_by_tag",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-14",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-27",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Exactly the ['work'] and ['work','urgent'] notes are returned, with the later-created ['work','urgent'] note first because the same-second tie-break uses creation sequence.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_by_tag_filters_exact_and_keeps_order",
+      "title": "Tag filter returns exact matches keeping newest-first order",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call service.list_notes_by_tag('work').",
+      "arrange": [
+        "Create notes tagged ['work'] and ['work','urgent'], then pin the ['work','urgent'] note and leave the ['work'] note unpinned."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.list_notes_by_tag",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.pin_note",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-28",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The result contains exactly those two notes and lists the pinned ['work','urgent'] note before the unpinned ['work'] note.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 8,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_by_tag_pinned_first",
+      "title": "Tag filter lists pinned matching notes before unpinned matches",
+      "use_cases": [
+        "UC-3",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call service.list_notes_by_tag('private').",
+      "arrange": [
+        "Create notes with tags ['work'] and ['home'] in a temporary file-backed repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.list_notes_by_tag",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-16",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-29",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call returns an empty list and does not raise an error.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-16"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_by_tag_unknown_returns_empty",
+      "title": "Unknown tag filter returns an empty list without an error",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call service.list_notes().",
+      "arrange": [
+        "Create notes A, B and C in that order with a deterministic clock, then pin A and C."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.pin_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-25",
+        "sequence:list-notes"
+      ],
+      "id": "TST-30",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unfiltered list shows C, A, B.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_multiple_pinned_newest_first",
+      "title": "Several pinned notes are shown newest first within the pinned group",
+      "use_cases": [
+        "UC-5",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call service.list_notes().",
+      "arrange": [
+        "Install a deterministic fake clock fixed to one timestamp and create notes A, then B, then C."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-13",
+        "D-14",
+        "sequence:list-notes"
+      ],
+      "id": "TST-31",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The list shows C, B, A even though all three notes share the same creation second.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_orders_newest_first_with_same_second_sequence_tiebreak",
+      "title": "Same-second notes are ordered newest first by creation sequence",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call service.list_notes().",
+      "arrange": [
+        "Create notes A, B and C in that order with a deterministic clock, then pin B."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.pin_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-25",
+        "sequence:list-notes"
+      ],
+      "id": "TST-32",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unfiltered list shows B first, followed by C, A in that order.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_pinned_first",
+      "title": "A single pinned note is shown first",
+      "use_cases": [
+        "UC-5",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call service.list_notes().",
+      "arrange": [
+        "Create several notes through a temporary file-backed repository, some pinned and some unpinned."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "sequence:list-notes"
+      ],
+      "id": "TST-33",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The list contains every stored note exactly once, with no note id missing and none duplicated.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-14"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_list_notes_returns_each_stored_note_exactly_once",
+      "title": "Every stored note appears exactly once in the unfiltered list",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Construct a new repository and service over the same file and list notes, then repeat the re-instantiation and list again.",
+      "arrange": [
+        "Create one note in a temporary file-backed repository and pin it."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.pin_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-18",
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-34",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The note remains pinned and appears ahead of unpinned notes after each re-instantiation of repository and service over the persisted file.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_pin_note_persists_across_repository_reload_and_service_restart",
+      "title": "Pinned state survives reopening the store with a new service instance",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call service.list_notes().",
+      "arrange": [
+        "Install a deterministic fake clock fixed to one timestamp and create W, X, Y, Z in immediate succession, then pin W, X and Z."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.create_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.pin_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-25",
+        "sequence:list-notes"
+      ],
+      "id": "TST-35",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unfiltered list shows Z, X, W, then Y.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-3"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_pinned_same_second_tiebreak_wxyz",
+      "title": "Same-second pinned group uses the creation-sequence tie-break",
+      "use_cases": [
+        "UC-5",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call service.unpin_note(C_id) and then service.list_notes().",
+      "arrange": [
+        "Create notes A, B and C in that order with a deterministic clock and pin A and C so the list is C, A, B."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "NoteService.pin_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.unpin_note",
+          "path": "src/notes_app/service/note_service.py"
+        },
+        {
+          "element": "NoteService.list_notes",
+          "path": "src/notes_app/service/note_service.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-36",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unfiltered list shows A, C, B, with C no longer pinned and back in its newest-first position among the unpinned notes.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#2"
+          },
+          {
+            "acceptance": {
+              "criterion": 7,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_note_service.py",
+      "test_name": "test_unpin_note_returns_to_unpinned_position",
+      "title": "Unpinning returns the note to its newest-first unpinned position",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Submit the create form with title 'Idea', text 'Something' and no tags.",
+      "arrange": [
+        "Start the application with at least one existing note."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "submit_note",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-10",
+        "D-22",
+        "sequence:create-note"
+      ],
+      "id": "TST-37",
+      "level": "acceptance",
+      "manual_reason": "Reading the rendered validation text on the returned page needs a real browser; no browser-automation package is approved, so the controller-side message is covered by automated tests instead.",
+      "oracle": {
+        "expected": "The page shows a validation message asking for at least one tag, the note count is unchanged, and no note titled 'Idea' appears.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-2"
+            },
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-22"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:create-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "A rejected creation shows the validation message on the page",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Stop and start the application, reopen the page and compare the order.",
+      "arrange": [
+        "Start the application and create several notes as quickly as possible, including pinned and unpinned notes, then record the displayed order."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "read_notes",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-23",
+        "D-25",
+        "sequence:list-notes"
+      ],
+      "id": "TST-38",
+      "level": "acceptance",
+      "manual_reason": "Requires observing the rendered list order before and after an actual process restart in a browser; no browser-automation package is approved and the ordering rule itself is covered by automated scenarios.",
+      "oracle": {
+        "expected": "The list again shows pinned notes first and, within each group, the most recently created note first, identical to the order before the restart.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 5,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#5"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-3"
+            },
+            "kind": "artifact",
+            "ref": "REQ-3#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6",
+        "REQ-3",
+        "REQ-7"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "After a restart the note list keeps pinned-first newest-first order including the tie-break",
+      "use_cases": [
+        "UC-2",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Create, list, filter by tag, pin, unpin and delete a note using only the page controls.",
+      "arrange": [
+        "Start the application and open the served page in a fresh browser profile with no prior session."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "read_notes",
+          "path": "src/notes_app/main.py"
+        },
+        {
+          "element": "submit_note",
+          "path": "src/notes_app/main.py"
+        },
+        {
+          "element": "remove_note",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-5",
+        "D-19",
+        "node:NoteOwnerBrowser"
+      ],
+      "id": "TST-39",
+      "level": "acceptance",
+      "manual_reason": "Requires a real browser to navigate the rendered pages; no browser-automation package is among the approved dependencies (fastapi, uvicorn, jinja2, python-multipart).",
+      "oracle": {
+        "expected": "Every action succeeds without any login or account-creation step being shown.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "node:NoteOwnerBrowser"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-1"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "All note features are reachable in the browser without login",
+      "use_cases": [
+        "UC-1",
+        "UC-2",
+        "UC-3",
+        "UC-4",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Select the tag 'private' in the browser's tag filter.",
+      "arrange": [
+        "Start the application and create notes that do not carry the tag 'private'."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "read_notes",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-16",
+        "sequence:filter-notes-by-tag"
+      ],
+      "id": "TST-40",
+      "level": "acceptance",
+      "manual_reason": "Displaying an explicit empty-state message instead of an error is a rendered-page behaviour that needs a real browser; no browser-automation package is approved.",
+      "oracle": {
+        "expected": "The page shows an explicit empty-state message rather than an error page.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-4"
+            },
+            "kind": "artifact",
+            "ref": "REQ-4#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-16"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:filter-notes-by-tag"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Filtering by a tag with no matches shows the empty-state message",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Terminate the application process, start it again with the same storage volume, and open the page.",
+      "arrange": [
+        "Start the application, create notes A, B and C with distinct titles, texts and tags, and delete note B."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "lifespan",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-2",
+        "D-18",
+        "D-20",
+        "node:AppContainer"
+      ],
+      "id": "TST-41",
+      "level": "acceptance",
+      "manual_reason": "Stopping and starting the running server process is an environment-level operation outside the approved test dependencies; the persistence contract it exercises is covered by automated scenarios that re-instantiate the repository and service over the same storage file.",
+      "oracle": {
+        "expected": "A and C are present with identical title, text and tags, and B is still absent.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#1"
+          },
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Notes survive termination and restart of the application process",
+      "use_cases": [
+        "UC-1",
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Activate the note's pin control in the browser.",
+      "arrange": [
+        "Start the application and create one note."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "pin_note",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-42",
+      "level": "acceptance",
+      "manual_reason": "The pin control and the accessible label 'Pinned' are rendered DOM/accessibility attributes that need a real browser; no browser-automation package is approved.",
+      "oracle": {
+        "expected": "The note becomes pinned and is displayed with a visible pin indicator whose accessible label is 'Pinned'.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 1,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Pin control shows the Pinned indicator with the accessible label",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Reload the page, then stop and start the application and reopen the page.",
+      "arrange": [
+        "Start the application, create one note and pin it so the Pinned indicator is shown."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "pin_note",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-43",
+      "level": "acceptance",
+      "manual_reason": "Observing the rendered 'Pinned' indicator after a browser reload and a process restart requires a real browser; pin persistence itself is covered by automated repository and service scenarios.",
+      "oracle": {
+        "expected": "In both cases the note is still pinned and the 'Pinned' indicator is displayed.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 6,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Pinned note keeps showing the Pinned indicator after reload and restart",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Reload the page in the browser.",
+      "arrange": [
+        "Start the application, create several notes including a pinned one, and record the displayed order and content."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "read_notes",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-2",
+        "D-18",
+        "D-19",
+        "sequence:list-notes"
+      ],
+      "id": "TST-44",
+      "level": "acceptance",
+      "manual_reason": "A browser page reload is a real-browser interaction; reload-equivalent persistence is covered automatically by re-instantiating the repository and service, but the browser reload itself is not automatable with the approved dependencies.",
+      "oracle": {
+        "expected": "The list shows the same notes with the same title, text, tags and pin states in the same order.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 3,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:list-notes"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Reloading the page leaves the note list unchanged",
+      "use_cases": [
+        "UC-2",
+        "UC-1",
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Stop the application without performing any note action, start it again, and open the page.",
+      "arrange": [
+        "Start the application, create several notes including a pinned one, and record the exact note set and order."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "lifespan",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-2",
+        "D-18",
+        "D-20"
+      ],
+      "id": "TST-45",
+      "level": "acceptance",
+      "manual_reason": "A process stop/start cycle on the running container is an environment-level operation outside the approved test dependencies.",
+      "oracle": {
+        "expected": "The set of notes and their contents are exactly the same as before the restart.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 4,
+              "requirement_id": "REQ-6"
+            },
+            "kind": "artifact",
+            "ref": "REQ-6#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-18"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-20"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Restarting without any note action does not change the note set",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Inspect every page and control available to the visitor.",
+      "arrange": [
+        "Start the application and open the served page."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "read_notes",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-5",
+        "D-11",
+        "D-19"
+      ],
+      "id": "TST-46",
+      "level": "acceptance",
+      "manual_reason": "Verifying the absence of account, role and sharing controls requires inspecting the rendered UI in a browser; no browser-automation package is approved.",
+      "oracle": {
+        "expected": "No user account, login, role or sharing feature is offered anywhere in the interface.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "CON-1"
+            },
+            "kind": "artifact",
+            "ref": "CON-1#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-11"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-1"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "The application offers no account, role or sharing functionality",
+      "use_cases": [
+        "UC-1",
+        "UC-2",
+        "UC-3",
+        "UC-4",
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Activate the unpin control for that note.",
+      "arrange": [
+        "Start the application, create one note, and pin it so the Pinned indicator is shown."
+      ],
+      "automated": false,
+      "code_targets": [
+        {
+          "element": "unpin_note",
+          "path": "src/notes_app/main.py"
+        }
+      ],
+      "design_refs": [
+        "D-25",
+        "sequence:pin-note"
+      ],
+      "id": "TST-47",
+      "level": "acceptance",
+      "manual_reason": "The presence and removal of the rendered 'Pinned' indicator is a visual DOM state that requires a real browser; no browser-automation package is approved.",
+      "oracle": {
+        "expected": "The pinned state is cleared and the 'Pinned' indicator is no longer displayed.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": {
+              "criterion": 2,
+              "requirement_id": "REQ-7"
+            },
+            "kind": "artifact",
+            "ref": "REQ-7#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "D-25"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "sequence:pin-note"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/acceptance/manual_browser_checks.md",
+      "test_name": null,
+      "title": "Unpin control clears the pinned state and removes the Pinned indicator",
+      "use_cases": [
+        "UC-5"
+      ]
+    }
+  ]
+}

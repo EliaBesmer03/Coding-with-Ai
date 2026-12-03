@@ -1,0 +1,25 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant HabitController
+  participant AppClock
+  participant HabitService
+  participant HabitRepository
+  participant Habit
+  participant HabitSummary
+  User->>HabitController: show_habits()
+  HabitController->>AppClock: today()
+  AppClock-->>HabitController: return today
+  Note over HabitController: render tick/undo action carrying today in the app time zone only
+  HabitController->>HabitService: list_habits()
+  HabitService->>AppClock: today()
+  AppClock-->>HabitService: return today
+  HabitService->>HabitRepository: list_all()
+  HabitRepository-->>HabitService: return habits
+  HabitService->>Habit: [for each habit] is_done_on(today)
+  HabitService->>Habit: [for each habit] current_streak(today)
+  HabitService->>Habit: [for each habit] longest_streak(today)
+  HabitService->>HabitSummary: [for each habit] HabitSummary(id, name, done_today, current_streak, longest_streak)
+  HabitService-->>HabitController: return list[HabitSummary]
+  HabitController-->>User: return rendered habit list with streaks and a today-only tick action
+  %% @trace view-habits -> UC-1

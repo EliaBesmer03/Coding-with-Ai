@@ -1,0 +1,12 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_AppContainer["AppContainer · container · Docker, python:3.12-slim, FastAPI + Uvicorn, served on TCP port 8001#59; exactly one Docker volume (game-data) mounted into the container holding the SQLite database file, created automatically with its schema on first start"]
+    n_AppContainer__GameDomain["GameDomain"]
+    n_AppContainer__GameService["GameService"]
+  end
+  %% @trace AppContainer -> component:GameDomain, component:GameService
+  subgraph n_Browser["Browser · browser · Chromium/Firefox browser, HTML5, Jinja2-rendered pages, only the first-party browser-scoped identifier cookie is stored client-side (no localStorage, sessionStorage or IndexedDB)"]
+    n_Browser__GameUI["GameUI"]
+  end
+  %% @trace Browser -> component:GameUI
+  n_Browser -->|"HTTP on port 8001"| n_AppContainer

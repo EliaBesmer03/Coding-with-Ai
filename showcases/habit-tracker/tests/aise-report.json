@@ -1,0 +1,982 @@
+{
+  "final_full_run_id": "RUN-2",
+  "id": "SEQ-1",
+  "runs": [
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/habit_tracker/__init__.py": 1.0,
+            "src/habit_tracker/app.py": 0.0,
+            "src/habit_tracker/application.py": 0.0,
+            "src/habit_tracker/clock.py": 0.5238095238095238,
+            "src/habit_tracker/controller.py": 0.7160493827160493,
+            "src/habit_tracker/model.py": 0.8787878787878788,
+            "src/habit_tracker/repository.py": 0.6944444444444444,
+            "src/habit_tracker/service.py": 0.578125
+          },
+          "coverage_details": {
+            "src/habit_tracker/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/habit_tracker/app.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 2,
+              "line_rate": 0.0,
+              "missing_branches": [
+                "9->-1",
+                "9->10"
+              ],
+              "missing_lines": [
+                2,
+                5,
+                6,
+                9,
+                10
+              ],
+              "statements_covered": 0,
+              "statements_total": 5
+            },
+            "src/habit_tracker/application.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [
+                2,
+                3,
+                5,
+                7,
+                8,
+                9,
+                10,
+                12,
+                13,
+                14,
+                18,
+                19,
+                20,
+                21,
+                22,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30,
+                34,
+                36,
+                37,
+                38,
+                40,
+                41,
+                42,
+                44
+              ],
+              "statements_covered": 0,
+              "statements_total": 29
+            },
+            "src/habit_tracker/clock.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.5238095238095238,
+              "missing_branches": [],
+              "missing_lines": [
+                21,
+                22,
+                28,
+                29,
+                30,
+                31,
+                32,
+                35,
+                40,
+                45
+              ],
+              "statements_covered": 11,
+              "statements_total": 21
+            },
+            "src/habit_tracker/controller.py": {
+              "branch_rate": 0.3333333333333333,
+              "branches_covered": 4,
+              "branches_total": 12,
+              "line_rate": 0.7160493827160493,
+              "missing_branches": [
+                "71->72",
+                "78->80",
+                "84->85",
+                "84->86",
+                "91->93",
+                "97->98",
+                "97->99",
+                "107->108"
+              ],
+              "missing_lines": [
+                37,
+                42,
+                47,
+                52,
+                57,
+                72,
+                80,
+                81,
+                82,
+                83,
+                84,
+                85,
+                86,
+                93,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                105,
+                106,
+                108
+              ],
+              "statements_covered": 58,
+              "statements_total": 81
+            },
+            "src/habit_tracker/model.py": {
+              "branch_rate": 0.75,
+              "branches_covered": 21,
+              "branches_total": 28,
+              "line_rate": 0.8787878787878788,
+              "missing_branches": [
+                "75->76",
+                "87->88",
+                "87->92",
+                "92->93",
+                "92->94",
+                "100->-98",
+                "100->101"
+              ],
+              "missing_lines": [
+                76,
+                82,
+                87,
+                88,
+                92,
+                93,
+                94,
+                95,
+                100,
+                101,
+                225,
+                235
+              ],
+              "statements_covered": 87,
+              "statements_total": 99
+            },
+            "src/habit_tracker/repository.py": {
+              "branch_rate": 0.3125,
+              "branches_covered": 5,
+              "branches_total": 16,
+              "line_rate": 0.6944444444444444,
+              "missing_branches": [
+                "78->79",
+                "78->83",
+                "96->97",
+                "96->99",
+                "97->96",
+                "97->98",
+                "107->106",
+                "155->156",
+                "155->160",
+                "160->-140",
+                "160->161"
+              ],
+              "missing_lines": [
+                64,
+                68,
+                73,
+                74,
+                77,
+                78,
+                79,
+                80,
+                83,
+                84,
+                95,
+                96,
+                97,
+                98,
+                99,
+                142,
+                143,
+                152,
+                155,
+                156,
+                160,
+                161
+              ],
+              "statements_covered": 50,
+              "statements_total": 72
+            },
+            "src/habit_tracker/service.py": {
+              "branch_rate": 0.4375,
+              "branches_covered": 7,
+              "branches_total": 16,
+              "line_rate": 0.578125,
+              "missing_branches": [
+                "52->53",
+                "61->62",
+                "61->63",
+                "64->65",
+                "64->66",
+                "80->81",
+                "80->82",
+                "83->84",
+                "83->85"
+              ],
+              "missing_lines": [
+                53,
+                60,
+                61,
+                62,
+                63,
+                64,
+                65,
+                66,
+                67,
+                68,
+                69,
+                70,
+                71,
+                74,
+                79,
+                80,
+                81,
+                82,
+                83,
+                84,
+                85,
+                86,
+                87,
+                88,
+                89,
+                90,
+                93
+              ],
+              "statements_covered": 37,
+              "statements_total": 64
+            }
+          },
+          "duration_s": 0.899421624999377,
+          "output_tail": "..........                                                               [100%]\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n10 passed in 0.45s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.041,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 164,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_create_duplicate_shows_visible_error_and_keeps_one_habit",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 183,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_create_empty_shows_visible_error_and_keeps_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 203,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_create_habit_renders_new_habit_immediately",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 224,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_delete_habit_removes_row_and_keeps_other_streaks",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.01,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 248,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_page_has_no_joker_timezone_login_or_rename_controls",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 272,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_show_habits_renders_streaks_in_habit_row",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 293,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_show_habits_renders_tick_form_without_date_input",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 329,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_tick_past_date_shows_visible_error_and_keeps_completion",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 353,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_undo_past_date_shows_visible_error_with_escaped_apostrophe",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_streak_service.py",
+              "line": 17,
+              "message": null,
+              "nodeid": "tests/integration/test_streak_service.py::test_list_habits_computes_each_habit_streaks_independently",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [
+        {
+          "message": "aggregate branch coverage 0.500 is below target 0.700",
+          "path": null,
+          "rule": "branch-coverage-target",
+          "scenario_id": null,
+          "severity": "warning",
+          "trace_ref": null
+        },
+        {
+          "message": "aggregate line coverage 0.655 is below target 0.800",
+          "path": null,
+          "rule": "line-coverage-target",
+          "scenario_id": null,
+          "severity": "warning",
+          "trace_ref": null
+        }
+      ],
+      "finished_at": "2026-11-28T10:39:33.364477Z",
+      "id": "RUN-1",
+      "kind": "selected",
+      "plan_sha256": "ef16b4616493fef0c5c32182e4292fe13b7e83213783c900b73ef119a653019c",
+      "previous_run_id": null,
+      "selected_nodeids": [
+        "tests/integration/test_controller_web_layer.py::test_create_duplicate_shows_visible_error_and_keeps_one_habit",
+        "tests/integration/test_controller_web_layer.py::test_create_empty_shows_visible_error_and_keeps_list",
+        "tests/integration/test_controller_web_layer.py::test_create_habit_renders_new_habit_immediately",
+        "tests/integration/test_controller_web_layer.py::test_delete_habit_removes_row_and_keeps_other_streaks",
+        "tests/integration/test_controller_web_layer.py::test_page_has_no_joker_timezone_login_or_rename_controls",
+        "tests/integration/test_controller_web_layer.py::test_show_habits_renders_streaks_in_habit_row",
+        "tests/integration/test_controller_web_layer.py::test_show_habits_renders_tick_form_without_date_input",
+        "tests/integration/test_controller_web_layer.py::test_tick_past_date_shows_visible_error_and_keeps_completion",
+        "tests/integration/test_controller_web_layer.py::test_undo_past_date_shows_visible_error_with_escaped_apostrophe",
+        "tests/integration/test_streak_service.py::test_list_habits_computes_each_habit_streaks_independently"
+      ],
+      "source_commit_sha": "d5844cbaa6a0200f8ced3ba85860e3c2d36176da",
+      "source_sha256": "fb8bf1683db3ddea355ba63652cb88697389d8cee555ba31eebbb668e8b1f86c",
+      "started_at": "2026-11-28T10:39:31.535743Z",
+      "tests_sha256": "3cc22f29dafb99bd564dd226098bad9fc07411514a1e7e3fc07fa24150db874a"
+    },
+    {
+      "diagnoses": [],
+      "execution": {
+        "kind": "completed",
+        "report": {
+          "coverage": {
+            "src/habit_tracker/__init__.py": 1.0,
+            "src/habit_tracker/app.py": 0.0,
+            "src/habit_tracker/application.py": 1.0,
+            "src/habit_tracker/clock.py": 1.0,
+            "src/habit_tracker/controller.py": 0.8641975308641975,
+            "src/habit_tracker/model.py": 0.9595959595959596,
+            "src/habit_tracker/repository.py": 0.9722222222222222,
+            "src/habit_tracker/service.py": 0.953125
+          },
+          "coverage_details": {
+            "src/habit_tracker/__init__.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 0.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 0,
+              "statements_total": 0
+            },
+            "src/habit_tracker/app.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 2,
+              "line_rate": 0.0,
+              "missing_branches": [
+                "9->-1",
+                "9->10"
+              ],
+              "missing_lines": [
+                2,
+                5,
+                6,
+                9,
+                10
+              ],
+              "statements_covered": 0,
+              "statements_total": 5
+            },
+            "src/habit_tracker/application.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 29,
+              "statements_total": 29
+            },
+            "src/habit_tracker/clock.py": {
+              "branch_rate": 0.0,
+              "branches_covered": 0,
+              "branches_total": 0,
+              "line_rate": 1.0,
+              "missing_branches": [],
+              "missing_lines": [],
+              "statements_covered": 21,
+              "statements_total": 21
+            },
+            "src/habit_tracker/controller.py": {
+              "branch_rate": 0.6666666666666666,
+              "branches_covered": 8,
+              "branches_total": 12,
+              "line_rate": 0.8641975308641975,
+              "missing_branches": [
+                "71->72",
+                "84->85",
+                "97->98",
+                "107->108"
+              ],
+              "missing_lines": [
+                52,
+                72,
+                82,
+                83,
+                85,
+                95,
+                96,
+                98,
+                105,
+                106,
+                108
+              ],
+              "statements_covered": 70,
+              "statements_total": 81
+            },
+            "src/habit_tracker/model.py": {
+              "branch_rate": 0.8928571428571429,
+              "branches_covered": 25,
+              "branches_total": 28,
+              "line_rate": 0.9595959595959596,
+              "missing_branches": [
+                "75->76",
+                "87->88",
+                "100->-98"
+              ],
+              "missing_lines": [
+                76,
+                88,
+                225,
+                235
+              ],
+              "statements_covered": 95,
+              "statements_total": 99
+            },
+            "src/habit_tracker/repository.py": {
+              "branch_rate": 0.8125,
+              "branches_covered": 13,
+              "branches_total": 16,
+              "line_rate": 0.9722222222222222,
+              "missing_branches": [
+                "96->99",
+                "97->96",
+                "160->161"
+              ],
+              "missing_lines": [
+                99,
+                161
+              ],
+              "statements_covered": 70,
+              "statements_total": 72
+            },
+            "src/habit_tracker/service.py": {
+              "branch_rate": 0.8125,
+              "branches_covered": 13,
+              "branches_total": 16,
+              "line_rate": 0.953125,
+              "missing_branches": [
+                "52->53",
+                "64->65",
+                "83->84"
+              ],
+              "missing_lines": [
+                53,
+                65,
+                84
+              ],
+              "statements_covered": 61,
+              "statements_total": 64
+            }
+          },
+          "duration_s": 1.0693319169949973,
+          "output_tail": "............................................                             [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.15-final-0 _______________\n\nCoverage JSON written to file /out/coverage.json\n44 passed, 1 warning in 0.68s\n",
+          "status": "passed",
+          "tests": [
+            {
+              "details": null,
+              "duration_s": 0.043,
+              "file": "tests/integration/test_application_startup.py",
+              "line": 60,
+              "message": null,
+              "nodeid": "tests/integration/test_application_startup.py::test_start_defaults_time_zone_and_serves_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_application_startup.py",
+              "line": 83,
+              "message": null,
+              "nodeid": "tests/integration/test_application_startup.py::test_start_fails_for_empty_time_zone",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_application_startup.py",
+              "line": 103,
+              "message": null,
+              "nodeid": "tests/integration/test_application_startup.py::test_start_fails_non_zero_and_names_invalid_time_zone",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/integration/test_application_startup.py",
+              "line": 122,
+              "message": null,
+              "nodeid": "tests/integration/test_application_startup.py::test_start_loads_persisted_habits_before_serving_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 164,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_create_duplicate_shows_visible_error_and_keeps_one_habit",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 183,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_create_empty_shows_visible_error_and_keeps_list",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.006,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 203,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_create_habit_renders_new_habit_immediately",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 224,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_delete_habit_removes_row_and_keeps_other_streaks",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.009,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 248,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_page_has_no_joker_timezone_login_or_rename_controls",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 272,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_show_habits_renders_streaks_in_habit_row",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 293,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_show_habits_renders_tick_form_without_date_input",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 329,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_tick_past_date_shows_visible_error_and_keeps_completion",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.004,
+              "file": "tests/integration/test_controller_web_layer.py",
+              "line": 353,
+              "message": null,
+              "nodeid": "tests/integration/test_controller_web_layer.py::test_undo_past_date_shows_visible_error_with_escaped_apostrophe",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/integration/test_persistence.py",
+              "line": 17,
+              "message": null,
+              "nodeid": "tests/integration/test_persistence.py::test_add_stores_new_habit_with_own_id_and_leaves_input_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_persistence.py",
+              "line": 35,
+              "message": null,
+              "nodeid": "tests/integration/test_persistence.py::test_delete_removes_habit_and_completions_after_reload",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_persistence.py",
+              "line": 63,
+              "message": null,
+              "nodeid": "tests/integration/test_persistence.py::test_load_rehydrates_habits_with_completions_and_creation_date",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_persistence.py",
+              "line": 88,
+              "message": null,
+              "nodeid": "tests/integration/test_persistence.py::test_recreate_deleted_name_starts_with_zero_streaks",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/integration/test_streak_service.py",
+              "line": 17,
+              "message": null,
+              "nodeid": "tests/integration/test_streak_service.py::test_list_habits_computes_each_habit_streaks_independently",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.018,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 56,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_deleted_habit_absent_after_restart",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.005,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 97,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_habit_name_fixed_across_tick_undo_and_reload",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.009,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 115,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_reload_shows_same_habit_completion_and_streaks",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 145,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_rename_request_rejected_and_name_unchanged",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.015,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 175,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_restart_preserves_habit_completion_and_streaks",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.008,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 229,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_second_client_session_sees_same_list_without_login",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.014,
+              "file": "tests/system/test_app_lifecycle.py",
+              "line": 260,
+              "message": null,
+              "nodeid": "tests/system/test_app_lifecycle.py::test_time_zone_change_after_restart_does_not_rewrite_dates",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_app_clock.py",
+              "line": 35,
+              "message": null,
+              "nodeid": "tests/unit/test_app_clock.py::test_from_environment_defaults_to_europe_zurich_when_unset",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_app_clock.py",
+              "line": 53,
+              "message": null,
+              "nodeid": "tests/unit/test_app_clock.py::test_from_environment_rejects_empty_time_zone",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_app_clock.py",
+              "line": 68,
+              "message": null,
+              "nodeid": "tests/unit/test_app_clock.py::test_from_environment_rejects_invalid_iana_time_zone",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_app_clock.py",
+              "line": 82,
+              "message": null,
+              "nodeid": "tests/unit/test_app_clock.py::test_today_uses_new_york_date_when_zurich_is_next_day",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_app_clock.py",
+              "line": 97,
+              "message": null,
+              "nodeid": "tests/unit/test_app_clock.py::test_today_uses_zurich_date_at_midnight_boundaries",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_model.py",
+              "line": 9,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_model.py::test_current_streak_applies_weekly_joker_rule",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_model.py",
+              "line": 54,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_model.py::test_current_streak_counts_consecutive_completed_days",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_model.py",
+              "line": 73,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_model.py::test_longest_streak_applies_joker_and_today_rollover",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_model.py",
+              "line": 160,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_model.py::test_normalized_name_trims_and_casefolds",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_model.py",
+              "line": 166,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_model.py::test_tick_is_idempotent_per_day",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_model.py",
+              "line": 176,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_model.py::test_undo_removes_completion_for_day",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 81,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_create_habit_allows_distinct_name_after_existing",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 101,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_create_habit_rejects_duplicate_ignoring_case_and_spaces",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 119,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_create_habit_rejects_empty_and_whitespace_names",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 135,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_create_habit_trims_and_returns_zero_streak_summary",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 154,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_tick_habit_rejects_non_today_dates_without_changing_completions",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 172,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_tick_habit_today_records_completion_and_summary",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.001,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 190,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_undo_habit_rejects_past_date_without_changing_completions",
+              "outcome": "passed"
+            },
+            {
+              "details": null,
+              "duration_s": 0.0,
+              "file": "tests/unit/test_habit_service.py",
+              "line": 211,
+              "message": null,
+              "nodeid": "tests/unit/test_habit_service.py::test_undo_habit_today_recomputes_streaks",
+              "outcome": "passed"
+            }
+          ]
+        }
+      },
+      "findings": [],
+      "finished_at": "2026-11-28T10:39:34.635611Z",
+      "id": "RUN-2",
+      "kind": "full",
+      "plan_sha256": "ef16b4616493fef0c5c32182e4292fe13b7e83213783c900b73ef119a653019c",
+      "previous_run_id": "RUN-1",
+      "selected_nodeids": [],
+      "source_commit_sha": "d5844cbaa6a0200f8ced3ba85860e3c2d36176da",
+      "source_sha256": "fb8bf1683db3ddea355ba63652cb88697389d8cee555ba31eebbb668e8b1f86c",
+      "started_at": "2026-11-28T10:39:33.364904Z",
+      "tests_sha256": "3cc22f29dafb99bd564dd226098bad9fc07411514a1e7e3fc07fa24150db874a"
+    }
+  ],
+  "supersedes_report_sha256": "11fef2834baecb198ddd91944cf4f9694de44898fe53305aff5d0282b878456d",
+  "trigger": "test_revision",
+  "trigger_commit_sha": null
+}

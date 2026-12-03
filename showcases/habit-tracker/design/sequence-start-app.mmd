@@ -1,0 +1,21 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Operator
+  participant Application
+  participant AppClock
+  participant HabitRepository
+  participant HabitService
+  participant HabitController
+  Operator->>Application: start()
+  Application->>AppClock: from_environment(environ)
+  Note over AppClock: default HABITS_TIMEZONE to Europe/Zurich when unset
+  AppClock-->>Application: [HABITS_TIMEZONE is empty or not a valid IANA time zone name] raise ValueError naming invalid HABITS_TIMEZONE value
+  Application-->>Operator: [HABITS_TIMEZONE is empty or not a valid IANA time zone name] exit non-zero with error message naming the invalid value#59; no habit list page is served
+  AppClock-->>Application: return app clock
+  Note over Application,HabitRepository: create repository with the SQLite database path
+  Application->>HabitRepository: load()
+  HabitRepository-->>Application: return persisted habits with completion dates
+  Note over Application,HabitService: create service with clock and repository
+  Note over Application,HabitController: create controller with service and clock
+  Application->>HabitController: show_habits()
+  %% @trace start-app -> UC-6

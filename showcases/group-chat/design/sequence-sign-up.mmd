@@ -1,0 +1,13 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant UserRepository
+  User->>ChatController: sign_up(name, language)
+  Note over ChatController: validate name is 1-50 characters and language is one of supported_languages
+  ChatController-->>User: [name is empty or whitespace-only, or no language is chosen] None (error message shown, no user created)
+  ChatController->>UserRepository: add(user)
+  UserRepository-->>ChatController: user (with server-assigned id)
+  Note over ChatController: store user id in browser storage so the session can be resumed
+  ChatController-->>User: user (chat opens with the chosen name and language)
+  %% @trace sign-up -> UC-1

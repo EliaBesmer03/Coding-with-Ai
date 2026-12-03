@@ -1,0 +1,18 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Player
+  participant GameController
+  participant GameRepository
+  participant SqliteStore
+  participant ScoreBoard
+  Player->>GameController: start()
+  GameController->>GameController: resolve_identifier(cookie_value)
+  GameController->>GameRepository: load_score(identifier)
+  GameRepository->>SqliteStore: get_item(score_key, identifier)
+  SqliteStore-->>GameRepository: stored score row or None
+  GameRepository->>ScoreBoard: [stored score exists] from_dict(data)
+  GameRepository-->>GameController: ScoreBoard
+  GameRepository-->>GameController: [no stored score exists for this identifier] ScoreBoard with X wins = 0, O wins = 0 and draws = 0
+  GameController-->>Player: show X wins, O wins and draws counters
+  Note over GameController,Player: no reset control is provided#59; counters return to 0 only when the stored SQLite data for this identifier or the identifier cookie is deleted
+  %% @trace view-score -> UC-5

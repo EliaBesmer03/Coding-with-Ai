@@ -1,0 +1,259 @@
+{
+  "artefacts_sha256": "4ae6c328f8110b8e9d7bb70bc0df70c4a26f24bdea65f12394f65d933d1e10a2",
+  "diagnoses": [],
+  "findings": [],
+  "finished_at": "2026-12-02T08:46:20.693140Z",
+  "hand_edited": [],
+  "id": "RUN-80D97F49",
+  "inputs": {
+    "code_plan_sha256": "a40cc54945a37021575c6a5113add7d75c1055ef8498dffe5dd2f02e24db82f3",
+    "design_sha256": "cdfee917857b74ac945b54983345b87746d05d1298ead22f92590586a2abc157",
+    "requirements_sha256": "6a093f56eb34798d0f06ee8b1fd18180c6945ccebab5c8efaf1e9de017efb950",
+    "source_sha256": "59b68079f65999230edf2d97f337bf17cef2a530d35cebc6e96d3dfa40b266de"
+  },
+  "matrix": [
+    {
+      "artefact": "service app-container",
+      "aspect": "service",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "node:AppContainer"
+    },
+    {
+      "artefact": "8000",
+      "aspect": "port",
+      "design": "NoteOwnerBrowser (HTTP)",
+      "finding_rule": null,
+      "runtime": "8000",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": "http",
+      "aspect": "protocol",
+      "design": "http",
+      "finding_rule": null,
+      "runtime": "http",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": "python -m notes_app",
+      "aspect": "entrypoint",
+      "design": null,
+      "finding_rule": null,
+      "runtime": "python -m notes_app",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": "fastapi>=0.115, jinja2>=3.1, python-multipart>=0.0.9, uvicorn[standard]>=0.30",
+      "aspect": "dependency",
+      "design": null,
+      "finding_rule": null,
+      "runtime": "fastapi>=0.115, jinja2>=3.1, python-multipart>=0.0.9, uvicorn[standard]>=0.30",
+      "status": "consistent",
+      "subject": "app-container"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:NoteUi"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:NoteManagement"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:NoteStorage"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppContainer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:NotesDomain"
+    }
+  ],
+  "plan_sha256": "fa967dc53059aacdd1840f9b5da45413b9bede35f97e4ba4c6fd5e50639fdcb5",
+  "source_commit_sha": "2dde191c6e6519d45fe3cb1eadbed090d74d7a14",
+  "started_at": "2026-12-02T08:46:14.393818Z",
+  "status": "passed",
+  "supersedes_report_sha256": "8d5a33ff544c3c905109e33d8b7ce88968d7e1843b752aa2576c25355f60dba0",
+  "trigger": "revision",
+  "verification": {
+    "image": {
+      "base_digest": "python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "base_image": "python:3.12-slim",
+      "image_id": "sha256:a5e8c56ce488c5e287034d8607683cbed5d4832866ea1f4384810f6490156810",
+      "resolved_packages": [
+        "annotated-doc==0.0.7",
+        "annotated-types==0.8.0",
+        "anyio==4.16.0",
+        "click==8.5.1",
+        "fastapi==0.165.0",
+        "h11==0.16.0",
+        "httptools==0.9.0",
+        "idna==3.20",
+        "Jinja2==3.1.6",
+        "MarkupSafe==3.0.4",
+        "opentelemetry-api==1.45.3",
+        "pydantic==2.14.4",
+        "pydantic_core==2.50.5",
+        "python-dotenv==1.2.4",
+        "python-multipart==0.0.34",
+        "PyYAML==6.0.4",
+        "starlette==1.10.0",
+        "typing-inspection==0.4.5",
+        "typing_extensions==4.16.0",
+        "uvicorn==0.55.0",
+        "uvloop==0.23.0",
+        "watchfiles==1.3.0",
+        "websockets==17.4"
+      ],
+      "size_bytes": 262790477,
+      "tag": "aise-deploy/notes-1202-0919:run-80d97f49"
+    },
+    "kind": "completed",
+    "probes": [
+      {
+        "attempt": "initial",
+        "elapsed_s": 0.0005287920066621155,
+        "exit_code": null,
+        "observed": "<!doctype html>\n<html lang='en'>\n<head>\n  <!-- @trace -> class:NoteController, UC-1, REQ-1, REQ-2, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-2, REQ-3, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-3, REQ-4, REQ-3, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-4, REQ-5, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-5, REQ-7, REQ-3, REQ-4, REQ-6 -->\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Notes</t",
+        "outcome": "passed",
+        "probe_id": "PRB-1",
+        "status_code": 200
+      },
+      {
+        "attempt": "initial",
+        "elapsed_s": 0.0005287920066621155,
+        "exit_code": null,
+        "observed": "<!doctype html>\n<html lang='en'>\n<head>\n  <!-- @trace -> class:NoteController, UC-1, REQ-1, REQ-2, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-2, REQ-3, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-3, REQ-4, REQ-3, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-4, REQ-5, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-5, REQ-7, REQ-3, REQ-4, REQ-6 -->\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Notes</t",
+        "outcome": "passed",
+        "probe_id": "PRB-2",
+        "status_code": 200
+      },
+      {
+        "attempt": "after_restart",
+        "elapsed_s": 0.00048216700088232756,
+        "exit_code": null,
+        "observed": "<!doctype html>\n<html lang='en'>\n<head>\n  <!-- @trace -> class:NoteController, UC-1, REQ-1, REQ-2, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-2, REQ-3, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-3, REQ-4, REQ-3, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-4, REQ-5, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-5, REQ-7, REQ-3, REQ-4, REQ-6 -->\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Notes</t",
+        "outcome": "passed",
+        "probe_id": "PRB-1",
+        "status_code": 200
+      },
+      {
+        "attempt": "after_restart",
+        "elapsed_s": 0.00048216700088232756,
+        "exit_code": null,
+        "observed": "<!doctype html>\n<html lang='en'>\n<head>\n  <!-- @trace -> class:NoteController, UC-1, REQ-1, REQ-2, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-2, REQ-3, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-3, REQ-4, REQ-3, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-4, REQ-5, REQ-6, CON-1 -->\n  <!-- @trace -> class:NoteController, UC-5, REQ-7, REQ-3, REQ-4, REQ-6 -->\n  <meta charset='utf-8'>\n  <meta name='viewport' content='width=device-width, initial-scale=1'>\n  <title>Notes</t",
+        "outcome": "passed",
+        "probe_id": "PRB-2",
+        "status_code": 200
+      }
+    ],
+    "stages": [
+      {
+        "detail": "plan and files passed every check",
+        "duration_s": 2e-06,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "validate",
+        "started_at": "2026-12-02T08:46:14.396180Z"
+      },
+      {
+        "detail": "built aise-deploy/notes-1202-0919:run-80d97f49",
+        "duration_s": 0.382535,
+        "outcome": "passed",
+        "output_tail": "#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 1.35kB done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/python:3.12-slim\n#2 DONE 0.0s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [1/5] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1\n#4 resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 0.0s done\n#4 DONE 0.0s\n\n#5 [internal] load build context\n#5 transferring context: 25.86kB done\n#5 DONE 0.0s\n\n#6 [3/5] WORKDIR /app\n#6 CACHED\n\n#7 [2/5] RUN [\"useradd\", \"--create-home\", \"--uid\", \"1000\", \"app\"]\n#7 CACHED\n\n#8 [4/5] RUN [\"pip\", \"install\", \"--no-cache-dir\", \"fastapi>=0.115\", \"jinja2>=3.1\", \"python-multipart>=0.0.9\", \"uvicorn[standard]>=0.30\"]\n#8 CACHED\n\n#9 [5/5] COPY src/ ./src/\n#9 DONE 0.0s\n\n#10 exporting to image\n#10 exporting layers 0.0s done\n#10 exporting manifest sha256:c3e36fc50fec13c39f480c6b87898f5015ee3d6f381773faea107f15c4a2cade done\n#10 exporting config sha256:62f3c19432e1be5e5798e784ddbfb955b91ded1b6f4de9316a48dc66be2956c7 done\n#10 exporting attestation manifest sha256:917cfef1dadd04372ca1d7a944926347814f18e47cb06bc46a2a5551073363b9 done\n#10 exporting manifest list sha256:a5e8c56ce488c5e287034d8607683cbed5d4832866ea1f4384810f6490156810 done\n#10 naming to docker.io/aise-deploy/notes-1202-0919:run-80d97f49 done\n#10 unpacking to docker.io/aise-deploy/notes-1202-0919:run-80d97f49 done\n#10 DONE 0.1s\n",
+        "stage": "image_build",
+        "started_at": "2026-12-02T08:46:14.612235Z"
+      },
+      {
+        "detail": "effective smoke config derived",
+        "duration_s": 0.001426,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "compose_config",
+        "started_at": "2026-12-02T08:46:15.909462Z"
+      },
+      {
+        "detail": "services started on an internal network",
+        "duration_s": 0.21913,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "start",
+        "started_at": "2026-12-02T08:46:15.945183Z"
+      },
+      {
+        "detail": "/ answered 200",
+        "duration_s": 1.414388,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "readiness",
+        "started_at": "2026-12-02T08:46:16.164423Z"
+      },
+      {
+        "detail": "initial: 2/2 probes passed",
+        "duration_s": 0.3864,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "probe",
+        "started_at": "2026-12-02T08:46:17.578899Z"
+      },
+      {
+        "detail": "app-container restarted",
+        "duration_s": 0.334755,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "restart",
+        "started_at": "2026-12-02T08:46:17.965336Z"
+      },
+      {
+        "detail": "/ answered 200",
+        "duration_s": 1.432063,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "readiness",
+        "started_at": "2026-12-02T08:46:18.300162Z"
+      },
+      {
+        "detail": "after_restart: 2/2 probes passed",
+        "duration_s": 0.396339,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "probe",
+        "started_at": "2026-12-02T08:46:19.732314Z"
+      },
+      {
+        "detail": "containers, volumes and network removed",
+        "duration_s": 0.562432,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "teardown",
+        "started_at": "2026-12-02T08:46:20.128756Z"
+      }
+    ],
+    "volume_checks": {}
+  }
+}

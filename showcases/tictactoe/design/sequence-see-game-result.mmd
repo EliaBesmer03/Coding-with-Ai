@@ -1,0 +1,47 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Player
+  participant GameController
+  participant GameRepository
+  participant SqliteStore
+  participant Game
+  participant Board
+  participant ScoreBoard
+  Player->>GameController: select_cell(row, col)
+  GameController->>GameRepository: load_game(identifier)
+  GameRepository->>SqliteStore: get_item(game_key, identifier)
+  SqliteStore-->>GameRepository: stored game row or None
+  GameRepository-->>GameController: Game or None
+  GameController->>Game: is_over()
+  Game-->>GameController: [game is still active] false
+  GameController->>Game: place_mark(row, col)
+  Game->>Board: is_empty(row, col)
+  Board-->>Game: [cell is empty] true
+  Game->>Board: place_mark(row, col, current_player)
+  Board-->>Game: true
+  Game->>Board: winning_mark()
+  Board-->>Game: [third mark completes a row, column or diagonal] winning mark
+  Note over Game: [winning mark is present] result = GameResult.X_WINS or GameResult.O_WINS
+  Game-->>GameController: true
+  GameController->>GameController: result_message(GameResult.X_WINS or GameResult.O_WINS)
+  GameController-->>GameController: winner message naming X or O
+  GameController->>ScoreBoard: record_result(GameResult.X_WINS or GameResult.O_WINS)
+  GameController->>GameRepository: save_score(score, identifier)
+  GameRepository->>SqliteStore: set_item(score_key, serialized score, identifier)
+  GameController->>GameRepository: save_game(game, identifier)
+  GameRepository->>SqliteStore: set_item(game_key, serialized finished game with result, identifier)
+  GameController-->>Player: [win was declared] show result message#59; no next-player label and board is locked
+  Board-->>Game: [no winning line] None
+  Game->>Board: is_full()
+  Board-->>Game: [board is full after the ninth mark] true
+  Note over Game: [no winning line and board is full] result = GameResult.DRAW
+  Game-->>GameController: true
+  GameController->>GameController: result_message(GameResult.DRAW)
+  GameController-->>GameController: draw message
+  GameController->>ScoreBoard: record_result(GameResult.DRAW)
+  GameController->>GameRepository: save_score(score, identifier)
+  GameRepository->>SqliteStore: set_item(score_key, serialized score, identifier)
+  GameController->>GameRepository: save_game(game, identifier)
+  GameRepository->>SqliteStore: set_item(game_key, serialized finished game with result, identifier)
+  GameController-->>Player: [draw was declared] show draw message#59; no next-player label and board is locked
+  %% @trace see-game-result -> UC-3

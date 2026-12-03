@@ -1,0 +1,22 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  a_Operator(("Operator"))
+  a_User(("User"))
+  UC_1(["UC-1: View habits with streaks"])
+  %% @trace UC-1 -> CON-1, CON-2, REQ-5, REQ-6, REQ-7, REQ-11
+  UC_2(["UC-2: Create habit"])
+  %% @trace UC-2 -> REQ-1, REQ-2, REQ-7, REQ-11
+  UC_3(["UC-3: Tick habit for today"])
+  %% @trace UC-3 -> REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-9
+  UC_4(["UC-4: Undo today's tick"])
+  %% @trace UC-4 -> REQ-5, REQ-6, REQ-7, REQ-8
+  UC_5(["UC-5: Delete habit"])
+  %% @trace UC-5 -> REQ-7, REQ-10
+  UC_6(["UC-6: Start app with configured time zone"])
+  %% @trace UC-6 -> REQ-4
+  a_User --- UC_1
+  a_User --- UC_2
+  a_User --- UC_3
+  a_User --- UC_4
+  a_User --- UC_5
+  a_Operator --- UC_6

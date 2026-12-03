@@ -1,0 +1,173 @@
+{
+  "deviations": [
+    {
+      "approval": {
+        "entry_index": 3,
+        "entry_sha256": "7485782d9d4b65ea5336eeebb6e47a4d6cd03d016977ee8017f82e5a83ac01ed",
+        "excerpt": "I accept this deviation: the deployment serves plain HTTP on port 8000; in production a reverse proxy would provide HTTPS.",
+        "kind": "developer"
+      },
+      "note": "The entrypoint has no certificate or key option. The deployment therefore serves plain HTTP, and the README documents that HTTPS must be provided by a production reverse proxy.",
+      "rule": "tls-not-provided",
+      "subject": "node:AppServer"
+    }
+  ],
+  "inputs": {
+    "code_plan_sha256": "122db78d432d8480e703c49541d1e3cec9b2053e2444f79c37ad6ae267819e19",
+    "design_sha256": "c762a857865a88a81efe14c0789c874406b9bb2633344eba0bdc8f621ec44ebf",
+    "requirements_sha256": "a9ea5dc198adb076840d0bf2409455393576d61212735c5f5be2dfead2099544",
+    "source_sha256": "8ea5403529adefc2795372f6b06b27ed7fc876b7ee5ec2a6ead1d671c9687be6"
+  },
+  "node_roles": [
+    {
+      "node": "node:UserBrowser",
+      "reason": "Runs in the user's browser; served by the application, no artefact.",
+      "role": "client"
+    }
+  ],
+  "package": "expenses",
+  "probes": [
+    {
+      "expect_status": [
+        200,
+        204,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-1",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppServer"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200
+      ],
+      "id": "PRB-2",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "CON-1"
+        },
+        {
+          "kind": "artifact",
+          "ref": "CON-2"
+        },
+        {
+          "kind": "artifact",
+          "ref": "D-15"
+        },
+        {
+          "kind": "artifact",
+          "ref": "D-20"
+        },
+        {
+          "kind": "artifact",
+          "ref": "REQ-4"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200,
+        302,
+        303
+      ],
+      "id": "PRB-3",
+      "kind": "http",
+      "path": "/monthly",
+      "repeat_after_restart": true,
+      "service": "app-server",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "CON-1"
+        },
+        {
+          "kind": "artifact",
+          "ref": "CON-2"
+        },
+        {
+          "kind": "artifact",
+          "ref": "D-15"
+        },
+        {
+          "kind": "artifact",
+          "ref": "REQ-5"
+        },
+        {
+          "kind": "artifact",
+          "ref": "REQ-7"
+        }
+      ]
+    }
+  ],
+  "readme_notes": [
+    "The SQLite database file is stored at /data/expenses.db on the named volume expense-storage-data mounted at /data in the app-server container. Back up that volume or the database file.",
+    "The application listens on plain HTTP port 8000. The container does not terminate TLS; in production an HTTPS-terminating reverse proxy must be placed in front of it.",
+    "There is no login or access control: anyone who can reach the app sees all stored expenses and can add expenses.",
+    "Expenses are immutable through the application; there are no edit or delete controls or endpoints.",
+    "No external integration or additional service is required."
+  ],
+  "targets": [
+    {
+      "catalog_image": null,
+      "components": [
+        "component:WebInterface",
+        "component:ExpenseCore",
+        "component:DomainModel",
+        "component:ExpenseStorage"
+      ],
+      "depends_on": [],
+      "env": [
+        {
+          "kind": "config",
+          "name": "EXPENSES_DB_PATH",
+          "origin": "code_observed",
+          "reason": "Points the ExpenseStorage file at the expense-storage-data volume (read in src/expenses/web.py:17).",
+          "required": false,
+          "sources": [
+            {
+              "kind": "artifact",
+              "ref": "component:ExpenseStorage"
+            }
+          ],
+          "value": "/data/expenses.db"
+        }
+      ],
+      "kind": "compose",
+      "node": "node:AppServer",
+      "port": 8000,
+      "protocol": "http",
+      "published": true,
+      "role": "application",
+      "secrets": [],
+      "service": "app-server",
+      "volumes": [
+        {
+          "component": "component:ExpenseStorage",
+          "expect_file": "expenses.db",
+          "mount_path": "/data",
+          "name": "expense-storage-data",
+          "via_env": [
+            "EXPENSES_DB_PATH"
+          ]
+        }
+      ]
+    }
+  ]
+}

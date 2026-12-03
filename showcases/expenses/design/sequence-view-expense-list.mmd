@@ -1,0 +1,25 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  participant ExpenseController
+  participant ExpenseService
+  participant ExpenseRepository
+  actor User
+  participant Money
+  participant Category
+  Note over ExpenseController: on application startup, before the first request
+  ExpenseController->>ExpenseService: [on application startup, before the first request] initialize()
+  ExpenseService->>ExpenseRepository: init_schema()
+  ExpenseRepository-->>ExpenseService: None
+  ExpenseService-->>ExpenseController: None
+  User->>ExpenseController: index()
+  ExpenseController->>ExpenseService: list_expenses()
+  ExpenseService->>ExpenseRepository: find_all_newest_first()
+  ExpenseRepository-->>ExpenseService: list[Expense]
+  ExpenseService-->>ExpenseController: list[Expense]
+  ExpenseController->>Money: format()
+  Money-->>ExpenseController: CHF 12.50
+  ExpenseController->>Category: display_name()
+  Category-->>ExpenseController: category display name
+  ExpenseController-->>User: rendered expense list sorted newest first
+  ExpenseController-->>User: [no expenses exist] empty-state message
+  %% @trace view-expense-list -> UC-2

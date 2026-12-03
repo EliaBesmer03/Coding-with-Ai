@@ -1,0 +1,104 @@
+{
+  "deviations": [],
+  "inputs": {
+    "code_plan_sha256": "fc2456154dca526eb8b732de3b8ff8fada458cbc8b08bb80a6352a201cb27d02",
+    "design_sha256": "fbc5859b00afb5a81653006253e4da3dc2d3718cd48016f4f8561e05f5207697",
+    "requirements_sha256": "f74c284b7dd47798d898e501bab6d259b13047481913a60872f4ff95cbd1c1fe",
+    "source_sha256": "5a1c7fa7b41119739128289b26c0c950ff8f4ecfe471b21c10d671562e4cb5b1"
+  },
+  "node_roles": [
+    {
+      "node": "node:Browser",
+      "reason": "Runs in the user's browser; served by the application, no artefact.",
+      "role": "client"
+    }
+  ],
+  "package": "tictactoe",
+  "probes": [
+    {
+      "expect_status": [
+        200,
+        204,
+        301,
+        302,
+        303,
+        307,
+        308
+      ],
+      "id": "PRB-1",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-container",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "node:AppContainer"
+        }
+      ]
+    },
+    {
+      "expect_status": [
+        200
+      ],
+      "id": "PRB-2",
+      "kind": "http",
+      "path": "/",
+      "repeat_after_restart": true,
+      "service": "app-container",
+      "sources": [
+        {
+          "kind": "artifact",
+          "ref": "CON-1"
+        },
+        {
+          "kind": "artifact",
+          "ref": "REQ-1"
+        },
+        {
+          "kind": "artifact",
+          "ref": "node:AppContainer"
+        },
+        {
+          "kind": "artifact",
+          "ref": "component:GameService"
+        }
+      ]
+    }
+  ],
+  "readme_notes": [
+    "One container (app-container) runs FastAPI/Uvicorn on port 8000 and publishes it to the host; the browser is the only client, no login and no installation are required.",
+    "No server-side persistence: there is no database, no Docker volume and no data directory. All game state (X wins, O wins, draws, and the unfinished game) lives in the browser's window.localStorage for the app's origin, so restarting the container never loses or restores game data.",
+    "Backup/reset of the score is done by the browser only: clearing localStorage for the app origin resets all three counters to 0, and there is no in-app reset control. State is scoped to one browser profile on one machine and is not shared or synced between tabs, profiles, browsers or devices.",
+    "Unfinished games survive a reload; a game that already ended is removed from localStorage, so after a reload the app starts with an empty board and X to move while the score counters persist.",
+    "The app reads no environment variables and needs no secrets or external integrations; a backup is only possible by copying the browser profile's localStorage contents."
+  ],
+  "targets": [
+    {
+      "catalog_image": null,
+      "components": [
+        "component:GameDomain",
+        "component:GameService"
+      ],
+      "depends_on": [],
+      "env": [],
+      "kind": "compose",
+      "node": "node:AppContainer",
+      "port": 8001,
+      "protocol": "http",
+      "published": true,
+      "role": "application",
+      "secrets": [],
+      "service": "app-container",
+      "volumes": [
+        {
+          "component": "component:GameService",
+          "expect_file": "tictactoe.db",
+          "mount_path": "/data",
+          "name": "game-service-data",
+          "via_env": []
+        }
+      ]
+    }
+  ]
+}

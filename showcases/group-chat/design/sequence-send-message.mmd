@@ -1,0 +1,16 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant MessageRepository
+  participant RealtimeHub
+  User->>ChatController: send_message(user_id, group_id, text)
+  Note over ChatController: validate text is 1-2000 characters and build Message with sender_name and source_language from the stored user
+  ChatController-->>User: [text is empty or whitespace-only] None (validation hint shown, nothing sent)
+  ChatController->>MessageRepository: add(message)
+  MessageRepository-->>ChatController: message (with server id and created_at)
+  ChatController->>RealtimeHub: publish(message)
+  Note over RealtimeHub: publish delivers the stored message to every subscriber of the group, including the sender, who is subscribed because the group is open
+  ChatController-->>User: message (shown immediately in the sender's conversation view in original text)
+  Note over User: the echoed publish carrying the same message id is ignored by the sender's conversation view, so the message is shown exactly once
+  %% @trace send-message -> UC-5

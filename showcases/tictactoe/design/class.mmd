@@ -1,0 +1,85 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class Board {
+    <<entity>>
+    -cells: list~PlayerMark None~
+    +get_cell(row: int, col: int) PlayerMark None
+    +is_empty(row: int, col: int) bool
+    +place_mark(row: int, col: int, mark: PlayerMark) bool
+    +winning_mark() PlayerMark None
+    +is_full() bool
+    +reset()
+  }
+  %% @trace Board -> REQ-3, REQ-4, REQ-6, REQ-7, REQ-9, UC-1, UC-2, UC-3, UC-4, UC-6, UC-7
+  class Game {
+    <<entity>>
+    +board: Board
+    +current_player: PlayerMark
+    +result: GameResult None
+    +place_mark(row: int, col: int) bool
+    +is_over() bool
+    +reset()
+  }
+  %% @trace Game -> REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, UC-1, UC-2, UC-3, UC-4, UC-6, UC-7
+  class GameController {
+    <<controller>>
+    +game: Game
+    +score: ScoreBoard
+    +repository: GameRepository
+    -identifier: str
+    +start()
+    +select_cell(row: int, col: int) bool
+    +new_game()
+    +result_message(result: GameResult) str
+    +resolve_identifier(cookie_value: str None) str
+  }
+  %% @trace GameController -> CON-1, CON-4, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-12, REQ-13, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7
+  class GameRepository {
+    <<repository>>
+    -storage: SqliteStore
+    -score_key: str
+    -game_key: str
+    +load_score(identifier: str) ScoreBoard
+    +save_score(score: ScoreBoard, identifier: str)
+    +load_game(identifier: str) Game None
+    +save_game(game: Game, identifier: str)
+  }
+  %% @trace GameRepository -> CON-4, REQ-11, REQ-12, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7
+  class GameResult {
+    <<enum>>
+  }
+  %% @trace GameResult -> REQ-6, REQ-7, REQ-10
+  class PlayerMark {
+    <<enum>>
+  }
+  %% @trace PlayerMark -> REQ-2, REQ-3, REQ-5, REQ-6
+  class ScoreBoard {
+    <<entity>>
+    +x_wins: int
+    +o_wins: int
+    +draws: int
+    +record_result(result: GameResult)
+    +to_dict() dict
+    +from_dict(data: dict) ScoreBoard
+  }
+  %% @trace ScoreBoard -> REQ-10, REQ-11, REQ-12, REQ-13, UC-1, UC-3, UC-4, UC-5, UC-6, UC-7
+  class SqliteStore {
+    <<external>>
+    +ensure_schema() None
+    +get_item(key: str, identifier: str) str None
+    +set_item(key: str, value: str, identifier: str)
+    +remove_item(key: str, identifier: str)
+  }
+  %% @trace SqliteStore -> CON-4, REQ-11, REQ-12, REQ-13, UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7
+  GameController "1" --> "1" Game : controls
+  GameController "1" --> "1" GameRepository : loads and saves through
+  GameController "1" --> "1" ScoreBoard : displays and updates
+  Game "1" *-- "1" Board : owns
+  Board "1" ..> "*" PlayerMark : holds
+  Game "1" ..> "0..1" GameResult : declares
+  Game "1" ..> "1" PlayerMark : uses
+  GameController "1" ..> "*" GameResult : maps results to messages
+  GameRepository "1" ..> "0..1" Game : persists unfinished
+  GameRepository "1" ..> "1" ScoreBoard : persists
+  GameRepository "1" ..> "1" SqliteStore : reads and writes
+  ScoreBoard "1" ..> "*" GameResult : counts

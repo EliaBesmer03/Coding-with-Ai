@@ -1,0 +1,7 @@
+# @trace -> node:AppContainer, component:NoteUi, component:NoteManagement, component:NoteStorage, component:NotesDomain, node:NoteOwnerBrowser, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, CON-1
+# Build context is the workspace root: send only the application code to Docker.
+**
+!src/
+!src/**
+!pyproject.toml
+**/__pycache__

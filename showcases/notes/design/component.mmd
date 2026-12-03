@@ -1,0 +1,15 @@
+flowchart TB
+  %% generated from design/design.json; edit the model, not this file
+  c_NoteManagement["NoteManagement · service · Python 3.12<br/>NoteService"]
+  %% @trace NoteManagement -> class:NoteService
+  c_NoteStorage[("NoteStorage · database · Python 3.12, JSON file on a Docker volume<br/>NoteRepository")]
+  %% @trace NoteStorage -> class:NoteRepository
+  c_NoteUi["NoteUi · ui · Python 3.12, FastAPI, Jinja2 templates, HTML forms<br/>NoteController"]
+  %% @trace NoteUi -> class:NoteController
+  c_NotesDomain["NotesDomain · library · Python 3.12 (dataclass in the app package)<br/>Note"]
+  %% @trace NotesDomain -> class:Note_
+  c_NoteManagement --> c_NoteStorage
+  c_NoteManagement --> c_NotesDomain
+  c_NoteStorage --> c_NotesDomain
+  c_NoteUi --> c_NoteManagement
+  c_NoteUi --> c_NotesDomain

@@ -1,0 +1,1707 @@
+{
+  "version": 2,
+  "actors": [
+    {
+      "name": "Note Owner",
+      "description": "The single person who uses the web app in a browser to write, browse, filter and delete personal notes; no accounts, login or sharing."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Create note",
+      "actors": [
+        "Note Owner"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-6",
+        "CON-1"
+      ],
+      "description": "The note owner submits a title, a text and one or more tags; the note is stored unchanged and appears in the note list. A submission without any tag is refused with a validation message and nothing is stored."
+    },
+    {
+      "id": "UC-2",
+      "name": "List notes",
+      "actors": [
+        "Note Owner"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ],
+      "description": "The note owner sees every stored note exactly once, ordered pinned notes first and within the pinned and unpinned groups newest first with a creation-order tie-break for notes created within the same second. The list is unchanged after a page reload and after an application restart."
+    },
+    {
+      "id": "UC-3",
+      "name": "Filter notes by tag",
+      "actors": [
+        "Note Owner"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-3",
+        "REQ-7",
+        "CON-1"
+      ],
+      "description": "The note owner selects one tag and sees only the notes carrying exactly that tag, ordered with pinned matching notes before unpinned matching notes and newest-first ordering inside each group; a tag with no matches yields an explicit empty-state message, and clearing the filter restores the full pinned-first list."
+    },
+    {
+      "id": "UC-4",
+      "name": "Delete note",
+      "actors": [
+        "Note Owner"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "CON-1"
+      ],
+      "description": "The note owner deletes a note, including a pinned note, which disappears from the list immediately, stays absent after a page reload and after an application restart, and is not restored when the app is stopped and started again."
+    },
+    {
+      "id": "UC-5",
+      "name": "Pin note",
+      "actors": [
+        "Note Owner"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ],
+      "description": "The note owner pins or unpins a note from the browser UI; a pinned note shows a visible Pinned indicator. Pin and unpin return a freshly ordered list with pinned notes before unpinned notes and newest-first ordering inside each group, also while a tag filter is active and after a page reload or application restart."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Note",
+      "stereotype": "entity",
+      "description": "A single note owned by the note owner: title, text, one or more tags, creation time, a monotonic creation sequence and a pinned flag defaulting to false. Identity (id) and the creation sequence are assigned once by the NoteRepository when the note is stored; the entity itself offers no way to change them, while the pinned flag is changed through the service and repository.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "tags",
+          "type": "list[str]",
+          "visibility": "public"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "visibility": "public"
+        },
+        {
+          "name": "sequence",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "pinned",
+          "type": "bool",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "tags",
+              "type": "list[str]"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            },
+            {
+              "name": "pinned",
+              "type": "bool"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "NoteRepository",
+      "stereotype": "repository",
+      "description": "File-backed store for notes. Reads and writes the note list to disk so notes survive application restarts (REQ-6). Assigns the note id and the monotonic creation sequence on add and returns the stored note carrying them; persists the pinned flag, defaulting missing persisted values to false, updates pin state through set_pinned, and provides the raw queries used for listing, tag filtering and deletion.",
+      "attributes": [
+        {
+          "name": "storage_path",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "note",
+              "type": "Note"
+            }
+          ],
+          "returns": "Note",
+          "visibility": "public"
+        },
+        {
+          "name": "list_all",
+          "parameters": [],
+          "returns": "list[Note]",
+          "visibility": "public"
+        },
+        {
+          "name": "list_by_tag",
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "str"
+            }
+          ],
+          "returns": "list[Note]",
+          "visibility": "public"
+        },
+        {
+          "name": "delete",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "set_pinned",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            },
+            {
+              "name": "pinned",
+              "type": "bool"
+            }
+          ],
+          "returns": "Note",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "NoteService",
+      "stereotype": "service",
+      "description": "Application logic for notes: enforces that a note has at least one tag before it is stored, builds the note with pinned=false, delegates persistence to the repository, pins and unpins notes, and returns note lists ordered pinned first, then newest first with the creation-sequence tie-break.",
+      "attributes": [
+        {
+          "name": "repository",
+          "type": "NoteRepository",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "repository",
+              "type": "NoteRepository"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "create_note",
+          "parameters": [
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "tags",
+              "type": "list[str]"
+            }
+          ],
+          "returns": "Note",
+          "visibility": "public"
+        },
+        {
+          "name": "list_notes",
+          "parameters": [],
+          "returns": "list[Note]",
+          "visibility": "public"
+        },
+        {
+          "name": "list_notes_by_tag",
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "str"
+            }
+          ],
+          "returns": "list[Note]",
+          "visibility": "public"
+        },
+        {
+          "name": "delete_note",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "pin_note",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "unpin_note",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "NoteController",
+      "stereotype": "controller",
+      "description": "Browser-facing entry point of the single-user web app: handles the create, list, filter, delete, pin and unpin requests, turns a rejected creation into the validation message shown to the note owner, renders the Pinned indicator and passes notes and the empty-state information to the page.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "NoteService",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "__init__",
+          "parameters": [
+            {
+              "name": "service",
+              "type": "NoteService"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "show_notes",
+          "parameters": [
+            {
+              "name": "tag",
+              "type": "str | None"
+            }
+          ],
+          "returns": "list[Note]",
+          "visibility": "public"
+        },
+        {
+          "name": "create_note",
+          "parameters": [
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "tags",
+              "type": "list[str]"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "delete_note",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": null,
+          "visibility": "public"
+        },
+        {
+          "name": "pin_note",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "unpin_note",
+          "parameters": [
+            {
+              "name": "note_id",
+              "type": "int"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "CON-1",
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "association",
+      "source": "NoteController",
+      "target": "NoteService",
+      "label": "delegates note actions to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "NoteService",
+      "target": "NoteRepository",
+      "label": "loads and stores notes through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "aggregation",
+      "source": "NoteRepository",
+      "target": "Note",
+      "label": "stores",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "dependency",
+      "source": "NoteService",
+      "target": "Note",
+      "label": "creates and returns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "create-note",
+      "use_case": "UC-1",
+      "participants": [
+        "Note Owner",
+        "NoteController",
+        "NoteService",
+        "Note",
+        "NoteRepository"
+      ],
+      "steps": [
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "create_note(title, text, tags)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "create_note(title, text, tags)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "tags is empty: abort submission, no note is built and the repository is not called",
+          "kind": "note",
+          "condition": "tags is empty"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "read the current time as created_at; this value is passed to Note.__init__ and persisted with the note",
+          "kind": "note",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "NoteService",
+          "target": "Note",
+          "message": "__init__(title, text, tags, created_at, pinned=False)",
+          "kind": "call",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "Note",
+          "target": "NoteService",
+          "message": "new note",
+          "kind": "return",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "add(note)",
+          "kind": "call",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteRepository",
+          "message": "assign id and monotonic sequence and append the note with pinned=false to the storage file on disk",
+          "kind": "note",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "stored note with id and sequence",
+          "kind": "return",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "stored note",
+          "kind": "return",
+          "condition": "tags is not empty"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes()",
+          "kind": "call",
+          "condition": "note was stored"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": "note was stored"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "all stored notes",
+          "kind": "return",
+          "condition": "note was stored"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort notes by pinned descending, then (created_at, sequence) descending",
+          "kind": "note",
+          "condition": "note was stored"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "notes ordered pinned first and newest first within each group, including the new note",
+          "kind": "return",
+          "condition": "note was stored"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "note created and new note list rendered with the submitted title, text and both tags",
+          "kind": "return",
+          "condition": "note was stored"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "ValueError('at least one tag is required')",
+          "kind": "return",
+          "condition": "tags is empty"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "validation message: add at least one tag; note list unchanged",
+          "kind": "return",
+          "condition": "tags is empty"
+        }
+      ]
+    },
+    {
+      "name": "list-notes",
+      "use_case": "UC-2",
+      "participants": [
+        "Note Owner",
+        "NoteController",
+        "NoteService",
+        "NoteRepository"
+      ],
+      "steps": [
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "show_notes(None)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "all stored notes",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort notes by pinned descending, then (created_at, sequence) descending for the pinned-first newest-first tie-break",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "notes ordered pinned first and newest first within each group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "unfiltered note list",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteController",
+          "message": "on page reload or application restart show_notes(None) reads the persisted storage file again, so the same notes, content, pin states and order are shown",
+          "kind": "note",
+          "condition": "page reload or application restart"
+        }
+      ]
+    },
+    {
+      "name": "filter-notes-by-tag",
+      "use_case": "UC-3",
+      "participants": [
+        "Note Owner",
+        "NoteController",
+        "NoteService",
+        "NoteRepository"
+      ],
+      "steps": [
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "show_notes(tag)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes_by_tag(tag)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_by_tag(tag)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "notes carrying exactly the tag string",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort the matching notes by pinned descending, then (created_at, sequence) descending, keeping the pinned-first newest-first tie-break",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "filtered notes ordered pinned first and newest first within each group",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "filtered note list",
+          "kind": "return",
+          "condition": "at least one note carries the tag"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "explicit empty-state message instead of an error",
+          "kind": "return",
+          "condition": "no note carries the tag"
+        },
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "show_notes(None)",
+          "kind": "call",
+          "condition": "tag filter is cleared"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes()",
+          "kind": "call",
+          "condition": "tag filter is cleared"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": "tag filter is cleared"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "all stored notes",
+          "kind": "return",
+          "condition": "tag filter is cleared"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort notes by pinned descending, then (created_at, sequence) descending",
+          "kind": "note",
+          "condition": "tag filter is cleared"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "full list ordered pinned first and newest first within each group",
+          "kind": "return",
+          "condition": "tag filter is cleared"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "unfiltered note list restored",
+          "kind": "return",
+          "condition": "tag filter is cleared"
+        }
+      ]
+    },
+    {
+      "name": "delete-note",
+      "use_case": "UC-4",
+      "participants": [
+        "Note Owner",
+        "NoteController",
+        "NoteService",
+        "NoteRepository"
+      ],
+      "steps": [
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "delete_note(note_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "delete_note(note_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "delete(note_id)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteRepository",
+          "message": "remove the note from the storage file on disk and persist the change",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "note removed",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "return from delete_note",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes()",
+          "kind": "call",
+          "condition": "note was deleted"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": "note was deleted"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "all stored notes",
+          "kind": "return",
+          "condition": "note was deleted"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort notes by pinned descending, then (created_at, sequence) descending",
+          "kind": "note",
+          "condition": "note was deleted"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "notes ordered pinned first and newest first within each group without the deleted note",
+          "kind": "return",
+          "condition": "note was deleted"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "note gone from the list immediately; refreshed note list rendered",
+          "kind": "return",
+          "condition": "note was deleted"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteController",
+          "message": "after a page reload or application restart the note stays absent because it is no longer in the storage file",
+          "kind": "note",
+          "condition": "page reload or application restart"
+        }
+      ]
+    },
+    {
+      "name": "pin-note",
+      "use_case": "UC-5",
+      "participants": [
+        "Note Owner",
+        "NoteController",
+        "NoteService",
+        "NoteRepository"
+      ],
+      "steps": [
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "pin_note(note_id)",
+          "kind": "call",
+          "condition": "pin control activated"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "pin_note(note_id)",
+          "kind": "call",
+          "condition": "pin control activated"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "set_pinned(note_id, True)",
+          "kind": "call",
+          "condition": "pin control activated"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteRepository",
+          "message": "set the pinned flag and rewrite the note in the storage file",
+          "kind": "note",
+          "condition": "pin control activated"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "updated note",
+          "kind": "return",
+          "condition": "pin control activated"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "return from pin_note",
+          "kind": "return",
+          "condition": "pin control activated"
+        },
+        {
+          "source": "Note Owner",
+          "target": "NoteController",
+          "message": "unpin_note(note_id)",
+          "kind": "call",
+          "condition": "unpin control activated"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "unpin_note(note_id)",
+          "kind": "call",
+          "condition": "unpin control activated"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "set_pinned(note_id, False)",
+          "kind": "call",
+          "condition": "unpin control activated"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteRepository",
+          "message": "clear the pinned flag and rewrite the note in the storage file",
+          "kind": "note",
+          "condition": "unpin control activated"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "updated note",
+          "kind": "return",
+          "condition": "unpin control activated"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "return from unpin_note",
+          "kind": "return",
+          "condition": "unpin control activated"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes_by_tag(tag)",
+          "kind": "call",
+          "condition": "tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_by_tag(tag)",
+          "kind": "call",
+          "condition": "tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "matching notes",
+          "kind": "return",
+          "condition": "tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort notes by pinned descending, then (created_at, sequence) descending",
+          "kind": "note",
+          "condition": "tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "filtered notes ordered pinned first and newest first within each group",
+          "kind": "return",
+          "condition": "tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "filtered note list rendered with the Pinned indicator",
+          "kind": "return",
+          "condition": "tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteController",
+          "target": "NoteService",
+          "message": "list_notes()",
+          "kind": "call",
+          "condition": "no tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteRepository",
+          "message": "list_all()",
+          "kind": "call",
+          "condition": "no tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteRepository",
+          "target": "NoteService",
+          "message": "all stored notes",
+          "kind": "return",
+          "condition": "no tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteService",
+          "message": "sort notes by pinned descending, then (created_at, sequence) descending",
+          "kind": "note",
+          "condition": "no tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteService",
+          "target": "NoteController",
+          "message": "notes ordered pinned first and newest first within each group",
+          "kind": "return",
+          "condition": "no tag filter is active after pin or unpin"
+        },
+        {
+          "source": "NoteController",
+          "target": "Note Owner",
+          "message": "unfiltered note list rendered with the Pinned indicator",
+          "kind": "return",
+          "condition": "no tag filter is active after pin or unpin"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "NotesDomain",
+      "kind": "library",
+      "description": "Domain entity Note (title, text, tags, created_at, id, sequence, pinned flag) shared by the storage and the service; depends on nothing.",
+      "classes": [
+        "Note"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12 (dataclass in the app package)"
+    },
+    {
+      "name": "NoteStorage",
+      "kind": "database",
+      "description": "Concrete file-backed repository that loads and writes the note list so notes survive application restarts; assigns id and monotonic creation sequence on add, persists the pinned flag with missing values defaulting to false, and updates pin state via set_pinned.",
+      "classes": [
+        "NoteRepository"
+      ],
+      "depends_on": [
+        "NotesDomain"
+      ],
+      "technology": "Python 3.12, JSON file on a Docker volume"
+    },
+    {
+      "name": "NoteManagement",
+      "kind": "service",
+      "description": "Application logic for notes: tag validation before persistence, note creation with created_at and pinned=false, pinned-first ordering with newest-first and same-second tie-break, tag filtering, pin/unpin and deletion.",
+      "classes": [
+        "NoteService"
+      ],
+      "depends_on": [
+        "NotesDomain",
+        "NoteStorage"
+      ],
+      "technology": "Python 3.12"
+    },
+    {
+      "name": "NoteUi",
+      "kind": "ui",
+      "description": "Server-rendered web interface of the single-user app: handles create, list, filter, delete, pin and unpin requests and renders the note list with the Pinned indicator, validation message and empty-state message using Jinja2 templates.",
+      "classes": [
+        "NoteController"
+      ],
+      "depends_on": [
+        "NoteManagement",
+        "NotesDomain"
+      ],
+      "technology": "Python 3.12, FastAPI, Jinja2 templates, HTML forms"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "AppContainer",
+      "kind": "container",
+      "hosts": [
+        "NoteUi",
+        "NoteManagement",
+        "NoteStorage",
+        "NotesDomain"
+      ],
+      "technology": "Docker, python:3.12-slim, FastAPI, Uvicorn, JSON file on a Docker volume",
+      "connects_to": []
+    },
+    {
+      "name": "NoteOwnerBrowser",
+      "kind": "browser",
+      "hosts": [],
+      "technology": "Web browser, HTML over HTTP",
+      "connects_to": [
+        {
+          "node": "AppContainer",
+          "protocol": "HTTP"
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "Tag validation is part of creating a note",
+      "context": "REQ-1 describes a successful note creation and REQ-2 describes the refusal of a note with an empty tag list. Both concern the same submission flow.",
+      "decision": "Model one use case \"Create note\" that covers both the accepted submission and the rejected one showing a validation message, instead of a separate use case for rejection.",
+      "alternatives": [
+        "Separate use case \"Reject note without tag\" for the validation path",
+        "Treat tag validation as a scenario inside the list use case"
+      ],
+      "consequences": "The use case keeps the actor's goal (capture a note) intact and treats the empty-tag case as an alternate flow; REQ-2 is realised by UC-1 and needs no own actor interaction.",
+      "elements": [
+        "UC-1",
+        "actor:Note Owner"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Persistence is a property of the note use cases, not a separate goal",
+      "context": "REQ-6 demands that notes survive application restarts and page reloads, but the note owner never acts on the system in order to trigger persistence.",
+      "decision": "Do not model a use case \"Restart application\"; instead list REQ-6 on Create note, List notes and Delete note, whose acceptance cases verify persistence across restarts.",
+      "alternatives": [
+        "A use case \"Restart application and see notes\" with the note owner as actor",
+        "A use case \"Persist notes\" triggered by the system"
+      ],
+      "consequences": "The use case model stays goal-oriented; REQ-6 is visibly realised by the note use cases that must not lose data, and no system-internal actor is invented.",
+      "elements": [
+        "UC-1",
+        "UC-2",
+        "UC-4",
+        "actor:Note Owner"
+      ],
+      "requirements": [
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Filtering as its own use case",
+      "context": "REQ-4 adds selecting a tag, an empty-state result and clearing the filter on top of the plain newest-first list of REQ-3.",
+      "decision": "Keep \"List notes\" and \"Filter notes by tag\" as two use cases; the filtered view reuses the ordering rules of the list.",
+      "alternatives": [
+        "One merged use case \"View notes\" covering filtered and unfiltered listing"
+      ],
+      "consequences": "REQ-3 is realised by both use cases and REQ-4 only by the filter use case, so the ordering tie-break and empty-state behaviour stay distinct.",
+      "elements": [
+        "UC-2",
+        "UC-3",
+        "actor:Note Owner"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Deletion without a confirmation step",
+      "context": "REQ-5 requires immediate removal from the list and permanent absence afterwards; whether deletion should ask for confirmation is an open question.",
+      "decision": "Model \"Delete note\" as a direct action with no confirmation dialog and no undo, matching the acceptance cases.",
+      "alternatives": [
+        "Deletion with a confirmation prompt",
+        "Deletion with an undo period"
+      ],
+      "consequences": "The use case has a single flow; if a confirmation is later required it becomes an additional step in UC-4 without changing the goal.",
+      "elements": [
+        "UC-4",
+        "actor:Note Owner"
+      ],
+      "requirements": [
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Single actor for a single-user app",
+      "context": "CON-1 states the solution is a small web app for one person in a browser, with accounts, roles and sharing out of scope.",
+      "decision": "Define exactly one actor, \"Note Owner\", and attach every use case to it; no system, login or sharing actors are introduced.",
+      "alternatives": [
+        "Separate actors for logged-in and anonymous visitors",
+        "An external storage actor for the persisted note store"
+      ],
+      "consequences": "All four use cases are reachable from the browser UI without login; persistence is treated as an internal implementation concern rather than an interacting external system.",
+      "elements": [
+        "actor:Note Owner",
+        "UC-1",
+        "UC-2",
+        "UC-3",
+        "UC-4"
+      ],
+      "requirements": [
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "Note is an entity; the repository assigns id and sequence and add returns the stored note",
+      "context": "A note must be identified for deletion (REQ-5) and must keep a stable creation order for the newest-first list including the same-second tie-break (REQ-3). Identity must exist before the note can be listed or deleted, and it must survive a restart (REQ-6).",
+      "decision": "Model Note as an entity whose id and monotonic creation sequence are assigned by NoteRepository.add(note), and let add return the stored Note carrying both values. Note offers no operation to set id or sequence, and add is never described as returning None.",
+      "alternatives": [
+        "Value object without identity, deleted by matching title and text",
+        "Note generating its own id and sequence in the constructor",
+        "Read-only id with a repository add(...) -> None that silently assigns the id"
+      ],
+      "consequences": "Callers always have the persisted note with its final id and sequence after add. The contract is consistent: identity is not read-only on one side and implicit on the other. The same sequence order is restored after a restart because it is stored with each note.",
+      "elements": [
+        "class:Note",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "Tags are plain strings on the note, not a separate value class or enum",
+      "context": "REQ-1 requires one or more tags stored and returned unchanged; REQ-4 filters by exactly one tag string. The open questions leave tag case handling, duplicates and multi-tag filters unresolved.",
+      "decision": "Represent tags as list[str] on Note and filter with an exact string match. Do not introduce a Tag class, enum or normalisation layer.",
+      "alternatives": [
+        "A Tag value object with equality rules",
+        "An enum of allowed tags"
+      ],
+      "consequences": "Tags are stored verbatim as required by REQ-1 and matched by exact string as in REQ-4. If case handling or duplicate merging is decided later, normalisation can be added inside NoteService.create_note without changing the storage shape.",
+      "elements": [
+        "class:Note",
+        "class:NoteService"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Newest-first ordering by creation time plus creation sequence",
+      "context": "REQ-3 requires newest first and an explicit tie-break for notes created within the same second; REQ-6 requires the same order after a restart.",
+      "decision": "Sort notes by (created_at, sequence) descending, where sequence is a monotonically increasing number assigned by the repository on add. Sorting is done in NoteService for both the unfiltered and the tag-filtered list.",
+      "alternatives": [
+        "Sort by created_at only, leaving same-second order undefined",
+        "Rely on file insertion order without an explicit sort"
+      ],
+      "consequences": "The tie-break is deterministic and persistent. The filtered list (REQ-4) reuses the same ordering rule, and clearing the filter restores exactly the unfiltered list.",
+      "elements": [
+        "class:Note",
+        "class:NoteService",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "One concrete file-backed repository instead of an interface with a single implementation",
+      "context": "REQ-6 requires notes to survive process restarts; CON-1 limits the solution to a small single-user web app. No second storage technology is required.",
+      "decision": "Define a single concrete NoteRepository that persists notes to a file. Do not add a repository interface or an in-memory alternative.",
+      "alternatives": [
+        "NoteRepository interface with an in-memory and a file implementation",
+        "An external actor or database adapter class"
+      ],
+      "consequences": "No speculative abstraction layer is introduced. The repository keeps add, list_all, list_by_tag and delete, so a different storage could later be substituted behind the same operations if it becomes necessary.",
+      "elements": [
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-6",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Tag validation lives in the service, the message in the controller",
+      "context": "REQ-2 requires that a submission with an empty tag list is refused, nothing is stored and a validation message is shown. REQ-1 requires accepted notes to be stored unchanged.",
+      "decision": "NoteService.create_note checks that tags is non-empty, raises ValueError before calling the repository, and returns the stored Note otherwise. NoteController turns the error into the validation message shown to the note owner.",
+      "alternatives": [
+        "Validation in the controller before calling the service",
+        "Validation inside Note's constructor"
+      ],
+      "consequences": "The note count stays unchanged on rejection because the repository is never reached. The same rule holds for every caller of the service, not only for the current web page.",
+      "elements": [
+        "class:NoteService",
+        "class:NoteController",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "No user, account or confirmation classes",
+      "context": "CON-1 declares the app single-user without login or sharing; the open questions mention a possible confirmation before deletion but REQ-5 defines immediate removal.",
+      "decision": "Model no User, Session, Role or ConfirmationDialog class. Deletion is a direct controller call with no confirmation step and no undo.",
+      "alternatives": [
+        "A User entity and a session controller",
+        "A confirmation step before delete_note"
+      ],
+      "consequences": "The design contains only the classes needed for the four use cases. If a confirmation is later required it becomes a UI step in the controller and does not change the domain classes.",
+      "elements": [
+        "class:NoteController",
+        "class:NoteService"
+      ],
+      "requirements": [
+        "CON-1",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "Tag validation happens in NoteService before persistence",
+      "context": "REQ-2 requires that a submission with an empty tag list stores nothing, and REQ-1 requires accepted notes to be stored unchanged.",
+      "decision": "NoteService.create_note checks the tag list and aborts before Note.__init__ and NoteRepository.add are called; NoteController only turns the resulting error into the validation message for the note owner.",
+      "alternatives": [
+        "Validate in NoteController before calling the service",
+        "Validate inside Note.__init__"
+      ],
+      "consequences": "No note is built or stored on rejection, so the note count stays unchanged; every caller of the service gets the same rule.",
+      "elements": [
+        "sequence:create-note",
+        "class:NoteService",
+        "class:NoteController",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Creation time is read by NoteService and persisted with the note",
+      "context": "REQ-3 needs a created_at sort key with a same-second tie-break, and Note.__init__ requires created_at while Note offers no default for it.",
+      "decision": "For each accepted submission NoteService reads the current time as created_at, passes it to Note.__init__, and NoteRepository.add persists it with the note.",
+      "alternatives": [
+        "Let NoteRepository assign created_at on add",
+        "Let Note.__init__ read the current time itself"
+      ],
+      "consequences": "The newest-first ordering has a defined creation-time source, and because created_at is persisted the same order is restored after an application restart.",
+      "elements": [
+        "sequence:create-note",
+        "class:NoteService",
+        "class:Note",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Newest-first ordering is applied by NoteService for unfiltered and filtered lists",
+      "context": "REQ-3 requires newest first with a creation-sequence tie-break for notes created within the same second; REQ-4 requires the filtered list to keep that ordering.",
+      "decision": "NoteService sorts the list returned by NoteRepository.list_all() or list_by_tag() by (created_at, sequence) descending, so the same ordering rule is used in both listing use cases.",
+      "alternatives": [
+        "Sort inside NoteRepository",
+        "Rely on storage file order without an explicit sort"
+      ],
+      "consequences": "The tie-break is deterministic and identical after a restart, and clearing the filter restores exactly the unfiltered order.",
+      "elements": [
+        "sequence:list-notes",
+        "sequence:filter-notes-by-tag",
+        "class:NoteService",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "Successful create, delete, pin and unpin return a freshly queried note list",
+      "context": "REQ-1 requires the new note to be shown in the note list, REQ-5 requires the deleted note to disappear immediately, and REQ-7 requires pin and unpin to return a list with pinned notes first.",
+      "decision": "After a successful create_note, delete_note, pin_note and unpin_note, NoteController calls NoteService.list_notes() or list_notes_by_tag(tag) and returns the freshly ordered list to the page instead of asserting a list update without querying.",
+      "alternatives": [
+        "Return only the single created, deleted, pinned or unpinned note and let the page update a local list",
+        "Show the list without re-querying the repository"
+      ],
+      "consequences": "The list shown after create, delete, pin and unpin is produced by the same pinned-first newest-first query as the list use case, so the new note appears, the deleted note is absent and pin changes are reflected in the rendered list.",
+      "elements": [
+        "sequence:create-note",
+        "sequence:delete-note",
+        "sequence:pin-note",
+        "class:NoteController",
+        "class:NoteService",
+        "class:NoteRepository",
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "REQ-7"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "The empty state for a tag without matches is produced by NoteController",
+      "context": "REQ-4 requires an explicit empty-state message instead of an error when no note carries the selected tag.",
+      "decision": "NoteService returns an empty list for a tag without matches, and NoteController distinguishes an empty result from a non-empty one and shows the empty-state message.",
+      "alternatives": [
+        "Raise an error in NoteService",
+        "Put the empty-state message in NoteRepository"
+      ],
+      "consequences": "The service stays free of presentation concerns and the acceptance case of an empty result is handled as a normal return value.",
+      "elements": [
+        "sequence:filter-notes-by-tag",
+        "class:NoteController",
+        "class:NoteService"
+      ],
+      "requirements": [
+        "REQ-4"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Deletion is persisted immediately by NoteRepository and has no confirmation step",
+      "context": "REQ-5 requires the note to disappear immediately and to stay absent after a reload and after an application restart; a confirmation before deletion is only an open question.",
+      "decision": "NoteController.delete_note delegates directly to NoteService.delete_note and NoteRepository.delete removes the note from the storage file on disk; no confirmation or undo step is modelled.",
+      "alternatives": [
+        "Ask for confirmation before deleting",
+        "Keep the note in memory and write storage later"
+      ],
+      "consequences": "The deleted note is absent from the list and from the storage file, so neither a page reload nor a restart restores it.",
+      "elements": [
+        "sequence:delete-note",
+        "class:NoteController",
+        "class:NoteService",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Notes are stored in a file-backed repository on a Docker volume",
+      "context": "REQ-6 requires notes to survive an application restart; CON-1 limits the solution to a small single-user web app with no accounts.",
+      "decision": "Use one concrete NoteRepository that persists notes as a JSON file in a directory mounted as a Docker volume. No repository interface, no in-memory alternative and no external database are introduced.",
+      "alternatives": [
+        "SQLite database file on the Docker volume",
+        "Repository interface with an in-memory and a file implementation",
+        "External database service as a second node"
+      ],
+      "consequences": "State survives process restarts because it lives on the server-side volume, not in the browser. A different storage could later be substituted behind the same repository operations (add, list_all, list_by_tag, delete).",
+      "elements": [
+        "component:NoteStorage",
+        "class:NoteRepository",
+        "node:AppContainer"
+      ],
+      "requirements": [
+        "REQ-6",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "Server-rendered pages with FastAPI and Jinja2 instead of a client-side app",
+      "context": "CON-1 asks for a small browser app without login, and the features (create, list, filter, delete) are simple form interactions.",
+      "decision": "NoteController is a FastAPI router that renders HTML with Jinja2 templates and plain HTML forms; the browser holds no application logic and no note state.",
+      "alternatives": [
+        "JSON API plus a JavaScript single-page frontend",
+        "A separate frontend container"
+      ],
+      "consequences": "All logic stays in Python on the server, page reloads simply re-read the persisted notes, and no additional client technology or build step is needed.",
+      "elements": [
+        "component:NoteUi",
+        "class:NoteController",
+        "node:NoteOwnerBrowser"
+      ],
+      "requirements": [
+        "CON-1",
+        "REQ-1",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-20",
+      "title": "One Docker container for the whole application",
+      "context": "The app has four classes and one user; the only infrastructure requirement is a persistent file.",
+      "decision": "Deploy all components in a single container (python:3.12-slim) started with Uvicorn, exposing HTTP to the browser, with one Docker volume for the note file.",
+      "alternatives": [
+        "Separate web and storage containers",
+        "Microservices per component"
+      ],
+      "consequences": "The deployment stays as simple as the requirements allow; stopping and starting the container is exactly the restart scenario of REQ-6, and the volume must be kept so notes are not lost.",
+      "elements": [
+        "node:AppContainer",
+        "node:NoteOwnerBrowser",
+        "component:NoteUi",
+        "component:NoteManagement",
+        "component:NoteStorage",
+        "component:NotesDomain"
+      ],
+      "requirements": [
+        "CON-1",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-21",
+      "title": "Note entity lives in its own domain component",
+      "context": "Note is used by the repository and by the service; the storage must not depend on the service.",
+      "decision": "Put the Note entity in the NotesDomain component, which depends on nothing; NoteStorage and NoteManagement both depend on it and NoteStorage never depends on NoteManagement.",
+      "alternatives": [
+        "Note inside the storage component with the service importing storage",
+        "Duplicated note models per component"
+      ],
+      "consequences": "The dependency graph is acyclic (NotesDomain -> nothing, NoteStorage -> NotesDomain, NoteManagement -> NotesDomain, NoteStorage, NoteUi -> NoteManagement, NotesDomain) and the shared entity has a single definition used for persistence, listing, filtering and deletion.",
+      "elements": [
+        "component:NotesDomain",
+        "component:NoteStorage",
+        "component:NoteManagement",
+        "class:Note"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-22",
+      "title": "Tag validation in the service, validation message in the UI",
+      "context": "REQ-2 requires that a submission without any tag is refused, nothing is stored and a message is shown to the note owner.",
+      "decision": "NoteService.create_note checks the tag list and raises a ValueError before Note.__init__ and NoteRepository.add are called; NoteController turns the error into the message rendered on the page.",
+      "alternatives": [
+        "Validation in NoteController",
+        "Validation inside Note.__init__"
+      ],
+      "consequences": "The note count stays unchanged on rejection because no note is built and the repository is never reached, and every caller of the service gets the same rule.",
+      "elements": [
+        "component:NoteManagement",
+        "component:NoteUi",
+        "class:NoteService",
+        "class:NoteController",
+        "class:NoteRepository"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-23",
+      "title": "Newest-first ordering by creation time plus creation sequence in the service",
+      "context": "REQ-3 demands newest first with a deterministic tie-break for notes created within the same second, and REQ-4 requires the filtered list to keep that order, also after a restart (REQ-6).",
+      "decision": "NoteService reads created_at and NoteRepository assigns and persists a monotonic sequence on add; NoteService sorts both the unfiltered and the filtered list by (created_at, sequence) descending.",
+      "alternatives": [
+        "Sorting by created_at only",
+        "Sorting inside NoteRepository",
+        "Relying on storage file order without an explicit sort"
+      ],
+      "consequences": "The order is deterministic and identical after a page reload and after a restart, and clearing the tag filter restores exactly the unfiltered list.",
+      "elements": [
+        "component:NoteManagement",
+        "component:NoteStorage",
+        "class:NoteService",
+        "class:NoteRepository",
+        "class:Note"
+      ],
+      "requirements": [
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-24",
+      "title": "Create, delete, pin and unpin return a freshly queried list; empty state and immediate deletion in the UI",
+      "context": "REQ-1 requires the new note to appear in the list, REQ-5 requires the deleted note to disappear immediately and stay absent, REQ-4 requires an explicit empty-state message, and REQ-7 requires pin and unpin to return a pinned-first list.",
+      "decision": "After a successful create_note, delete_note, pin_note and unpin_note, NoteController calls NoteService.list_notes() or list_notes_by_tag(tag) and renders the freshly ordered list; NoteService returns an empty list for a tag without matches and NoteController renders the explicit empty-state message instead of an error. Deletion and pin/unpin are direct calls with no confirmation step and no undo.",
+      "alternatives": [
+        "Returning only the single created, deleted, pinned or unpinned note and updating a local list",
+        "A confirmation step before delete_note or pin/unpin",
+        "Raising an error for a tag without matches"
+      ],
+      "consequences": "The list after create, delete, pin and unpin is produced by the same pinned-first newest-first query as the list use case, and deletion and pin changes are persisted on disk by NoteRepository so neither a reload nor a restart restores deleted notes or loses pin state.",
+      "elements": [
+        "component:NoteUi",
+        "component:NoteManagement",
+        "component:NoteStorage",
+        "class:NoteController",
+        "class:NoteService",
+        "class:NoteRepository",
+        "sequence:pin-note",
+        "REQ-1",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-25",
+      "title": "Pinned-first ordering and pin/unpin without confirmation",
+      "context": "REQ-7 adds a pinned flag on notes, pin and unpin controls in the browser UI, a visible Pinned indicator, pinned-first ordering in the unfiltered and tag-filtered list, and persistence of the pin state across reload and restart. This extends the ordering decisions D-8, D-14 and D-23 with a pinned-first sort key.",
+      "decision": "Store a boolean pinned attribute on Note, defaulting to false for new notes and for existing persisted notes that have no pinned value. NoteRepository persists it with add and updates it via set_pinned; NoteService.pin_note and unpin_note delegate to set_pinned. NoteService.list_notes and list_notes_by_tag sort by pinned descending, then (created_at, sequence) descending. NoteController exposes pin/unpin controls and a Pinned indicator, and pin/unpin are direct actions with no confirmation step, consistent with D-4 and D-17.",
+      "alternatives": [
+        "Pinned-first ordering as a separate view or separate list",
+        "A confirmation step before unpin",
+        "Keeping pin state only in the browser/session"
+      ],
+      "consequences": "Pinned notes appear before unpinned notes in both the unfiltered and tag-filtered lists, the existing newest-first tie-break still orders each group, and the pin state survives a page reload and an application restart because it is stored with the note. No confirmation or undo step is added.",
+      "elements": [
+        "class:Note",
+        "class:NoteRepository",
+        "class:NoteService",
+        "class:NoteController",
+        "component:NoteStorage",
+        "component:NoteManagement",
+        "component:NoteUi",
+        "UC-5",
+        "sequence:pin-note",
+        "REQ-7",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ],
+      "requirements": [
+        "REQ-7",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6"
+      ]
+    }
+  ]
+}

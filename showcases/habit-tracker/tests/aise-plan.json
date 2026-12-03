@@ -1,0 +1,2908 @@
+{
+  "branch_coverage_target": 0.7,
+  "inputs": {
+    "code_plan_sha256": "4e0cf1f6a2744384f32696e6a1dae24c870a54cecfab03620898ca8ce71ff2f9",
+    "design_sha256": "aa6d2dd6be705731618e106863d580db0d8c03aea3021e896c6b54932a5e8e4b",
+    "requirements_sha256": "016b75d6234f5122e47d48ae92949e3d65635f5b3735b416c531b7e734c00fed",
+    "source_sha256": "fb8bf1683db3ddea355ba63652cb88697389d8cee555ba31eebbb668e8b1f86c"
+  },
+  "line_coverage_target": 0.8,
+  "managed_files": [
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/acceptance/test_browser_experience.py",
+      "sha256": "186d6e8da8a69c038d83a5703a364aa311422f2672872e93830620bf39dc79da"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_application_startup.py",
+      "sha256": "35cc78faf7d0ce4c00724930e3c775904af08cb9379b02c3451a5bb333fab09f"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_controller_web_layer.py",
+      "sha256": "d937ef87e697cc0e6d68984c10aac4aa50fd52aef433557c0a64232e0632417b"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_persistence.py",
+      "sha256": "515ec2b1148826d030e9f0150eefa969113800a0ab2e70a457637954b415b818"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/integration/test_streak_service.py",
+      "sha256": "d4b2d1e33113abce0493bb51183321849e425f04eda3d140b30df628be16b10a"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/system/test_app_lifecycle.py",
+      "sha256": "af99f777d29bf6e0ecc86ec6811312caf34536dd40446589785fcd17d7217a3e"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_app_clock.py",
+      "sha256": "d4d86f59bc13598905e670b50ea0090ef80c18759d65edf42d34f2076a6615ee"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_habit_model.py",
+      "sha256": "6fed6f8390f049a486b73e775a022e34bace8843d6d8ab5dad05bb79459c70a2"
+    },
+    {
+      "adoption_approval": null,
+      "origin": "generated",
+      "path": "tests/unit/test_habit_service.py",
+      "sha256": "e128559ed3e2ffbf64c3a95a871d36a910b358ba125eb2ca92c7cb1e4f46643d"
+    }
+  ],
+  "package": "habit_tracker",
+  "scenarios": [
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call AppClock.from_environment({}) and then today() on the returned clock.",
+      "arrange": [
+        "Install a deterministic zone-aware time provider so no real date function is read; it returns 2024-01-01 23:59 for the requested zone."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "AppClock.from_environment",
+          "path": "src/habit_tracker/clock.py"
+        },
+        {
+          "element": "AppClock.today",
+          "path": "src/habit_tracker/clock.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-25",
+        "class:AppClock"
+      ],
+      "id": "TST-1",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call succeeds, today() returns 2024-01-01 and the provider was asked for Europe/Zurich, the documented default.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/test_app_clock.py",
+      "test_name": "test_from_environment_defaults_to_europe_zurich_when_unset",
+      "title": "Default time zone is Europe/Zurich when HABITS_TIMEZONE is unset",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call AppClock.from_environment({'HABITS_TIMEZONE': ''}).",
+      "arrange": [
+        "Provide an environment mapping containing HABITS_TIMEZONE set to the empty string."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "AppClock.from_environment",
+          "path": "src/habit_tracker/clock.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-25",
+        "class:AppClock"
+      ],
+      "id": "TST-2",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A ValueError is raised whose message names the invalid empty HABITS_TIMEZONE value.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/test_app_clock.py",
+      "test_name": "test_from_environment_rejects_empty_time_zone",
+      "title": "Empty HABITS_TIMEZONE is rejected",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call AppClock.from_environment for each invalid mapping.",
+      "arrange": [
+        "For each of the values 'Europe/Nowhere' and 'UTC+2', build an environment mapping with HABITS_TIMEZONE set to that value."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "AppClock.from_environment",
+          "path": "src/habit_tracker/clock.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-25",
+        "class:AppClock"
+      ],
+      "id": "TST-3",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each call raises ValueError and the error message contains the invalid value that was supplied.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/test_app_clock.py",
+      "test_name": "test_from_environment_rejects_invalid_iana_time_zone",
+      "title": "Invalid IANA time zone names are rejected",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call today() on that clock.",
+      "arrange": [
+        "Construct an AppClock for America/New_York.",
+        "Install a deterministic time provider returning 2024-01-01 20:00 in America/New_York, which is already 2024-01-02 in Europe/Zurich."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "AppClock.today",
+          "path": "src/habit_tracker/clock.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-25",
+        "class:AppClock"
+      ],
+      "id": "TST-4",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "today() returns 2024-01-01, the calendar date in the configured app time zone, not the Zurich date 2024-01-02.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/test_app_clock.py",
+      "test_name": "test_today_uses_new_york_date_when_zurich_is_next_day",
+      "title": "America/New_York today differs from the Zurich date",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call today() on each clock.",
+      "arrange": [
+        "Construct two Europe/Zurich clocks whose deterministic time providers return 2024-01-01 23:59 and 2024-01-02 00:01 app time."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "AppClock.today",
+          "path": "src/habit_tracker/clock.py"
+        }
+      ],
+      "design_refs": [
+        "D-12",
+        "D-25",
+        "class:AppClock"
+      ],
+      "id": "TST-5",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The first call returns 2024-01-01 and the second returns 2024-01-02, showing the day boundary at midnight in the app time zone.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/unit/test_app_clock.py",
+      "test_name": "test_today_uses_zurich_date_at_midnight_boundaries",
+      "title": "Today changes at midnight in the app time zone",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 10,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 11,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 12,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 13,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 14,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "For each case call current_streak(fake_clock.today()).",
+      "arrange": [
+        "Install a deterministic fake clock returning the app-local reference date stated in each acceptance case.",
+        "For each case construct a Habit with the stated creation date and completion dates and no other state."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Habit.current_streak",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-31",
+        "D-32",
+        "D-26",
+        "class:Habit"
+      ],
+      "id": "TST-6",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The current streaks equal the acceptance values: 3 for the covered-first-miss case, 0 for the second miss in the same week, 0 for the two-miss break, 3 for the completed-again case, 2 for the cross-week case, 2 for the outside-streak Monday miss, 2 for the two-week case, 1 for the single completion, 0 when no streak can start, and 2 then 3 across the 23:59/00:01 boundary; a joker never starts a streak and covers only the first miss inside an active streak.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#12"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#13"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#14"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_habit_model.py",
+      "test_name": "test_current_streak_applies_weekly_joker_rule",
+      "title": "Current streak applies the joker for a single miss inside a Monday-start week",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-5"
+        }
+      ],
+      "action": "For each habit call current_streak(fake_clock.today()).",
+      "arrange": [
+        "Install a deterministic fake clock returning the app-local reference date for each case.",
+        "Construct four habits: completed today and the two previous days; completed yesterday and the two days before but not today; completed only today; never completed."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Habit.current_streak",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-31",
+        "D-32",
+        "class:Habit"
+      ],
+      "id": "TST-7",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The four current streak values are 3, 3, 1 and 0 respectively.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5"
+      ],
+      "target_file": "tests/unit/test_habit_model.py",
+      "test_name": "test_current_streak_counts_consecutive_completed_days",
+      "title": "Current streak counts the consecutive run ending at the active end day",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 10,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 11,
+          "requirement_id": "REQ-6"
+        },
+        {
+          "criterion": 12,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "For each case call longest_streak(fake_clock.today()), also call current_streak(fake_clock.today()), and read the public completion list.",
+      "arrange": [
+        "Install a deterministic fake clock returning the app-local reference date for each case.",
+        "Construct the acceptance cases as Habit instances with the stated creation dates and completion histories, including the pre-joker history case and the not-yet-ended-today case."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Habit.longest_streak",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.current_streak",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.completions",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-31",
+        "D-32",
+        "D-26",
+        "class:Habit"
+      ],
+      "id": "TST-8",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Longest streaks equal the acceptance values 3, 0, 1, 3, 3, 3, 4, 1, 2 then 3, 3 and 0; for every case the longest streak is at least the current streak; the retroactively covered day is not stored, so the completion list never contains 2024-01-02 for that case.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#7"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#8"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#9"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#10"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#11"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#12"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-6"
+      ],
+      "target_file": "tests/unit/test_habit_model.py",
+      "test_name": "test_longest_streak_applies_joker_and_today_rollover",
+      "title": "Longest streak applies the joker retroactively and waits for today to end",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call normalized_name() on the habit.",
+      "arrange": [
+        "Construct a Habit named '  Read 20 Minutes  '."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Habit.normalized_name",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "class:Habit"
+      ],
+      "id": "TST-9",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "normalized_name() returns 'read 20 minutes', so names differing only by surrounding spaces and case compare as the same name.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_habit_model.py",
+      "test_name": "test_normalized_name_trims_and_casefolds",
+      "title": "Habit name normalization trims and ignores case",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call tick(clock.today()) twice, then read is_done_on(clock.today()) and the public completion list.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Construct a Habit created on 2024-01-01 with no completions."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Habit.tick",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.is_done_on",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.completions",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-19",
+        "D-7",
+        "class:Habit"
+      ],
+      "id": "TST-10",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The habit is done for today and the completion list contains exactly one entry dated 2024-01-10, not two.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-3#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-3#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-3#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_habit_model.py",
+      "test_name": "test_tick_is_idempotent_per_day",
+      "title": "Ticking the same day twice records one completion",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call undo(clock.today()), then read is_done_on(clock.today()) and the public completion list.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Construct a Habit created on 2024-01-01 with a completion on 2024-01-10."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Habit.undo",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.is_done_on",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.completions",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-7",
+        "class:Habit"
+      ],
+      "id": "TST-11",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The habit is no longer done for 2024-01-10 and the completion list contains no entry for that date.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_habit_model.py",
+      "test_name": "test_undo_removes_completion_for_day",
+      "title": "Undo removes the completion for the given day",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call create_habit('go for a run').",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a repository already holding three habits, one named 'read 20 minutes'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.create_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "sequence:create-habit",
+        "class:HabitService"
+      ],
+      "id": "TST-12",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call succeeds, returns a summary named 'go for a run', and the list then holds four habits including both 'read 20 minutes' and 'go for a run'.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-1#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_create_habit_allows_distinct_name_after_existing",
+      "title": "A distinct name is accepted when another habit exists",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call create_habit('Read 20 Minutes') and then create_habit('  READ 20 MINUTES  ').",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a repository holding a habit named 'read 20 minutes'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.create_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "sequence:create-habit",
+        "class:HabitService"
+      ],
+      "id": "TST-13",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each call raises ValueError indicating that the habit name already exists, and the repository still holds exactly one habit.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_create_habit_rejects_duplicate_ignoring_case_and_spaces",
+      "title": "Duplicate names differing by case and spaces are rejected",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call create_habit('') and then create_habit('   ').",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide an empty repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.create_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "sequence:create-habit",
+        "class:HabitService"
+      ],
+      "id": "TST-14",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each call raises ValueError stating that the habit name must not be empty, and no habit is added by either call.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_create_habit_rejects_empty_and_whitespace_names",
+      "title": "Empty and whitespace-only names are rejected",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call create_habit('  read 20 minutes  ').",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide an empty repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.create_habit",
+          "path": "src/habit_tracker/service.py"
+        },
+        {
+          "element": "HabitSummary",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "D-30",
+        "class:HabitSummary"
+      ],
+      "id": "TST-15",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned summary is named 'read 20 minutes' with done_today false, current streak 0 and longest streak 0, and the stored habit carries the trimmed name.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-1#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1",
+        "REQ-2"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_create_habit_trims_and_returns_zero_streak_summary",
+      "title": "Created habit stores the trimmed name and starts with zero streaks",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call tick_habit(habit_id, 2024-01-09) and then tick_habit(habit_id, 2024-01-11).",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a repository holding one habit created on 2024-01-01 with no completions."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.tick_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-5",
+        "D-18",
+        "sequence:tick-habit",
+        "class:HabitService"
+      ],
+      "id": "TST-16",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both calls raise ValueError stating that only today can be ticked, and the habit still has no completion stored.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_tick_habit_rejects_non_today_dates_without_changing_completions",
+      "title": "Ticking rejects yesterday and tomorrow without storing completions",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-3"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-3"
+        }
+      ],
+      "action": "Call tick_habit(habit_id, clock.today()).",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a repository holding one habit created on 2024-01-01 with no completions."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.tick_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-18",
+        "D-19",
+        "sequence:tick-habit",
+        "class:HabitService"
+      ],
+      "id": "TST-17",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned summary reports done_today true and current streak 1, and the stored completions contain exactly one entry dated 2024-01-10.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-3#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-3#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-3"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_tick_habit_today_records_completion_and_summary",
+      "title": "Ticking today records one completion and returns an updated summary",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call undo_habit(habit_id, 2024-01-09).",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a repository holding one habit created on 2024-01-01 with a completion on 2024-01-09."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.undo_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-18",
+        "sequence:undo-tick",
+        "class:HabitService"
+      ],
+      "id": "TST-18",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The call raises ValueError stating that only today's tick can be undone, and the completion dated 2024-01-09 remains stored.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_undo_habit_rejects_past_date_without_changing_completions",
+      "title": "Undo rejects a past completion and leaves it stored",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-8"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-8"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call undo_habit(habit_id, clock.today()).",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a repository holding one habit created on 2024-01-01 with completions on 2024-01-08, 2024-01-09 and 2024-01-10."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.undo_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-18",
+        "sequence:undo-tick",
+        "class:HabitService"
+      ],
+      "id": "TST-19",
+      "level": "unit",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned summary reports done_today false, the completion for 2024-01-10 is gone, and the current and longest streaks are those computed from the remaining completions alone.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/unit/test_habit_service.py",
+      "test_name": "test_undo_habit_today_recomputes_streaks",
+      "title": "Undoing today recomputes streaks without today's completion",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "CON-2"
+        }
+      ],
+      "action": "Call Application().start() and read the FastAPI app registered by the controller.",
+      "arrange": [
+        "Set an environment mapping with HABITS_TIMEZONE unset and a path to a temporary SQLite database file.",
+        "Install a deterministic time provider so no real clock is read.",
+        "Replace the server runner with a recorder so no network port is opened."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Application.start",
+          "path": "src/habit_tracker/application.py"
+        },
+        {
+          "element": "AppClock.from_environment",
+          "path": "src/habit_tracker/clock.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-20",
+        "D-25",
+        "sequence:start-app",
+        "class:Application"
+      ],
+      "id": "TST-20",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Start-up finishes without SystemExit, the recorder receives the FastAPI app once, and a GET on the app's list route returns the habit list page without any login step.",
+        "kind": "interaction",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "CON-2#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "CON-2"
+      ],
+      "target_file": "tests/integration/test_application_startup.py",
+      "test_name": "test_start_defaults_time_zone_and_serves_list",
+      "title": "Start-up with the default time zone serves the habit list page",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 9,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call Application().start().",
+      "arrange": [
+        "Set HABITS_TIMEZONE to the empty string in the environment mapping.",
+        "Replace the server runner with a recorder that records whether it was called.",
+        "Capture standard error."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Application.start",
+          "path": "src/habit_tracker/application.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-20",
+        "D-25",
+        "sequence:start-app",
+        "class:Application"
+      ],
+      "id": "TST-21",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Start-up raises SystemExit with a non-zero status, the captured error message names the empty HABITS_TIMEZONE value, and the server runner was never called so no habit list page is served.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#9"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_application_startup.py",
+      "test_name": "test_start_fails_for_empty_time_zone",
+      "title": "Start-up fails for an empty HABITS_TIMEZONE",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 8,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call Application().start().",
+      "arrange": [
+        "Set HABITS_TIMEZONE to 'Europe/Nowhere' in the environment mapping.",
+        "Replace the server runner with a recorder that records whether it was called.",
+        "Capture standard error."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Application.start",
+          "path": "src/habit_tracker/application.py"
+        }
+      ],
+      "design_refs": [
+        "D-14",
+        "D-20",
+        "D-25",
+        "sequence:start-app",
+        "class:Application"
+      ],
+      "id": "TST-22",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Start-up raises SystemExit with a non-zero status, the error message contains 'Europe/Nowhere', and the server runner was never called.",
+        "kind": "exception",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#8"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/integration/test_application_startup.py",
+      "test_name": "test_start_fails_non_zero_and_names_invalid_time_zone",
+      "title": "Start-up fails non-zero and names an invalid IANA time zone",
+      "use_cases": [
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call Application().start() and fetch the list page from the registered app.",
+      "arrange": [
+        "Pre-populate a temporary SQLite database with a habit named 'Read' created on 2024-01-01 and completions on 2024-01-01, 2024-01-02 and 2024-01-03.",
+        "Install a deterministic time provider returning 2024-01-03 12:00 Europe/Zurich.",
+        "Replace the server runner with a recorder."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Application.start",
+          "path": "src/habit_tracker/application.py"
+        },
+        {
+          "element": "HabitRepository.load",
+          "path": "src/habit_tracker/repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-11",
+        "D-21",
+        "sequence:start-app",
+        "class:Application",
+        "class:HabitRepository"
+      ],
+      "id": "TST-23",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The very first list page already contains the habit 'Read' and its row shows current streak 3 and longest streak 3.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_application_startup.py",
+      "test_name": "test_start_loads_persisted_habits_before_serving_list",
+      "title": "Start-up loads persisted habits before serving the list",
+      "use_cases": [
+        "UC-1",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call create_habit('Read 20 Minutes') and inspect the returned page after HTML unescaping.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over a repository holding a habit named 'read 20 minutes'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.create_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "sequence:create-habit",
+        "class:HabitController"
+      ],
+      "id": "TST-24",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unescaped page shows a visible error that the habit name already exists and lists exactly one habit named 'read 20 minutes'.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_create_duplicate_shows_visible_error_and_keeps_one_habit",
+      "title": "Duplicate creation shows a visible error and keeps one habit",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-2"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-2"
+        }
+      ],
+      "action": "Call create_habit('') and create_habit('   '), inspecting each returned page.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over an empty repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.create_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-13",
+        "D-16",
+        "sequence:create-habit",
+        "class:HabitController"
+      ],
+      "id": "TST-25",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Each unescaped page shows a visible error that the habit name must not be empty, and the rendered habit list still contains no habits.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-2#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-2"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_create_empty_shows_visible_error_and_keeps_list",
+      "title": "Empty creation shows a visible error and keeps the list unchanged",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-1"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-1"
+        }
+      ],
+      "action": "Call create_habit('read 20 minutes') and inspect the returned page without reloading anything.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over an empty repository."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.create_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-2",
+        "D-16",
+        "sequence:create-habit",
+        "class:HabitController"
+      ],
+      "id": "TST-26",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The returned page already lists one habit named 'read 20 minutes' with current streak 0 and longest streak 0.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-1#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-1#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-1#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-1"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_create_habit_renders_new_habit_immediately",
+      "title": "Creating a habit shows it in the rendered list immediately",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Call delete_habit for habit A and inspect the returned page.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time.",
+        "Build a controller over a repository holding habit A ('Read', completed 2024-01-01 to 2024-01-03) and habit B ('Run', completed 2024-01-03)."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.delete_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-22",
+        "sequence:delete-habit",
+        "class:HabitController"
+      ],
+      "id": "TST-27",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page no longer lists 'Read' and still lists 'Run' with unchanged current streak 1 and longest streak 1.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-10#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-10#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_delete_habit_removes_row_and_keeps_other_streaks",
+      "title": "Deleting a habit removes it from the rendered page and keeps other streaks",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 15,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 6,
+          "requirement_id": "REQ-4"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-11"
+        },
+        {
+          "criterion": 3,
+          "requirement_id": "CON-2"
+        }
+      ],
+      "action": "Call show_habits() and inspect the returned markup.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over a repository holding one habit."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-3",
+        "D-13",
+        "D-17",
+        "sequence:view-habits",
+        "class:HabitController"
+      ],
+      "id": "TST-28",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page contains no control or action to select, assign, skip or remove a joker, no time-zone or settings control, no rename or edit control, and no login, logout or account control.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#15"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#6"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-11#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "CON-2#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-11",
+        "CON-2"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_page_has_no_joker_timezone_login_or_rename_controls",
+      "title": "Page offers no joker, time-zone, login or rename controls",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call show_habits() and parse the table row belonging to that habit.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time.",
+        "Build a controller over a repository holding a habit created on 2024-01-01 with completions on 2024-01-01, 2024-01-02 and 2024-01-03."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitService.list_habits",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-4",
+        "D-9",
+        "sequence:view-habits",
+        "class:HabitSummary"
+      ],
+      "id": "TST-29",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The habit's row shows a current streak of 3 and a longest streak of 3.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_show_habits_renders_streaks_in_habit_row",
+      "title": "Habit row shows the computed current and longest streak values",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Call show_habits() and inspect the habit's action form and all form inputs.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over a repository holding one habit not done today."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-5",
+        "D-17",
+        "sequence:view-habits",
+        "class:HabitController"
+      ],
+      "id": "TST-30",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The page contains a tick form posting to /habits/<id>/tick for the habit, and no form input lets the browser choose or submit a date, so the recorded date cannot come from the browser or its time zone.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9#1"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4",
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_show_habits_renders_tick_form_without_date_input",
+      "title": "Tick action is rendered for today with no browser-side date choice",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-9"
+        },
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-9"
+        }
+      ],
+      "action": "Call tick_habit(habit_id, 2024-01-09) and inspect the unescaped page and the stored habit.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over a repository holding one habit created on 2024-01-01 with no completions."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.tick_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitService.tick_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-18",
+        "sequence:tick-habit",
+        "class:HabitController"
+      ],
+      "id": "TST-31",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unescaped page shows a visible error that only today can be ticked, and the habit still has no stored completion.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-9#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-9"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_tick_past_date_shows_visible_error_and_keeps_completion",
+      "title": "Ticking a past date shows a visible error and stores nothing",
+      "use_cases": [
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-8"
+        }
+      ],
+      "action": "Call undo_habit(habit_id, 2024-01-09), unescape the returned page, and inspect the stored habit.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Build a controller over a repository holding one habit created on 2024-01-01 with a completion on 2024-01-09."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.undo_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitService.undo_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-18",
+        "sequence:undo-tick",
+        "class:HabitController"
+      ],
+      "id": "TST-32",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The unescaped page shows a visible error stating that only today's tick can be undone, and the completion dated 2024-01-09 is still stored.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-8#4"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-8"
+      ],
+      "target_file": "tests/integration/test_controller_web_layer.py",
+      "test_name": "test_undo_past_date_shows_visible_error_with_escaped_apostrophe",
+      "title": "Undoing a past tick shows a visible escaped error and keeps the completion",
+      "use_cases": [
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call add(habit), then read the stored habit back through find_by_name('Read').",
+      "arrange": [
+        "Create a HabitRepository over a temporary SQLite file.",
+        "Construct a Habit created on 2024-01-01 named 'Read' with no completions."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitRepository.add",
+          "path": "src/habit_tracker/repository.py"
+        },
+        {
+          "element": "HabitRepository.find_by_name",
+          "path": "src/habit_tracker/repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-10",
+        "D-24",
+        "D-27",
+        "class:HabitRepository"
+      ],
+      "id": "TST-33",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "A stored habit named 'Read' is returned with a positive id, and the habit object passed to add keeps its original identity and name.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_persistence.py",
+      "test_name": "test_add_stores_new_habit_with_own_id_and_leaves_input_unchanged",
+      "title": "Adding a habit stores it with its own id and leaves the given object unchanged",
+      "use_cases": [
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-10"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Delete the 'Read' habit by id, open a fresh repository on the same file and call load().",
+      "arrange": [
+        "Create a HabitRepository over a temporary SQLite file.",
+        "Add a habit named 'Read' created on 2024-01-01 with completions on 2024-01-01 and 2024-01-02, and a second habit 'Run'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitRepository.delete",
+          "path": "src/habit_tracker/repository.py"
+        },
+        {
+          "element": "HabitRepository.load",
+          "path": "src/habit_tracker/repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-22",
+        "D-24",
+        "class:HabitRepository"
+      ],
+      "id": "TST-34",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded habits contain only 'Run'; no completion rows for the deleted habit survive, including those dated before today.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-10#2"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-10#5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_persistence.py",
+      "test_name": "test_delete_removes_habit_and_completions_after_reload",
+      "title": "Deleting a habit removes all its completions from storage",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Call load() on the second repository and inspect the rehydrated habit.",
+      "arrange": [
+        "Create a HabitRepository over a temporary SQLite file and add a habit created on 2024-01-01 with completions on 2024-01-01 and 2024-01-03.",
+        "Open a second repository on the same file."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitRepository.load",
+          "path": "src/habit_tracker/repository.py"
+        },
+        {
+          "element": "Habit.completions",
+          "path": "src/habit_tracker/model.py"
+        },
+        {
+          "element": "Habit.created_on",
+          "path": "src/habit_tracker/model.py"
+        }
+      ],
+      "design_refs": [
+        "D-8",
+        "D-28",
+        "class:HabitRepository",
+        "class:Habit"
+      ],
+      "id": "TST-35",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rehydrated habit keeps its name, its original creation date 2024-01-01 and exactly the stored completion dates 2024-01-01 and 2024-01-03.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/integration/test_persistence.py",
+      "test_name": "test_load_rehydrates_habits_with_completions_and_creation_date",
+      "title": "Load rehydrates habits with creation date and completion dates",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Delete that habit, then call create_habit('read 20 minutes').",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-10.",
+        "Provide a service over a repository holding a habit named 'read 20 minutes' created on 2024-01-01 with completions on 2024-01-08, 2024-01-09 and 2024-01-10."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.delete_habit",
+          "path": "src/habit_tracker/service.py"
+        },
+        {
+          "element": "HabitService.create_habit",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-22",
+        "D-26",
+        "class:HabitService"
+      ],
+      "id": "TST-36",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The newly created summary reports current streak 0 and longest streak 0 for the recreated name.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-10#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-10"
+      ],
+      "target_file": "tests/integration/test_persistence.py",
+      "test_name": "test_recreate_deleted_name_starts_with_zero_streaks",
+      "title": "Recreating a deleted habit name starts with zero streaks",
+      "use_cases": [
+        "UC-5",
+        "UC-2"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-5"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-6"
+        }
+      ],
+      "action": "Call list_habits() and inspect both summaries.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-04 00:01 app time.",
+        "Provide a repository with habit A completed on 2024-01-01 and 2024-01-02 only, and habit B completed on 2024-01-01 and 2024-01-03 only."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitService.list_habits",
+          "path": "src/habit_tracker/service.py"
+        }
+      ],
+      "design_refs": [
+        "D-31",
+        "D-9",
+        "class:HabitService",
+        "class:HabitSummary"
+      ],
+      "id": "TST-37",
+      "level": "integration",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Habit A shows current streak 3 and longest streak 3, while habit B shows its own independently computed values; one habit's joker use never changes another habit's streaks.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-5#5"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-6#5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-5",
+        "REQ-6"
+      ],
+      "target_file": "tests/integration/test_streak_service.py",
+      "test_name": "test_list_habits_computes_each_habit_streaks_independently",
+      "title": "Each habit's joker coverage is independent of other habits",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 4,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 5,
+          "requirement_id": "REQ-10"
+        }
+      ],
+      "action": "Start a second application instance on the same database file and fetch its habit list page.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time and a temporary SQLite file.",
+        "Start the application with the server runner replaced by a recorder, create a habit, tick it, then delete it."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Application.start",
+          "path": "src/habit_tracker/application.py"
+        },
+        {
+          "element": "HabitRepository.delete",
+          "path": "src/habit_tracker/repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-22",
+        "D-24",
+        "sequence:delete-habit",
+        "class:Application"
+      ],
+      "id": "TST-38",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The restarted instance shows no habit and none of its former completions, i.e. the deleted habit and its completions are not shown after the restart.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#4"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-10#5"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "REQ-10"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_deleted_habit_absent_after_restart",
+      "title": "Deleted habit stays gone after restart",
+      "use_cases": [
+        "UC-5"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "Create 'read 20 minutes', tick it for today, undo today's tick, and request the list page again.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time.",
+        "Build a controller over a persistent repository on a temporary SQLite file."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.create_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.tick_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.undo_habit",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-6",
+        "D-13",
+        "sequence:create-habit",
+        "class:HabitController"
+      ],
+      "id": "TST-39",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The reloaded page shows the habit under the unchanged name 'read 20 minutes' and the stored habit carries the same name.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-11#3"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_habit_name_fixed_across_tick_undo_and_reload",
+      "title": "Habit name stays fixed across tick, undo and reload",
+      "use_cases": [
+        "UC-2",
+        "UC-3",
+        "UC-4"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Request the list route twice in a row and compare the parsed habit rows.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time.",
+        "Build a controller over a persistent repository on a temporary SQLite file with one habit created and ticked for today."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.tick_habit",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-4",
+        "D-23",
+        "sequence:view-habits",
+        "class:HabitController"
+      ],
+      "id": "TST-40",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The second page is identical in habit name, done-today state, current streak and longest streak to the first, so a reload changes nothing.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_reload_shows_same_habit_completion_and_streaks",
+      "title": "Page reload shows the same habit, completion and streaks",
+      "use_cases": [
+        "UC-1",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "REQ-11"
+        }
+      ],
+      "action": "POST a rename payload for that habit to a rename path on the app and then fetch the habit list page.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time.",
+        "Build a controller over a repository holding a habit named 'read 20 minutes'."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.app",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-2",
+        "D-13",
+        "class:HabitController"
+      ],
+      "id": "TST-41",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The rename request is not accepted (no habit is renamed) and the list page still shows and stores the name 'read 20 minutes'.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-11#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-11"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_rename_request_rejected_and_name_unchanged",
+      "title": "A direct rename request is rejected and the stored name is unchanged",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "REQ-7"
+        }
+      ],
+      "action": "Start a second application instance on the same database file and fetch its habit list page.",
+      "arrange": [
+        "Install a deterministic time provider returning 2024-01-03 12:00 Europe/Zurich.",
+        "Start the application against a temporary SQLite file with the server runner replaced by a recorder.",
+        "Create a habit named 'Read' and tick it for today through the registered routes."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "Application.start",
+          "path": "src/habit_tracker/application.py"
+        },
+        {
+          "element": "HabitRepository.load",
+          "path": "src/habit_tracker/repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-11",
+        "D-21",
+        "D-24",
+        "sequence:start-app",
+        "class:Application"
+      ],
+      "id": "TST-42",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The restarted instance lists 'Read' as done today with current streak 1 and longest streak 1.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#1"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_restart_preserves_habit_completion_and_streaks",
+      "title": "Restart preserves habit, today's completion and streaks",
+      "use_cases": [
+        "UC-1",
+        "UC-3",
+        "UC-6"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 3,
+          "requirement_id": "REQ-7"
+        },
+        {
+          "criterion": 2,
+          "requirement_id": "CON-2"
+        }
+      ],
+      "action": "Request the list route from two independent HTTP clients with no shared cookies and compare the habit rows.",
+      "arrange": [
+        "Install a deterministic fake clock returning 2024-01-03 12:00 app time.",
+        "Build one controller over a repository holding a habit ticked for today."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "HabitController.app",
+          "path": "src/habit_tracker/controller.py"
+        },
+        {
+          "element": "HabitController.show_habits",
+          "path": "src/habit_tracker/controller.py"
+        }
+      ],
+      "design_refs": [
+        "D-15",
+        "D-23",
+        "class:HabitController"
+      ],
+      "id": "TST-43",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "Both clients receive the same habit with the same done-today state and streaks, with no login step and no session-specific content.",
+        "kind": "exact",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-7#3"
+          },
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "CON-2#2"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-7",
+        "CON-2"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_second_client_session_sees_same_list_without_login",
+      "title": "A new client session sees the same habit list without logging in",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 7,
+          "requirement_id": "REQ-4"
+        }
+      ],
+      "action": "Load the persisted habits after the second start-up and compare their stored completion dates.",
+      "arrange": [
+        "With HABITS_TIMEZONE set to Europe/Zurich and a deterministic time provider returning 2024-01-01 23:59, store a habit with a completion dated 2024-01-01.",
+        "Restart with HABITS_TIMEZONE set to America/New_York and a deterministic provider returning 2024-01-02 10:00 app time."
+      ],
+      "automated": true,
+      "code_targets": [
+        {
+          "element": "AppClock.from_environment",
+          "path": "src/habit_tracker/clock.py"
+        },
+        {
+          "element": "HabitRepository.load",
+          "path": "src/habit_tracker/repository.py"
+        }
+      ],
+      "design_refs": [
+        "D-20",
+        "D-25",
+        "sequence:start-app",
+        "class:AppClock"
+      ],
+      "id": "TST-44",
+      "level": "system",
+      "manual_reason": null,
+      "oracle": {
+        "expected": "The stored completion date is still 2024-01-01 after restarting under the new zone; only completions recorded after the restart use the new zone's dates.",
+        "kind": "state",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "REQ-4#7"
+          }
+        ]
+      },
+      "requirements": [
+        "REQ-4"
+      ],
+      "target_file": "tests/system/test_app_lifecycle.py",
+      "test_name": "test_time_zone_change_after_restart_does_not_rewrite_dates",
+      "title": "Stored completion dates are never rewritten by a time-zone change",
+      "use_cases": [
+        "UC-6",
+        "UC-3"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 1,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Open the app URL in the latest stable release of a major desktop browser and look at the habit list.",
+      "arrange": [],
+      "automated": false,
+      "code_targets": [],
+      "design_refs": [
+        "component:HabitWeb",
+        "node:WebBrowser",
+        "D-23"
+      ],
+      "id": "TST-45",
+      "level": "acceptance",
+      "manual_reason": "The approved dependencies contain no browser-automation package, and verifying real rendering across current desktop browsers requires an interactive browser session; the server-side HTML contract it exercises is covered by the automated controller and system scenarios.",
+      "oracle": {
+        "expected": "The habit list page loads with the existing habits visible.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "CON-1#1"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-1"
+      ],
+      "target_file": "tests/acceptance/test_browser_experience.py",
+      "test_name": null,
+      "title": "Any current desktop browser loads the habit list page",
+      "use_cases": [
+        "UC-1"
+      ]
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": 2,
+          "requirement_id": "CON-1"
+        }
+      ],
+      "action": "Starting from a machine without any installed client, open the app URL in a current desktop browser.",
+      "arrange": [],
+      "automated": false,
+      "code_targets": [],
+      "design_refs": [
+        "node:AppServer",
+        "node:WebBrowser",
+        "D-23"
+      ],
+      "id": "TST-46",
+      "level": "acceptance",
+      "manual_reason": "Whether a client install step is required is an environment property observed interactively; no approved browser-automation package exists to script it.",
+      "oracle": {
+        "expected": "The habit list is usable immediately from the URL with no client-side installation step.",
+        "kind": "manual",
+        "sources": [
+          {
+            "acceptance": null,
+            "kind": "artifact",
+            "ref": "CON-1#2"
+          }
+        ]
+      },
+      "requirements": [
+        "CON-1"
+      ],
+      "target_file": "tests/acceptance/test_browser_experience.py",
+      "test_name": null,
+      "title": "The app needs no desktop installation step",
+      "use_cases": [
+        "UC-1"
+      ]
+    }
+  ]
+}

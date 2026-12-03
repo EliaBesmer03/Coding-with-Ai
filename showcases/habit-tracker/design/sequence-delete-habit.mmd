@@ -1,0 +1,13 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant HabitController
+  participant HabitService
+  participant HabitRepository
+  User->>HabitController: delete_habit(habit_id)
+  HabitController->>HabitService: delete_habit(habit_id)
+  HabitService->>HabitRepository: delete(habit_id)
+  HabitRepository-->>HabitService: return
+  HabitService-->>HabitController: return
+  HabitController-->>User: return page with the deleted habit removed#59; the habit list is re-rendered by show_habits()
+  %% @trace delete-habit -> UC-5

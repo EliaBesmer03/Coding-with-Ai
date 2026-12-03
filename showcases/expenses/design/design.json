@@ -1,0 +1,1705 @@
+{
+  "version": 4,
+  "actors": [
+    {
+      "name": "User",
+      "description": "The single owner of the expense tracker. Opens the web app in a browser without logging in, records expenses and reviews them in the list and in the monthly per-category totals."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Add expense",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-8",
+        "REQ-9",
+        "REQ-6",
+        "CON-1",
+        "CON-2",
+        "CON-3"
+      ],
+      "description": "The user fills in the amount, category, date, an optional free-text note and an optional 'recurring' checkbox (unchecked by default) on the expense entry form and submits it. The amount must be numeric, greater than zero and have at most two decimals; the category is free text that may not be empty after trimming; the date must be valid; the note may be empty. On success one expense is created, carrying the recurring flag exactly as entered, stored once in the server-side SQLite database and shown in the expense list with CHF and two decimals; otherwise no expense is created and a validation message is shown."
+    },
+    {
+      "id": "UC-2",
+      "name": "View expense list",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-2",
+        "REQ-9",
+        "REQ-6",
+        "CON-1",
+        "CON-2",
+        "CON-3"
+      ],
+      "description": "The user opens the app and sees all recorded expenses, each with its CHF amount with two decimals, its category and its date, sorted by date with the newest expense first. A recurring expense appears exactly once, at its own date, however many months lie after it; no copies are listed. The list is read-only (no edit, delete or stop-recurrence control) and shows an empty-state message when no expenses exist; the expenses come from the server-side SQLite database so they survive restarts."
+    },
+    {
+      "id": "UC-3",
+      "name": "View monthly totals per category",
+      "actors": [
+        "User"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-2",
+        "REQ-3",
+        "REQ-9",
+        "CON-1",
+        "CON-2"
+      ],
+      "description": "The user selects a month with the month picker and sees, for that month only, the sum of the expenses per category (categories matched after trimming whitespace and ignoring case) plus a grand total over all categories. Non-recurring expenses count only when dated inside the selected month; a recurring expense counts in its own month and in every later month, regardless of its day, and is projected from the single stored row. Amounts are shown in CHF with two decimals; categories without expenses in the selected month are not listed and changing the month updates both the category lines and the grand total."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Expense",
+      "stereotype": "entity",
+      "description": "One recorded expense with an identity. Immutable once created: the app offers no way to change or delete it, and the recurring flag cannot be changed after creation. Carries an optional free-text note that may be empty and an optional recurring flag that defaults to false; a recurring expense is stored exactly once and projected into later months by the repository, never copied. Expense.create accepts the recurring boolean as its last parameter with default false.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "amount",
+          "type": "Money",
+          "visibility": "public"
+        },
+        {
+          "name": "category",
+          "type": "Category",
+          "visibility": "public"
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "visibility": "public"
+        },
+        {
+          "name": "note",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "recurring",
+          "type": "bool",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "Money"
+            },
+            {
+              "name": "category",
+              "type": "Category"
+            },
+            {
+              "name": "date",
+              "type": "date"
+            },
+            {
+              "name": "note",
+              "type": "str"
+            },
+            {
+              "name": "recurring",
+              "type": "bool"
+            }
+          ],
+          "returns": "Expense",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-6",
+        "REQ-9",
+        "CON-3"
+      ]
+    },
+    {
+      "name": "Money",
+      "stereotype": "value",
+      "description": "A CHF monetary amount with at most two decimals. Owns the parsing/validation and the 'CHF 12.50' display format.",
+      "attributes": [
+        {
+          "name": "amount",
+          "type": "Decimal",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "from_text",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": "Money",
+          "visibility": "public"
+        },
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "other",
+              "type": "Money"
+            }
+          ],
+          "returns": "Money",
+          "visibility": "public"
+        },
+        {
+          "name": "format",
+          "parameters": [],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-8",
+        "REQ-5",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "Category",
+      "stereotype": "value",
+      "description": "Free-text category name together with its matching key (trimmed, case-folded), so that 'Food', 'food' and ' Food ' are the same category.",
+      "attributes": [
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "from_text",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": "Category",
+          "visibility": "public"
+        },
+        {
+          "name": "display_name",
+          "parameters": [],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-3"
+      ]
+    },
+    {
+      "name": "ValidationError",
+      "stereotype": "value",
+      "description": "Describes one rejected input field and the message shown to the user when an expense is not created.",
+      "attributes": [
+        {
+          "name": "field",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "message",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "operations": [],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-8"
+      ]
+    },
+    {
+      "name": "CategoryTotal",
+      "stereotype": "value",
+      "description": "One line of the monthly view: a category and the sum of its expenses in the selected month.",
+      "attributes": [
+        {
+          "name": "category",
+          "type": "Category",
+          "visibility": "public"
+        },
+        {
+          "name": "total",
+          "type": "Money",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "category",
+              "type": "Category"
+            },
+            {
+              "name": "total",
+              "type": "Money"
+            }
+          ],
+          "returns": "CategoryTotal",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-3",
+        "REQ-2"
+      ]
+    },
+    {
+      "name": "MonthlyTotals",
+      "stereotype": "value",
+      "description": "The result of the monthly view for one selected month: the per-category lines plus the grand total over all categories.",
+      "attributes": [
+        {
+          "name": "year",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "month",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "lines",
+          "type": "list[CategoryTotal]",
+          "visibility": "public"
+        },
+        {
+          "name": "grand_total",
+          "type": "Money",
+          "visibility": "public"
+        }
+      ],
+      "operations": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "year",
+              "type": "int"
+            },
+            {
+              "name": "month",
+              "type": "int"
+            },
+            {
+              "name": "lines",
+              "type": "list[CategoryTotal]"
+            },
+            {
+              "name": "grand_total",
+              "type": "Money"
+            }
+          ],
+          "returns": "MonthlyTotals",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-2"
+      ]
+    },
+    {
+      "name": "ExpenseRepository",
+      "stereotype": "repository",
+      "description": "Reads and writes expenses, including their optional note and their recurring flag, in the server-side SQLite database file so they survive restarts; offers insert, full list and month-filtered reads only. init_schema creates the table with a recurring column that defaults to false. save persists the recurring flag of the expense. find_all_newest_first returns one row per stored expense (a recurring expense appears exactly once, at its own date). find_by_month returns the projection for the selected month: non-recurring expenses dated inside that month plus recurring expenses dated on or before the end of that month.",
+      "attributes": [
+        {
+          "name": "db_path",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "init_schema",
+          "parameters": [],
+          "returns": "None",
+          "visibility": "public"
+        },
+        {
+          "name": "save",
+          "parameters": [
+            {
+              "name": "expense",
+              "type": "Expense"
+            }
+          ],
+          "returns": "Expense",
+          "visibility": "public"
+        },
+        {
+          "name": "find_all_newest_first",
+          "parameters": [],
+          "returns": "list[Expense]",
+          "visibility": "public"
+        },
+        {
+          "name": "find_by_month",
+          "parameters": [
+            {
+              "name": "year",
+              "type": "int"
+            },
+            {
+              "name": "month",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Expense]",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-6",
+        "REQ-4",
+        "REQ-5",
+        "REQ-9",
+        "CON-3"
+      ]
+    },
+    {
+      "name": "ExpenseService",
+      "stereotype": "service",
+      "description": "Application logic: validates and creates expenses including their recurring flag, returns the date-sorted list, and sums the projected expenses of a month per category plus the grand total. Raises ValidationError instead of creating an expense when an input is invalid.",
+      "attributes": [
+        {
+          "name": "repository",
+          "type": "ExpenseRepository",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "add_expense",
+          "parameters": [
+            {
+              "name": "amount_text",
+              "type": "str"
+            },
+            {
+              "name": "category_text",
+              "type": "str"
+            },
+            {
+              "name": "date_text",
+              "type": "str"
+            },
+            {
+              "name": "note_text",
+              "type": "str"
+            },
+            {
+              "name": "recurring",
+              "type": "bool"
+            }
+          ],
+          "returns": "Expense",
+          "visibility": "public"
+        },
+        {
+          "name": "list_expenses",
+          "parameters": [],
+          "returns": "list[Expense]",
+          "visibility": "public"
+        },
+        {
+          "name": "monthly_totals",
+          "parameters": [
+            {
+              "name": "year",
+              "type": "int"
+            },
+            {
+              "name": "month",
+              "type": "int"
+            }
+          ],
+          "returns": "MonthlyTotals",
+          "visibility": "public"
+        },
+        {
+          "name": "validate_date",
+          "parameters": [
+            {
+              "name": "date_text",
+              "type": "str"
+            }
+          ],
+          "returns": "date",
+          "visibility": "private"
+        },
+        {
+          "name": "initialize",
+          "parameters": [],
+          "returns": "None",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ]
+    },
+    {
+      "name": "ExpenseController",
+      "stereotype": "controller",
+      "description": "Handles the browser requests of the single-page web UI: show list plus entry form, submit a new expense including the optional recurring checkbox, show the monthly totals for the picked month.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "ExpenseService",
+          "visibility": "private"
+        }
+      ],
+      "operations": [
+        {
+          "name": "index",
+          "parameters": [],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "amount_text",
+              "type": "str"
+            },
+            {
+              "name": "category_text",
+              "type": "str"
+            },
+            {
+              "name": "date_text",
+              "type": "str"
+            },
+            {
+              "name": "note_text",
+              "type": "str"
+            },
+            {
+              "name": "recurring",
+              "type": "bool"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "monthly",
+          "parameters": [
+            {
+              "name": "year",
+              "type": "int"
+            },
+            {
+              "name": "month",
+              "type": "int"
+            }
+          ],
+          "returns": "str",
+          "visibility": "public"
+        }
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-2",
+        "REQ-1",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-9"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "composition",
+      "source": "Expense",
+      "target": "Money",
+      "label": "amount",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "composition",
+      "source": "Expense",
+      "target": "Category",
+      "label": "category",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "composition",
+      "source": "MonthlyTotals",
+      "target": "CategoryTotal",
+      "label": "lines",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "composition",
+      "source": "MonthlyTotals",
+      "target": "Money",
+      "label": "grand_total",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "composition",
+      "source": "CategoryTotal",
+      "target": "Money",
+      "label": "total",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "CategoryTotal",
+      "target": "Category",
+      "label": "category",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ExpenseRepository",
+      "target": "Expense",
+      "label": "stores",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "kind": "association",
+      "source": "ExpenseService",
+      "target": "ExpenseRepository",
+      "label": "persists via",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "association",
+      "source": "ExpenseController",
+      "target": "ExpenseService",
+      "label": "delegates to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "kind": "dependency",
+      "source": "ExpenseService",
+      "target": "Money",
+      "label": "creates",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "ExpenseService",
+      "target": "Category",
+      "label": "creates",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "ExpenseService",
+      "target": "ValidationError",
+      "label": "raises",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "kind": "dependency",
+      "source": "ExpenseController",
+      "target": "ValidationError",
+      "label": "renders message of",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    }
+  ],
+  "sequences": [
+    {
+      "name": "add-expense",
+      "use_case": "UC-1",
+      "participants": [
+        "User",
+        "ExpenseController",
+        "ExpenseService",
+        "Money",
+        "Category",
+        "Expense",
+        "ExpenseRepository"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ExpenseController",
+          "message": "create(amount_text, category_text, date_text, note_text, recurring)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "ExpenseService",
+          "message": "add_expense(amount_text, category_text, date_text, note_text, recurring)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseService",
+          "message": "if any of amount_text, category_text or date_text is empty: raise ValidationError for the missing field and stop; no value object is created (note_text may be empty; recurring is false when the checkbox is unchecked)",
+          "kind": "note",
+          "condition": "amount_text, category_text or date_text is empty"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "Money",
+          "message": "from_text(amount_text)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Money",
+          "target": "ExpenseService",
+          "message": "Money",
+          "kind": "return",
+          "condition": "amount_text is numeric, greater than zero and has at most two decimals"
+        },
+        {
+          "source": "Money",
+          "target": "ExpenseService",
+          "message": "raises ValidationError(field='amount', message='Amount must be a positive number with at most two decimals.'); no expense is created",
+          "kind": "note",
+          "condition": "amount_text is non-numeric, has more than two decimals, or is not greater than zero"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "Category",
+          "message": "from_text(category_text)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Category",
+          "target": "ExpenseService",
+          "message": "Category",
+          "kind": "return",
+          "condition": "category_text is not empty after trimming whitespace"
+        },
+        {
+          "source": "Category",
+          "target": "ExpenseService",
+          "message": "raises ValidationError(field='category', message='Category must not be empty.'); no expense is created",
+          "kind": "note",
+          "condition": "category_text is empty after trimming whitespace"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseService",
+          "message": "validate_date(date_text)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseService",
+          "message": "date",
+          "kind": "return",
+          "condition": "date_text is a valid date"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseService",
+          "message": "raises ValidationError(field='date', message='Date is invalid.'); no expense is created",
+          "kind": "note",
+          "condition": "date_text is not a valid date"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "Expense",
+          "message": "create(amount, category, date, note_text, recurring)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Expense",
+          "target": "ExpenseService",
+          "message": "Expense",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseRepository",
+          "message": "save(expense)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseRepository",
+          "target": "ExpenseService",
+          "message": "Expense",
+          "kind": "return",
+          "condition": "the row is stored once with its recurring flag; no copies for later months are stored"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseController",
+          "message": "Expense",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "User",
+          "message": "rendered expense list containing the new expense",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "User",
+          "message": "validation message for the invalid field; no expense created",
+          "kind": "return",
+          "condition": "ValidationError was raised"
+        }
+      ]
+    },
+    {
+      "name": "view-expense-list",
+      "use_case": "UC-2",
+      "participants": [
+        "ExpenseController",
+        "ExpenseService",
+        "ExpenseRepository",
+        "User",
+        "Money",
+        "Category"
+      ],
+      "steps": [
+        {
+          "source": "ExpenseController",
+          "target": "ExpenseController",
+          "message": "on application startup, before the first request",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "ExpenseService",
+          "message": "initialize()",
+          "kind": "call",
+          "condition": "on application startup, before the first request"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseRepository",
+          "message": "init_schema()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseRepository",
+          "target": "ExpenseService",
+          "message": "None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseController",
+          "message": "None",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "User",
+          "target": "ExpenseController",
+          "message": "index()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "ExpenseService",
+          "message": "list_expenses()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseRepository",
+          "message": "find_all_newest_first()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseRepository",
+          "target": "ExpenseService",
+          "message": "list[Expense]",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseController",
+          "message": "list[Expense]",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "Money",
+          "message": "format()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Money",
+          "target": "ExpenseController",
+          "message": "CHF 12.50",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "Category",
+          "message": "display_name()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Category",
+          "target": "ExpenseController",
+          "message": "category display name",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "User",
+          "message": "rendered expense list sorted newest first",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "User",
+          "message": "empty-state message",
+          "kind": "return",
+          "condition": "no expenses exist"
+        }
+      ]
+    },
+    {
+      "name": "view-monthly-totals",
+      "use_case": "UC-3",
+      "participants": [
+        "User",
+        "ExpenseController",
+        "ExpenseService",
+        "ExpenseRepository",
+        "Money",
+        "Category",
+        "CategoryTotal",
+        "MonthlyTotals"
+      ],
+      "steps": [
+        {
+          "source": "User",
+          "target": "ExpenseController",
+          "message": "monthly(year, month)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "ExpenseService",
+          "message": "monthly_totals(year, month)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseRepository",
+          "message": "find_by_month(year, month)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseRepository",
+          "target": "ExpenseService",
+          "message": "list[Expense]",
+          "kind": "return",
+          "condition": "projection: non-recurring expenses dated inside the selected month plus recurring expenses dated on or before the end of the selected month"
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseService",
+          "message": "group the projected expenses by Category.key (trimmed, case-folded) and sum them with Money.add",
+          "kind": "note",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "Money",
+          "message": "add(other)",
+          "kind": "call",
+          "condition": "for each category with expenses in the projection"
+        },
+        {
+          "source": "Money",
+          "target": "ExpenseService",
+          "message": "Money",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "CategoryTotal",
+          "message": "create(category, total)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "CategoryTotal",
+          "target": "ExpenseService",
+          "message": "CategoryTotal",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "Money",
+          "message": "add(other)",
+          "kind": "call",
+          "condition": "for each category total when computing the grand total"
+        },
+        {
+          "source": "Money",
+          "target": "ExpenseService",
+          "message": "Money",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "MonthlyTotals",
+          "message": "create(year, month, lines, grand_total)",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "MonthlyTotals",
+          "target": "ExpenseService",
+          "message": "MonthlyTotals",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseService",
+          "target": "ExpenseController",
+          "message": "MonthlyTotals",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "Money",
+          "message": "format()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Money",
+          "target": "ExpenseController",
+          "message": "CHF 50.00",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "Category",
+          "message": "display_name()",
+          "kind": "call",
+          "condition": ""
+        },
+        {
+          "source": "Category",
+          "target": "ExpenseController",
+          "message": "category display name",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "User",
+          "message": "rendered monthly view with per-category lines and grand total",
+          "kind": "return",
+          "condition": ""
+        },
+        {
+          "source": "ExpenseController",
+          "target": "User",
+          "message": "no category lines; grand total CHF 0.00",
+          "kind": "return",
+          "condition": "nothing is projected into the selected month"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "WebInterface",
+      "kind": "ui",
+      "description": "Server-rendered web pages of the expense tracker: the expense entry form with its amount, category, date and optional note fields plus the optional 'recurring' checkbox and its validation messages, the date-sorted expense list with CHF formatting and empty state, and the monthly view with month picker, per-category lines and grand total.",
+      "classes": [
+        "ExpenseController"
+      ],
+      "depends_on": [
+        "ExpenseCore",
+        "DomainModel"
+      ],
+      "technology": "Python 3.12, Flask, Jinja2 templates, HTML/CSS"
+    },
+    {
+      "name": "ExpenseCore",
+      "kind": "service",
+      "description": "Application logic: validates and creates expenses, builds the monthly per-category totals with the grand total, and orchestrates persistence through ExpenseStorage using the DomainModel.",
+      "classes": [
+        "ExpenseService"
+      ],
+      "depends_on": [
+        "DomainModel",
+        "ExpenseStorage"
+      ],
+      "technology": "Python 3.12 (dataclasses, decimal.Decimal)"
+    },
+    {
+      "name": "ExpenseStorage",
+      "kind": "database",
+      "description": "Persistence of expenses in the server-side SQLite database file: schema initialisation with a recurring column defaulting to false, insert persisting the recurring flag, full list newest first with one row per stored expense, and the month-filtered read that projects non-recurring expenses inside the month plus recurring expenses dated on or before the month's end. Reads and writes Expense entities from DomainModel. No update or delete access.",
+      "classes": [
+        "ExpenseRepository"
+      ],
+      "depends_on": [
+        "DomainModel"
+      ],
+      "technology": "SQLite 3 (Python sqlite3 module)"
+    },
+    {
+      "name": "DomainModel",
+      "kind": "library",
+      "description": "Domain model shared by the application logic and storage layers: the Expense entity (including its recurring flag) and the Money, Category, ValidationError, CategoryTotal and MonthlyTotals value objects with CHF formatting, category matching and validation rules.",
+      "classes": [
+        "Expense",
+        "Money",
+        "Category",
+        "ValidationError",
+        "CategoryTotal",
+        "MonthlyTotals"
+      ],
+      "depends_on": [],
+      "technology": "Python 3.12 (dataclasses, decimal.Decimal)"
+    }
+  ],
+  "nodes": [
+    {
+      "name": "UserBrowser",
+      "kind": "browser",
+      "hosts": [],
+      "technology": "Modern browser (HTML5, CSS)",
+      "connects_to": [
+        {
+          "node": "AppServer",
+          "protocol": "HTTPS"
+        }
+      ]
+    },
+    {
+      "name": "AppServer",
+      "kind": "container",
+      "hosts": [
+        "WebInterface",
+        "ExpenseCore",
+        "DomainModel",
+        "ExpenseStorage"
+      ],
+      "technology": "Docker, python:3.12-slim, Gunicorn + Flask, SQLite file on a mounted volume",
+      "connects_to": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "title": "One actor: the single user without login",
+      "context": "CON-2 states the app serves exactly one user with no registration, login or access control, and the requirements name no other human role.",
+      "decision": "Model a single actor 'User' who performs all goals; no separate administrator, guest or authentication-related actor is introduced.",
+      "alternatives": [
+        "Introduce a separate 'Registered user' and 'Guest' actor",
+        "Model the SQLite database as an external actor"
+      ],
+      "consequences": "Every use case is associated with the same actor; access control and multi-user data separation are out of scope. The SQLite database is treated as an internal storage concern described inside the use cases rather than as an interacting external system.",
+      "elements": [
+        "actor:User",
+        "UC-1",
+        "UC-2",
+        "UC-3"
+      ],
+      "requirements": [
+        "CON-2",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-2",
+      "title": "Adding an expense is a single use case including validation and currency rules",
+      "context": "REQ-1, REQ-2, REQ-3 and REQ-8 all constrain the same user goal of recording one expense (fields present, positive amount, at most two decimals, free-text category not blank after trimming, valid date).",
+      "decision": "Keep one use case 'Add expense' that realises all of these requirements, treating the validation and CHF formatting rules as parts of its behaviour instead of separate use cases.",
+      "alternatives": [
+        "Separate use cases 'Validate amount', 'Validate category' and 'Validate date'",
+        "A separate use case for formatting amounts in CHF"
+      ],
+      "consequences": "The entry form, its validation messages and the CHF two-decimal representation are designed together; the use case is the only place where expenses are created, consistent with the immutability in CON-3.",
+      "elements": [
+        "UC-1",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-8",
+        "CON-3"
+      ]
+    },
+    {
+      "id": "D-3",
+      "title": "Monthly per-category totals and grand total form one use case",
+      "context": "REQ-5 defines the month picker and the per-category totals; REQ-7 defines the grand total as the sum of those per-category totals in the same monthly view.",
+      "decision": "Merge the two into the use case 'View monthly totals per category', where selecting a month produces the category lines and the grand total together.",
+      "alternatives": [
+        "A separate use case 'View grand total for month'",
+        "A use case 'Select month' split off from the totals display"
+      ],
+      "consequences": "The grand total always stays consistent with the displayed category totals, and selecting a month is a step within the use case rather than a goal of its own.",
+      "elements": [
+        "UC-3",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-3",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-4",
+      "title": "Reviewing expenses is split into a list view and a monthly totals view",
+      "context": "REQ-4 asks for a date-sorted list of all expenses, while REQ-5 and REQ-7 ask for a month-scoped per-category view with a grand total; the two use different data scopes and different UI parts named in CON-1.",
+      "decision": "Model two distinct use cases, 'View expense list' and 'View monthly totals per category', both reading from the persisted server-side data.",
+      "alternatives": [
+        "One combined use case 'Review expenses'",
+        "A single dashboard use case covering entry, list and totals"
+      ],
+      "consequences": "Sorting and empty-state behaviour live in the list use case, while month filtering and summing live in the totals use case; both rely on the same stored expenses, so persistence (REQ-6) is realised by the add use case and consumed by both views.",
+      "elements": [
+        "UC-2",
+        "UC-3",
+        "actor:User"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-6",
+        "CON-1",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-5",
+      "title": "Expense is an entity with an optional recurring flag, not a value object",
+      "context": "Expenses are stored row-wise in SQLite, survive restarts and are never edited or deleted (CON-3, REQ-6), and the list and monthly view address them individually. REQ-9 adds an optional recurring flag that is set at creation only and cannot be changed afterwards.",
+      "decision": "Model Expense as an entity with an id attribute and a recurring boolean attribute (default false); its amount, category, date, note and recurring flag are set at creation only and no mutating operations are defined. Expense.create accepts the recurring boolean as its last parameter.",
+      "alternatives": [
+        "Model Expense as an immutable value object without identity",
+        "Model Expense as a mutable entity with update and delete operations"
+      ],
+      "consequences": "The repository can persist and reload expenses together with their recurring flag, the immutability constraint is expressed by the missing operations rather than by runtime checks, and no edit/delete/stop-recurrence code paths exist. A recurring expense is stored once; its projection into later months is a read concern of the repository, not a property of the entity.",
+      "elements": [
+        "class:Expense",
+        "class:ExpenseRepository",
+        "REQ-6",
+        "CON-3",
+        "REQ-9"
+      ],
+      "requirements": [
+        "REQ-6",
+        "CON-3"
+      ]
+    },
+    {
+      "id": "D-6",
+      "title": "Money and Category as value objects carrying the CHF and matching rules",
+      "context": "REQ-2 needs at most two decimals plus 'CHF 12.50' output everywhere, REQ-8 needs strictly positive amounts, and REQ-3 needs trimmed, case-insensitive category matching.",
+      "decision": "Encapsulate the amount in a Money value object (parse, add, format) and the category text in a Category value object (display name plus normalised key). Expense owns both by composition.",
+      "alternatives": [
+        "Store amount as a float/Decimal and category as a plain str on Expense and repeat formatting and matching in service and templates",
+        "Introduce a shared Formatter utility class without a value object"
+      ],
+      "consequences": "Validation and formatting live in one place and are reused by the list, the monthly totals and the grand total; grouping on Category.key makes 'Food', 'food' and ' Food ' collapse into one line.",
+      "elements": [
+        "class:Money",
+        "class:Category",
+        "class:Expense"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-8",
+        "REQ-5",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-7",
+      "title": "One repository for the SQLite file, no separate database class",
+      "context": "REQ-6 requires server-side persistence in a SQLite file, and the app is single-user without authentication (CON-2), so no multi-tenant data access is needed.",
+      "decision": "Let ExpenseRepository own the database path and expose exactly the three queries the use cases need (save, all sorted newest first, by month) plus schema initialisation.",
+      "alternatives": [
+        "An external SQLiteDatabase class plus a mapping layer",
+        "Calling sqlite3 directly from the service"
+      ],
+      "consequences": "The persistence detail stays out of the service and controller, and the repository has no update or delete operation, matching CON-3.",
+      "elements": [
+        "class:ExpenseRepository"
+      ],
+      "requirements": [
+        "REQ-6",
+        "CON-3",
+        "REQ-4",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "D-8",
+      "title": "Monthly totals are computed in the service from the projected repository result",
+      "context": "REQ-5 needs per-category sums for a month, REQ-7 needs a grand total that always equals the sum of the displayed lines, and REQ-9 requires recurring expenses to be projected into their own and every later month from a single stored row.",
+      "decision": "ExpenseService.monthly_totals obtains the projected expenses from ExpenseRepository.find_by_month (non-recurring expenses dated inside the selected month plus recurring expenses dated on or before the end of that month) and returns a MonthlyTotals value containing CategoryTotal lines and the grand total, grouped on Category.key.",
+      "alternatives": [
+        "Compute the sums in the controller or the template",
+        "Return a raw dict of category to amount"
+      ],
+      "consequences": "The grand total cannot drift from the category lines, month filtering and the projection of recurring expenses stay in one place, and the view only formats what it receives.",
+      "elements": [
+        "class:ExpenseService",
+        "class:ExpenseRepository",
+        "class:MonthlyTotals",
+        "class:CategoryTotal",
+        "REQ-5",
+        "REQ-7",
+        "REQ-9"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-3",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-9",
+      "title": "Validation errors are values raised by the service, not stored state",
+      "context": "REQ-1, REQ-2, REQ-3 and REQ-8 require per-field validation messages and that no expense is created when validation fails.",
+      "decision": "Model ValidationError as a small value with field and message; the service raises it before saving, and the controller renders the message on the form.",
+      "alternatives": [
+        "Return a tuple of (expense, errors) from add_expense",
+        "A ValidationResult class hierarchy with one subclass per field"
+      ],
+      "consequences": "The success path returns exactly one Expense, the failure path carries no persisted state, and no base class with a single subclass is introduced.",
+      "elements": [
+        "class:ValidationError",
+        "class:ExpenseService",
+        "class:ExpenseController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-10",
+      "title": "Composition for Expense-Money/Category and MonthlyTotals-CategoryTotal",
+      "context": "An expense's amount and category exist only as part of that expense, and the monthly lines exist only as part of one monthly result.",
+      "decision": "Use composition for Expense->Money, Expense->Category, MonthlyTotals->CategoryTotal and for the Money totals; use plain association only where an independent object is referenced (CategoryTotal->Category, repository->Expense).",
+      "alternatives": [
+        "Flat attributes (amount as Decimal, category as str) on Expense",
+        "Association with shared Money instances across expenses"
+      ],
+      "consequences": "Lifecycle ownership is explicit and no Money or Category instance is shared between two expenses, which keeps the grouping and formatting rules unambiguous.",
+      "elements": [
+        "class:Expense",
+        "class:Money",
+        "class:Category",
+        "class:MonthlyTotals",
+        "class:CategoryTotal"
+      ],
+      "requirements": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-5",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-11",
+      "title": "Value objects and service raise ValidationError; the controller only renders it",
+      "context": "REQ-1, REQ-2, REQ-3 and REQ-8 require per-field rejection and that no expense is created on invalid input. Money.from_text and Category.from_text return their value on valid input; on invalid input they raise ValidationError.",
+      "decision": "Money.from_text and Category.from_text return Money/Category on valid input and raise ValidationError on invalid input. ExpenseService.validate_date does the same for dates. ExpenseService.add_expense performs the required-field checks and lets every ValidationError propagate unchanged. No sequence step returns ValidationError as a normal return value. ExpenseController renders the raised ValidationError and never saves.",
+      "alternatives": [
+        "Return a result object carrying either a value or a ValidationError",
+        "Catch and convert ValidationError inside ExpenseService before returning",
+        "Validate in ExpenseController instead of the service and value objects"
+      ],
+      "consequences": "The success contract remains a plain value/Expense return type, the failure contract is exception-based and identical for amount, category, date and missing fields, and the controller has no validation logic. The add-expense sequence shows exceptions as notes, not as return values.",
+      "elements": [
+        "sequence:add-expense",
+        "class:ExpenseService",
+        "class:Money",
+        "class:Category",
+        "class:ValidationError",
+        "class:ExpenseController"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "D-12",
+      "title": "SQLite schema is initialised at application startup before the first request",
+      "context": "REQ-6 requires expenses to remain usable after the application process is stopped and started again, including with a fresh database file. ExpenseRepository.init_schema exists and must be called before the first request so the database file can be used.",
+      "decision": "ExpenseController acts as the bootstrap for the single web app: on application startup, before handling the first request, it calls ExpenseService.initialize(), which calls ExpenseRepository.init_schema(). The schema initialisation is idempotent (CREATE TABLE IF NOT EXISTS) so restarting with a fresh or existing SQLite file both work.",
+      "alternatives": [
+        "Call init_schema lazily on the first repository query",
+        "Add a separate AppServer deployment step that calls ExpenseRepository.init_schema"
+      ],
+      "consequences": "The bootstrap responsibility is explicit and shown in the view-expense-list sequence; the repository stays the only class that knows the SQLite schema and the service mediates startup access.",
+      "elements": [
+        "sequence:view-expense-list",
+        "class:ExpenseController",
+        "class:ExpenseService",
+        "class:ExpenseRepository",
+        "class:Expense"
+      ],
+      "requirements": [
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-13",
+      "title": "Expense list sorting is delegated to the repository, which does not expand recurring expenses",
+      "context": "REQ-4 requires newest-first order and that a recurring expense appears exactly once at its own date, and REQ-6 requires persistence in SQLite.",
+      "decision": "ExpenseController.index asks ExpenseService.list_expenses, which asks ExpenseRepository.find_all_newest_first; that query returns one row per stored expense and never duplicates recurring expenses for later months. No sorting or expansion occurs in the service, controller or view.",
+      "alternatives": [
+        "Sort in ExpenseService after loading all rows",
+        "Sort in the view"
+      ],
+      "consequences": "The SQL query provides the list order, the projection of recurring expenses stays confined to find_by_month, and the service and controller remain presentation-independent.",
+      "elements": [
+        "sequence:view-expense-list",
+        "class:ExpenseRepository",
+        "class:ExpenseService",
+        "REQ-4",
+        "REQ-6",
+        "REQ-9"
+      ],
+      "requirements": [
+        "REQ-4",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-14",
+      "title": "Monthly totals are built as value objects in ExpenseService from the projected result",
+      "context": "REQ-5 and REQ-7 require per-category lines and a grand total that equals their sum, and REQ-9 requires recurring expenses to be counted in their own month and in every later month without stored copies.",
+      "decision": "ExpenseService.monthly_totals groups the projected expenses returned by find_by_month (non-recurring inside the month plus recurring dated on or before the month's end) by Category.key, sums with Money.add, creates CategoryTotal lines and a MonthlyTotals result containing the grand total; the controller only formats and renders it.",
+      "alternatives": [
+        "Compute totals in ExpenseController",
+        "Return a raw dict of category to amount"
+      ],
+      "consequences": "The grand total cannot diverge from the displayed category lines, the recurring projection is applied consistently to the lines and the grand total, and month filtering plus projection remain in the repository and service.",
+      "elements": [
+        "sequence:view-monthly-totals",
+        "class:ExpenseService",
+        "class:MonthlyTotals",
+        "class:CategoryTotal",
+        "class:Money",
+        "class:ExpenseRepository",
+        "REQ-5",
+        "REQ-7",
+        "REQ-9"
+      ],
+      "requirements": [
+        "REQ-5",
+        "REQ-7",
+        "REQ-3",
+        "REQ-2"
+      ]
+    },
+    {
+      "id": "D-15",
+      "title": "One server-rendered Flask application instead of a SPA plus API",
+      "context": "CON-1 requires a browser-based expense tracker with an entry form, an expense list and a monthly view; there is a single user (CON-2) and no requirement for an API or offline behaviour.",
+      "decision": "Serve HTML pages rendered on the server by Jinja2 templates through a single Flask application; ExpenseController handles the page requests (index, create, monthly) and form submissions, with no separate JSON API and no client-side state.",
+      "alternatives": [
+        "A JavaScript single-page app with a separate JSON/REST API",
+        "A desktop or mobile application",
+        "Server-side rendering with form posts handled per view instead of a controller"
+      ],
+      "consequences": "One deployable process serves the whole UI, the expense list and the monthly view are always consistent with the database, validation messages are rendered with the form, and no client-side storage or JavaScript framework needs to be maintained.",
+      "elements": [
+        "component:WebInterface",
+        "component:ExpenseCore"
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-2",
+        "REQ-1",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "D-16",
+      "title": "Layered split into WebInterface, ExpenseCore, DomainModel and ExpenseStorage",
+      "context": "The domain model must keep validation, CHF formatting, category matching and monthly summing separate from persistence (REQ-6) and from page rendering (CON-1, REQ-4, REQ-5). A repository still has to read and write Expense objects, so the storage layer references the domain model. The previous split created a component cycle between ExpenseCore and ExpenseStorage.",
+      "decision": "Group the classes into four components: WebInterface (ExpenseController), ExpenseCore (ExpenseService), DomainModel (Expense, Money, Category, ValidationError, CategoryTotal, MonthlyTotals) and ExpenseStorage (ExpenseRepository). WebInterface depends on ExpenseCore and DomainModel because the controller formats Money, reads Category display names and renders ValidationError messages. ExpenseCore depends on DomainModel and ExpenseStorage; ExpenseStorage depends on DomainModel. The shared domain classes are in DomainModel, so ExpenseCore and ExpenseStorage no longer depend on each other in a cycle.",
+      "alternatives": [
+        "Keep the mutual dependency between ExpenseCore and ExpenseStorage and tolerate the component cycle",
+        "Introduce a repository interface in ExpenseCore with the SQLite implementation in ExpenseStorage to invert the dependency",
+        "Put all classes into a single component"
+      ],
+      "consequences": "Persistence and rendering can change independently of the validation and totalling rules. ExpenseCore orchestrates application logic and persistence, while DomainModel is the shared dependency of ExpenseCore, ExpenseStorage and the WebInterface controller. The component graph is acyclic and the small class count keeps the layers thin.",
+      "elements": [
+        "component:WebInterface",
+        "component:ExpenseCore",
+        "component:DomainModel",
+        "component:ExpenseStorage",
+        "class:ExpenseController",
+        "class:ExpenseService",
+        "class:ExpenseRepository",
+        "class:Expense",
+        "class:Money",
+        "class:Category",
+        "class:ValidationError",
+        "class:CategoryTotal",
+        "class:MonthlyTotals"
+      ],
+      "requirements": [
+        "REQ-1",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-17",
+      "title": "Single SQLite file on a mounted Docker volume as the only storage",
+      "context": "REQ-6 requires server-side persistence in a SQLite database file that survives process restarts, and CON-2 states there is exactly one user with no authentication and no multi-user separation.",
+      "decision": "Let ExpenseRepository hold the database path and access one SQLite file; in the Docker deployment the file lives on a named volume mounted into the AppServer container so it outlives the container, with schema initialisation on startup.",
+      "alternatives": [
+        "A client-side store such as browser localStorage",
+        "A separate database server (PostgreSQL, MySQL)",
+        "An external managed database service"
+      ],
+      "consequences": "No database service, credentials or network hop is needed; the file must be on a persistent volume to satisfy the restart acceptance criteria, and the single writer/single user simplifies locking. Backups are the responsibility of the volume.",
+      "elements": [
+        "component:ExpenseStorage",
+        "node:AppServer"
+      ],
+      "requirements": [
+        "REQ-6",
+        "CON-2"
+      ]
+    },
+    {
+      "id": "D-18",
+      "title": "Read-only repository without update or delete operations",
+      "context": "CON-3 states recorded expenses cannot be edited or deleted, and REQ-4 and REQ-5 only need reads, while REQ-1 needs a single insert.",
+      "decision": "ExpenseRepository exposes exactly init_schema, save, find_all_newest_first and find_by_month; no update or delete method exists anywhere in the design and the controller offers no such controls.",
+      "alternatives": [
+        "A full CRUD repository with the mutating operations hidden in the UI",
+        "Enforcing immutability with runtime checks or database triggers only"
+      ],
+      "consequences": "Immutability is expressed structurally rather than by validation, the date sorting is done by the SQL query, and month filtering stays in the repository feeding the service.",
+      "elements": [
+        "component:ExpenseStorage",
+        "class:ExpenseRepository"
+      ],
+      "requirements": [
+        "CON-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-19",
+      "title": "One container hosting the web UI, domain logic and database file",
+      "context": "The app is a small single-user tool with a single SQLite file and no external systems named in the requirements; CON-1 only requires browser access.",
+      "decision": "Deploy everything as one Docker container (python:3.12-slim with Gunicorn serving Flask) that the browser reaches over HTTPS; the SQLite file is on a volume and no additional service or node is introduced.",
+      "alternatives": [
+        "Separate web and application containers with an internal network",
+        "A separate database container running a server database",
+        "Hosting on a bare host process without Docker"
+      ],
+      "consequences": "Deployment and operation stay minimal and match the size of the requirements; scaling out horizontally is not possible because of the SQLite file, which is acceptable for a single-user app. All four components share one process, so their dependencies are plain in-process calls rather than network protocols.",
+      "elements": [
+        "node:AppServer",
+        "node:UserBrowser",
+        "component:WebInterface",
+        "component:ExpenseCore",
+        "component:DomainModel",
+        "component:ExpenseStorage"
+      ],
+      "requirements": [
+        "CON-1",
+        "CON-2",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "D-20",
+      "title": "No authentication layer",
+      "context": "CON-2 states the app serves exactly one user with no registration, login or access control, and CON-1 requires opening the URL to show the tracker directly.",
+      "decision": "Do not introduce any authentication, session or user-identity component; all expenses are visible to whoever opens the URL and are not partitioned per user.",
+      "alternatives": [
+        "A minimal single-user login with a shared password",
+        "Multi-user accounts with per-user data separation"
+      ],
+      "consequences": "The URL itself is the only access control, so the deployment must not be exposed publicly without additional protection; the domain model needs no owner attribute and no user table.",
+      "elements": [
+        "component:WebInterface",
+        "component:ExpenseCore",
+        "node:AppServer"
+      ],
+      "requirements": [
+        "CON-2",
+        "CON-1"
+      ]
+    },
+    {
+      "id": "D-21",
+      "title": "Optional free-text note on an expense",
+      "context": "The developer asked to add an optional note (free text) to each expense. No existing requirement constrains the note, so it must not change the validation of amount, category and date, and the monthly totals still group only by amount and category.",
+      "decision": "Add a public note attribute of type str to Expense, pass a note_text parameter through ExpenseController.create and ExpenseService.add_expense, and include the note in Expense.create. The note is optional and may be empty; it is stored together with the expense in the SQLite row and is not used for grouping or totals.",
+      "alternatives": [
+        "Model the note as a separate Note value object with its own validation",
+        "Require a non-empty note and add a validation message",
+        "Store notes in a separate table associated with the expense"
+      ],
+      "consequences": "The add-expense form gains an optional note field, the note travels with the expense through all layers and is persisted in the existing SQLite table as an additional column. Existing validation and the monthly per-category and grand totals are unchanged because the note does not participate in grouping or summing.",
+      "elements": [
+        "class:Expense",
+        "class:ExpenseService",
+        "class:ExpenseController",
+        "class:ExpenseRepository",
+        "sequence:add-expense",
+        "UC-1",
+        "component:ExpenseStorage"
+      ],
+      "requirements": [
+        "REQ-1"
+      ]
+    },
+    {
+      "id": "D-22",
+      "title": "Recurring expenses are stored once and projected by the month query",
+      "context": "REQ-9 requires an optional recurring flag set at creation that is counted in its own month and in every later month, without storing copies, while REQ-4 requires the expense list to contain a recurring expense exactly once and CON-3 forbids editing, deleting or stopping a recurrence.",
+      "decision": "Store the recurring boolean as a column on the expense row. ExpenseRepository.save persists it; find_all_newest_first returns one row per stored expense; find_by_month returns non-recurring expenses dated inside the selected month plus recurring expenses dated on or before the end of the selected month, so the projection happens in the query. ExpenseService.add_expense passes the flag from the controller through to Expense.create, and ExpenseController.create reads the checkbox of the WebInterface entry form.",
+      "alternatives": [
+        "Materialise one row per month for a recurring expense",
+        "Compute the projection in ExpenseService after loading all expenses",
+        "Add an update or stop-recurrence operation (rejected by CON-3)"
+      ],
+      "consequences": "The database holds exactly one row per recurring expense, which keeps data volume small and the list stable, while the per-category totals and grand total automatically include every later month. The recurring decision is irreversible, matching CON-3, and no update or delete operation is introduced (D-18 stays valid).",
+      "elements": [
+        "class:Expense",
+        "class:ExpenseRepository",
+        "class:ExpenseService",
+        "class:ExpenseController",
+        "sequence:add-expense",
+        "sequence:view-monthly-totals",
+        "UC-1",
+        "UC-2",
+        "UC-3",
+        "component:WebInterface",
+        "component:ExpenseStorage",
+        "REQ-9"
+      ],
+      "requirements": []
+    }
+  ]
+}

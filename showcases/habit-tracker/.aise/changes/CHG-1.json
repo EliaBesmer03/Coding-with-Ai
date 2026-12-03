@@ -1,0 +1,59 @@
+{
+  "category": "additive",
+  "created": "2026-11-27T10:25:19.100129Z",
+  "earliest_phase": "requirements",
+  "end_sha": "430cdcc7df26511d8477d4d39edf1f0b02c121ef",
+  "id": "CHG-1",
+  "instructions": {
+    "code": "Implement the Monday-start weekly joker in Habit.current_streak and Habit.longest_streak, with private helpers in Habit if needed, using AppClock.today via HabitService/HabitSummary. For each Monday-start week, allow the first missed day to be covered by the automatic joker; a second missed day in the same week terminates the streak segment. Treat the covered day as part of the streak span/length, do not let a joker alone start a streak, and recompute longest streaks retroactively from existing completion dates. Do not persist joker state or change tick/undo/create/delete, HabitRepository, HabitController, or the HabitSummary API.",
+    "deployment": "Regenerate from current inputs",
+    "design": "Update the streak calculation design for Habit.current_streak and Habit.longest_streak to apply the Monday-based automatic weekly joker over completion dates, anchored at the habit creation date per D-30 and computed on read per D-26; expose results unchanged through HabitSummary per D-9. Keep AppClock.today as the only source of today and of Monday-start weeks in the app time zone. Do not store joker state or change HabitRepository/HabitStore persistence. Add or revise a design decision recording the joker semantics, including retroactive recomputation and that joker days count in the streak span length.",
+    "requirements": "Amend REQ-5 and REQ-6 to define the weekly joker rule: in the app time zone from REQ-4, each habit may automatically use at most one joker in each calendar week starting Monday; the first missed day in a Monday-start week is covered by that week's joker and does not break the current or longest streak, while a second missed day in the same week breaks the streak as before. The joker is not stored, not user-selectable, and applies retroactively to all stored completion history. Define that a joker covers a missed day inside an active streak and counts as a covered day in the streak span/length; it cannot by itself start a streak. Add acceptance cases for current streak, longest streak, Monday week boundary, second miss in the same week, and retroactive history; keep otherwise-valid existing REQ-5 and REQ-6 cases.",
+    "tests": "Add automated tests for REQ-5 and REQ-6 using fixed dates: a Monday-start week with completions on Monday and Tuesday, a missed Wednesday covered by the joker, and a completion on Thursday should display the expected continued current streak; a second missed day in the same Monday-start week must break the streak; completions on either side of a Monday boundary must use the new week's joker correctly; a retroactive history such as 2024-01-01, 2024-01-02, 2024-01-03, 2024-01-05 and 2024-01-06 with 2024-01-04 missed must produce the new joker-aware longest streak; and a single completion today with yesterday missed must not gain a streak from the joker alone. Verify all existing non-joker REQ-5 and REQ-6 acceptance cases still pass."
+  },
+  "kind": "requirement",
+  "questions": [],
+  "rationale": "The request adds a new streak rule: an automatic weekly joker that prevents the first missed day in a Monday-start calendar week from breaking current or longest streaks. This changes what the system must do, so it starts at requirements. Existing habits and completions remain valid, but displayed streaks may be recalculated retroactively; this is a minor feature release rather than a patch because new behaviour is added.",
+  "reproduction": null,
+  "start_sha": "d74fae75c3bdc43c76285afb3f9ede5a278b08a1",
+  "status": "done",
+  "steps": [
+    {
+      "action": "Amend REQ-5 and REQ-6 to define the weekly joker rule: in the app time zone from REQ-4, each habit may automatically use at most one joker in each calendar week starting Monday; the first missed day in a Monday-start week is covered by that week's joker and does not break the current or longest streak, while a second missed day in the same week breaks the streak as before. The joker is not stored, not user-selectable, and applies retroactively to all stored completion history. Define that a joker covers a missed day inside an active streak and counts as a covered day in the streak span/length; it cannot by itself start a streak. Add acceptance cases for current streak, longest streak, Monday week boundary, second miss in the same week, and retroactive history; keep otherwise-valid existing REQ-5 and REQ-6 cases.",
+      "at": "2026-11-27T10:30:05.679692Z",
+      "commit": "111d5eda3e98b92d15568a9ace636a59655f36a1",
+      "outcome": "Revised the requirements: 13 in total, added 0, removed 0.",
+      "phase": "requirements"
+    },
+    {
+      "action": "Update the streak calculation design for Habit.current_streak and Habit.longest_streak to apply the Monday-based automatic weekly joker over completion dates, anchored at the habit creation date per D-30 and computed on read per D-26; expose results unchanged through HabitSummary per D-9. Keep AppClock.today as the only source of today and of Monday-start weeks in the app time zone. Do not store joker state or change HabitRepository/HabitStore persistence. Add or revise a design decision recording the joker semantics, including retroactive recomputation and that joker days count in the streak span length.",
+      "at": "2026-11-27T10:35:19.680684Z",
+      "commit": null,
+      "outcome": "Proposed 3 changes to the design (accept or discard): Added: D-31 Changed: class:Habit, UC-1 Diagrams: design/class.mmd Requirements affected: REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, CON-2, CON-1 Edits: - updated class Habit - updated use case UC-1 - recorded decision D-31 (Apply the Monday-start automatic weekly joker inside Habit streak computation)",
+      "phase": "design"
+    },
+    {
+      "action": "Implement the Monday-start weekly joker in Habit.current_streak and Habit.longest_streak, with private helpers in Habit if needed, using AppClock.today via HabitService/HabitSummary. For each Monday-start week, allow the first missed day to be covered by the automatic joker; a second missed day in the same week terminates the streak segment. Treat the covered day as part of the streak span/length, do not let a joker alone start a streak, and recompute longest streaks retroactively from existing completion dates. Do not persist joker state or change tick/undo/create/delete, HabitRepository, HabitController, or the HabitSummary API.",
+      "at": "2026-11-28T10:41:40.381121Z",
+      "commit": null,
+      "outcome": "unaffected: still approved, nothing to update",
+      "phase": "code"
+    },
+    {
+      "action": "Add automated tests for REQ-5 and REQ-6 using fixed dates: a Monday-start week with completions on Monday and Tuesday, a missed Wednesday covered by the joker, and a completion on Thursday should display the expected continued current streak; a second missed day in the same Monday-start week must break the streak; completions on either side of a Monday boundary must use the new week's joker correctly; a retroactive history such as 2024-01-01, 2024-01-02, 2024-01-03, 2024-01-05 and 2024-01-06 with 2024-01-04 missed must produce the new joker-aware longest streak; and a single completion today with yesterday missed must not gain a streak from the joker alone. Verify all existing non-joker REQ-5 and REQ-6 acceptance cases still pass.",
+      "at": "2026-11-28T10:41:44.467338Z",
+      "commit": null,
+      "outcome": "unaffected: still approved, nothing to update",
+      "phase": "tests"
+    },
+    {
+      "action": "Regenerate from current inputs",
+      "at": "2026-11-28T10:41:48.700359Z",
+      "commit": null,
+      "outcome": "unaffected: still approved, nothing to update",
+      "phase": "deployment"
+    }
+  ],
+  "text": "A habit can use one joker per calendar week: a single missed day in that week does not break the current streak or the longest streak. The joker is used automatically for the first missed day of a week; a second missed day in the same week breaks the streak as before.\nDeveloper answers: Answers to your questions: 1. Which weekday starts a calendar week for the joker rule, for example Monday or Sunday? Answer: Monday 2. Should the joker rule apply retroactively to weeks before this feature is deployed when computing displayed longest streaks? Answer: yes",
+  "version_impact": "minor"
+}

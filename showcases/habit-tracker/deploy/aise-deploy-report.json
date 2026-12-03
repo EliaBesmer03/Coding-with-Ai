@@ -1,0 +1,282 @@
+{
+  "artefacts_sha256": "24b7d40c0c7e5146b0cd11e2d522e39c0417b2c456dc92b49d7ae3b9a63c2900",
+  "diagnoses": [],
+  "findings": [],
+  "finished_at": "2026-11-28T10:39:55.491951Z",
+  "hand_edited": [],
+  "id": "RUN-4349531F",
+  "inputs": {
+    "code_plan_sha256": "4e0cf1f6a2744384f32696e6a1dae24c870a54cecfab03620898ca8ce71ff2f9",
+    "design_sha256": "aa6d2dd6be705731618e106863d580db0d8c03aea3021e896c6b54932a5e8e4b",
+    "requirements_sha256": "016b75d6234f5122e47d48ae92949e3d65635f5b3735b416c531b7e734c00fed",
+    "source_sha256": "fb8bf1683db3ddea355ba63652cb88697389d8cee555ba31eebbb668e8b1f86c"
+  },
+  "matrix": [
+    {
+      "artefact": "service app-server",
+      "aspect": "service",
+      "design": "node:AppServer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "node:AppServer"
+    },
+    {
+      "artefact": "8000",
+      "aspect": "port",
+      "design": "WebBrowser (HTTPS)",
+      "finding_rule": null,
+      "runtime": "8000",
+      "status": "consistent",
+      "subject": "app-server"
+    },
+    {
+      "artefact": "http",
+      "aspect": "protocol",
+      "design": "https",
+      "finding_rule": "tls-not-provided",
+      "runtime": "http",
+      "status": "waived",
+      "subject": "app-server"
+    },
+    {
+      "artefact": "/data",
+      "aspect": "volume",
+      "design": "component:HabitStore",
+      "finding_rule": null,
+      "runtime": "/data",
+      "status": "consistent",
+      "subject": "component:HabitStore"
+    },
+    {
+      "artefact": "python -m habit_tracker.app",
+      "aspect": "entrypoint",
+      "design": null,
+      "finding_rule": null,
+      "runtime": "python -m habit_tracker.app",
+      "status": "consistent",
+      "subject": "app-server"
+    },
+    {
+      "artefact": "fastapi<1.0,>=0.115, jinja2<4.0,>=3.1, python-multipart<1.0,>=0.0.9, uvicorn<1.0,>=0.30",
+      "aspect": "dependency",
+      "design": null,
+      "finding_rule": null,
+      "runtime": "fastapi<1.0,>=0.115, jinja2<4.0,>=3.1, python-multipart<1.0,>=0.0.9, uvicorn<1.0,>=0.30",
+      "status": "consistent",
+      "subject": "app-server"
+    },
+    {
+      "artefact": "/data/habits.db",
+      "aspect": "env",
+      "design": "component:HabitStore",
+      "finding_rule": null,
+      "runtime": "code reads it",
+      "status": "consistent",
+      "subject": "HABITS_DB_PATH"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppServer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:Bootstrap"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppServer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:HabitWeb"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppServer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:HabitCore"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppServer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:HabitModel"
+    },
+    {
+      "artefact": ".env.example, Dockerfile, Dockerfile.dockerignore, README.md, docker-compose.yml",
+      "aspect": "trace",
+      "design": "node:AppServer",
+      "finding_rule": null,
+      "runtime": null,
+      "status": "consistent",
+      "subject": "component:HabitStore"
+    }
+  ],
+  "plan_sha256": "00b09843493b6f9f2f83adb3615825b9cc9699f5d953e5b0f47eff4d2dcdf11d",
+  "source_commit_sha": "2643bd6a7f104a923b3d1533da138b1d3ad31cd3",
+  "started_at": "2026-11-28T10:39:49.181396Z",
+  "status": "passed",
+  "supersedes_report_sha256": "dcc014ec78172f5a1766759c41f35c644aa977c8e7a0473286f3bd9509584992",
+  "trigger": "revision",
+  "verification": {
+    "image": {
+      "base_digest": "python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "base_image": "python:3.12-slim",
+      "image_id": "sha256:eb2c32762dd160e343f0e424ac934869466aafdd5b99c8a6428fbc0c923aa3d8",
+      "resolved_packages": [
+        "annotated-doc==0.0.7",
+        "annotated-types==0.8.0",
+        "anyio==4.16.0",
+        "click==8.5.1",
+        "fastapi==0.165.0",
+        "h11==0.16.0",
+        "idna==3.20",
+        "Jinja2==3.1.6",
+        "MarkupSafe==3.0.4",
+        "opentelemetry-api==1.45.2",
+        "pydantic==2.14.4",
+        "pydantic_core==2.50.5",
+        "python-multipart==0.0.34",
+        "starlette==1.10.0",
+        "typing-inspection==0.4.5",
+        "typing_extensions==4.16.0",
+        "uvicorn==0.54.0"
+      ],
+      "size_bytes": 229274071,
+      "tag": "aise-deploy/habit-tracker:run-4349531f"
+    },
+    "kind": "completed",
+    "probes": [
+      {
+        "attempt": "initial",
+        "elapsed_s": 0.0007322909950744361,
+        "exit_code": null,
+        "observed": "<!DOCTYPE html>\n<!-- @trace -> class:HabitController, UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, CON-1, CON-2 -->\n<html lang='en'>\n<head>\n<meta charset='utf-8'>\n<meta name='viewport' content='width=device-width, initial-scale=1'>\n<title>Habit Tracker</title>\n<style>\nbody { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f7; color: #222; }\nmain { max-width: 960px; margin: 0 auto; padding: 1.5rem; }\nh1 { margin-bottom: 1rem; }\ns",
+        "outcome": "passed",
+        "probe_id": "PRB-1",
+        "status_code": 200
+      },
+      {
+        "attempt": "initial",
+        "elapsed_s": 0.0007322909950744361,
+        "exit_code": null,
+        "observed": "<!DOCTYPE html>\n<!-- @trace -> class:HabitController, UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, CON-1, CON-2 -->\n<html lang='en'>\n<head>\n<meta charset='utf-8'>\n<meta name='viewport' content='width=device-width, initial-scale=1'>\n<title>Habit Tracker</title>\n<style>\nbody { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f7; color: #222; }\nmain { max-width: 960px; margin: 0 auto; padding: 1.5rem; }\nh1 { margin-bottom: 1rem; }\ns",
+        "outcome": "passed",
+        "probe_id": "PRB-2",
+        "status_code": 200
+      },
+      {
+        "attempt": "after_restart",
+        "elapsed_s": 0.0006998749886406586,
+        "exit_code": null,
+        "observed": "<!DOCTYPE html>\n<!-- @trace -> class:HabitController, UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, CON-1, CON-2 -->\n<html lang='en'>\n<head>\n<meta charset='utf-8'>\n<meta name='viewport' content='width=device-width, initial-scale=1'>\n<title>Habit Tracker</title>\n<style>\nbody { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f7; color: #222; }\nmain { max-width: 960px; margin: 0 auto; padding: 1.5rem; }\nh1 { margin-bottom: 1rem; }\ns",
+        "outcome": "passed",
+        "probe_id": "PRB-1",
+        "status_code": 200
+      },
+      {
+        "attempt": "after_restart",
+        "elapsed_s": 0.0006998749886406586,
+        "exit_code": null,
+        "observed": "<!DOCTYPE html>\n<!-- @trace -> class:HabitController, UC-1, UC-2, UC-3, UC-4, UC-5, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, CON-1, CON-2 -->\n<html lang='en'>\n<head>\n<meta charset='utf-8'>\n<meta name='viewport' content='width=device-width, initial-scale=1'>\n<title>Habit Tracker</title>\n<style>\nbody { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f7; color: #222; }\nmain { max-width: 960px; margin: 0 auto; padding: 1.5rem; }\nh1 { margin-bottom: 1rem; }\ns",
+        "outcome": "passed",
+        "probe_id": "PRB-2",
+        "status_code": 200
+      }
+    ],
+    "stages": [
+      {
+        "detail": "plan and files passed every check",
+        "duration_s": 4e-06,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "validate",
+        "started_at": "2026-11-28T10:39:49.184535Z"
+      },
+      {
+        "detail": "built aise-deploy/habit-tracker:run-4349531f",
+        "duration_s": 0.470798,
+        "outcome": "passed",
+        "output_tail": "#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 1.49kB done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/python:3.12-slim\n#2 DONE 0.0s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 2B done\n#3 DONE 0.0s\n\n#4 [1/6] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1\n#4 resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 done\n#4 DONE 0.0s\n\n#5 [internal] load build context\n#5 transferring context: 33.22kB done\n#5 DONE 0.0s\n\n#6 [3/6] WORKDIR /app\n#6 CACHED\n\n#7 [2/6] RUN [\"useradd\", \"--create-home\", \"--uid\", \"1000\", \"app\"]\n#7 CACHED\n\n#8 [4/6] RUN [\"pip\", \"install\", \"--no-cache-dir\", \"fastapi<1.0,>=0.115\", \"jinja2<4.0,>=3.1\", \"python-multipart<1.0,>=0.0.9\", \"uvicorn<1.0,>=0.30\"]\n#8 CACHED\n\n#9 [5/6] COPY src/ ./src/\n#9 DONE 0.0s\n\n#10 [6/6] RUN [\"install\", \"-d\", \"-o\", \"app\", \"-g\", \"app\", \"/data\"]\n#10 DONE 0.1s\n\n#11 exporting to image\n#11 exporting layers 0.0s done\n#11 exporting manifest sha256:2ea55be423a5e570bce39867d79a0952b9b7ccd6f9fd6abacda9483ec3acf02e done\n#11 exporting config sha256:0b4b530500b852bcff47530a2e5d62e46d879d5d1e026172614fcabfebd82f90 done\n#11 exporting attestation manifest sha256:c88e35fc89ef1e308a0c9b5107eff765cc8cf3304867a5619479236a6d98f0b3 done\n#11 exporting manifest list sha256:eb2c32762dd160e343f0e424ac934869466aafdd5b99c8a6428fbc0c923aa3d8 done\n#11 naming to docker.io/aise-deploy/habit-tracker:run-4349531f done\n#11 unpacking to docker.io/aise-deploy/habit-tracker:run-4349531f 0.0s done\n#11 DONE 0.1s\n",
+        "stage": "image_build",
+        "started_at": "2026-11-28T10:39:49.680527Z"
+      },
+      {
+        "detail": "effective smoke config derived",
+        "duration_s": 0.002293,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "compose_config",
+        "started_at": "2026-11-28T10:39:50.883271Z"
+      },
+      {
+        "detail": "services started on an internal network",
+        "duration_s": 0.157211,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "start",
+        "started_at": "2026-11-28T10:39:50.915488Z"
+      },
+      {
+        "detail": "/ answered 200",
+        "duration_s": 1.364314,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "readiness",
+        "started_at": "2026-11-28T10:39:51.072768Z"
+      },
+      {
+        "detail": "initial: 2/2 probes passed",
+        "duration_s": 0.321766,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "probe",
+        "started_at": "2026-11-28T10:39:52.437170Z"
+      },
+      {
+        "detail": "app-server restarted",
+        "duration_s": 0.388975,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "restart",
+        "started_at": "2026-11-28T10:39:52.758990Z"
+      },
+      {
+        "detail": "/ answered 200",
+        "duration_s": 1.366079,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "readiness",
+        "started_at": "2026-11-28T10:39:53.148053Z"
+      },
+      {
+        "detail": "after_restart: 2/2 probes passed",
+        "duration_s": 0.336967,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "probe",
+        "started_at": "2026-11-28T10:39:54.514189Z"
+      },
+      {
+        "detail": "containers, volumes and network removed",
+        "duration_s": 0.407107,
+        "outcome": "passed",
+        "output_tail": null,
+        "stage": "teardown",
+        "started_at": "2026-11-28T10:39:55.083267Z"
+      }
+    ],
+    "volume_checks": {
+      "habit-store-data/habits.db": true
+    }
+  }
+}

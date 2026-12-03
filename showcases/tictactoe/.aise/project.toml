@@ -1,0 +1,5 @@
+name = "TicTacToe"
+slug = "tictactoe"
+description = "A small web app to play tic-tac-toe. Two players take turns on the same computer, X starts. I click on an empty field to place my mark; a field that is already taken cannot be chosen again. The app shows whose turn it is, and when someone has three in a row (horizontal, vertical or diagonal) it shows the winner. When all nine fields are full and nobody has won, it shows a draw. After a game ends, no more moves are possible and I can start a new game. The app also keeps a score of how many games X won, O won and ended in a draw. The score and a game in progress should still be there after the app restarts."
+created = 2026-11-30T11:07:14.358280+00:00
+language = "python"

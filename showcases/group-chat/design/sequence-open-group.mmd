@@ -1,0 +1,33 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor User
+  participant ChatController
+  participant UserRepository
+  participant GroupRepository
+  participant MessageRepository
+  participant TranslationService
+  participant RealtimeHub
+  User->>ChatController: list_groups(user_id)
+  ChatController->>UserRepository: get(user_id)
+  UserRepository-->>ChatController: user
+  ChatController->>GroupRepository: list_all()
+  GroupRepository-->>ChatController: groups
+  Note over ChatController: filter out groups whose id is in user.left_group_ids
+  ChatController-->>User: groups (listed by name in the overview#59; left groups are absent)
+  User->>ChatController: open_group(user_id, group_id)
+  ChatController->>UserRepository: get(user_id)
+  UserRepository-->>ChatController: user
+  Note over ChatController: if group_id is in user.left_group_ids, the group is hidden and not opened
+  ChatController-->>User: [group_id is in user.left_group_ids] None (group not opened because the user has left it)
+  ChatController->>MessageRepository: list_by_group(group_id)
+  MessageRepository-->>ChatController: messages (all stored messages, chronological by created_at then id)
+  ChatController-->>User: messages in their original text, shown immediately in chronological order without waiting for translations
+  Note over ChatController: translations are resolved per message after the history is displayed, so the conversation view stays usable while translations are pending
+  ChatController->>TranslationService: translate_message(message, target_language)
+  TranslationService-->>ChatController: translated text (cached for this message and target language)
+  ChatController-->>User: translated text replaces the original text in the same message entry keyed by message id
+  TranslationService-->>ChatController: [the translation API fails or times out] None
+  Note over ChatController,User: [the translation API fails or times out] original text remains visible for that message, no error dialog blocks the conversation view
+  ChatController->>RealtimeHub: subscribe(group_id, user_id)
+  ChatController-->>User: messages (conversation view open, new messages arrive live)
+  %% @trace open-group -> UC-4

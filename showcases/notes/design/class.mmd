@@ -1,0 +1,51 @@
+classDiagram
+  %% generated from design/design.json; edit the model, not this file
+  class Note_ {
+    <<entity>>
+    +id: int
+    +title: str
+    +text: str
+    +tags: list~str~
+    +created_at: datetime
+    +sequence: int
+    +pinned: bool
+    +__init__(title: str, text: str, tags: list~str~, created_at: datetime, pinned: bool)
+  }
+  %% @trace Note_ -> REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, UC-1
+  class NoteController {
+    <<controller>>
+    -service: NoteService
+    +__init__(service: NoteService)
+    +show_notes(tag: str None) list~Note~
+    +create_note(title: str, text: str, tags: list~str~) str
+    +delete_note(note_id: int)
+    +pin_note(note_id: int) str
+    +unpin_note(note_id: int) str
+  }
+  %% @trace NoteController -> CON-1, REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5
+  class NoteRepository {
+    <<repository>>
+    -storage_path: str
+    +add(note: Note) Note
+    +list_all() list~Note~
+    +list_by_tag(tag: str) list~Note~
+    +delete(note_id: int)
+    +set_pinned(note_id: int, pinned: bool) Note
+  }
+  %% @trace NoteRepository -> REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5
+  class NoteService {
+    <<service>>
+    -repository: NoteRepository
+    +__init__(repository: NoteRepository)
+    +create_note(title: str, text: str, tags: list~str~) Note
+    +list_notes() list~Note~
+    +list_notes_by_tag(tag: str) list~Note~
+    +delete_note(note_id: int)
+    +pin_note(note_id: int)
+    +unpin_note(note_id: int)
+  }
+  %% @trace NoteService -> REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-7, UC-1, UC-2, UC-3, UC-4, UC-5
+  NoteRepository "1" o-- "*" Note_ : stores
+  NoteController "1" --> "1" NoteService : delegates note actions to
+  NoteService "1" --> "1" NoteRepository : loads and stores notes through
+  NoteService "1" ..> "*" Note_ : creates and returns

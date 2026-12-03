@@ -1,0 +1,59 @@
+{
+  "category": "additive",
+  "created": "2026-12-02T15:03:26.368888Z",
+  "earliest_phase": "requirements",
+  "end_sha": "d6f5076f7ddc7b72be9356d0144f2484fc225064",
+  "id": "CHG-1",
+  "instructions": {
+    "code": "Implement the approved design in the ChatController, ChatUi, UserRepository/GroupRepository and RealtimeHub classes. Add the leave-group operation to ChatController, update ChatController.list_groups to exclude left groups, update ChatController.open_group to prevent opening a left group, and persist the leave state through the chosen repository. Update ChatUi to expose the leave action and refresh the group overview after leaving. Ensure ChatController.send_message and RealtimeHub.publish still deliver only to subscribed users who have not left the group. Do not change sign_up, resume_session, create_group, send_message, translate_message, Message ordering, or translation-failure behaviour.",
+    "deployment": "Regenerate from current inputs",
+    "design": "Revise D-12 and D-33 from 'all groups are available to every signed-in user' to a per-user group visibility model that supports leaving. Add the minimal design element for persisting which users have left which groups, using User/UserRepository or Group/GroupRepository without changing the responsibilities of Message, TranslationService or TranslationProvider. Specify that ChatController.list_groups filters out groups the signed-in user has left, ChatController.open_group refuses or hides a group the user has left, and leaving invokes ChatController.unsubscribe and RealtimeHub.unsubscribe so the existing D-19/D-26 SSE subscription for the open group no longer delivers new messages to that user. Keep D-22, D-23, D-29 and D-30 unchanged for translation and message ordering.",
+    "requirements": "Add a new functional requirement REQ-10 'Leave a group'. Acceptance criteria: (1) a signed-in user can leave a group they can currently see; (2) after leaving, the group no longer appears in that user's group overview; (3) after leaving, new messages sent to that group are not delivered to or shown to that user; (4) users who have not left the group continue to see it and receive its new messages exactly as before. Amend REQ-4 so its group overview acceptance reflects per-user visibility after leaving. Keep REQ-5, REQ-7, REQ-8 and REQ-9 unchanged. State explicitly that leaving only affects the leaving user's visibility and delivery; rejoin and deletion of past messages are out of scope unless separately requested.",
+    "tests": "Add acceptance tests for REQ-10: a user can leave a group; the group disappears from that user's ChatController.list_groups result and from the ChatUi overview; after leaving, a message sent to the group is not delivered through RealtimeHub or shown to the leaving user; a user who remains in the group still receives the message. Add regression tests that existing REQ-3, REQ-4, REQ-5 and REQ-7 behaviour is unchanged for users who have not left. Include a test that ChatController.open_group does not show new messages for a left group."
+  },
+  "kind": "requirement",
+  "questions": [],
+  "rationale": "The request adds a new user-facing capability: a member can leave a group, which removes it from their overview and stops new messages from that group being shown to them. Requirements currently state that all groups are available to every signed-in user (D-12, D-33), so the requirements and design must grow, but no existing behaviour must stop working for users who do not leave a group.",
+  "reproduction": null,
+  "start_sha": "c2114e4743ee5e4101d8c48e378c8adfcdb1b80b",
+  "status": "done",
+  "steps": [
+    {
+      "action": "Add a new functional requirement REQ-10 'Leave a group'. Acceptance criteria: (1) a signed-in user can leave a group they can currently see; (2) after leaving, the group no longer appears in that user's group overview; (3) after leaving, new messages sent to that group are not delivered to or shown to that user; (4) users who have not left the group continue to see it and receive its new messages exactly as before. Amend REQ-4 so its group overview acceptance reflects per-user visibility after leaving. Keep REQ-5, REQ-7, REQ-8 and REQ-9 unchanged. State explicitly that leaving only affects the leaving user's visibility and delivery; rejoin and deletion of past messages are out of scope unless separately requested.",
+      "at": "2026-12-02T15:05:01.445590Z",
+      "commit": "99290a55ae470ab92a188d4e3bb4e69ba9946274",
+      "outcome": "Revised the requirements: 17 in total, added 3, removed 0.",
+      "phase": "requirements"
+    },
+    {
+      "action": "Revise D-12 and D-33 from 'all groups are available to every signed-in user' to a per-user group visibility model that supports leaving. Add the minimal design element for persisting which users have left which groups, using User/UserRepository or Group/GroupRepository without changing the responsibilities of Message, TranslationService or TranslationProvider. Specify that ChatController.list_groups filters out groups the signed-in user has left, ChatController.open_group refuses or hides a group the user has left, and leaving invokes ChatController.unsubscribe and RealtimeHub.unsubscribe so the existing D-19/D-26 SSE subscription for the open group no longer delivers new messages to that user. Keep D-22, D-23, D-29 and D-30 unchanged for translation and message ordering.",
+      "at": "2026-12-02T15:06:03.011381Z",
+      "commit": null,
+      "outcome": "Proposed 18 changes to the design (accept or discard): Added: sequence:leave-group, UC-8, D-35 Changed: class:User, class:ChatController, class:UserRepository, class:GroupRepository, sequence:open-group, UC-1, UC-2, UC-4, D-12, D-33 Diagrams: design/use-case.mmd, design/class.mmd, design/sequence-open-group.mmd, design/sequence-leave-group.mmd Requirements affected: REQ-1, REQ-2, REQ-3, REQ-10, REQ-11, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-12, CON-2, NFR-1, NFR-2, CON-3 Edits: - updated use case UC-1 - updated use case UC-2 - updated use case UC-4 - added use case UC-8 (Leave group) - added attribute User.left_group_ids - updated class User - updated class UserRepository - added operation UserRepository.mark_left() - updated class ChatController - updated operation ChatController.list_groups() - updated operation ChatController.open_group() - added operation ChatController.leave_group() - updated class GroupRepository - replaced sequence open-group - added sequence leave-group - updated decision D-12 - updated decision D-33 - recorded decision D-35 (Left groups are stored per user and enforced in ChatController)",
+      "phase": "design"
+    },
+    {
+      "action": "Implement the approved design in the ChatController, ChatUi, UserRepository/GroupRepository and RealtimeHub classes. Add the leave-group operation to ChatController, update ChatController.list_groups to exclude left groups, update ChatController.open_group to prevent opening a left group, and persist the leave state through the chosen repository. Update ChatUi to expose the leave action and refresh the group overview after leaving. Ensure ChatController.send_message and RealtimeHub.publish still deliver only to subscribed users who have not left the group. Do not change sign_up, resume_session, create_group, send_message, translate_message, Message ordering, or translation-failure behaviour.",
+      "at": "2026-12-02T15:10:36.605988Z",
+      "commit": null,
+      "outcome": "Proposed 10 code file changes (accept or discard): Users can leave a currently visible group; the group disappears from their overview and live delivery stops through RealtimeHub.unsubscribe. Other users, stored messages and the group itself are unchanged. Existing sign-up, resume, create-group, send-message, translation and ordering behaviour are preserved. Warnings: - boundary-validation (src/group_chat/chat_service/controller.py): create_group and send_message do not verify that user_id corresponds to a stored user (create_group never looks the user up at all), and send_message does not verify that group_id exists. A nonexistent user id can create groups, and messages can be persisted against a nonexistent group id, producing stored messages that no openable group can ever show and breaking the assumption that only signed-in users act on real groups (REQ-3, REQ-5, REQ-9). - boundary-validation (src/group_chat/chat_service/controller.py): (reviewer, not verified) ChatController.subscribe forwards (group_id, user_id) to RealtimeHub without checking that the user exists, that the group exists, or that the group is not already in user.left_group_ids. Leave-group only stops delivery indirectly by unsubscribing, so a late or retried subscribe (e.g. an SSE reconnect after leaving, or a subscribe call made by any adapter that skips open_group) re-adds a user who has left and they start receiving messages of the left group again, violating REQ-12 ('new messages ... are not delivered to or shown in the leaving user's conversation view'). The left-group guard must be enforced at the subscribe boundary in ChatService, not only in open_group. - boundary-validation (src/group_chat/chat_service/controller.py): (reviewer, not verified) ChatController.translate_message resolves the message via __find_message, which searches every group's history, and never checks that the message's group is one the reader has not left. Any reader id can therefore obtain the translated text of a m",
+      "phase": "code"
+    },
+    {
+      "action": "Add acceptance tests for REQ-10: a user can leave a group; the group disappears from that user's ChatController.list_groups result and from the ChatUi overview; after leaving, a message sent to the group is not delivered through RealtimeHub or shown to the leaving user; a user who remains in the group still receives the message. Add regression tests that existing REQ-3, REQ-4, REQ-5 and REQ-7 behaviour is unchanged for users who have not left. Include a test that ChatController.open_group does not show new messages for a left group.",
+      "at": "2026-12-02T15:28:48.193049Z",
+      "commit": "dc9c2487e7eae2162c049efcf4a8bb8526ce74c8",
+      "outcome": "The candidate suite and honest non-passing run evidence were committed atomically (full test run status: failed).",
+      "phase": "tests"
+    },
+    {
+      "action": "Regenerate from current inputs",
+      "at": "2026-12-02T16:33:27.799509Z",
+      "commit": null,
+      "outcome": "Proposal ready: Regenerate deployment from the current approved inputs. Files: deploy/.env.example, deploy/README.md.",
+      "phase": "deployment"
+    }
+  ],
+  "text": "A member can leave a group; after leaving, the group's new messages are no longer shown to them and the group disappears from their group list.",
+  "version_impact": "minor"
+}

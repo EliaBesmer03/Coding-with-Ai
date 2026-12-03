@@ -1,0 +1,12 @@
+flowchart LR
+  %% generated from design/design.json; edit the model, not this file
+  subgraph n_AppServer["AppServer · container · Docker, python:3.12-slim, SQLite database file on a mounted volume, HABITS_TIMEZONE passed as environment variable"]
+    n_AppServer__Bootstrap["Bootstrap"]
+    n_AppServer__HabitCore["HabitCore"]
+    n_AppServer__HabitModel["HabitModel"]
+    n_AppServer__HabitStore["HabitStore"]
+    n_AppServer__HabitWeb["HabitWeb"]
+  end
+  %% @trace AppServer -> component:Bootstrap, component:HabitCore, component:HabitModel, component:HabitStore, component:HabitWeb
+  n_WebBrowser["WebBrowser · browser · Current stable release of a major desktop browser"]
+  n_WebBrowser -->|"HTTPS"| n_AppServer

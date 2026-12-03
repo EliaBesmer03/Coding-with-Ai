@@ -1,0 +1,22 @@
+sequenceDiagram
+  %% generated from design/design.json; edit the model, not this file
+  actor Note_Owner
+  participant NoteController
+  participant NoteService
+  participant NoteRepository
+  Note_Owner->>NoteController: show_notes(tag)
+  NoteController->>NoteService: list_notes_by_tag(tag)
+  NoteService->>NoteRepository: list_by_tag(tag)
+  NoteRepository-->>NoteService: notes carrying exactly the tag string
+  Note over NoteService: sort the matching notes by pinned descending, then (created_at, sequence) descending, keeping the pinned-first newest-first tie-break
+  NoteService-->>NoteController: filtered notes ordered pinned first and newest first within each group
+  NoteController-->>Note_Owner: [at least one note carries the tag] filtered note list
+  NoteController-->>Note_Owner: [no note carries the tag] explicit empty-state message instead of an error
+  Note_Owner->>NoteController: [tag filter is cleared] show_notes(None)
+  NoteController->>NoteService: [tag filter is cleared] list_notes()
+  NoteService->>NoteRepository: [tag filter is cleared] list_all()
+  NoteRepository-->>NoteService: [tag filter is cleared] all stored notes
+  Note over NoteService: [tag filter is cleared] sort notes by pinned descending, then (created_at, sequence) descending
+  NoteService-->>NoteController: [tag filter is cleared] full list ordered pinned first and newest first within each group
+  NoteController-->>Note_Owner: [tag filter is cleared] unfiltered note list restored
+  %% @trace filter-notes-by-tag -> UC-3

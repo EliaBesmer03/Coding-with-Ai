@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang='en'>
+<head>
+  <!-- @trace -> class:NoteController, UC-1, REQ-1, REQ-2, REQ-6, CON-1 -->
+  <!-- @trace -> class:NoteController, UC-2, REQ-3, REQ-6, CON-1 -->
+  <!-- @trace -> class:NoteController, UC-3, REQ-4, REQ-3, CON-1 -->
+  <!-- @trace -> class:NoteController, UC-4, REQ-5, REQ-6, CON-1 -->
+  <!-- @trace -> class:NoteController, UC-5, REQ-7, REQ-3, REQ-4, REQ-6 -->
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Notes</title>
+  <link rel='stylesheet' href='/static/styles.css'>
+</head>
+<body>
+  <main class='page'>
+    <header class='page-header'>
+      <h1>Notes</h1>
+      <p class='subtitle'>Create, find and remove your notes.</p>
+    </header>
+
+    <section class='panel'>
+      <h2>New note</h2>
+      {% if validation_message %}
+      <p class='validation' role='alert'>{{ validation_message }}</p>
+      {% endif %}
+      <form method='post' action='/notes' class='note-form'>
+        <label for='title'>Title</label>
+        <input id='title' name='title' type='text' autocomplete='off'>
+
+        <label for='text'>Text</label>
+        <textarea id='text' name='text' rows='4'></textarea>
+
+        <label for='tags'>Tags (comma separated)</label>
+        <input id='tags' name='tags' type='text' placeholder='home, errands' autocomplete='off'>
+
+        <button type='submit'>Save note</button>
+      </form>
+    </section>
+
+    <section class='panel'>
+      <h2>Your notes</h2>
+      <form method='get' action='/' class='filter-form'>
+        <label for='tag'>Filter by tag</label>
+        <input id='tag' name='tag' type='text' value='{{ active_tag or '' }}' placeholder='work' autocomplete='off'>
+        <button type='submit'>Filter</button>
+        {% if active_tag %}
+        <a href='/'>Clear filter</a>
+        {% endif %}
+      </form>
+
+      {% if empty_state_message %}
+      <p class='empty-state'>{{ empty_state_message }}</p>
+      {% endif %}
+
+      {% if notes %}
+      <ul class='note-list'>
+        {% for note in notes %}
+        <li class='note'>
+          <div class='note-header'>
+            <h3>{{ note.title }}</h3>
+            <div class='note-actions'>
+              {% if note.pinned %}
+              <span class='pinned-indicator' aria-label='Pinned' title='Pinned'>Pinned</span>
+              <form method='post' action='/notes/{{ note.id }}/unpin' class='pin-form'>
+                <input type='hidden' name='tag' value='{{ active_tag or '' }}'>
+                <button type='submit' class='pin-button'>Unpin</button>
+              </form>
+              {% else %}
+              <form method='post' action='/notes/{{ note.id }}/pin' class='pin-form'>
+                <input type='hidden' name='tag' value='{{ active_tag or '' }}'>
+                <button type='submit' class='pin-button'>Pin</button>
+              </form>
+              {% endif %}
+              <form method='post' action='/notes/{{ note.id }}/delete' class='delete-form'>
+                <button type='submit' class='delete-button'>Delete</button>
+              </form>
+            </div>
+          </div>
+          <p class='note-text'>{{ note.text }}</p>
+          <p class='note-tags'>
+            {% for tag in note.tags %}
+            <span class='tag'>{{ tag }}</span>
+            {% endfor %}
+          </p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,172 @@
+/* @trace -> class:NoteController, UC-1, REQ-1, REQ-2, REQ-6, CON-1 */
+/* @trace -> class:NoteController, UC-2, REQ-3, REQ-6, CON-1 */
+/* @trace -> class:NoteController, UC-3, REQ-4, REQ-3, CON-1 */
+/* @trace -> class:NoteController, UC-4, REQ-5, REQ-6, CON-1 */
+
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+  background: #f5f6f8;
+  color: #1f2933;
+}
+
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+}
+
+.subtitle {
+  margin: 0;
+  color: #52606d;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #d9e2ec;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.note-form,
+.filter-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.note-form label,
+.filter-form label {
+  font-weight: 600;
+}
+
+input,
+textarea,
+button {
+  font: inherit;
+}
+
+input,
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #bcccdc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: inherit;
+}
+
+button {
+  justify-self: start;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #2563eb;
+  border-radius: 7px;
+  background: #2563eb;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+.validation {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #f0b7b7;
+  border-radius: 7px;
+  background: #fff1f1;
+  color: #a61b1b;
+}
+
+.empty-state {
+  margin: 1rem 0 0;
+  padding: 0.8rem;
+  border: 1px dashed #bcccdc;
+  border-radius: 7px;
+  color: #52606d;
+}
+
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.note {
+  padding: 1rem;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+.note-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.note-header h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-text {
+  margin: 0.6rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.tag {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #e0e8f9;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+}
+
+.delete-form {
+  margin: 0;
+}
+
+.delete-button {
+  justify-self: auto;
+  padding: 0.35rem 0.65rem;
+  border-color: #b42318;
+  background: #b42318;
+}
+
+.delete-button:hover {
+  background: #912018;
+}
+
+.filter-form a {
+  color: #2563eb;
+}
