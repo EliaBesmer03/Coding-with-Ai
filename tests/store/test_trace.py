@@ -138,6 +138,23 @@ def test_design_decisions_are_defined_trace_ids(tmp_path: Path) -> None:
     assert index.definition("component:Database").element == "component:Database"
 
 
+def test_a_class_named_like_a_mermaid_keyword_keeps_its_model_name(tmp_path: Path) -> None:
+    # the diagram renders class Note as `Note_` ("note" starts a Mermaid statement); code that
+    # traces to class:Note must still find it (notes showcase: a false drift finding)
+    ws = traced_workspace(
+        tmp_path,
+        {
+            "design/class.mmd": CLASSES + "  class Note_\n  %% @trace Note_ -> REQ-3\n",
+            "src/note.py": "# @trace -> class:Note, REQ-3\nclass Note:\n    pass\n",
+        },
+    )
+
+    index = ws.trace_index()
+
+    assert "class:Note" in index.known_ids()
+    assert index.dangling() == []
+
+
 def test_tags_on_unknown_ids_or_elements_are_dangling(tmp_path: Path) -> None:
     ws = traced_workspace(
         tmp_path,

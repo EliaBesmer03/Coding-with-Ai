@@ -21,7 +21,7 @@ from aise.phases.design.model import (
     Sequence,
     UseCase,
 )
-from aise.store.trace import TRACE_ID
+from aise.store.trace import MERMAID_KEYWORDS, TRACE_ID
 
 USE_CASE_VIEW = "design/use-case.mmd"
 CLASS_VIEW = "design/class.mmd"
@@ -29,13 +29,6 @@ COMPONENT_VIEW = "design/component.mmd"
 DEPLOYMENT_VIEW = "design/deployment.mmd"
 GENERATED = f"  %% generated from {DESIGN_FILE}; edit the model, not this file"
 
-_KEYWORDS = {
-    "end", "graph", "flowchart", "subgraph", "click", "style", "classdef", "linkstyle", "class",
-    "direction", "default", "call", "callback", "href", "participant", "actor", "note", "loop",
-    "alt", "else", "opt", "par", "and", "rect", "critical", "break", "option", "activate",
-    "deactivate", "autonumber", "title", "acctitle", "accdescr", "link", "links", "box",
-    "create", "destroy", "over", "namespace", "cssclass",
-}  # fmt: skip
 _ENTITIES = {c: f"#{ord(c)};" for c in '#"%;<>{}|`'}
 _VISIBILITY = {"public": "+", "private": "-", "protected": "#", "package": "~"}
 _ARROWS = {
@@ -51,7 +44,7 @@ def ident(name: str) -> str:
     """A Mermaid-safe identifier for a model name (same name → same identifier everywhere);
     names that can start a statement get a suffix when they are Mermaid keywords."""
     result = member(name)
-    return result + "_" if result.lower() in _KEYWORDS else result
+    return result + "_" if result.lower() in MERMAID_KEYWORDS else result
 
 
 def member(name: str) -> str:

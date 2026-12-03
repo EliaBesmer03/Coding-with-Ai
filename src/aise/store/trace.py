@@ -18,6 +18,14 @@ USE_CASE_DIAGRAM = "design/use-case.mmd"
 TRACE_ID = re.compile(r"^(REQ|NFR|CON|UC|D)-[1-9][0-9]*$")
 ELEMENT_ADDRESS = re.compile(r"^[a-z][a-z0-9-]*:[A-Za-z_][\w.-]*$")
 _MERMAID_TAG = re.compile(r"^\s*%%\s*@trace\b(?P<body>.*)$")
+# words that start a Mermaid statement; a model name equal to one is rendered with a `_` suffix
+MERMAID_KEYWORDS = frozenset({
+    "end", "graph", "flowchart", "subgraph", "click", "style", "classdef", "linkstyle", "class",
+    "direction", "default", "call", "callback", "href", "participant", "actor", "note", "loop",
+    "alt", "else", "opt", "par", "and", "rect", "critical", "break", "option", "activate",
+    "deactivate", "autonumber", "title", "acctitle", "accdescr", "link", "links", "box",
+    "create", "destroy", "over", "namespace", "cssclass",
+})  # fmt: skip
 _TAG_BODY = re.compile(r"^\s*(?P<element>\S+?)\s*->\s*(?P<ids>.*?)\s*$")
 _FILE_TAG = re.compile(r"@trace\b(?P<body>.*)$")
 _COMMENT_END = re.compile(r"\s*(?:#\}|-->|\*/|--\}|%\}\s*)$")
@@ -154,12 +162,20 @@ def diagram_refs(path: str, text: str) -> tuple[list[TraceRef], list[TraceIssue]
             TraceRef(
                 path=path,
                 kind=ArtifactKind.DIAGRAM,
-                element=f"{diagram}:{element}",
+                element=f"{diagram}:{model_name(element)}",
                 line=number,
                 ids=ids,
             )
         )
     return refs, issues
+
+
+def model_name(element: str) -> str:
+    """The model name behind a diagram identifier: `Note_` → `Note` (Mermaid keyword suffix)."""
+    head, dot, rest = element.partition(".")
+    if head.endswith("_") and head[:-1].lower() in MERMAID_KEYWORDS:
+        head = head[:-1]
+    return head + dot + rest
 
 
 def parse_tag_body(body: str) -> tuple[str, list[str]] | str:
