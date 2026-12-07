@@ -15,25 +15,25 @@ Vorgehen wie abgemacht: Bei jedem Fehlschlag und jedem „needs input“ habe ic
 ### P1 Requirements: Stellt aise echte Rückfragen?
 **Ja.** aise hat eine blockierende Frage gestellt, die Speicherung. Weitere offene Punkte standen als „Open questions“ im Dokument und wurden später beantwortet.
 
-- 🐞 Antworten im Chat auf offene Fragen im *Dokument* wurden abgelehnt („nothing to answer“), solange die Phase `in_review` war. → `0b8814c`
-- 🐞 Nach einer Änderung lud der offene Tab nicht neu, man musste den Tab nochmals anklicken. → `3ac60bc`
-- 🐞 Safari hat alte Versionen von `app.js`/`app.css` aus dem Cache geladen, auch Cmd+Shift+R half nicht. Jetzt hängt an diesen Dateien ein Inhalts-Hash. → `e493ae1`
+- 🐞 Antworten im Chat auf offene Fragen im *Dokument* wurden abgelehnt („nothing to answer“), solange die Phase `in_review` war. → `45f0a82`
+- 🐞 Nach einer Änderung lud der offene Tab nicht neu, man musste den Tab nochmals anklicken. → `87a119d`
+- 🐞 Safari hat alte Versionen von `app.js`/`app.css` aus dem Cache geladen, auch Cmd+Shift+R half nicht. Jetzt hängt an diesen Dateien ein Inhalts-Hash. → `4a573f7`
 
 ### P2 Design: DB-Komponente, Container-Knoten, jede Komponente einem Knoten zugeordnet?
 **Ja**, alle drei Punkte sind erfüllt. Allerdings gab es einen Zyklus Core ↔ Storage, den P2 durchgelassen hat. Erst P4 hat ihn abgelehnt. Behoben per Proposal mit einer neuen Komponente `DomainModel`.
 
-- 🐞 Komponenten-Zyklen werden jetzt schon in P2 als Fehler gemeldet. → `205df3d`
+- 🐞 Komponenten-Zyklen werden jetzt schon in P2 als Fehler gemeldet. → `b41ef86`
 
 ### P3 Designänderung als Proposal
 **Funktioniert.** Die geplante Änderung, eine Klasse Category, gab es schon. Ich habe deshalb „optionale Notiz“ genommen.
 
-- 🐞 Klick auf ein Diagramm-Element öffnete kein Kommentarfeld. Mermaid stellt den Element-IDs ein Präfix `mermaid-<n>-` voran, das aise nicht erkannt hat. → `c5895bf`
+- 🐞 Klick auf ein Diagramm-Element öffnete kein Kommentarfeld. Mermaid stellt den Element-IDs ein Präfix `mermaid-<n>-` voran, das aise nicht erkannt hat. → `7588904`
 
 ### P4 Code: Läuft es beim ersten Versuch durch?
 **Nein, erst beim dritten Versuch** (der erste brach nach etwa 9,5 min ab). Beide Abbrüche kamen von zu strengen Prüfungen in aise, nicht von schlechtem Code:
 
-- 🐞 `component-import`: Der Entry-Point (Composition Root) durfte keine Komponenten importieren, die er nur indirekt erreicht. → `c2fcf77`
-- 🐞 `sequence-call`: Aufrufe an Klassen, die nur indirekt erreichbar sind, galten als Fehler. → `c8b2210`
+- 🐞 `component-import`: Der Entry-Point (Composition Root) durfte keine Komponenten importieren, die er nur indirekt erreicht. → `9260a7b`
+- 🐞 `sequence-call`: Aufrufe an Klassen, die nur indirekt erreichbar sind, galten als Fehler. → `b744c16`
 
 ### P5 Tests: Findet der Systemtest echte Defekte? Wie lange dauert es?
 **Ja, echte Defekte wurden gefunden.** Dauer etwa **18,5 min** bis zum ersten Ergebnis. Gefunden wurden:
@@ -44,16 +44,16 @@ Vorgehen wie abgemacht: Bei jedem Fehlschlag und jedem „needs input“ habe ic
 
 Daneben gab es mehrere Testfehler, die über Revisionen korrigiert wurden. Am Ende waren 34/34 grün.
 
-- 🐞 Ein Testmodul, das sich nicht importieren lässt, hat den ganzen Lauf gestoppt. → `613cd34` (`--continue-on-collection-errors`)
-- 🐞 Bei Collection-Fehlern hat die Diagnose keinen Traceback bekommen. → `9a2eb5d`
-- 🐞 Nach einem angenommenen Code-Fix wurde eine Test-Revision als „stale“ abgelehnt, und die Vorschau sagte „This option no longer applies“. → `2014099`, `31f69f6`
-- 🐞 Der Snapshot des Quellcodes enthielt `__pycache__`/`.pyc`, was einen UnicodeDecodeError auslöste. → `730f17a`
+- 🐞 Ein Testmodul, das sich nicht importieren lässt, hat den ganzen Lauf gestoppt. → `a3f63d2` (`--continue-on-collection-errors`)
+- 🐞 Bei Collection-Fehlern hat die Diagnose keinen Traceback bekommen. → `917be4b`
+- 🐞 Nach einem angenommenen Code-Fix wurde eine Test-Revision als „stale“ abgelehnt, und die Vorschau sagte „This option no longer applies“. → `8e0014e`, `150e4b7`
+- 🐞 Der Snapshot des Quellcodes enthielt `__pycache__`/`.pyc`, was einen UnicodeDecodeError auslöste. → `c37e1f1`
 - ⚠️ Eigener Fehler: Ich hatte eine „lazy“ DB-Initialisierung vorgeschlagen. Der Code-Agent hat das zu Recht abgelehnt, weil es D-12 widerspricht. Gelöst wurde es mit einem Import innerhalb der Test-Fixture.
 
 ### P6 Deployment: Compose mit Readiness, Probes, Restart, SQLite auf dem Volume? Läuft `docker compose up` lokal?
 **Ja.** Dauer etwa **5 min**, alle Stufen grün. Zusätzlich habe ich von Hand geprüft, dass die Daten erhalten bleiben: POST, dann Neustart, dann `down`/`up` auf dem Volume. Dazu lief eine Vorschau lokal auf Port 8001. TLS wurde als Abweichung akzeptiert (nur HTTP).
 
-- 🐞 P6 hat gefragt, wohin die DB geschrieben wird. Den Namen der Umgebungsvariable hat es nicht erkannt, weil der Code ihn über eine Modulkonstante liest (`os.environ.get(_DB_PATH_ENV, …)`). → `0b2f524`
+- 🐞 P6 hat gefragt, wohin die DB geschrieben wird. Den Namen der Umgebungsvariable hat es nicht erkannt, weil der Code ihn über eine Modulkonstante liest (`os.environ.get(_DB_PATH_ENV, …)`). → `300d499`
 - ⚠️ Offene Warnungen:
   - Die Restart-Probe ist oberflächlich.
   - Es gibt keine POST-Probe.
@@ -80,12 +80,12 @@ Ablauf:
   - Die neue wiederkehrende Ausgabe zählt ab ihrem Monat.
 
 Fehler in aise, die in P7 gefunden wurden:
-- 🐞 Der Maintenance-Tab hat das Ergebnis von Hintergrundaktionen nicht angezeigt (Banner, aber kein Neuladen). → `68a4473`
-- 🐞 Eine Entscheidung durfte keine Requirement-ID in `elements` nennen („REQ-6 does not exist“). Der Design-Agent hat darauf korrekte Verweise entfernt. → `6d58a98`
-- 🐞 Ein Testplan mit Szenarien *und* Nebenfragen wurde als ungültig verworfen (StructuredOutputError). → `c5e76f7`
-- 🐞 Der P6-Report speichert die Antworten der Probes, also HTML mit `<!-- @trace … -->`, abgeschnitten mitten in der Zeile. P5 hat das als kaputte Trace-Tags gelesen und 6 Fragen gestellt, die niemand lösen konnte. → `cd497bb`
-- 🐞 Der `shared-state`-Befund hat die Variable nicht genannt. Der Repair-Agent hat deshalb `_VOID_TAGS = {...}` stehen lassen. Jetzt nennt der Befund Variable und Zeile und schlägt `frozenset`/`tuple` vor, beide sind auch erlaubt. → `cd497bb`
-- 🐞 Bei einem Collection-Fehler (Node-ID `datei::modul`) bekam die Diagnose weder die Testdatei noch den Code. Sie hat dann einen Testfehler als „environment“ eingestuft. → `4d066e9`
+- 🐞 Der Maintenance-Tab hat das Ergebnis von Hintergrundaktionen nicht angezeigt (Banner, aber kein Neuladen). → `38a730e`
+- 🐞 Eine Entscheidung durfte keine Requirement-ID in `elements` nennen („REQ-6 does not exist“). Der Design-Agent hat darauf korrekte Verweise entfernt. → `e8dd87f`
+- 🐞 Ein Testplan mit Szenarien *und* Nebenfragen wurde als ungültig verworfen (StructuredOutputError). → `d751193`
+- 🐞 Der P6-Report speichert die Antworten der Probes, also HTML mit `<!-- @trace … -->`, abgeschnitten mitten in der Zeile. P5 hat das als kaputte Trace-Tags gelesen und 6 Fragen gestellt, die niemand lösen konnte. → `97edf91`
+- 🐞 Der `shared-state`-Befund hat die Variable nicht genannt. Der Repair-Agent hat deshalb `_VOID_TAGS = {...}` stehen lassen. Jetzt nennt der Befund Variable und Zeile und schlägt `frozenset`/`tuple` vor, beide sind auch erlaubt. → `97edf91`
+- 🐞 Bei einem Collection-Fehler (Node-ID `datei::modul`) bekam die Diagnose weder die Testdatei noch den Code. Sie hat dann einen Testfehler als „environment“ eingestuft. → `02ff61b`
 
 ---
 

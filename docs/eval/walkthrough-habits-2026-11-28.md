@@ -15,25 +15,25 @@ Erstmals mit der **neuen Oberfläche** durchgespielt (Übersicht, Pipeline-Leist
 ### P1 Requirements
 **Funktioniert.** Es entstanden 13 Anforderungen, ohne Abbruch. Die Probleme lagen alle in der neuen Oberfläche:
 
-- 🐞 Unten rechts erschien während eines Laufs „another operation is still running“. → `e39e652`
-- 🐞 Nach dem Ende eines Laufs aktualisierte sich die Seite nicht, und die Uhr im Chat lief weiter. → `f51b335`, `852c4c8`
-- 🐞 Von mehreren angestoßenen Aktualisierungen kam nur die letzte an (htmx-Warteschlange ohne `source`). → `127a941`
+- 🐞 Unten rechts erschien während eines Laufs „another operation is still running“. → `8773baf`
+- 🐞 Nach dem Ende eines Laufs aktualisierte sich die Seite nicht, und die Uhr im Chat lief weiter. → `07e0bbd`, `02b8d2d`
+- 🐞 Von mehreren angestoßenen Aktualisierungen kam nur die letzte an (htmx-Warteschlange ohne `source`). → `9f8f638`
 
 ### P2/P3 Design
 **Erst nach Korrektur.** Der erste Entwurf hatte einen Komponenten-Zyklus und rief eine Operation auf, die es nicht gab. Die Reparatur in aise hatte nur eine Runde, und das Approve war trotz Fehlern möglich.
 
-- 🐞 Jetzt gibt es eine zweite, gezielte Reparaturrunde. Approve ist gesperrt, solange Prüffehler offen sind, und „Let aise fix them“ behebt sie mit einem Klick. → `308953d`
-- Prompt-Ergänzungen: keine Zyklen, eine Domain-Komponente für gemeinsame Entitäten, und eine ID, die erst beim Speichern entsteht, kommt aus `add()` zurück. → `5409722`
+- 🐞 Jetzt gibt es eine zweite, gezielte Reparaturrunde. Approve ist gesperrt, solange Prüffehler offen sind, und „Let aise fix them“ behebt sie mit einem Klick. → `1827d63`
+- Prompt-Ergänzungen: keine Zyklen, eine Domain-Komponente für gemeinsame Entitäten, und eine ID, die erst beim Speichern entsteht, kommt aus `add()` zurück. → `4bcafb2`
 
 ### P4 Code: Läuft es beim ersten Versuch durch?
 **Nein.** Es gab mehrere Abbrüche, einer davon nach etwa 9 Minuten. Fast alle kamen von **zu strengen Prüfungen in aise**:
 
-- 🐞 Eine Ressource durfte keine Klasse bedienen, die eine Python-Datei implementiert. → `d9d5a1d`
-- 🐞 Requirement-IDs als Beleg für eine Abhängigkeit wurden abgelehnt. → `c878f9a`
-- 🐞 Fehlende Interaktions-Trace-IDs führten zum Abbruch. Jetzt ergänzt aise sie deterministisch. → `5b85890`
-- 🐞 `except X: pass` galt als Platzhalter. → `74d3ec4`
-- 🐞 Ein Konstruktor-Schritt im Sequenzdiagramm war nicht durch `Klasse(...)` erfüllt. → `c1a47f9`
-- 🐞 Alles oder nichts: Bei einem Restfehler war der ganze Code verloren. Jetzt bleibt er erhalten, und die Fehler werden gezielt behoben. → `498afbe`
+- 🐞 Eine Ressource durfte keine Klasse bedienen, die eine Python-Datei implementiert. → `bf834e0`
+- 🐞 Requirement-IDs als Beleg für eine Abhängigkeit wurden abgelehnt. → `4008911`
+- 🐞 Fehlende Interaktions-Trace-IDs führten zum Abbruch. Jetzt ergänzt aise sie deterministisch. → `b0185a7`
+- 🐞 `except X: pass` galt als Platzhalter. → `13c3568`
+- 🐞 Ein Konstruktor-Schritt im Sequenzdiagramm war nicht durch `Klasse(...)` erfüllt. → `5bb14ae`
+- 🐞 Alles oder nichts: Bei einem Restfehler war der ganze Code verloren. Jetzt bleibt er erhalten, und die Fehler werden gezielt behoben. → `c1afd36`
 
 ### P5 Tests: Findet der Systemtest echte Defekte?
 **Ja, drei echte Produktfehler**, die P4 durchgelassen hatte:
@@ -42,12 +42,12 @@ Erstmals mit der **neuen Oberfläche** durchgespielt (Übersicht, Pipeline-Leist
 - Es gab keine FastAPI-App mit Routen (`controller.app`).
 
 Ein Lauf dauerte bis zu **25 Minuten**. Behobene aise-Fehler:
-- 🐞 Konstante Testwerte wie `ZoneInfo(...)` und `re.compile(..., re.IGNORECASE)` galten als Modul-Seiteneffekt. → `4d9d043`, `f9e1da5`
-- 🐞 Im Test-Image fehlte `httpx`, das der FastAPI-TestClient braucht. → `4aa1613`
-- 🐞 Die Pseudo-Frage „Review the persisted run evidence“ wurde wie eine echte Frage mit „Answer“ angezeigt. Dadurch ging eine Code-Korrektur an die Tests statt an den Code. → `4aa1613`
-- 🐞 Die betroffenen Tests einer Revision hat das Modell selbst aufgelistet, und das ging dreimal schief. Jetzt rechnet aise sie aus. → `73705b9`
-- 🐞 Ein roter Pre-check musste von Hand neu beschrieben werden. Jetzt gibt es eine automatische Korrektur. → `110a674`
-- 🐞 Eine durch einen Serverstopp unterbrochene Phase blieb auf „working“ stehen. → `a2db6a5`
+- 🐞 Konstante Testwerte wie `ZoneInfo(...)` und `re.compile(..., re.IGNORECASE)` galten als Modul-Seiteneffekt. → `878aafc`, `b51bfc7`
+- 🐞 Im Test-Image fehlte `httpx`, das der FastAPI-TestClient braucht. → `70b4bc5`
+- 🐞 Die Pseudo-Frage „Review the persisted run evidence“ wurde wie eine echte Frage mit „Answer“ angezeigt. Dadurch ging eine Code-Korrektur an die Tests statt an den Code. → `70b4bc5`
+- 🐞 Die betroffenen Tests einer Revision hat das Modell selbst aufgelistet, und das ging dreimal schief. Jetzt rechnet aise sie aus. → `8380afd`
+- 🐞 Ein roter Pre-check musste von Hand neu beschrieben werden. Jetzt gibt es eine automatische Korrektur. → `da47deb`
+- 🐞 Eine durch einen Serverstopp unterbrochene Phase blieb auf „working“ stehen. → `544f356`
 
 ### Ursachenanalyse: Warum so viele Fehler?
 Nach der Häufung habe ich tiefer gegraben und fünf strukturelle Ursachen gefunden:
@@ -59,11 +59,11 @@ Nach der Häufung habe ich tiefer gegraben und fünf strukturelle Ursachen gefun
 5. **Zu grosser Kontext** für ein schnelles Modell mit wenig Reasoning.
 
 Daraus entstanden die Massnahmen A–E:
-- **A:** mypy in P4. Was zur Laufzeit abstürzt, blockiert, der Rest ist eine Warnung. → `2661bf5`
-- **B:** Reviewer-Befunde sind nur noch Hinweise, und eine Reparatur bleibt auf die geänderten Dateien beschränkt. → `8cbff51`
-- **C:** Modellparameter pro Rolle: Die Schreiber von Code und Tests denken mit `reasoning_effort = medium`. → `abeb7d1`
-- **D:** Doppelten Kontext aus den Revisionsaufträgen entfernt. → `2e60aee`
-- **E:** Prompts: Tests prüfen Verhalten, Design-Verträge bleiben konsistent. → `5409722`
+- **A:** mypy in P4. Was zur Laufzeit abstürzt, blockiert, der Rest ist eine Warnung. → `61313aa`
+- **B:** Reviewer-Befunde sind nur noch Hinweise, und eine Reparatur bleibt auf die geänderten Dateien beschränkt. → `c420afc`
+- **C:** Modellparameter pro Rolle: Die Schreiber von Code und Tests denken mit `reasoning_effort = medium`. → `430f26d`
+- **D:** Doppelten Kontext aus den Revisionsaufträgen entfernt. → `00b1856`
+- **E:** Prompts: Tests prüfen Verhalten, Design-Verträge bleiben konsistent. → `4bcafb2`
 
 ### P6 Deployment
 **Ja**, und P6 hat einen echten Fehler gefunden: Die Datenbank lag fest in `habits.db` statt auf dem Volume. P6 fragte nach, und die Lösung war `HABITS_DB_PATH`. Von Hand nachgewiesen: Gewohnheit anlegen, abhaken, Neustart, `down`/`up`, und die Daten liegen weiter in `/data/habits.db`. Die Vorschau lief lokal auf Port 8002.
@@ -73,16 +73,16 @@ Daraus entstanden die Massnahmen A–E:
 
 - **Requirements:** REQ-5/REQ-6 angepasst (Joker, Woche ab Montag, wirkt rückwirkend, wird nicht gespeichert).
 - **Design:** neue Entscheidung D-31.
-- 🐞 **Code:** Der Code-Agent antwortete korrekt: „the approved design must change first“, weil `longest_streak()` keinen `today`-Parameter hatte. Die Karte bot aber **Approve** an, und der Schritt galt als erledigt, ohne dass sich Code geändert hatte. Jetzt zeigt die Karte „The design must change first“, und **„Ask the design to change“** schickt die Begründung mit einem Klick an das Design. Das spätere „Update the code“ wiederholt den aufgeschobenen Auftrag. → `57bacb4`
+- 🐞 **Code:** Der Code-Agent antwortete korrekt: „the approved design must change first“, weil `longest_streak()` keinen `today`-Parameter hatte. Die Karte bot aber **Approve** an, und der Schritt galt als erledigt, ohne dass sich Code geändert hatte. Jetzt zeigt die Karte „The design must change first“, und **„Ask the design to change“** schickt die Begründung mit einem Klick an das Design. Das spätere „Update the code“ wiederholt den aufgeschobenen Auftrag. → `48d36ad`
 - **Tests:** Ein fehlender Joker in `current_streak` wurde per „Send to code“ behoben.
 - 🐞 **Tests:** Die neu erzeugte Suite rief in einer Hilfsfunktion `HabitRepository()` ohne den nötigen Pfad auf, dadurch scheiterten 10 Tests schon beim Aufbau.
-  - **Neu:** Generierte Tests werden mit mypy gegen den Produktcode geprüft. Beim Entwurf geht der Fehler in die Reparatur, bei einer Revision in die automatische Korrektur, ohne Testlauf. → `b536b75`
+  - **Neu:** Generierte Tests werden mit mypy gegen den Produktcode geprüft. Beim Entwurf geht der Fehler in die Reparatur, bei einer Revision in die automatische Korrektur, ohne Testlauf. → `a491e44`
   - Die neue Prüfung fand nebenbei auch in aises eigenen Testdaten ein Attribut `task.done`, das es gar nicht gibt.
-- 🐞 **Tests:** Die Diagnose nannte den Testfehler samt Korrektur, trotzdem sollte man sie abtippen. Jetzt gibt es **„Let aise fix the tests“**, und ein Klick hat alle 10 in einem Durchgang korrigiert. → `33d3d1f`
+- 🐞 **Tests:** Die Diagnose nannte den Testfehler samt Korrektur, trotzdem sollte man sie abtippen. Jetzt gibt es **„Let aise fix the tests“**, und ein Klick hat alle 10 in einem Durchgang korrigiert. → `0ff165e`
 - **Deployment:** neu erzeugt, der Lauf von aise ist bestanden. Im neu gebauten Container geprüft:
   - Mo, Di, *Mi verpasst*, Do, Fr: Streak 5
   - Mo, *Di und Mi verpasst*, Do: Streak 1
-- 🐞 **Abschluss:** Der Änderungsbericht nennt Code, Tests und Deployment „unaffected: still approved“, obwohl 42 Dateien geändert wurden. Grund: Diese Phasen wurden über die Buttons auf ihren eigenen Seiten aktualisiert und waren beim „Continue“ schon approved. Continue erfasst jetzt die Commits der Phase seit dem Start des Changes. → `5411b37`
+- 🐞 **Abschluss:** Der Änderungsbericht nennt Code, Tests und Deployment „unaffected: still approved“, obwohl 42 Dateien geändert wurden. Grund: Diese Phasen wurden über die Buttons auf ihren eigenen Seiten aktualisiert und waren beim „Continue“ schon approved. Continue erfasst jetzt die Commits der Phase seit dem Start des Changes. → `cbb533b`
   - Der Bericht von CHG-1 ist **bewusst unverändert** geblieben, als Beleg für den Fehler.
 
 ---

@@ -185,12 +185,12 @@ Grobe Schätzung: 6–8 Arbeitstage. Mit Blick auf die Präsentation am 7. oder 
 
 | # | Stand | Commit |
 |---|---|---|
-| 0 | Nachtrag in `SPEC-web-shell.md` (Abschnitt Screens) | `30c6dae` |
-| 1–3 | Pipeline, Phasen-Seite mit „Next step“ (`web/nextstep.py`), Gespräch pro Phase mit Eingabefeld (Ask/Change/Answer), Chips, Klartext-Fehler (`web/explain.py`), Fortschrittskarte mit Timer; alter Chat, Revise-Feld und Kommentarbox entfernt | `30c6dae` |
-| 4 | Nach dem Speichern: welche Phasen veraltet sind (mit Links) und Hinweis auf Code↔Design-Abgleich. Inline-Bearbeitung der Anforderungskarten noch offen (Quelltext-Editor vorhanden). | `a5ce5dd` |
-| 5 | Change-Banner, Schritt erst nach Approve erledigt, Changes und Antworten im Projekt-Gespräch | `30c6dae` |
-| 6 | Trace-Schublade mit Links zu den Phasen und „refer“ | `a5ce5dd` |
-| 7 | Test-Vorschläge laufen vor dem Anzeigen; ein roter Vorab-Lauf steht auf dem Vorschlag, die Karte bietet „Discard“ | `a5ce5dd` |
+| 0 | Nachtrag in `SPEC-web-shell.md` (Abschnitt Screens) | `3135bd2` |
+| 1–3 | Pipeline, Phasen-Seite mit „Next step“ (`web/nextstep.py`), Gespräch pro Phase mit Eingabefeld (Ask/Change/Answer), Chips, Klartext-Fehler (`web/explain.py`), Fortschrittskarte mit Timer; alter Chat, Revise-Feld und Kommentarbox entfernt | `3135bd2` |
+| 4 | Nach dem Speichern: welche Phasen veraltet sind (mit Links) und Hinweis auf Code↔Design-Abgleich. Inline-Bearbeitung der Anforderungskarten noch offen (Quelltext-Editor vorhanden). | `2675be4` |
+| 5 | Change-Banner, Schritt erst nach Approve erledigt, Changes und Antworten im Projekt-Gespräch | `3135bd2` |
+| 6 | Trace-Schublade mit Links zu den Phasen und „refer“ | `2675be4` |
+| 7 | Test-Vorschläge laufen vor dem Anzeigen; ein roter Vorab-Lauf steht auf dem Vorschlag, die Karte bietet „Discard“ | `2675be4` |
 | 8 | **offen:** Durchlauf mit echtem Modell (To-do), Abbrechen laufender Agenten (Entscheid 5: später) | – |
 
 ## 8. Entscheide (abgestimmt 25.11.2026: Empfehlungen übernommen)
