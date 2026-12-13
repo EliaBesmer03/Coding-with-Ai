@@ -6,8 +6,8 @@ testing and boundaries that **every module inherits**. Each module has its own
 
 ## Objective
 
-Build an LLM-powered, multi-agent software engineering environment (HSG "Coding with AI",
-WS 2026). A developer describes the software they want; the environment helps turn it into
+Build an LLM-powered, multi-agent software engineering environment (HSG "Coding with AI").
+A developer describes the software they want; the environment helps turn it into
 requirements → UML design → refined design → code → tests → deployment, and then maintains
 all artefacts consistently under change.
 

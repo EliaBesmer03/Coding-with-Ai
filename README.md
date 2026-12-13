@@ -6,7 +6,7 @@ maintenance**. Every phase shows what the agents produced, lets the developer di
 it, and waits for explicit approval before the next phase starts. The developer stays in
 control; the agents assist.
 
-Built for the course *Coding with AI* (University of St. Gallen, WS 2026).
+Built by Leon Schwendener and Elia Besmer for the course *Coding with AI* (University of St. Gallen).
 
 ## Status
 
@@ -65,6 +65,11 @@ and that answers is used; the others are fallbacks. All calls go through
 [LiteLLM](https://docs.litellm.ai/), so any provider it supports (OpenRouter, OpenAI, Anthropic,
 Gemini, local Ollama, …) can be added without code changes.
 
+The default for all three roles is DeepSeek v4.1 flash via OpenRouter (the course-provided key
+with a daily budget), with GPT-6.2 Sol on the same key as fallback. Code and test writers run with
+`reasoning_effort = medium`, all other agents with `low`. The reasons are in
+[docs/architecture.md §3](docs/architecture.md#3-models).
+
 ## Development
 
 ```bash
@@ -90,11 +95,16 @@ src/aise/
   prompts/       system prompts of all agents as Markdown
   web/           FastAPI + HTMX UI: chat, artefact tabs, Mermaid rendering, trace view
 tests/           mirrors src/; showcase fixtures under tests/phases/testing/eval/sources/
+config/          models.toml: model chain per role, limits
 docs/            architecture, evaluation reports, browser checklist
 showcases/       the five finished showcase projects (artefacts + git history)
+examples/        small runnable demos of single modules (uv run python examples/<name>.py)
+tools/           e2e_run.py (unattended P1-P7 run, report under docs/eval/); editor bundle source
+scripts/         build-editor.sh: rebuilds the vendored front-end files (needs Node only there)
 SPEC*.md         project-wide spec and one spec per module
 CAPABILITY-MAP.md  module index and build order
-tasks/           current plan and task list (archive/ holds finished modules)
+tasks/           build plans and task lists per module (archive/ holds finished modules,
+                 ui-redesign-plan.md the UI restructuring)
 ```
 
 ## Showcase projects

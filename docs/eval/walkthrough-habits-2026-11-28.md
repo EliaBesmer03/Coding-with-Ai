@@ -1,99 +1,99 @@
-# Walkthrough „Habit Tracker“ (P1–P7): Feedback
+# Walkthrough "Habit Tracker" (P1–P7): Feedback
 
-**Projekt:** Web-App für Gewohnheiten mit täglichem Abhaken, aktuellem und längstem Streak. Die Daten bleiben über Neustarts erhalten (SQLite auf einem Docker-Volume).
-**Wartungsauftrag (P7):** ein automatischer **wöchentlicher Joker**. Pro Kalenderwoche (ab Montag) bricht der erste verpasste Tag den Streak nicht ab, ein zweiter schon.
-**Zeitraum:** 25.–28.11.2026 · Modell: `openrouter/deepseek/deepseek-v4.1-flash-1017`
-**Ergebnis:** Alle Phasen sind approved, CHG-1 ist abgeschlossen (`done`). 44/44 Tests sind grün, und die App läuft mit Docker Compose.
-**aise-Fixes:** 28 Commits auf Branch `walkthrough-habits`, jeweils mit fehlschlagendem Test vorab. Am Ende liefen alle Checks durch (pytest 1506 passed, ruff, mypy). Der Branch ist jetzt in `main`.
+**Project:** Web app for habits with daily check-off, current and longest streak. The data survives restarts (SQLite on a Docker volume).
+**Maintenance change (P7):** an automatic **weekly joker**. Per calendar week (starting Monday) the first missed day does not break the streak; a second one does.
+**Period:** 25–28 Nov 2026 · Model: `openrouter/deepseek/deepseek-v4.1-flash-1017`
+**Result:** All phases are approved, CHG-1 is closed (`done`). 44/44 tests are green, and the app runs with Docker Compose.
+**aise fixes:** 28 commits on branch `walkthrough-habits`, each preceded by a failing test. At the end all checks passed (pytest 1506 passed, ruff, mypy). The branch is now merged into `main`.
 
-Erstmals mit der **neuen Oberfläche** durchgespielt (Übersicht, Pipeline-Leiste, eine „Next step“-Karte pro Phase, Gespräch pro Phase). Vorgehen wie bei Expenses: Bei jedem Fehlschlag habe ich `.aise/workflow.json`, die Gespräche und `design/design.json` gelesen und die Ursache als Artefakt-, Design- oder aise-Fehler eingeordnet.
+First run through with the **new interface** (overview, pipeline bar, one "Next step" card per phase, one conversation per phase). Same procedure as for Expenses: on every failure I read `.aise/workflow.json`, the conversations and `design/design.json`, and classified the cause as an artefact, design or aise bug.
 
 ---
 
-## Ergebnisse pro Phase
+## Results per phase
 
 ### P1 Requirements
-**Funktioniert.** Es entstanden 13 Anforderungen, ohne Abbruch. Die Probleme lagen alle in der neuen Oberfläche:
+**Works.** 13 requirements were produced without an abort. The problems were all in the new interface:
 
-- 🐞 Unten rechts erschien während eines Laufs „another operation is still running“. → `3a51bba`
-- 🐞 Nach dem Ende eines Laufs aktualisierte sich die Seite nicht, und die Uhr im Chat lief weiter. → `5451044`, `d396789`
-- 🐞 Von mehreren angestoßenen Aktualisierungen kam nur die letzte an (htmx-Warteschlange ohne `source`). → `768257f`
+- 🐞 "another operation is still running" appeared in the bottom right during a run. → `3a51bba`
+- 🐞 After a run ended the page did not refresh, and the clock in the chat kept running. → `5451044`, `d396789`
+- 🐞 Of several triggered refreshes only the last one arrived (htmx queue without `source`). → `768257f`
 
 ### P2/P3 Design
-**Erst nach Korrektur.** Der erste Entwurf hatte einen Komponenten-Zyklus und rief eine Operation auf, die es nicht gab. Die Reparatur in aise hatte nur eine Runde, und das Approve war trotz Fehlern möglich.
+**Only after correction.** The first draft had a component cycle and called an operation that did not exist. The repair in aise had only one round, and approve was possible despite errors.
 
-- 🐞 Jetzt gibt es eine zweite, gezielte Reparaturrunde. Approve ist gesperrt, solange Prüffehler offen sind, und „Let aise fix them“ behebt sie mit einem Klick. → `930eca3`
-- Prompt-Ergänzungen: keine Zyklen, eine Domain-Komponente für gemeinsame Entitäten, und eine ID, die erst beim Speichern entsteht, kommt aus `add()` zurück. → `6f4d1c4`
+- 🐞 There is now a second, targeted repair round. Approve is locked while check errors are open, and "Let aise fix them" fixes them in one click. → `930eca3`
+- Prompt additions: no cycles, a domain component for shared entities, and an ID that is only created on save is returned from `add()`. → `6f4d1c4`
 
-### P4 Code: Läuft es beim ersten Versuch durch?
-**Nein.** Es gab mehrere Abbrüche, einer davon nach etwa 9 Minuten. Fast alle kamen von **zu strengen Prüfungen in aise**:
+### P4 Code: does it pass on the first attempt?
+**No.** There were several aborts, one of them after about 9 minutes. Almost all came from **overly strict checks in aise**:
 
-- 🐞 Eine Ressource durfte keine Klasse bedienen, die eine Python-Datei implementiert. → `523bfb2`
-- 🐞 Requirement-IDs als Beleg für eine Abhängigkeit wurden abgelehnt. → `0db008a`
-- 🐞 Fehlende Interaktions-Trace-IDs führten zum Abbruch. Jetzt ergänzt aise sie deterministisch. → `d8abde0`
-- 🐞 `except X: pass` galt als Platzhalter. → `21bcc82`
-- 🐞 Ein Konstruktor-Schritt im Sequenzdiagramm war nicht durch `Klasse(...)` erfüllt. → `a9b0fa3`
-- 🐞 Alles oder nichts: Bei einem Restfehler war der ganze Code verloren. Jetzt bleibt er erhalten, und die Fehler werden gezielt behoben. → `bc11946`
+- 🐞 A resource was not allowed to serve a class implemented by a Python file. → `523bfb2`
+- 🐞 Requirement IDs as evidence for a dependency were rejected. → `0db008a`
+- 🐞 Missing interaction trace IDs caused an abort. aise now adds them deterministically. → `d8abde0`
+- 🐞 `except X: pass` was treated as a placeholder. → `21bcc82`
+- 🐞 A constructor step in the sequence diagram was not satisfied by `Class(...)`. → `a9b0fa3`
+- 🐞 All or nothing: with one remaining error the whole code was lost. It is now kept, and the errors are fixed in a targeted way. → `bc11946`
 
-### P5 Tests: Findet der Systemtest echte Defekte?
-**Ja, drei echte Produktfehler**, die P4 durchgelassen hatte:
-- `Habit.id` war read-only, wurde aber zugewiesen.
-- Die Argumente von `HabitService` waren vertauscht.
-- Es gab keine FastAPI-App mit Routen (`controller.app`).
+### P5 Tests: does the system test find real defects?
+**Yes, three real product bugs** that P4 had let through:
+- `Habit.id` was read-only but was assigned.
+- The arguments of `HabitService` were swapped.
+- There was no FastAPI app with routes (`controller.app`).
 
-Ein Lauf dauerte bis zu **25 Minuten**. Behobene aise-Fehler:
-- 🐞 Konstante Testwerte wie `ZoneInfo(...)` und `re.compile(..., re.IGNORECASE)` galten als Modul-Seiteneffekt. → `a4755ba`, `0495da7`
-- 🐞 Im Test-Image fehlte `httpx`, das der FastAPI-TestClient braucht. → `3a93557`
-- 🐞 Die Pseudo-Frage „Review the persisted run evidence“ wurde wie eine echte Frage mit „Answer“ angezeigt. Dadurch ging eine Code-Korrektur an die Tests statt an den Code. → `3a93557`
-- 🐞 Die betroffenen Tests einer Revision hat das Modell selbst aufgelistet, und das ging dreimal schief. Jetzt rechnet aise sie aus. → `8471c50`
-- 🐞 Ein roter Pre-check musste von Hand neu beschrieben werden. Jetzt gibt es eine automatische Korrektur. → `75e9f29`
-- 🐞 Eine durch einen Serverstopp unterbrochene Phase blieb auf „working“ stehen. → `a6da980`
+A run took up to **25 minutes**. aise bugs fixed:
+- 🐞 Constant test values such as `ZoneInfo(...)` and `re.compile(..., re.IGNORECASE)` were treated as module side effects. → `a4755ba`, `0495da7`
+- 🐞 The test image lacked `httpx`, which the FastAPI TestClient needs. → `3a93557`
+- 🐞 The pseudo-question "Review the persisted run evidence" was shown like a real question with "Answer". As a result a code fix went to the tests instead of the code. → `3a93557`
+- 🐞 The model listed the affected tests of a revision itself, and that went wrong three times. aise now computes them. → `8471c50`
+- 🐞 A red pre-check had to be re-described by hand. There is now an automatic correction. → `75e9f29`
+- 🐞 A phase interrupted by a server stop stayed on "working". → `a6da980`
 
-### Ursachenanalyse: Warum so viele Fehler?
-Nach der Häufung habe ich tiefer gegraben und fünf strukturelle Ursachen gefunden:
+### Root cause analysis: why so many bugs?
+After the pile-up I dug deeper and found five structural causes:
 
-1. In P4 gab es **keine Typ- oder Ausführungsprüfung**. Die drei Produktfehler fielen deshalb erst in P5 auf, jeweils nach einem langen Lauf. mypy findet alle drei in unter einer Sekunde.
-2. **Meinungen des LLM-Reviewers steuerten Änderungen.** Eine falsche Meldung „identifier-not-propagated“ liess den Editor `repository.py` umschreiben und brachte den `habit.id`-Fehler zurück.
-3. **Überangepasste Prüfungen** stoppten ganze Phasen (siehe P4).
-4. **Widersprüche im Design** (Zyklus, fehlende Operation) kamen bis in den Code.
-5. **Zu grosser Kontext** für ein schnelles Modell mit wenig Reasoning.
+1. P4 had **no type or execution check**. The three product bugs therefore only surfaced in P5, each after a long run. mypy finds all three in under a second.
+2. **The LLM reviewer's opinions drove changes.** A false "identifier-not-propagated" finding made the editor rewrite `repository.py` and brought the `habit.id` bug back.
+3. **Overfitted checks** stopped entire phases (see P4).
+4. **Contradictions in the design** (cycle, missing operation) made it into the code.
+5. **Too much context** for a fast model with little reasoning.
 
-Daraus entstanden die Massnahmen A–E:
-- **A:** mypy in P4. Was zur Laufzeit abstürzt, blockiert, der Rest ist eine Warnung. → `f94f664`
-- **B:** Reviewer-Befunde sind nur noch Hinweise, und eine Reparatur bleibt auf die geänderten Dateien beschränkt. → `5f4b4a4`
-- **C:** Modellparameter pro Rolle: Die Schreiber von Code und Tests denken mit `reasoning_effort = medium`. → `9d55420`
-- **D:** Doppelten Kontext aus den Revisionsaufträgen entfernt. → `ca3268a`
-- **E:** Prompts: Tests prüfen Verhalten, Design-Verträge bleiben konsistent. → `6f4d1c4`
+This led to measures A–E:
+- **A:** mypy in P4. What crashes at runtime blocks; the rest is a warning. → `f94f664`
+- **B:** reviewer findings are only hints now, and a repair stays limited to the changed files. → `5f4b4a4`
+- **C:** model parameters per role: the writers of code and tests think with `reasoning_effort = medium`. → `9d55420`
+- **D:** removed duplicate context from the revision requests. → `ca3268a`
+- **E:** prompts: tests check behaviour, design contracts stay consistent. → `6f4d1c4`
 
 ### P6 Deployment
-**Ja**, und P6 hat einen echten Fehler gefunden: Die Datenbank lag fest in `habits.db` statt auf dem Volume. P6 fragte nach, und die Lösung war `HABITS_DB_PATH`. Von Hand nachgewiesen: Gewohnheit anlegen, abhaken, Neustart, `down`/`up`, und die Daten liegen weiter in `/data/habits.db`. Die Vorschau lief lokal auf Port 8002.
+**Yes**, and P6 found a real bug: the database was hard-wired to `habits.db` instead of living on the volume. P6 asked, and the solution was `HABITS_DB_PATH`. Verified by hand: create a habit, check it off, restart, `down`/`up`, and the data is still in `/data/habits.db`. The preview ran locally on port 8002.
 
-### P7 Maintenance: wöchentlicher Joker
-**Funktioniert. Der Ablauf hat aber vier Lücken in aise gezeigt, die ich direkt behoben habe:**
+### P7 Maintenance: weekly joker
+**Works. But the flow revealed four gaps in aise, which I fixed right away:**
 
-- **Requirements:** REQ-5/REQ-6 angepasst (Joker, Woche ab Montag, wirkt rückwirkend, wird nicht gespeichert).
-- **Design:** neue Entscheidung D-31.
-- 🐞 **Code:** Der Code-Agent antwortete korrekt: „the approved design must change first“, weil `longest_streak()` keinen `today`-Parameter hatte. Die Karte bot aber **Approve** an, und der Schritt galt als erledigt, ohne dass sich Code geändert hatte. Jetzt zeigt die Karte „The design must change first“, und **„Ask the design to change“** schickt die Begründung mit einem Klick an das Design. Das spätere „Update the code“ wiederholt den aufgeschobenen Auftrag. → `cfd76cb`
-- **Tests:** Ein fehlender Joker in `current_streak` wurde per „Send to code“ behoben.
-- 🐞 **Tests:** Die neu erzeugte Suite rief in einer Hilfsfunktion `HabitRepository()` ohne den nötigen Pfad auf, dadurch scheiterten 10 Tests schon beim Aufbau.
-  - **Neu:** Generierte Tests werden mit mypy gegen den Produktcode geprüft. Beim Entwurf geht der Fehler in die Reparatur, bei einer Revision in die automatische Korrektur, ohne Testlauf. → `80ed3d0`
-  - Die neue Prüfung fand nebenbei auch in aises eigenen Testdaten ein Attribut `task.done`, das es gar nicht gibt.
-- 🐞 **Tests:** Die Diagnose nannte den Testfehler samt Korrektur, trotzdem sollte man sie abtippen. Jetzt gibt es **„Let aise fix the tests“**, und ein Klick hat alle 10 in einem Durchgang korrigiert. → `28cd996`
-- **Deployment:** neu erzeugt, der Lauf von aise ist bestanden. Im neu gebauten Container geprüft:
-  - Mo, Di, *Mi verpasst*, Do, Fr: Streak 5
-  - Mo, *Di und Mi verpasst*, Do: Streak 1
-- 🐞 **Abschluss:** Der Änderungsbericht nennt Code, Tests und Deployment „unaffected: still approved“, obwohl 42 Dateien geändert wurden. Grund: Diese Phasen wurden über die Buttons auf ihren eigenen Seiten aktualisiert und waren beim „Continue“ schon approved. Continue erfasst jetzt die Commits der Phase seit dem Start des Changes. → `29acb80`
-  - Der Bericht von CHG-1 ist **bewusst unverändert** geblieben, als Beleg für den Fehler.
+- **Requirements:** REQ-5/REQ-6 adjusted (joker, week starts Monday, applies retroactively, is not stored).
+- **Design:** new decision D-31.
+- 🐞 **Code:** the code agent correctly answered "the approved design must change first", because `longest_streak()` had no `today` parameter. But the card offered **Approve**, and the step counted as done without any code having changed. The card now shows "The design must change first", and **"Ask the design to change"** sends the reasoning to the design in one click. The later "Update the code" repeats the deferred request. → `cfd76cb`
+- **Tests:** a missing joker in `current_streak` was fixed via "Send to code".
+- 🐞 **Tests:** the newly generated suite called `HabitRepository()` in a helper function without the required path, so 10 tests failed already during setup.
+  - **New:** generated tests are checked with mypy against the product code. In a draft the error goes to the repair, in a revision to the automatic correction, without a test run. → `80ed3d0`
+  - The new check also found an attribute `task.done` in aise's own test data that does not exist.
+- 🐞 **Tests:** the diagnosis named the test bug including the fix, yet you still had to type it out. There is now **"Let aise fix the tests"**, and one click corrected all 10 in a single pass. → `28cd996`
+- **Deployment:** regenerated; aise's run passed. Checked in the newly built container:
+  - Mon, Tue, *Wed missed*, Thu, Fri: streak 5
+  - Mon, *Tue and Wed missed*, Thu: streak 1
+- 🐞 **Closing:** the change report called code, tests and deployment "unaffected: still approved", although 42 files were changed. Reason: these phases had been updated via the buttons on their own pages and were already approved at "Continue". Continue now records the phase's commits since the change started. → `29acb80`
+  - The report of CHG-1 was **deliberately left unchanged**, as evidence of the bug.
 
 ---
 
-## Offene Punkte (nicht behoben)
+## Open points (not fixed)
 
-- **Laufzeit von P5:** Ein voller Lauf mit Diagnose dauert 10–25 Minuten. Die neuen Typprüfungen sparen Läufe, beschleunigen aber nicht den Lauf selbst.
-- **Warnungen in P4/P6:** Es bleiben rund 20 Warnungen offen, zum Beispiel `os.environ` statt `dict` oder eine oberflächliche Restart-Probe. Sie blockieren bewusst nicht.
-- **Joker in der Oberfläche:** Die App zeigt nicht an, dass ein Joker verbraucht wurde. Das ist laut Anforderung so gewollt, man sieht ihn nur an einem Streak, der nicht abbricht.
-- **Bedienung bei Changes:** Wer eine Phase über ihre eigene Seite aktualisiert statt über Maintenance → Continue, umgeht die Schrittführung von P7. Der Bericht stimmt jetzt, aber die Oberfläche könnte stärker auf Continue hinweisen.
+- **P5 runtime:** a full run with diagnosis takes 10–25 minutes. The new type checks save runs but do not speed up the run itself.
+- **Warnings in P4/P6:** about 20 warnings remain open, for example `os.environ` instead of `dict` or a shallow restart probe. They deliberately do not block.
+- **Joker in the UI:** the app does not show that a joker was used. That is intended by the requirement; you only see it in a streak that does not break.
+- **Handling of changes:** updating a phase via its own page instead of Maintenance → Continue bypasses P7's step guidance. The report is now correct, but the interface could point more strongly to Continue.
 
-## Zusammenfassung
+## Summary
 
-Der Habit Tracker ist durch alle sieben Phasen gegangen, und die Tests haben vier echte Produktfehler gefunden (drei in P5, einer in P6). Die meisten Stopps kamen aber von aise selbst: zu strenge Prüfungen und fehlende deterministische Prüfungen. Die wichtigste Erkenntnis ist, dass **deterministische Prüfungen (mypy) vor das LLM-Urteil gehören**. Seit A–E und der Typprüfung der Tests behebt aise solche Fehler, bevor ein langer Lauf startet. Wo die Diagnose schon weiss, was zu tun ist (Design zuerst, Testfehler, Prüffehler), reicht jetzt ein Klick statt Abtippen.
+The Habit Tracker went through all seven phases, and the tests found four real product bugs (three in P5, one in P6). Most stops, however, came from aise itself: overly strict checks and missing deterministic checks. The key insight is that **deterministic checks (mypy) belong before the LLM's judgement**. Since A–E and the type check of the tests, aise fixes such bugs before a long run starts. Where the diagnosis already knows what to do (design first, test bug, check error), one click now replaces typing.

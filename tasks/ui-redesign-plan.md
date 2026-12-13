@@ -1,202 +1,202 @@
-# Plan: UI-Neustrukturierung von aise
+# Plan: restructuring the aise UI
 
-Stand: 25.11.2026 · Status: **Etappen 0–7 umgesetzt** (Branch `ui-redesign`), Etappe 8 offen
-Ziel: aise soll sich wie *eine* zusammenhängende Software bedienen. Man soll immer sehen, **wo man steht, was als Nächstes zu tun ist und wo man etwas schreibt.**
+As of: 25 Nov 2026 · Status: **stages 0–7 implemented** (branch `ui-redesign`), stage 8 open
+Goal: aise should feel like *one* coherent piece of software. You should always see **where you are, what to do next and where to type.**
 
 ---
 
-## 1. Ausgangslage: Was heute schwierig ist
+## 1. Starting point: what is hard today
 
-Diese Punkte stammen direkt aus dem Walkthrough „Expenses“ (`docs/eval/walkthrough-expenses-2026-11-25.md`).
+These points come directly from the "Expenses" walkthrough (`docs/eval/walkthrough-expenses-2026-11-25.md`).
 
-**Eingaben sind verstreut.** Es gibt 6 verschiedene Stellen, an denen man schreibt:
+**Inputs are scattered.** There are 6 different places where you type:
 
-| Wo | Wofür | Problem |
+| Where | What for | Problem |
 |---|---|---|
-| Chat rechts, mit Auswahl „Focus“ | fragen, ändern, Fragen beantworten | Man weiss nicht, ob die Nachricht etwas *ändert* oder nur fragt. Die Phase muss man im Dropdown wählen. |
-| Rail links, Feld „What should change?“ pro Phase | Revision verlangen | sehr klein, nicht beim Artefakt, keine Rückmeldung wo das Ergebnis erscheint |
-| Diagramm, Klick auf ein Element und dann Kommentarfeld | fragen oder ändern bei einem Element | kaum auffindbar, funktionierte bis zum Fix nicht |
-| Maintenance-Tab, Feld „New change“ und Feld „Your answers“ | Wartungsauftrag und Antworten | eigene Logik, getrennt vom Chat |
-| Tests-Tab, „Send to code“ | Diagnose an die Code-Phase geben | unklar, wann man das statt einer Test-Revision braucht |
-| Datei-Editor („edit source“) | direkt schreiben | danach braucht es „Sync hand edits“, sonst merkt es aise nicht |
+| Chat on the right, with "Focus" selector | ask, change, answer questions | You do not know whether the message *changes* something or only asks. The phase has to be picked in a dropdown. |
+| Rail on the left, field "What should change?" per phase | request a revision | very small, not next to the artefact, no feedback on where the result appears |
+| Diagram, click an element, then comment field | ask or change about one element | hard to find, did not work until the fix |
+| Maintenance tab, field "New change" and field "Your answers" | change request and answers | own logic, separate from the chat |
+| Tests tab, "Send to code" | hand a diagnosis to the code phase | unclear when you need this instead of a test revision |
+| File editor ("edit source") | write directly | afterwards "Sync hand edits" is needed, otherwise aise does not notice |
 
-**Der nächste Schritt ist nicht sichtbar.** Fragen im Walkthrough waren zum Beispiel:
-- „Wo schreibe ich das?“
-- „Muss ich nicht Send to code?“
-- „Was muss ich jetzt tun?“
-- „Ich kann nicht auf Continue drücken.“
+**The next step is not visible.** Questions during the walkthrough were, for example:
+- "Where do I type this?"
+- "Don't I have to Send to code?"
+- "What do I have to do now?"
+- "I can't press Continue."
 
-Status steht an mehreren Orten: Badge in der Rail, „proposal pending: show“, offene Fragen in der Rail, Diagnosen im Tab, Toast-Fehler. Nirgends steht als *eine* Aussage, was jetzt zu tun ist.
+Status is shown in several places: badge in the rail, "proposal pending: show", open questions in the rail, diagnoses in the tab, toast errors. Nowhere is there *one* statement of what to do now.
 
-**Tabs passen nicht zu den Phasen.** Es gibt „Code, tests & deployment“ *und* „Tests“ *und* „Deploy“. Design-Refinement (P3) hat keinen eigenen Ort. Maintenance ist ein Tab, der quer über alle Phasen arbeitet.
+**Tabs do not match the phases.** There is "Code, tests & deployment" *and* "Tests" *and* "Deploy". Design refinement (P3) has no place of its own. Maintenance is a tab that works across all phases.
 
-**Lange Läufe bleiben stumm.** P5 dauert etwa 18 min, ein hängendes Modell bis zu 2 Stunden. Man sieht nur „model_call“ im Activity-Log, ohne Dauer und ohne Fortschritt.
+**Long runs stay silent.** P5 takes about 18 min, a hanging model up to 2 hours. You only see "model_call" in the activity log, without duration or progress.
 
-**Fehler sind technisch.** Ein Beispiel ist `GateError: selected test revision run did not pass (failed)` als Toast. Dabei fehlt eine Erklärung, was passiert ist und was man jetzt tun soll.
+**Errors are technical.** One example is `GateError: selected test revision run did not pass (failed)` as a toast. There is no explanation of what happened and what to do now.
 
-**Im Wartungsmodus verliert man den Faden.** Ein Change läuft über 5 Phasen. Wo er gerade steht, sieht man nur im Maintenance-Tab. „Continue“ wartet manchmal auf etwas, das nie kommt.
-
----
-
-## 2. Leitprinzipien
-
-1. **Eine Phase, ein Bildschirm.** Jede Phase hat eine eigene Seite mit drei Teilen: Status oben, Artefakt in der Mitte, Gespräch rechts.
-2. **Immer genau ein „nächster Schritt“.** Oben steht eine Karte mit Klartext und *einem* Hauptknopf, zum Beispiel „aise hat 2 Fragen. Beantworte sie unten.“ oder „Vorschlag bereit. Prüfen und annehmen.“
-3. **Ein Eingabefeld pro Phase.** Man schreibt immer an derselben Stelle. Was die Nachricht bewirkt, wählt man sichtbar aus: *Fragen*, *Ändern* oder *Antworten*. Danach steht im Gespräch, was passiert ist.
-4. **Direkt schreiben ist gleichwertig.** Jedes Artefakt hat „Bearbeiten“. Speichern zählt als eigene Änderung und wird automatisch erkannt. Einen Knopf „Sync hand edits“ braucht es nicht mehr.
-5. **Feedback erscheint dort, wo man gefragt hat.** Antworten, Vorschläge mit Diff, Testläufe und Fehler erscheinen als Karten im Gespräch der Phase, in zeitlicher Reihenfolge.
-6. **Ein Change ist ein sichtbarer Modus.** Ist ein Change offen, zeigt ein Banner alle seine Schritte. Der aktuelle Schritt führt direkt in die richtige Phase.
-7. **Fehler in Klartext, mit Ausweg.** Jeder Fehler sagt, was passiert ist, ob man etwas tun muss, und bietet einen Knopf an, etwa „Erneut versuchen“ oder „Vorschlag verwerfen“.
+**In maintenance mode you lose track.** A change runs through 5 phases. Where it currently stands is only visible in the maintenance tab. "Continue" sometimes waits for something that never comes.
 
 ---
 
-## 3. Neues Layout
+## 2. Guiding principles
+
+1. **One phase, one screen.** Each phase has its own page with three parts: status at the top, artefact in the middle, conversation on the right.
+2. **Always exactly one "next step".** At the top is a card with plain text and *one* main button, for example "aise has 2 questions. Answer them below." or "Proposal ready. Review and accept."
+3. **One input field per phase.** You always type in the same place. What the message does is chosen visibly: *Ask*, *Change* or *Answer*. Afterwards the conversation states what happened.
+4. **Writing directly is equal.** Every artefact has "Edit". Saving counts as your own change and is detected automatically. A "Sync hand edits" button is no longer needed.
+5. **Feedback appears where you asked.** Answers, proposals with diff, test runs and errors appear as cards in the phase's conversation, in chronological order.
+6. **A change is a visible mode.** When a change is open, a banner shows all its steps. The current step leads directly into the right phase.
+7. **Errors in plain language, with a way out.** Every error says what happened, whether you need to do something, and offers a button such as "Retry" or "Discard proposal".
+
+---
+
+## 3. New layout
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ aise · Expenses                         CHG-1 offen: Schritt 4/5 (Tests) ▸   │  Kopf + Change-Banner
+│ aise · Expenses                         CHG-1 open: step 4/5 (Tests) ▸       │  Header + change banner
 ├───────────┬──────────────────────────────────────────┬───────────────────────┤
-│ ① Anford. ✓│  NÄCHSTER SCHRITT                        │  Gespräch · Tests     │
-│ ② Design  ✓│  ┌────────────────────────────────────┐  │                       │
-│ ③ Code    ✓│  │ 3 Tests sind rot. aise sagt: Test-  │  │  du: Füge Tests für   │
-│ ④ Tests   ●│  │ fehler, kein Code-Fehler.           │  │  REQ-9 hinzu …        │
-│ ⑤ Deploy  ○│  │ [Korrektur anfordern]  Details ▾    │  │                       │
-│ ─────────  │  └────────────────────────────────────┘  │  aise · Vorschlag     │
-│ Wartung    │                                          │  ┌─────────────────┐  │
-│ Verlauf    │  ARTEFAKT  [Plan] [Läufe] [Dateien]      │  │ 2 Dateien  Diff │  │
-│            │  … Testplan, Läufe, Diagnosen …         │  │ [Annehmen][Verw.]│  │
-│            │                                          │  └─────────────────┘  │
-│            │                                          │  ⏳ test-writer 3:12   │
-│            │                                          │  ┌─────────────────┐  │
-│            │                                          │  │ (Fragen|Ändern)  │  │
-│            │                                          │  │ …               │  │
-│            │                                          │  └─────────────────┘  │
+│ ① Reqs   ✓│  NEXT STEP                               │  Conversation · Tests │
+│ ② Design ✓│  ┌────────────────────────────────────┐  │                       │
+│ ③ Code   ✓│  │ 3 tests are red. aise says: test    │  │  you: Add tests for   │
+│ ④ Tests  ●│  │ bug, not a code bug.                │  │  REQ-9 …              │
+│ ⑤ Deploy ○│  │ [Request fix]  Details ▾            │  │                       │
+│ ───────── │  └────────────────────────────────────┘  │  aise · proposal      │
+│ Maint.    │                                          │  ┌─────────────────┐  │
+│ History   │  ARTEFACT  [Plan] [Runs] [Files]         │  │ 2 files    Diff │  │
+│           │  … test plan, runs, diagnoses …          │  │ [Accept][Discard]│ │
+│           │                                          │  └─────────────────┘  │
+│           │                                          │  ⏳ test-writer 3:12   │
+│           │                                          │  ┌─────────────────┐  │
+│           │                                          │  │ (Ask|Change)    │  │
+│           │                                          │  │ …               │  │
+│           │                                          │  └─────────────────┘  │
 └───────────┴──────────────────────────────────────────┴───────────────────────┘
 ```
 
-- **Links: Pipeline als Stepper.** Die Phasen erscheinen in Reihenfolge, je mit Symbol: ✓ approved, ● aktiv/zu prüfen, ? Fragen offen, ⟳ läuft, ⚠ stale, ○ nicht gestartet. Ein Klick öffnet die Phase. Darunter folgen Wartung und Verlauf.
-  - Design-Refinement (P3) ist kein eigener Schritt, sondern der Revisions-Kreislauf *in* der Design-Phase. So entspricht es der Aufgabenstellung.
-- **Mitte oben: „Nächster Schritt“.** Eine Karte, die aus dem Zustand berechnet wird (siehe Abschnitt 5). Sie enthält einen Hauptknopf und optional Details.
-- **Mitte: das Artefakt der Phase**, mit Unter-Ansichten statt globaler Tabs:
-  - Anforderungen: Karten · Quelltext
-  - Design: Diagramme · Entscheidungen · Quelltext
-  - Code: Dateibaum + Editor · Abweichung vom Design
-  - Tests: Plan · Läufe · Diagnosen · Stärke
-  - Deployment: Dateien · Prüfung · Selbst starten
-- **Rechts: Gespräch der Phase.** Es zeigt die Unterhaltung dieser Phase, die Karten zu Vorschlägen und Läufen, die Fortschrittsanzeige und das Eingabefeld.
-  - Ein zusätzlicher Faden „Projekt“ ist für Fragen über mehrere Phasen gedacht, zum Beispiel „Warum gibt es D-12?“.
-- **Trace-Schublade.** Ein Klick auf `REQ-9`, `D-22`, `class:Expense` oder eine Codezeile mit `@trace` öffnet rechts eine Schublade. Sie zeigt die Kette Anforderung → Diagramm → Code → Test. Jedes Glied ist anklickbar und springt in die richtige Phase (C5).
+- **Left: pipeline as a stepper.** The phases appear in order, each with a symbol: ✓ approved, ● active/to review, ? questions open, ⟳ running, ⚠ stale, ○ not started. A click opens the phase. Below follow Maintenance and History.
+  - Design refinement (P3) is not a separate step but the revision loop *within* the design phase. This matches the assignment.
+- **Middle top: "Next step".** A card computed from the state (see section 5). It contains one main button and optional details.
+- **Middle: the phase's artefact**, with sub-views instead of global tabs:
+  - Requirements: cards · source
+  - Design: diagrams · decisions · source
+  - Code: file tree + editor · deviation from the design
+  - Tests: plan · runs · diagnoses · strength
+  - Deployment: files · verification · run it yourself
+- **Right: the phase's conversation.** It shows this phase's conversation, the cards for proposals and runs, the progress indicator and the input field.
+  - An additional "Project" thread is meant for questions across phases, for example "Why is there D-12?".
+- **Trace drawer.** Clicking `REQ-9`, `D-22`, `class:Expense` or a code line with `@trace` opens a drawer on the right. It shows the chain requirement → diagram → code → test. Every link is clickable and jumps into the right phase (C5).
 
 ---
 
-## 4. Eingaben: ein Modell für alles
+## 4. Inputs: one model for everything
 
-**Das Eingabefeld der Phase** hat drei sichtbare Modi:
+**The phase's input field** has three visible modes:
 
-| Modus | Bedeutung | Wirkung | Ergebnis im Gespräch |
+| Mode | Meaning | Effect | Result in the conversation |
 |---|---|---|---|
-| **Fragen** | „Warum …?“, „Was passiert wenn …?“ | ändert nichts | Antwortkarte |
-| **Ändern** | „Mach X anders“ | Revision der Phase | Vorschlagskarte mit Diff und Annehmen/Verwerfen. Bei direkten Revisionen: Karte „geändert, bitte prüfen“ |
-| **Antworten** | Nur sichtbar, wenn Fragen offen sind | Fragen erscheinen *einzeln* mit eigenem Antwortfeld. „Alle beantworten“ schickt sie zusammen ab. | Phase läuft weiter |
+| **Ask** | "Why …?", "What happens if …?" | changes nothing | answer card |
+| **Change** | "Do X differently" | revision of the phase | proposal card with diff and Accept/Discard. For direct revisions: card "changed, please review" |
+| **Answer** | Only visible when questions are open | Questions appear *one by one*, each with its own answer field. "Answer all" submits them together. | phase continues |
 
-- **Kontext-Chips.** Ein Klick auf ein Element hängt einen Chip an das Eingabefeld, zum Beispiel `class:Expense` aus einem Diagramm, `REQ-3` aus einer Karte, eine Codezeile oder eine Diagnose. So ersetzt es das separate Kommentarfeld im Diagramm, „Send to code“ und die Focus-Auswahl.
-- **Phasenübergreifende Wirkung wird angekündigt.** Ein Beispiel: Eine Testdiagnose ist eigentlich ein Codefehler. Dann bietet die Karte „An die Code-Phase geben“ an, und im Gespräch steht: „Das ändert den Code. Danach werden Tests und Deployment stale.“
-- **Wartung.** Neue Changes entstehen im Projekt-Faden („Ich möchte …“). aise stuft ein, stellt Rückfragen im selben Faden und öffnet danach den Change-Modus.
+- **Context chips.** Clicking an element attaches a chip to the input field, for example `class:Expense` from a diagram, `REQ-3` from a card, a code line or a diagnosis. This replaces the separate comment field in the diagram, "Send to code" and the Focus selector.
+- **Cross-phase effects are announced.** Example: a test diagnosis is really a code bug. Then the card offers "Hand to the code phase", and the conversation says: "This changes the code. Afterwards tests and deployment become stale."
+- **Maintenance.** New changes are created in the project thread ("I would like …"). aise classifies them, asks clarifying questions in the same thread and then opens change mode.
 
-**Direktes Schreiben:**
-- **Anforderungen:** Inline-Bearbeitung einer Karte (Titel, Beschreibung, Akzeptanzkriterien) oder Quelltext.
-- **Design:** Mermaid-Quelltext mit Live-Vorschau. Das gibt es schon, es wird aber direkt bei jedem Diagramm angeboten.
-- **Code und Tests:** Editor.
-- **Beim Speichern:**
-  1. aise prüft sofort, ob die Änderung mit dem Rest zusammenpasst (Drift, Trace, Checks).
-  2. Das Ergebnis erscheint als Karte im Gespräch, zum Beispiel: „Deine Änderung an `storage.py` weicht vom Klassendiagramm ab. [Design anpassen] [Code zurücksetzen] [So lassen]“
-  3. So wird der Weg *Code ↔ Design* (C2) direkt im Ablauf sichtbar.
+**Writing directly:**
+- **Requirements:** inline editing of a card (title, description, acceptance criteria) or source.
+- **Design:** Mermaid source with live preview. This already exists, but is offered directly at each diagram.
+- **Code and tests:** editor.
+- **On save:**
+  1. aise immediately checks whether the change fits with the rest (drift, trace, checks).
+  2. The result appears as a card in the conversation, for example: "Your change to `storage.py` deviates from the class diagram. [Update design] [Revert code] [Keep as is]"
+  3. This makes the *code ↔ design* path (C2) directly visible in the workflow.
 
 ---
 
-## 5. „Nächster Schritt“: die Regeln
+## 5. "Next step": the rules
 
-Eine reine Funktion `next_step(project) -> NextStep` mit Titel, Erklärung, Hauptaktion und Zielphase. Sie lässt sich gut testen. Priorität von oben nach unten:
+A pure function `next_step(project) -> NextStep` with title, explanation, main action and target phase. It is easy to test. Priority from top to bottom:
 
-| Zustand | Karte | Hauptaktion |
+| State | Card | Main action |
 |---|---|---|
-| Agent läuft | „aise arbeitet: *test-writer* schreibt `tests/…` (3:12)“ | – (Abbrechen) |
-| Letzter Lauf mit Fehler | Fehler in Klartext und Ursache | „Erneut versuchen“ oder passende Alternative |
-| Offene Fragen | „aise braucht 2 Antworten“ | Antworten-Modus öffnen |
-| Vorschlag wartet | „Vorschlag: 2 Dateien geändert“ + Wirkung | „Prüfen“ (scrollt zur Karte) |
-| Tests rot | Diagnose zusammengefasst, Testfehler oder Codefehler | „Tests korrigieren“ oder „An Code geben“ |
-| in Review | „Prüfe das Ergebnis und gib es frei“ + was sich seit der letzten Freigabe geändert hat | „Freigeben“ |
-| stale | „Anforderungen haben sich geändert (REQ-9). Diese Phase muss nachziehen.“ | „Aktualisieren“ |
-| Change offen, Schritt fertig | „Schritt 3/5 fertig. Weiter mit Tests.“ | „Weiter“ (springt in die Phase und startet sie) |
-| Phase approved, nächste nicht gestartet | „Design ist freigegeben. Weiter mit Code.“ | „Code erzeugen“ |
-| alles approved | „Alles freigegeben. Änderung starten?“ | Fokus auf Projekt-Faden |
+| Agent running | "aise is working: *test-writer* is writing `tests/…` (3:12)" | – (Cancel) |
+| Last run failed | error in plain language and cause | "Retry" or a suitable alternative |
+| Open questions | "aise needs 2 answers" | open Answer mode |
+| Proposal waiting | "Proposal: 2 files changed" + effect | "Review" (scrolls to the card) |
+| Tests red | diagnosis summarised, test bug or code bug | "Fix tests" or "Hand to code" |
+| In review | "Review the result and approve it" + what changed since the last approval | "Approve" |
+| Stale | "Requirements have changed (REQ-9). This phase must catch up." | "Update" |
+| Change open, step finished | "Step 3/5 done. Continue with tests." | "Continue" (jumps into the phase and starts it) |
+| Phase approved, next not started | "Design is approved. Continue with code." | "Generate code" |
+| Everything approved | "Everything approved. Start a change?" | focus on project thread |
 
-Daraus folgt auch die Korrektur am **Change-Modus:**
-- Ein Schritt gilt erst als erledigt, wenn die Phase approved ist.
-- Ein Schritt, der mit Fragen oder Fehler endet, bleibt *aktiv*. Antworten oder ein neuer Versuch geschehen in der Phase.
-- „Weiter“ heisst immer: „gehe zur Phase des aktuellen Schritts“.
-
----
-
-## 6. Die Pipeline durchgespielt
-
-Vorlage für den Akzeptanztest, auf dem Projekt „To-do“:
-
-1. **Projekt anlegen.** Name und Beschreibung, danach landet man auf *Anforderungen*. Die Karte sagt: „aise erstellt Anforderungen …“ mit Fortschritt.
-2. **P1 Rückfragen.** Karte „2 Fragen“, man beantwortet sie einzeln. Die Anforderungen erscheinen als Karten, Akzeptanzkriterien kann man inline bearbeiten.
-   - Will man etwas ändern, nimmt man den Modus „Ändern“ mit dem Chip `REQ-3`. Ein Vorschlag mit Diff erscheint, man nimmt ihn an und gibt frei.
-3. **P2 Design.** Diagramme sind gerendert, Entscheidungen daneben.
-   - „Fragen“ mit dem Chip `D-4` beantwortet „Warum SQLite?“.
-4. **P3 Refinement.** Klick auf `class:Task`, dann „Ändern“: „Task braucht ein Fälligkeitsdatum“. Der Vorschlag zeigt alle betroffenen Diagramme.
-   - Alternativ: „Selbstprüfung“ als Nebenaktion. Ihre Befunde erscheinen als Karten.
-5. **P4 Code.** Fortschritt pro Datei. Danach sieht man Dateibaum und Editor und eine Ansicht „Folgt dem Design“: Klassen und Aufrufe gegen die Diagramme.
-6. **P5 Tests.** Plan → Läufe. Rote Tests stehen mit Diagnose im Gespräch. „Korrigieren“ erzeugt einen Vorschlag, **der vorher selbst getestet wurde** (Punkt aus dem Walkthrough). Danach annehmen, die Tests laufen, dann freigeben.
-7. **P6 Deployment.** Dateien, Prüfung in Docker, „Selbst starten“ mit Befehl zum Kopieren und Link zur laufenden App.
-8. **P7 Wartung.** Im Projekt-Faden: „Aufgaben sollen Prioritäten haben“. aise stuft ein, stellt Rückfragen, dann erscheint das Change-Banner. Jeder Schritt führt durch seine Phase, am Ende kommt der Change-Report.
-9. **Code von Hand ändern.** Im Editor `service.py` ändern und speichern. Die Karte meldet die Abweichung vom Design, man klickt „Design anpassen“. Ein Vorschlag im Design folgt.
+This also gives the fix for **change mode:**
+- A step only counts as done once the phase is approved.
+- A step that ends with questions or an error stays *active*. Answers or a new attempt happen in the phase.
+- "Continue" always means: "go to the phase of the current step".
 
 ---
 
-## 7. Umsetzung in Etappen
+## 6. The pipeline played through
 
-Der Stack bleibt FastAPI + Jinja + HTMX + SSE, mit CSP ohne Inline-Skripte (siehe `SPEC-web-shell.md`). Eine neue JS-Bibliothek wäre nur nach Rückfrage erlaubt, ist aber nicht nötig.
+Template for the acceptance test, on the "To-do" project:
 
-Arbeit auf dem Branch `ui-redesign`. Jede Etappe bleibt lauffähig, die Tests bleiben grün. Die alte Ansicht bleibt, bis Etappe 3 fertig ist.
+1. **Create project.** Name and description, then you land on *Requirements*. The card says: "aise is creating requirements …" with progress.
+2. **P1 clarifying questions.** Card "2 questions"; you answer them one by one. The requirements appear as cards; acceptance criteria can be edited inline.
+   - To change something, use "Change" mode with the chip `REQ-3`. A proposal with diff appears; you accept it and approve.
+3. **P2 Design.** Diagrams are rendered, decisions next to them.
+   - "Ask" with the chip `D-4` answers "Why SQLite?".
+4. **P3 Refinement.** Click `class:Task`, then "Change": "Task needs a due date". The proposal shows all affected diagrams.
+   - Alternatively: "Self-review" as a secondary action. Its findings appear as cards.
+5. **P4 Code.** Progress per file. Afterwards you see the file tree and editor and a "Follows the design" view: classes and calls against the diagrams.
+6. **P5 Tests.** Plan → runs. Red tests appear with a diagnosis in the conversation. "Fix" creates a proposal **that has been tested beforehand** (point from the walkthrough). Then accept, the tests run, then approve.
+7. **P6 Deployment.** Files, verification in Docker, "Run it yourself" with a command to copy and a link to the running app.
+8. **P7 Maintenance.** In the project thread: "Tasks should have priorities". aise classifies, asks clarifying questions, then the change banner appears. Each step leads through its phase; at the end comes the change report.
+9. **Change code by hand.** Edit `service.py` in the editor and save. The card reports the deviation from the design; you click "Update design". A design proposal follows.
 
-| # | Etappe | Inhalt | Nachweis | Aufwand |
+---
+
+## 7. Implementation in stages
+
+The stack stays FastAPI + Jinja + HTMX + SSE, with a CSP without inline scripts (see `SPEC-web-shell.md`). A new JS library would only be allowed after asking, but is not needed.
+
+Work on branch `ui-redesign`. Every stage stays runnable, the tests stay green. The old view stays until stage 3 is finished.
+
+| # | Stage | Content | Evidence | Effort |
 |---|---|---|---|---|
-| 0 | Spezifikation | Diesen Plan als Nachtrag in `SPEC-web-shell.md` aufnehmen (Screens, Routen, Akzeptanzkriterien). Klären, was im Abschnitt „Entscheide“ offen ist. | Spec approved | S |
-| 1 | `next_step` und Phasen-Seite | Reine Funktion `next_step` mit Tabellentests. Route `/p/{slug}/phase/{name}` mit Stepper, Karte und Artefakt. Die alten Tabs werden zu Unter-Ansichten. | Route- und Unit-Tests | M |
-| 2 | Einheitliches Eingabefeld | Endpoint `POST /phases/{name}/message` mit `mode ∈ {ask, change, answer}` und optionalen Chips. Er leitet auf vorhandene Aktionen weiter (orchestrator ask, revise, answer_questions, comment, send-to-code). Gespräch pro Phase. Die alten Eingabestellen entfallen. | Route-Tests pro Modus | M |
-| 3 | Karten im Gespräch | Vorschlag (Diff, Annehmen/Verwerfen), Testlauf, Diagnose, Fehler und Fortschritt als Karten im Gespräch. Der Fortschritt zeigt Agent, Schritt, Dauer und „Abbrechen“. Fehler werden in Klartext übersetzt (Tabelle GateError/ModelUnavailable/… → Text + Aktion). | Snapshot- und Route-Tests | M |
-| 4 | Direktes Schreiben | Inline-Bearbeitung der Anforderungskarten. Editor bei jedem Diagramm und jeder Datei. Beim Speichern prüft aise automatisch (Drift/Checks) und zeigt eine Karte mit Ausweg. „Sync hand edits“ entfällt. | Tests für Edit → Karte | M |
-| 5 | Change-Modus | Banner mit Schritten. Ein Schritt ist erst nach Approve erledigt. „Weiter“ springt in die Phase. Changes entstehen im Projekt-Faden. | Tests für Maintenance | S–M |
-| 6 | Trace-Schublade | Kette Anforderung → Diagramm → Code → Test mit Sprüngen. Klick auf `@trace` im Editor. | Route-Tests | S |
-| 7 | Test-Vorschläge vorher prüfen | Ein Vorschlag wird erst gezeigt, wenn sein Testlauf vorliegt. Das Ergebnis steht auf der Karte. | Agent-Tests | S |
-| 8 | Abnahme | Browser-Checkliste (`docs/web-checklist.md`) neu. Den Durchlauf aus Abschnitt 6 mit To-do spielen. Der zählt gleich als kleiner Showcase für die Abgabe. | Checkliste + Walkthrough-Doku | M |
+| 0 | Specification | Add this plan as an addendum to `SPEC-web-shell.md` (screens, routes, acceptance criteria). Clarify what is open in the "Decisions" section. | spec approved | S |
+| 1 | `next_step` and phase page | Pure function `next_step` with table tests. Route `/p/{slug}/phase/{name}` with stepper, card and artefact. The old tabs become sub-views. | route and unit tests | M |
+| 2 | Unified input field | Endpoint `POST /phases/{name}/message` with `mode ∈ {ask, change, answer}` and optional chips. It dispatches to existing actions (orchestrator ask, revise, answer_questions, comment, send-to-code). One conversation per phase. The old input places are removed. | route tests per mode | M |
+| 3 | Cards in the conversation | Proposal (diff, Accept/Discard), test run, diagnosis, error and progress as cards in the conversation. Progress shows agent, step, duration and "Cancel". Errors are translated into plain language (table GateError/ModelUnavailable/… → text + action). | snapshot and route tests | M |
+| 4 | Writing directly | Inline editing of requirement cards. Editor at every diagram and every file. On save aise checks automatically (drift/checks) and shows a card with a way out. "Sync hand edits" is removed. | tests for edit → card | M |
+| 5 | Change mode | Banner with steps. A step is only done after approve. "Continue" jumps into the phase. Changes are created in the project thread. | maintenance tests | S–M |
+| 6 | Trace drawer | Chain requirement → diagram → code → test with jumps. Click on `@trace` in the editor. | route tests | S |
+| 7 | Check test proposals beforehand | A proposal is only shown once its test run is available. The result is shown on the card. | agent tests | S |
+| 8 | Acceptance | Rewrite the browser checklist (`docs/web-checklist.md`). Play through the run from section 6 with To-do. It also counts as a small showcase for the submission. | checklist + walkthrough doc | M |
 
-Grobe Schätzung: 6–8 Arbeitstage. Mit Blick auf die Präsentation am 7. oder 14.12. heisst das:
-- **Etappen 1–3 sind der Kern.** Sie lösen das Problem „wo schreibe ich, was kommt als Nächstes“.
-- **Etappen 4–7 nach Priorität.** Ist die Zeit knapp, verschieben sich 6 und 7.
+Rough estimate: 6–8 working days. With the presentation on 7 or 14 Dec in mind, this means:
+- **Stages 1–3 are the core.** They solve the problem "where do I type, what comes next".
+- **Stages 4–7 by priority.** If time is short, 6 and 7 move later.
 
 ---
 
-### Umsetzungsstand (25.11.2026)
+### Implementation status (25 Nov 2026)
 
-| # | Stand | Commit |
+| # | Status | Commit |
 |---|---|---|
-| 0 | Nachtrag in `SPEC-web-shell.md` (Abschnitt Screens) | `84b8fed` |
-| 1–3 | Pipeline, Phasen-Seite mit „Next step“ (`web/nextstep.py`), Gespräch pro Phase mit Eingabefeld (Ask/Change/Answer), Chips, Klartext-Fehler (`web/explain.py`), Fortschrittskarte mit Timer; alter Chat, Revise-Feld und Kommentarbox entfernt | `84b8fed` |
-| 4 | Nach dem Speichern: welche Phasen veraltet sind (mit Links) und Hinweis auf Code↔Design-Abgleich. Inline-Bearbeitung der Anforderungskarten noch offen (Quelltext-Editor vorhanden). | `8782c84` |
-| 5 | Change-Banner, Schritt erst nach Approve erledigt, Changes und Antworten im Projekt-Gespräch | `84b8fed` |
-| 6 | Trace-Schublade mit Links zu den Phasen und „refer“ | `8782c84` |
-| 7 | Test-Vorschläge laufen vor dem Anzeigen; ein roter Vorab-Lauf steht auf dem Vorschlag, die Karte bietet „Discard“ | `8782c84` |
-| 8 | **offen:** Durchlauf mit echtem Modell (To-do), Abbrechen laufender Agenten (Entscheid 5: später) | – |
+| 0 | Addendum in `SPEC-web-shell.md` (section Screens) | `84b8fed` |
+| 1–3 | Pipeline, phase page with "Next step" (`web/nextstep.py`), one conversation per phase with input field (Ask/Change/Answer), chips, plain-language errors (`web/explain.py`), progress card with timer; old chat, revise field and comment box removed | `84b8fed` |
+| 4 | After saving: which phases are stale (with links) and a hint about code↔design alignment. Inline editing of requirement cards still open (source editor available). | `8782c84` |
+| 5 | Change banner, step only done after approve, changes and answers in the project conversation | `84b8fed` |
+| 6 | Trace drawer with links to the phases and "refer" | `8782c84` |
+| 7 | Test proposals run before being shown; a red pre-run is shown on the proposal, the card offers "Discard" | `8782c84` |
+| 8 | **open:** run with a real model (To-do), cancelling running agents (decision 5: later) | – |
 
-## 8. Entscheide (abgestimmt 25.11.2026: Empfehlungen übernommen)
+## 8. Decisions (agreed 25 Nov 2026: recommendations adopted)
 
-1. **Gespräch pro Phase + Projekt-Faden** statt eines globalen Chats? *Empfehlung: ja.* Das Backend speichert Gespräche schon pro Phase (`.aise/conversations/<phase>.jsonl`).
-2. **Automatisch weiter im Change-Modus?** Nach einem Approve startet der nächste Schritt sofort, statt auf „Weiter“ zu warten. *Empfehlung: nein, aber die Karte führt mit einem Klick dorthin.* Der Entwickler behält die Kontrolle, wie die Aufgabenstellung verlangt.
-3. **Sprache der UI:** Englisch beibehalten (Code, Artefakte und Doku sind englisch)? *Empfehlung: Englisch.* Die deutschen Texte in diesem Plan dienen nur der Abstimmung.
-4. **Alte Ansicht** nach Etappe 3 entfernen, oder bis zur Abgabe als Fallback behalten? *Empfehlung: entfernen.* Zwei UIs bedeuten doppelte Pflege.
-5. **Abbrechen eines laufenden Agenten** (braucht Abbruch im Runner): mit in Etappe 3 oder später?
+1. **One conversation per phase + project thread** instead of one global chat? *Recommendation: yes.* The backend already stores conversations per phase (`.aise/conversations/<phase>.jsonl`).
+2. **Advance automatically in change mode?** After an approve the next step starts immediately instead of waiting for "Continue". *Recommendation: no, but the card leads there in one click.* The developer stays in control, as the assignment requires.
+3. **UI language:** keep English (code, artefacts and docs are in English)? *Recommendation: English.*
+4. **Old view:** remove after stage 3, or keep as a fallback until submission? *Recommendation: remove.* Two UIs mean double maintenance.
+5. **Cancelling a running agent** (needs cancellation in the runner): in stage 3 or later?
